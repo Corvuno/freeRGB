@@ -143,6 +143,17 @@ fn parse_vendor(text: &str) -> Result<(u16, String), String> {
     ))
 }
 
+/// Device matches from `--list-devices`. Some modules also print the LED count
+/// for the compatibility matrix; it is not a match criterion. Every other
+/// unknown field stays an error.
+fn parse_devices(bytes: &[u8]) -> Result<Vec<DeviceMatch>> {
+    let mut rows: Vec<serde_json::Map<String, serde_json::Value>> = serde_json::from_slice(bytes)?;
+    for row in &mut rows {
+        row.remove("leds");
+    }
+    Ok(serde_json::from_value(serde_json::to_value(rows)?)?)
+}
+
 fn installer_message(version: &str, size: u64, sha256: &str) -> Result<String> {
     if size == 0 || !version.chars().next().is_some_and(|c| c.is_ascii_digit()) {
         bail!("invalid installer size or version");
@@ -251,7 +262,7 @@ fn run(command: Cmd) -> Result<()> {
             out,
         } => {
             let devices: Vec<DeviceMatch> = match &devices {
-                Some(path) => serde_json::from_slice(&std::fs::read(path)?)?,
+                Some(path) => parse_devices(&std::fs::read(path)?)?,
                 None => Vec::new(),
             };
             let cooling: Option<freergb_module_api::cooling::Policy> = match &cooling_policy {
@@ -478,5 +489,20 @@ mod installer_signing_tests {
             "freeRGB-installer-v1\nwindows-x86_64\n0.1.0-beta.5\n3\nab\n"
         );
         assert!(installer_message("0.1.0", 0, "ab").is_err());
+    }
+}
+
+#[cfg(test)]
+mod device_list_tests {
+    use super::*;
+    #[test]
+    fn led_count_is_ignored_but_other_unknown_fields_are_not() {
+        let row = |extra: &str| {
+            format!(r#"[{{"name":"X","kind":"mouse","vid":1,"pid":2,"usage":3{extra}}}]"#)
+        };
+        let devices = parse_devices(row(r#","leds":4"#).as_bytes()).unwrap();
+        assert_eq!((devices[0].pid, devices[0].usage), (2, Some(3)));
+        assert_eq!(devices, parse_devices(row("").as_bytes()).unwrap());
+        assert!(parse_devices(row(r#","usagepage":1"#).as_bytes()).is_err());
     }
 }

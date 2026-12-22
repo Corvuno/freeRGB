@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Release steps for downloadable hardware modules, used by
+# .github/workflows/modules.yml. Nothing here uploads anything.
+# See docs/HARDWARE_MODULES.md ("Build, sign and release").
+#
+#   select  <all|module-id>                     allowlisted ids, one per line
+#   tables  <openrgb-checkout> <commit> <id>... generated tables are up to date
+#   pack    <target> <out-dir> <id>...          packages from target/release
+#   source  <out-dir> <id>...                   source archives, each built alone
+#   catalog <dist> <key-file> <public-key> <previous-dir|-> <id>...
+#           adds the modules, signs and verifies. previous-dir is the current
+#           release (catalog, signature, every referenced file); its other
+#           modules and its sequence are carried forward.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tool=$PWD/target/release/freergb-module-tool
+allowlist=packaging/modules/release-allowlist.txt
+
+die() { echo "::error::$*" >&2; exit 1; }
+version() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["package"]["version"],end="")' "modules/$1/Cargo.toml"; }
+# The standalone workspace manifest. Derived from the razer-chroma one, which
+# scripts/check-release.py keeps equal to the root workspace; the copies in the
+# other modules are not maintained.
+workspace_manifest() { sed "s/razer-chroma/$1/g" modules/razer-chroma/source-workspace.toml; }
+info() { jq -r "$2" "modules/$1/module-info.json" | tr -d '\r'; }
+
+select_modules() {
+  local ids
+  ids=$(tr -d '\r' < "$allowlist" | grep -Ev '^\s*(#|$)')
+  if [ "$1" = all ]; then echo "$ids"; return; fi
+  grep -qxF -- "$1" <<< "$ids" || die "$1 is not on $allowlist"
+  echo "$1"
+}
+
+check_tables() {
+  local openrgb=$1 commit=$2 id name script; shift 2
+  for id in "$@"; do
+    case $id in
+      razer-chroma) name=razer ;;
+      redragon-mouse) name=redragon ;;
+      msi-motherboard) name=msi ;;
+      *) name=$id ;;
+    esac
+    script=scripts/openrgb/port-$name-devices.mjs
+    if [ ! -e "$script" ]; then echo "$id: hand-written table, no generator"; continue; fi
+    node "$script" "$openrgb" "$commit" > /dev/null
+    cargo fmt --package "freergb-module-$id"
+    git diff --exit-code -- "modules/$id" || die "$id: committed table differs from the generator output"
+    echo "$id: table matches OpenRGB $commit"
+  done
+}
+
+pack() {
+  local target=$1 out=$2 id exe suffix=''; shift 2
+  case $target in *windows*) suffix=.exe ;; esac
+  mkdir -p "$out"
+  for id in "$@"; do
+    # The GPL requires the licence text itself, not a pointer to it.
+    cmp -s "modules/$id/COPYING" modules/razer-chroma/COPYING || die "$id: COPYING is not the full GPL-2.0 text"
+    exe=target/release/freergb-module-$id$suffix
+    "$exe" --list-devices > "$out/devices.json"
+    "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
+      --target "$target" --executable "$exe" --devices "$out/devices.json" \
+      --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
+      --out "$out/freergb-module-$id-$(version "$id")-$target.zip"
+  done
+  rm "$out/devices.json"
+}
+
+source_archives() {
+  local out=$1 id archive work; shift
+  mkdir -p "$out"; out=$(cd "$out" && pwd)
+  work=$(mktemp -d)
+  for id in "$@"; do
+    archive=$out/freergb-module-$id-$(version "$id")-source.zip
+    local paths=(--path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json
+      --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
+      --path "modules/$id" --path scripts/openrgb)
+    rm -rf "$work/check"; mkdir "$work/check"
+    workspace_manifest "$id" > "$work/manifest.toml"
+    "$tool" source --root . --manifest "$work/manifest.toml" "${paths[@]}" --out "$archive"
+    unzip -q "$archive" -d "$work/check"
+    python3 scripts/freeze-module-source.py "$work/check"
+    # A shared target directory only reuses registry dependencies.
+    (cd "$work/check" && CARGO_TARGET_DIR="$work/target" cargo build --release --locked -p "freergb-module-$id")
+    # Ship the exact normalized lock that was built, not the full parent
+    # workspace lock (which would require updates on a fresh extraction).
+    "$tool" source --root "$work/check" --manifest "$work/check/Cargo.toml" "${paths[@]}" --out "$archive"
+  done
+  rm -rf "$work"
+}
+
+catalog() {
+  local dist=$1 key=$2 pubkey=$3 previous=$4 id v name p url; shift 4
+  if [ "$previous" != - ]; then
+    # Never continue a catalog that was not signed with the pinned key.
+    "$tool" verify --pubkey "$pubkey" --dir "$previous"
+    cp "$previous/catalog.json" "$dist/catalog.json"
+    while IFS= read -r name; do
+      cp "$previous/$name" "$dist/$name"
+    done < <(jq -r '.modules[] | select(.id as $id | $ARGS.positional | index($id) | not) | (.artifacts[], .source) | .url' \
+      "$previous/catalog.json" --args "$@")
+  fi
+  for id in "$@"; do
+    v=$(version "$id")
+    local packages=() vendors=()
+    for p in "$dist/freergb-module-$id-$v"-x86_64-*.zip; do packages+=(--package "$p"); done
+    # Entries without a USB vendor id cannot be matched and are left out; they
+    # would only mark further devices of that vendor as "not yet supported".
+    while IFS= read -r name; do vendors+=(--vendor "$name"); done < <(info "$id" '.vendors[] | select(contains("="))')
+    url=$(info "$id" '.origin.url // (if .origin.project == "OpenRGB" then "https://gitlab.com/CalcProgrammer1/OpenRGB" else empty end)')
+    [ -n "$url" ] || die "$id: module-info.json has no origin.url"
+    FREERGB_CATALOG_DATE=${FREERGB_CATALOG_DATE:-$(date -u +%F)} "$tool" add --catalog "$dist/catalog.json" \
+      --name "$(info "$id" .name)" "${packages[@]}" --source-package "$dist/freergb-module-$id-$v-source.zip" \
+      --origin-project "$(info "$id" .origin.project)" --origin-url "$url" \
+      --origin-commit "$(info "$id" .origin.commit)" "${vendors[@]}"
+  done
+  "$tool" sign --key "$key" --catalog "$dist/catalog.json"
+  "$tool" verify --pubkey "$pubkey" --dir "$dist"
+}
+
+command=${1:-}; shift || true
+case $command in
+  select) select_modules "$@" ;;
+  tables) check_tables "$@" ;;
+  pack) pack "$@" ;;
+  source) source_archives "$@" ;;
+  catalog) catalog "$@" ;;
+  *) die "unknown command '$command'" ;;
+esac

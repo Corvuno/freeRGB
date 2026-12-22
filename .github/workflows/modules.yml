@@ -8,7 +8,7 @@ on:
     paths:
       - .github/workflows/modules.yml
       - packaging/modules/**
-      - scripts/module-catalog.sh
+      - scripts/release-modules.sh
       - scripts/freeze-module-source.py
       - modules/razer-chroma/**
       - crates/freergb-module-tool/**
@@ -17,8 +17,8 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: Module id (directory under modules/)
-        default: razer-chroma
+        description: Module id, or "all" for every module on the release allowlist
+        default: all
         required: true
       publish:
         description: Upload catalog and packages to the "modules" release (draft until published by hand)
@@ -34,7 +34,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  MODULE: ${{ inputs.module || 'razer-chroma' }}
+  # Tag pushes (module-<id>-v<version>) name their module, see "Select modules".
+  MODULE: ${{ inputs.module || 'all' }}
   OPENRGB_COMMIT: bbc77470a7cba56af60989e54ba910d5ac66a3ac
 
 jobs:
@@ -45,44 +46,40 @@ jobs:
         include:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            exe: .exe
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            exe: ''
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Validate module identifier
+      - name: Select modules
         shell: bash
-        run: 'grep -qxF "$MODULE" packaging/modules/release-allowlist.txt'
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
+          fi
+          ids=$(scripts/release-modules.sh select "$MODULE")
+          echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: 1.99.1
       - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
       - name: Module tests
         shell: bash
-        run: cargo test -p freergb-module-$MODULE -p freergb-module-api -p freergb-modules --locked
+        run: cargo test $(printf -- '-p freergb-module-%s ' $MODULES) -p freergb-module-api -p freergb-modules -p freergb-module-tool --locked
       - name: End-to-end with the installed module (simulated device)
-        if: env.MODULE == 'razer-chroma'
+        shell: bash
         run: |
+          set -euo pipefail
+          case " $MODULES " in *" razer-chroma "*) ;; *) exit 0 ;; esac
           cargo build -p freergb-module-razer-chroma --locked
           cargo test -p freergb-modules --test e2e --locked -- --ignored
       - name: Build
         shell: bash
-        run: cargo build --release --locked -p freergb-module-$MODULE -p freergb-module-tool
+        run: cargo build --release --locked $(printf -- '-p freergb-module-%s ' $MODULES) -p freergb-module-tool
       - name: Pack
         shell: bash
-        run: |
-          set -euo pipefail
-          version=$(cargo metadata --format-version 1 --no-deps | jq -r ".packages[] | select(.name==\"freergb-module-$MODULE\") | .version")
-          mkdir -p dist
-          exe=target/release/freergb-module-$MODULE${{ matrix.exe }}
-          "$exe" --list-devices > dist/devices.json
-          target/release/freergb-module-tool${{ matrix.exe }} pack --id "$MODULE" --version "$version" --family "$MODULE" \
-            --license GPL-2.0-or-later --target ${{ matrix.target }} --executable "$exe" --devices dist/devices.json \
-            --file modules/$MODULE/COPYING --file modules/$MODULE/PROVENANCE.md \
-            --out "dist/freergb-module-$MODULE-$version-${{ matrix.target }}.zip"
-          rm dist/devices.json
+        run: scripts/release-modules.sh pack ${{ matrix.target }} dist $MODULES
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-${{ matrix.target }}
@@ -93,9 +90,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Validate module identifier
+      - name: Select modules
         shell: bash
-        run: 'grep -qxF "$MODULE" packaging/modules/release-allowlist.txt'
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
+          fi
+          ids=$(scripts/release-modules.sh select "$MODULE")
+          echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: 1.99.1
@@ -103,194 +106,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24.19.0
-      - name: Generated device table matches the pinned OpenRGB commit
-        if: env.MODULE == 'razer-chroma' || env.MODULE == 'redragon-mouse' || env.MODULE == 'luxafor' || env.MODULE == 'msi-motherboard' || env.MODULE == 'asus-aura-usb' || env.MODULE == 'steelseries' || env.MODULE == 'thermaltake-riing' || env.MODULE == 'logitech' || env.MODULE == 'corsair-peripheral' || env.MODULE == 'coolermaster' || env.MODULE == 'corsair-peripheral-v2' || env.MODULE == 'drgb' || env.MODULE == 'roccat' || env.MODULE == 'cherry' || env.MODULE == 'lenovo' || env.MODULE == 'nzxt-hue2' || env.MODULE == 'nollie' || env.MODULE == 'evision-keyboard' || env.MODULE == 'hyperx-keyboard' || env.MODULE == 'hyperx-mouse' || env.MODULE == 'gaizonggai' || env.MODULE == 'lianli' || env.MODULE == 'asus-monitor' || env.MODULE == 'corsair-commander-core' || env.MODULE == 'corsair-lighting-node' || env.MODULE == 'evga-usb' || env.MODULE == 'a4tech' || env.MODULE == 'areson' || env.MODULE == 'annepro2' || env.MODULE == 'gigabyte-rgbfusion2' || env.MODULE == 'corsair-hydro-platinum' || env.MODULE == 'sinowealth' || env.MODULE == 'royuan-keyboard' || env.MODULE == 'msi-keyboard' || env.MODULE == 'msi-laptop' || env.MODULE == 'asus-legacy-usb' || env.MODULE == 'das-keyboard' || env.MODULE == 'fnatic-streak' || env.MODULE == 'asus-aura-core' || env.MODULE == 'gigabyte-aorus-laptop' || env.MODULE == 'instant-mouse' || env.MODULE == 'sony-gamepad'
+      - name: Generated device tables match the pinned OpenRGB commit
         run: |
-          git init -q openrgb && cd openrgb
-          git remote add origin https://gitlab.com/CalcProgrammer1/OpenRGB.git
-          git fetch -q --depth 1 origin "$OPENRGB_COMMIT" && git checkout -q FETCH_HEAD
-          cd ..
-          if [ "$MODULE" = "razer-chroma" ]; then
-            node scripts/openrgb/port-razer-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-razer-chroma
-            git diff --exit-code -- modules/razer-chroma/src/devices_table.rs
-          elif [ "$MODULE" = "redragon-mouse" ]; then
-            node scripts/openrgb/port-redragon-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/redragon-mouse/src/devices_table.rs
-          elif [ "$MODULE" = "luxafor" ]; then
-            node scripts/openrgb/port-luxafor-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/luxafor/src/devices_table.rs
-          elif [ "$MODULE" = "msi-motherboard" ]; then
-            node scripts/openrgb/port-msi-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/msi-motherboard/src/devices_table.rs
-          elif [ "$MODULE" = "asus-aura-core" ]; then
-            node scripts/openrgb/port-asus-aura-core-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-asus-aura-core
-            git diff --exit-code -- modules/asus-aura-core/src/devices_table.rs
-          elif [ "$MODULE" = "gigabyte-aorus-laptop" ]; then
-            node scripts/openrgb/port-gigabyte-aorus-laptop-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-gigabyte-aorus-laptop
-            git diff --exit-code -- modules/gigabyte-aorus-laptop/src/devices_table.rs
-          elif [ "$MODULE" = "fnatic-streak" ]; then
-            node scripts/openrgb/port-fnatic-streak-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-fnatic-streak
-            git diff --exit-code -- modules/fnatic-streak/src/devices_table.rs
-          elif [ "$MODULE" = "das-keyboard" ]; then
-            node scripts/openrgb/port-das-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-das-keyboard
-            git diff --exit-code -- modules/das-keyboard/src/devices_table.rs
-          elif [ "$MODULE" = "asus-legacy-usb" ]; then
-            node scripts/openrgb/port-asus-legacy-usb-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-asus-legacy-usb
-            git diff --exit-code -- modules/asus-legacy-usb/src/devices_table.rs
-          elif [ "$MODULE" = "msi-laptop" ]; then
-            node scripts/openrgb/port-msi-laptop-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-msi-laptop
-            git diff --exit-code -- modules/msi-laptop/src/devices_table.rs
-          elif [ "$MODULE" = "msi-keyboard" ]; then
-            node scripts/openrgb/port-msi-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-msi-keyboard
-            git diff --exit-code -- modules/msi-keyboard/src/devices_table.rs
-          elif [ "$MODULE" = "instant-mouse" ]; then
-            node scripts/openrgb/port-instant-mouse-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-instant-mouse
-            git diff --exit-code -- modules/instant-mouse/src/devices_table.rs
-          elif [ "$MODULE" = "asus-aura-usb" ]; then
-            node scripts/openrgb/port-asus-aura-usb-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/asus-aura-usb/src/devices_table.rs
-          elif [ "$MODULE" = "steelseries" ]; then
-            node scripts/openrgb/port-steelseries-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/steelseries/src/devices_table.rs
-          elif [ "$MODULE" = "thermaltake-riing" ]; then
-            node scripts/openrgb/port-thermaltake-riing-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/thermaltake-riing/src/devices_table.rs
-          elif [ "$MODULE" = "corsair-peripheral" ]; then
-            node scripts/openrgb/port-corsair-peripheral-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/corsair-peripheral/src/devices_table.rs
-          elif [ "$MODULE" = "sony-gamepad" ]; then
-            node scripts/openrgb/port-sony-gamepad-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-sony-gamepad
-            git diff --exit-code -- modules/sony-gamepad/src/devices_table.rs
-          elif [ "$MODULE" = "coolermaster" ]; then
-            node scripts/openrgb/port-coolermaster-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/coolermaster/src/devices_table.rs
-          elif [ "$MODULE" = "corsair-peripheral-v2" ]; then
-            node scripts/openrgb/port-corsair-peripheral-v2-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/corsair-peripheral-v2/src/devices_table.rs
-          elif [ "$MODULE" = "drgb" ]; then
-            node scripts/openrgb/port-drgb-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/drgb/src/devices_table.rs
-          elif [ "$MODULE" = "cherry" ]; then
-            node scripts/openrgb/port-cherry-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-cherry
-            git diff --exit-code -- modules/cherry/src/devices_table.rs
-          elif [ "$MODULE" = "lenovo" ]; then
-            node scripts/openrgb/port-lenovo-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-lenovo
-            git diff --exit-code -- modules/lenovo/src/devices_table.rs
-          elif [ "$MODULE" = "nzxt-hue2" ]; then
-            node scripts/openrgb/port-nzxt-hue2-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-nzxt-hue2
-            git diff --exit-code -- modules/nzxt-hue2/src/devices_table.rs
-          elif [ "$MODULE" = "roccat" ]; then
-              node scripts/openrgb/port-roccat-devices.mjs openrgb "$OPENRGB_COMMIT"
-              cargo fmt --package freergb-module-roccat
-              git diff --exit-code -- modules/roccat/src/devices_table.rs
-          elif [ "$MODULE" = "nollie" ]; then
-            node scripts/openrgb/port-nollie-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-nollie
-            git diff --exit-code -- modules/nollie/src/devices_table.rs
-          elif [ "$MODULE" = "evision-keyboard" ]; then
-            node scripts/openrgb/port-evision-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-evision-keyboard
-            git diff --exit-code -- modules/evision-keyboard/src/devices_table.rs
-          elif [ "$MODULE" = "hyperx-keyboard" ]; then
-            node scripts/openrgb/port-hyperx-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-hyperx-keyboard
-            git diff --exit-code -- modules/hyperx-keyboard/src/devices_table.rs
-          elif [ "$MODULE" = "corsair-hydro-platinum" ]; then
-            node scripts/openrgb/port-corsair-hydro-platinum-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-corsair-hydro-platinum
-            git diff --exit-code -- modules/corsair-hydro-platinum/src/devices_table.rs
-          elif [ "$MODULE" = "sinowealth" ]; then
-            node scripts/openrgb/port-sinowealth-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-sinowealth
-            git diff --exit-code -- modules/sinowealth/src/devices_table.rs
-          elif [ "$MODULE" = "hyperx-mouse" ]; then
-            node scripts/openrgb/port-hyperx-mouse-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-hyperx-mouse
-            git diff --exit-code -- modules/hyperx-mouse/src/devices_table.rs
-          elif [ "$MODULE" = "gaizonggai" ]; then
-            node scripts/openrgb/port-gaizonggai-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-gaizonggai
-            git diff --exit-code -- modules/gaizonggai/src/devices_table.rs
-          elif [ "$MODULE" = "lianli" ]; then
-            node scripts/openrgb/port-lianli-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-lianli
-            git diff --exit-code -- modules/lianli/src/devices_table.rs
-          elif [ "$MODULE" = "corsair-commander-core" ]; then
-            node scripts/openrgb/port-corsair-commander-core-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-corsair-commander-core
-            git diff --exit-code -- modules/corsair-commander-core/src/devices_table.rs
-          elif [ "$MODULE" = "corsair-lighting-node" ]; then
-            node scripts/openrgb/port-corsair-lighting-node-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-corsair-lighting-node
-            git diff --exit-code -- modules/corsair-lighting-node/src/devices_table.rs
-          elif [ "$MODULE" = "evga-usb" ]; then
-            node scripts/openrgb/port-evga-usb-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-evga-usb
-            git diff --exit-code -- modules/evga-usb/src/devices_table.rs
-          elif [ "$MODULE" = "a4tech" ]; then
-            node scripts/openrgb/port-a4tech-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-a4tech
-            git diff --exit-code -- modules/a4tech/src/devices_table.rs
-          elif [ "$MODULE" = "areson" ]; then
-            node scripts/openrgb/port-areson-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-areson
-            git diff --exit-code -- modules/areson/src/devices_table.rs
-          elif [ "$MODULE" = "annepro2" ]; then
-            node scripts/openrgb/port-annepro2-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-annepro2
-            git diff --exit-code -- modules/annepro2/src/devices_table.rs
-          elif [ "$MODULE" = "royuan-keyboard" ]; then
-            node scripts/openrgb/port-royuan-keyboard-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-royuan-keyboard
-            git diff --exit-code -- modules/royuan-keyboard/src/devices_table.rs
-          elif [ "$MODULE" = "gigabyte-rgbfusion2" ]; then
-            node scripts/openrgb/port-gigabyte-rgbfusion2-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-gigabyte-rgbfusion2
-            git diff --exit-code -- modules/gigabyte-rgbfusion2/src/devices_table.rs
-          elif [ "$MODULE" = "asus-monitor" ]; then
-            node scripts/openrgb/port-asus-monitor-devices.mjs openrgb "$OPENRGB_COMMIT"
-            cargo fmt --package freergb-module-asus-monitor
-            git diff --exit-code -- modules/asus-monitor/src/devices_table.rs
-          else
-            node scripts/openrgb/port-logitech-devices.mjs openrgb "$OPENRGB_COMMIT"
-            git diff --exit-code -- modules/logitech/src/devices_table.rs
-          fi
-      - name: Source archive
+          set -euo pipefail
+          git init -q openrgb
+          git -C openrgb fetch -q --depth 1 https://gitlab.com/CalcProgrammer1/OpenRGB.git "$OPENRGB_COMMIT"
+          git -C openrgb checkout -q FETCH_HEAD
+          scripts/release-modules.sh tables openrgb "$OPENRGB_COMMIT" $MODULES
+      - name: Source archives, each built on its own
         run: |
           set -euo pipefail
           cargo build --release --locked -p freergb-module-tool
-          version=$(cargo metadata --format-version 1 --no-deps | jq -r ".packages[] | select(.name==\"freergb-module-$MODULE\") | .version")
-          mkdir -p dist
-          target/release/freergb-module-tool source --root . --manifest modules/$MODULE/source-workspace.toml \
-            --path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core \
-            --path crates/freergb-module-api --path modules/$MODULE --path scripts/openrgb \
-            --out "dist/freergb-module-$MODULE-$version-source.zip"
-      - name: Source archive builds on its own
-        run: |
-          mkdir check && cd check && unzip -q ../dist/*-source.zip
-          python3 ../scripts/freeze-module-source.py .
-          cargo build --release --locked -p freergb-module-$MODULE
-          cd ..
-          version=$(cargo metadata --format-version 1 --no-deps --locked | jq -r ".packages[] | select(.name==\"freergb-module-$MODULE\") | .version")
-          # Ship the exact normalized lock that was built, not the full parent
-          # workspace lock (which would require updates on a fresh extraction).
-          target/release/freergb-module-tool source --root check --manifest check/Cargo.toml \
-            --path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core \
-            --path crates/freergb-module-api --path modules/$MODULE --path scripts/openrgb \
-            --out "dist/freergb-module-$MODULE-$version-source.zip"
+          scripts/release-modules.sh source dist $MODULES
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-source
@@ -303,6 +130,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Select modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
+          fi
+          ids=$(scripts/release-modules.sh select "$MODULE")
+          echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: 1.99.1
@@ -318,9 +154,9 @@ jobs:
           set -euo pipefail
           cp -r dist next
           pub=$(target/release/freergb-module-tool keygen --out "$RUNNER_TEMP/throwaway.key")
-          scripts/module-catalog.sh "$MODULE" dist "$RUNNER_TEMP/throwaway.key" "$pub"
-          scripts/module-catalog.sh "$MODULE" next "$RUNNER_TEMP/throwaway.key" "$pub" dist
-          test "$(jq .sequence next/catalog.json)" = 2
+          scripts/release-modules.sh catalog dist "$RUNNER_TEMP/throwaway.key" "$pub" - $MODULES
+          scripts/release-modules.sh catalog next "$RUNNER_TEMP/throwaway.key" "$pub" dist $MODULES
+          test "$(jq .sequence next/catalog.json)" = "$((2 * $(wc -w <<< "$MODULES")))"
 
   catalog:
     if: github.event_name != 'pull_request'
@@ -330,9 +166,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Validate module identifier
+      - name: Select modules
         shell: bash
-        run: 'grep -qxF "$MODULE" packaging/modules/release-allowlist.txt'
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
+          fi
+          ids=$(scripts/release-modules.sh select "$MODULE")
+          echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: 1.99.1
@@ -354,7 +196,7 @@ jobs:
           fi
           # Continue the existing release so other modules and the sequence stay.
           # Only a missing release may start a new catalog; any other error stops.
-          previous=()
+          previous=-
           if state=$(gh release view modules --json isDraft --jq .isDraft 2> "$RUNNER_TEMP/view.err"); then
             mkdir "$RUNNER_TEMP/previous"
             gh release download modules --pattern 'catalog.json*' --dir "$RUNNER_TEMP/previous"
@@ -363,13 +205,23 @@ jobs:
             done < <(jq -r '.modules[] | (.artifacts[], .source) | .url' "$RUNNER_TEMP/previous/catalog.json")
             if [ "$state" = false ]; then
               # Published packages are immutable: users may be downloading them.
-              for p in dist/*.zip; do
-                if [ -e "$RUNNER_TEMP/previous/${p##*/}" ]; then
-                  echo "::error::${p##*/} is already published; raise the version in modules/$MODULE/Cargo.toml"; exit 1
+              new=()
+              for id in $MODULES; do
+                published=no
+                for p in dist/freergb-module-$id-[0-9]*.zip; do
+                  if [ -e "$RUNNER_TEMP/previous/${p##*/}" ]; then published=yes; fi
+                done
+                if [ "$published" = no ]; then new+=("$id"); continue; fi
+                if [ "$MODULE" != all ]; then
+                  echo "::error::This version of $id is already published; raise it in modules/$id/Cargo.toml"; exit 1
                 fi
+                echo "::notice::$id is already published in this version and stays unchanged"
+                rm dist/freergb-module-$id-[0-9]*.zip
               done
+              if [ "${#new[@]}" = 0 ]; then echo "::error::No module has a new version"; exit 1; fi
+              MODULES=${new[*]}
             fi
-            previous=("$RUNNER_TEMP/previous")
+            previous=$RUNNER_TEMP/previous
           elif grep -qi 'release not found' "$RUNNER_TEMP/view.err"; then
             echo "starting a new catalog"
           else
@@ -378,7 +230,7 @@ jobs:
           umask 077 && printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/module.key"
           trap 'rm -f "$RUNNER_TEMP/module.key"' EXIT
           pub=$(grep -Ev '^\s*(#|$)' crates/freergb-modules/keys/release-keys.txt | head -n1)
-          scripts/module-catalog.sh "$MODULE" dist "$RUNNER_TEMP/module.key" "$pub" "${previous[@]}"
+          scripts/release-modules.sh catalog dist "$RUNNER_TEMP/module.key" "$pub" "$previous" $MODULES
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-release
@@ -400,3 +252,7 @@ jobs:
           # Packages first; the catalog is the commit point.
           gh release upload modules dist/freergb-module-*.zip --clobber
           gh release upload modules dist/catalog.json.sig dist/catalog.json --clobber
+          # Old packages are kept. Installed apps read at most 1 MiB of release
+          # metadata (about 500 files) when they look for updates.
+          count=$(gh release view modules --json assets --jq '.assets | length')
+          if [ "$count" -gt 350 ]; then echo "::warning::The modules release holds $count files; remove outdated packages"; fi

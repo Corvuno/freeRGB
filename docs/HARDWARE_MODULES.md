@@ -428,7 +428,11 @@ secret `FREERGB_MODULE_SIGNING_KEY` and keep the file offline.
 Release: the **Hardware modules** workflow (`.github/workflows/modules.yml`)
 builds Windows and Linux x86_64 packages, the source archive (and checks that
 it builds standalone and that the OpenRGB table regenerates identically), adds
-the module to the existing catalog, signs and verifies it. Tags
+the modules to the existing catalog, signs and verifies it. The input `module` is
+one id or `all` (default: every id on `packaging/modules/release-allowlist.txt`);
+the steps are in `scripts/release-modules.sh`. The standalone workspace manifest is
+derived from `modules/razer-chroma/source-workspace.toml`, and every module must
+ship the full GPL text as `COPYING`. Tags
 `module-<id>-v<version>` only produce artifacts. A manual run with
 `publish: true` (from `main` only) uploads to the `modules` release, created as
 a **draft**; it becomes visible to freeRGB only after a person publishes it.
@@ -441,16 +445,16 @@ First publication, step by step:
    the key in `release-keys.txt`. If the private key is lost, create a new one,
    replace the public key and ship a new application version: installed versions
    only trust the key compiled into them.
-2. Actions → Hardware modules → Run workflow on `main`, module `razer-chroma`,
+2. Actions → Hardware modules → Run workflow on `main`, module `all`,
    `publish` enabled.
 3. Review the draft release `modules`: `catalog.json`, `catalog.json.sig`, one
-   Windows, one Linux and one source archive.
+   Windows, one Linux and one source archive per module.
 4. Publish the draft. Keep "Set as a pre-release" on, so that it never becomes
    the latest release that the stable updater reads.
 
 Later runs continue the published catalog: other modules stay, the sequence
-rises, and a module version that is already published is refused, so raise the
-version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
+rises, and a published module version is never replaced (`all` skips it, a single
+id stops with an error), so raise the version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
 updates the published release directly, without another draft.
 
 Local equivalent:
