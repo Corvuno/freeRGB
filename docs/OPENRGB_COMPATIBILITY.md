@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
+hardware-verified: 2, implemented: 768, blocked: 1, not-implemented: 1371.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 759 | 0 | 414 |
+| USB HID | 1175 | 2 | 768 | 0 | 405 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -121,7 +121,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | `HPOmenLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `HyperXDRAMController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
 | `HyperXKeyboardController` | USB HID | 13 | 0 | 2 | 0 | 11 | module:hyperx-keyboard |
-| `HyperXMicrophoneController` | USB HID | 8 | 0 | 0 | 0 | 8 | — |
+| `HyperXMicrophoneController` | USB HID | 8 | 0 | 8 | 0 | 0 | module:hyperx-microphone |
 | `HyperXMicrophoneV2Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyperx-microphone-v2 |
 | `HyperXMouseController` | USB HID | 12 | 0 | 12 | 0 | 0 | module:hyperx-mouse |
 | `HyperXMousematController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
@@ -191,7 +191,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | `RedragonController` | USB HID | 11 | 0 | 11 | 0 | 0 | module:redragon-mouse |
 | `RedSquareKeyroxController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `RobobloqLightStripController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `RoccatController` | USB HID | 28 | 0 | 12 | 0 | 16 | module:roccat-burst-core, module:roccat-burst-pro-air, module:roccat-elo, module:roccat-horde-aimo, module:roccat-kone-aimo, module:roccat-kone-pro, module:roccat-kone-pro-air, module:roccat-kone-xp, module:roccat-sense-aimo |
+| `RoccatController` | USB HID | 28 | 0 | 13 | 0 | 15 | module:roccat-burst-core, module:roccat-burst-pro-air, module:roccat-elo, module:roccat-horde-aimo, module:roccat-kone-aimo, module:roccat-kone-pro, module:roccat-kone-pro-air, module:roccat-kone-xp, module:roccat-sense-aimo |
 | `RoyuanKeyboardController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
 | `SapphireGPUController` | I2C/PCI (GPU) | 33 | 0 | 0 | 0 | 33 | — |
 | `SayoDeviceController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:sayo-device |
@@ -1320,14 +1320,14 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | HyperX Alloy Origins Core (HP) | `HyperXKeyboardController` | USB HID | 03f0:098f | — | — | not-implemented |
 | HyperX Eve 1800 (HP) | `HyperXKeyboardController` | USB HID | 03f0:08c2 | — | — | not-implemented |
 | HyperX Origins 2 65 (HP) | `HyperXKeyboardController` | USB HID | 03f0:0cc2 | — | — | not-implemented |
-| HyperX DuoCast | `HyperXMicrophoneController` | USB HID | 03f0:098c | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 0951:171f | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0f8b | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:068c | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0294 | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:028c | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:048c | — | — | not-implemented |
-| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0d8b | — | — | not-implemented |
+| HyperX DuoCast | `HyperXMicrophoneController` | USB HID | 03f0:098c | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 0951:171f | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0f8b | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:068c | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0294 | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:028c | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:048c | module:hyperx-microphone | direct colour | implemented |
+| HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0d8b | module:hyperx-microphone | direct colour | implemented |
 | HyperX QuadCast 2 S | `HyperXMicrophoneV2Controller` | USB HID | 03f0:02b5 | module:hyperx-microphone-v2 | direct colour | implemented |
 | HyperX Pulsefire Core | `HyperXMouseController` | USB HID | 0951:16de | module:hyperx-mouse | direct colour | implemented |
 | HyperX Pulsefire Core (HP) | `HyperXMouseController` | USB HID | 03f0:0d8f | module:hyperx-mouse | direct colour | implemented |
@@ -2099,7 +2099,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | Red Square Keyrox TKL V2 | `RedSquareKeyroxController` | USB HID | 1a2c:2511 | — | — | not-implemented |
 | Robobloq Monitor Light Strip | `RobobloqLightStripController` | USB HID | 1a86:fe07 | — | — | not-implemented |
 | Roccat Burst Core | `RoccatController` | USB HID | 1e7d:2de6 | module:roccat-burst-core | direct colour | implemented |
-| Roccat Burst Pro | `RoccatController` | USB HID | 1e7d:2de1 | — | — | not-implemented |
+| Roccat Burst Pro | `RoccatController` | USB HID | 1e7d:2de1 | module:roccat-burst-core | direct colour | implemented |
 | Roccat Burst Pro Air | `RoccatController` | USB HID | 1e7d:2ca6 | module:roccat-burst-pro-air | direct colour | implemented |
 | Roccat Elo 7.1 | `RoccatController` | USB HID | 1e7d:3a34 | module:roccat-elo | direct colour | implemented |
 | Roccat Horde Aimo | `RoccatController` | USB HID | 1e7d:303e | module:roccat-horde-aimo | direct colour | implemented |

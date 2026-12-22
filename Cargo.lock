@@ -2368,6 +2368,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-hyperx-microphone"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-hyperx-microphone-v2"
 version = "0.1.0"
 dependencies = [

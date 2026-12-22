@@ -11986,10 +11986,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:098c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -11997,10 +11997,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "0951:171f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12008,10 +12008,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:0f8b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12019,10 +12019,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:068c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12030,10 +12030,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:0294",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12041,10 +12041,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:028c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12052,10 +12052,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:048c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Quadcast S",
@@ -12063,10 +12063,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "03f0:0d8b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-microphone",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX QuadCast 2 S",
@@ -20555,10 +20555,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2de1",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:roccat: Roccat detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:roccat-burst-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Burst Pro Air",

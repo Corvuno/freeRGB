@@ -122,6 +122,7 @@ members = [
     "modules/roccat-burst-pro-air",
     "modules/amd-wraith-prism",
     "modules/creative-soundblaster-xg6",
+    "modules/hyperx-microphone",
     "modules/hyperx-microphone-v2",
     "modules/thermaltake-poseidon-z-rgb",
     "modules/lenovo-motherboard-led",
