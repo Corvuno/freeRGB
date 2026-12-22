@@ -1152,6 +1152,7 @@ impl Engine {
                 .into_iter()
                 .chain(self.hwmon.sensors())
                 .chain(self.storage_temps.sensors())
+                .chain(self.gpu.temps.sensors())
                 .chain(self.cooling_plugins.sensors())
             {
                 devices.as_array_mut().unwrap().push(serde_json::json!({
@@ -1877,6 +1878,7 @@ impl Engine {
         let mut entries = self.mainboard.sensors();
         entries.extend(self.hwmon.sensors());
         entries.extend(self.storage_temps.sensors());
+        entries.extend(self.gpu.temps.sensors());
         entries.extend(self.cooling_plugins.sensors());
         for device in self.devices() {
             for mut sensor in device.sensors {
@@ -1984,6 +1986,22 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         false
+    }
+
+    #[test]
+    fn driver_gpu_temperatures_are_curve_sources() {
+        let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+        let now = Instant::now();
+        engine.gpu.temps.set_for_test("nvml:GPU-1", now, Some(57.0));
+        engine.tick(now);
+        let catalog = engine
+            .controls
+            .call("cooling.sensors.catalog", &serde_json::Value::Null)
+            .unwrap();
+        assert_eq!(catalog[0]["id"], r#"["nvml:GPU-1","temperature/core"]"#);
+        assert_eq!(catalog[0]["category"], "gpu");
+        assert_eq!(catalog[0]["value"], 57.0);
+        assert_eq!(engine.monitoring_sensors()[0].provider, "gpu.driver");
     }
 
     #[test]

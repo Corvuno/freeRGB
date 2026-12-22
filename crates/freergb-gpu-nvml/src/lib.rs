@@ -4,7 +4,7 @@
 //! directory and never bundled. Setting fan speed needs administrator/root
 //! rights. `release` restores the driver's automatic fan policy.
 #![allow(unsafe_code)]
-use std::ffi::{c_char, c_uint, c_void};
+use std::ffi::{c_char, c_int, c_uint, c_void};
 
 /// One NVML fan. `id` is stable across restarts (`nvml:<GPU UUID>/fan<N>`).
 #[derive(Clone, Debug, PartialEq)]
@@ -38,6 +38,54 @@ struct Api {
     min_max: unsafe extern "C" fn(Device, *mut c_uint, *mut c_uint) -> Ret,
     set_speed: unsafe extern "C" fn(Device, c_uint, c_uint) -> Ret,
     set_default: unsafe extern "C" fn(Device, c_uint) -> Ret,
+    temperature: TemperatureApi,
+}
+
+type TemperatureV = unsafe extern "C" fn(Device, *mut Temperature) -> Ret;
+type TemperatureLegacy = unsafe extern "C" fn(Device, c_uint, *mut c_uint) -> Ret;
+
+/// Both are optional: NVIDIA deprecated the old call and older drivers lack
+/// the new one. A missing temperature must not disable fan discovery.
+#[derive(Clone, Copy, Default)]
+struct TemperatureApi {
+    current: Option<TemperatureV>,
+    legacy: Option<TemperatureLegacy>,
+}
+
+/// `nvmlTemperature_v1_t`.
+#[repr(C)]
+struct Temperature {
+    version: c_uint,
+    sensor: c_uint,
+    celsius: c_int,
+}
+/// `NVML_STRUCT_VERSION(Temperature, 1)`: struct size and version 1.
+const TEMPERATURE_V1: c_uint = std::mem::size_of::<Temperature>() as c_uint | 1 << 24;
+/// `NVML_TEMPERATURE_GPU`: the GPU die sensor.
+const SENSOR_GPU: c_uint = 0;
+
+impl TemperatureApi {
+    /// Failed and implausible readings are `None`.
+    ///
+    /// # Safety
+    /// The functions must follow nvml.h and accept `dev`.
+    unsafe fn read(&self, dev: Device) -> Option<f32> {
+        let current = self.current.and_then(|get| {
+            let mut value = Temperature {
+                version: TEMPERATURE_V1,
+                sensor: SENSOR_GPU,
+                celsius: 0,
+            };
+            (get(dev, &mut value) == SUCCESS).then_some(value.celsius)
+        });
+        let celsius = current.or_else(|| {
+            let mut value = 0;
+            (self.legacy?(dev, SENSOR_GPU, &mut value) == SUCCESS)
+                .then(|| c_int::try_from(value).ok())
+                .flatten()
+        })?;
+        (-20..=150).contains(&celsius).then_some(celsius as f32)
+    }
 }
 
 pub struct Nvml {
@@ -107,6 +155,10 @@ impl Nvml {
                 min_max: sym!("nvmlDeviceGetMinMaxFanSpeed"),
                 set_speed: sym!("nvmlDeviceSetFanSpeed_v2"),
                 set_default: sym!("nvmlDeviceSetDefaultFanSpeed_v2"),
+                temperature: TemperatureApi {
+                    current: lib.get(b"nvmlDeviceGetTemperatureV\0").ok().map(|s| *s),
+                    legacy: lib.get(b"nvmlDeviceGetTemperature\0").ok().map(|s| *s),
+                },
                 _lib: lib,
             };
             check(init(), "nvmlInit")?;
@@ -179,6 +231,16 @@ impl Nvml {
         out
     }
 
+    /// GPU temperature; `gpu_id` is a fan id without `/fan<N>`. Read-only.
+    pub fn temperature_c(&self, gpu_id: &str) -> Option<f32> {
+        let (_, dev, _) = self.fans.iter().find(|(id, _, _)| {
+            id.strip_prefix(gpu_id)
+                .is_some_and(|rest| rest.starts_with("/fan"))
+        })?;
+        // SAFETY: valid handle from discover.
+        unsafe { self.api.temperature.read(*dev) }
+    }
+
     pub fn take_control(&mut self, id: &str) -> Result<(), String> {
         // NVML switches to manual on the first SetFanSpeed; probe the
         // current speed so permission problems surface before the journal
@@ -213,5 +275,53 @@ impl Nvml {
             unsafe { (self.api.set_default)(dev, fan) },
             "restore driver auto",
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    unsafe extern "C" fn current(dev: Device, out: *mut Temperature) -> Ret {
+        let out = &mut *out;
+        assert_eq!((out.version, out.sensor), (0x0100_000C, 0));
+        out.celsius = *(dev as *const c_int);
+        SUCCESS
+    }
+    unsafe extern "C" fn current_fails(_: Device, _: *mut Temperature) -> Ret {
+        NOT_SUPPORTED
+    }
+    unsafe extern "C" fn legacy(_: Device, sensor: c_uint, out: *mut c_uint) -> Ret {
+        assert_eq!(sensor, 0);
+        *out = 48;
+        SUCCESS
+    }
+    unsafe extern "C" fn legacy_fails(_: Device, _: c_uint, out: *mut c_uint) -> Ret {
+        *out = 48;
+        NOT_SUPPORTED
+    }
+
+    fn read(
+        current: Option<TemperatureV>,
+        legacy: Option<TemperatureLegacy>,
+        mut celsius: c_int,
+    ) -> Option<f32> {
+        // The fake functions only read the integer behind the handle.
+        unsafe { TemperatureApi { current, legacy }.read(&mut celsius as *mut _ as Device) }
+    }
+
+    #[test]
+    fn prefers_the_current_call_and_falls_back_to_the_old_one() {
+        assert_eq!(read(Some(current), Some(legacy), 63), Some(63.0));
+        assert_eq!(read(Some(current_fails), Some(legacy), 63), Some(48.0));
+        assert_eq!(read(None, Some(legacy), 63), Some(48.0));
+    }
+
+    #[test]
+    fn failed_missing_and_implausible_readings_have_no_value() {
+        assert_eq!(read(Some(current_fails), Some(legacy_fails), 63), None);
+        assert_eq!(read(None, None, 63), None);
+        assert_eq!(read(Some(current), None, 151), None);
+        assert_eq!(read(Some(current), None, -21), None);
     }
 }

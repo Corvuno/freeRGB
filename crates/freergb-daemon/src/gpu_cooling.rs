@@ -20,6 +20,7 @@
 //! * a missing/stale/fail-safe composite output means 100%.
 use crate::composite_feed::CompositeFeed;
 use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
+use crate::gpu_temps::{gpu_of, GpuTemps, Reader};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,9 +53,9 @@ pub trait GpuBackend: Send {
     fn set_duty(&mut self, fan_id: &str, percent: f32) -> Result<(), String>;
     /// Hands the fan back to the driver's automatic policy.
     fn release(&mut self, fan_id: &str) -> Result<(), String>;
-    /// GPU temperature for the Manual-mode interlock. `None` (the default,
-    /// also for a failed read) forces Manual duty to 100%.
-    fn temperature_c(&mut self, _fan_id: &str) -> Option<f32> {
+    /// Read-only temperature access for the polling thread. Without one, and
+    /// after failed reads, Manual duty is forced to 100%.
+    fn temperature_reader(&self) -> Option<Reader> {
         None
     }
 }
@@ -145,6 +146,7 @@ pub struct GpuCooling {
     /// Independent guard process; `None` only without a daemon (tests).
     guard: Option<Arc<GuardLink>>,
     last_tick: Option<Instant>,
+    pub temps: GpuTemps,
 }
 
 impl GpuCooling {
@@ -224,7 +226,10 @@ impl GpuCooling {
     /// Entries stay journaled until their release succeeds.
     pub fn start(&mut self) {
         self.started = true;
+        // Before the first sample, so none can look newer than it is.
+        self.epoch = Some(Instant::now());
         self.rescan();
+        self.start_temperatures();
         let Some(path) = self.journal_path() else {
             return;
         };
@@ -258,6 +263,20 @@ impl GpuCooling {
         self.retry_unresolved();
         if let Err(error) = self.write_journal() {
             self.journal_fault = Some(error);
+        }
+    }
+
+    fn start_temperatures(&mut self) {
+        for (index, backend) in self.backends.iter().enumerate() {
+            let gpus: BTreeMap<String, String> = self
+                .fans
+                .iter()
+                .filter(|(i, fan)| *i == index && fan.controllable)
+                .map(|(_, fan)| (gpu_of(&fan.id).to_owned(), fan.gpu_name.clone()))
+                .collect();
+            if let Some(reader) = backend.temperature_reader() {
+                self.temps.start(gpus.into_iter().collect(), reader);
+            }
         }
     }
 
@@ -474,7 +493,8 @@ impl GpuCooling {
         }
         let ids: Vec<String> = self.active.keys().cloned().collect();
         let epoch = *self.epoch.get_or_insert(now);
-        let mono = now.saturating_duration_since(epoch).as_millis() as u64;
+        let since_epoch = |at: Instant| at.saturating_duration_since(epoch).as_millis() as u64;
+        let mono = since_epoch(now);
         for id in ids {
             let floor = self.floor(&id);
             let active = self.active.get_mut(&id).expect("listed above");
@@ -483,7 +503,10 @@ impl GpuCooling {
                 GpuMode::Manual { percent } => {
                     // Backend-independent safety: missing/stale/critical
                     // temperature or a stalled loop forces 100%.
-                    active.interlock.observe(mono, backend.temperature_c(&id));
+                    if let Some((at, sample)) = self.temps.sample(gpu_of(&id)) {
+                        let celsius = sample.interlock_c();
+                        active.interlock.observe(since_epoch(at), celsius);
+                    }
                     let decision = active.interlock.evaluate(*percent, mono);
                     active.interlocked = decision.interlock;
                     decision.duty_percent
@@ -527,6 +550,7 @@ impl GpuCooling {
                     "fan": f,
                     "floor_percent": self.floor(&f.id),
                     "assignment": active.map(|a| &a.assignment),
+                    "temperature_c": self.temps.fresh(gpu_of(&f.id)).interlock_c(),
                     "applied_percent": active.and_then(|a| a.applied),
                     "unguarded": active.is_some_and(|a| a.unguarded),
                     "interlock": active.and_then(|a| a.interlocked),
@@ -555,6 +579,7 @@ impl Drop for GpuCooling {
 /// Deterministic in-memory backend for tests and `--simulate`-style demos.
 pub mod simulated {
     use super::*;
+    use crate::gpu_temps::GpuTemperatures;
     use std::sync::{Arc, Mutex};
 
     #[derive(Clone, Debug, Default, PartialEq)]
@@ -644,8 +669,17 @@ pub mod simulated {
                 Ok(())
             })
         }
-        fn temperature_c(&mut self, id: &str) -> Option<f32> {
-            self.with(id, |f| f.temp_c.ok_or_else(String::new)).ok()
+        fn temperature_reader(&self) -> Option<Reader> {
+            let fans = self.0.clone();
+            Some(Box::new(move |gpu| GpuTemperatures {
+                core_c: fans
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .find(|(id, _)| gpu_of(id) == gpu)
+                    .and_then(|(_, fan)| fan.temp_c),
+                hotspot_c: None,
+            }))
         }
     }
 }
@@ -655,7 +689,8 @@ pub mod simulated {
 /// hangs like a stuck driver call.
 #[cfg(feature = "cooling-fixture")]
 mod file_simulated {
-    use super::{GpuBackend, GpuFan};
+    use super::{GpuBackend, GpuFan, Reader};
+    use crate::gpu_temps::GpuTemperatures;
     use std::path::PathBuf;
 
     pub struct FileGpu(pub PathBuf);
@@ -697,22 +732,33 @@ mod file_simulated {
         fn release(&mut self, id: &str) -> Result<(), String> {
             self.write(id, "auto")
         }
-        fn temperature_c(&mut self, _id: &str) -> Option<f32> {
-            Some(45.0)
+        fn temperature_reader(&self) -> Option<Reader> {
+            Some(Box::new(|_| GpuTemperatures {
+                core_c: Some(45.0),
+                hotspot_c: None,
+            }))
         }
     }
+}
+
+fn lock<T>(api: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    api.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// NVIDIA Management Library adapter. The FFI lives in `freergb-gpu-nvml` so
 /// this crate keeps `unsafe_code = "forbid"`.
 mod nvml {
-    use super::{GpuBackend, GpuFan};
+    use super::{lock, GpuBackend, GpuFan, Reader};
+    use crate::gpu_temps::GpuTemperatures;
+    use std::sync::{Arc, Mutex};
 
-    pub struct Nvml(freergb_gpu_nvml::Nvml);
+    /// Shared with the temperature thread. If a read hangs, the next fan write
+    /// waits here, the heartbeat stops and the fan guard returns the fans.
+    pub struct Nvml(Arc<Mutex<freergb_gpu_nvml::Nvml>>);
 
     impl Nvml {
         pub fn load() -> Result<Self, String> {
-            freergb_gpu_nvml::Nvml::load().map(Self)
+            freergb_gpu_nvml::Nvml::load().map(|api| Self(Arc::new(Mutex::new(api))))
         }
     }
 
@@ -721,7 +767,7 @@ mod nvml {
             "nvml"
         }
         fn discover(&mut self) -> Vec<GpuFan> {
-            self.0
+            lock(&self.0)
                 .discover()
                 .into_iter()
                 .map(|f| GpuFan {
@@ -737,13 +783,20 @@ mod nvml {
                 .collect()
         }
         fn take_control(&mut self, id: &str) -> Result<(), String> {
-            self.0.take_control(id)
+            lock(&self.0).take_control(id)
         }
         fn set_duty(&mut self, id: &str, percent: f32) -> Result<(), String> {
-            self.0.set_duty(id, percent)
+            lock(&self.0).set_duty(id, percent)
         }
         fn release(&mut self, id: &str) -> Result<(), String> {
-            self.0.release(id)
+            lock(&self.0).release(id)
+        }
+        fn temperature_reader(&self) -> Option<Reader> {
+            let api = self.0.clone();
+            Some(Box::new(move |gpu| GpuTemperatures {
+                core_c: lock(&api).temperature_c(gpu),
+                hotspot_c: None,
+            }))
         }
     }
 }
@@ -752,13 +805,17 @@ mod nvml {
 /// the control path for AMD GPUs; LHM `/gpu-amd/*/control` stays read-only
 /// (docs/COOLING_SOURCES_GPU.md).
 mod adlx {
-    use super::{GpuBackend, GpuFan};
+    use super::{lock, GpuBackend, GpuFan, Reader};
+    use crate::gpu_temps::GpuTemperatures;
+    use std::sync::{Arc, Mutex};
 
-    pub struct Adlx(freergb_gpu_adlx::Adlx);
+    /// Shared with the temperature thread. If a read hangs, the next fan write
+    /// waits here, the heartbeat stops and the fan guard returns the fans.
+    pub struct Adlx(Arc<Mutex<freergb_gpu_adlx::Adlx>>);
 
     impl Adlx {
         pub fn load() -> Result<Self, String> {
-            freergb_gpu_adlx::Adlx::load().map(Self)
+            freergb_gpu_adlx::Adlx::load().map(|api| Self(Arc::new(Mutex::new(api))))
         }
     }
 
@@ -767,7 +824,7 @@ mod adlx {
             "adlx"
         }
         fn discover(&mut self) -> Vec<GpuFan> {
-            self.0
+            lock(&self.0)
                 .discover()
                 .into_iter()
                 .map(|f| GpuFan {
@@ -783,13 +840,26 @@ mod adlx {
                 .collect()
         }
         fn take_control(&mut self, id: &str) -> Result<(), String> {
-            self.0.take_control(id)
+            lock(&self.0).take_control(id)
         }
         fn set_duty(&mut self, id: &str, percent: f32) -> Result<(), String> {
-            self.0.set_duty(id, percent)
+            lock(&self.0).set_duty(id, percent)
         }
         fn release(&mut self, id: &str) -> Result<(), String> {
-            self.0.release(id)
+            lock(&self.0).release(id)
+        }
+        fn temperature_reader(&self) -> Option<Reader> {
+            let api = self.0.clone();
+            Some(Box::new(move |gpu| {
+                let sample = lock(&api).gpu_sensors(gpu);
+                GpuTemperatures {
+                    core_c: sample
+                        .as_ref()
+                        .and_then(|s| s.temperature_c)
+                        .map(|c| c as f32),
+                    hotspot_c: sample.and_then(|s| s.hotspot_c).map(|c| c as f32),
+                }
+            }))
         }
     }
 }
@@ -810,6 +880,8 @@ mod tests {
     fn controller(sim: &SimulatedGpu, state: &std::path::Path) -> GpuCooling {
         let mut gpu = GpuCooling::new(vec![Box::new(sim.clone())], Some(state.into()));
         gpu.start();
+        // Tests set samples with their own clock instead of the polling thread.
+        gpu.temps = GpuTemps::default();
         gpu
     }
 
@@ -838,8 +910,7 @@ mod tests {
         assert!(gpu.assign(manual(20.0)).is_err(), "below floor is rejected");
         gpu.assign(manual(65.0)).unwrap();
         assert!(sim.fan("sim:gpu0/fan0").manual);
-        gpu.tick(&CompositeFeed::default(), Instant::now());
-        assert_eq!(sim.fan("sim:gpu0/fan0").duty, 65.0);
+        assert_eq!(duty_after_tick(&mut gpu, &sim, Instant::now()), 65.0);
         assert!(state.join("gpu-control-journal.json").exists());
         assert_eq!(gpu.release(None).unwrap(), 1);
         assert!(!sim.fan("sim:gpu0/fan0").manual);
@@ -976,6 +1047,8 @@ mod tests {
     }
 
     fn duty_after_tick(gpu: &mut GpuCooling, sim: &SimulatedGpu, at: Instant) -> f32 {
+        let celsius = sim.fan("sim:gpu0/fan0").temp_c;
+        gpu.temps.set_for_test("sim:gpu0", at, celsius);
         gpu.tick(&CompositeFeed::default(), at);
         sim.fan("sim:gpu0/fan0").duty
     }
@@ -1019,6 +1092,32 @@ mod tests {
         assert_eq!(duty_after_tick(&mut gpu, &sim, at(t + 61_000)), 100.0);
         set_temp(&sim, Some(50.0));
         assert_eq!(duty_after_tick(&mut gpu, &sim, at(t + 62_000)), 60.0);
+    }
+
+    #[test]
+    fn manual_duty_uses_the_polled_temperature_and_goes_full_when_it_stops() {
+        use std::time::Duration;
+        let sim = SimulatedGpu::with_fans(&["sim:gpu0/fan0"]);
+        let mut gpu = GpuCooling::new(vec![Box::new(sim.clone())], Some(dir("polled")));
+        gpu.start();
+        gpu.assign(manual(60.0)).unwrap();
+        let begun = Instant::now();
+        while gpu.temps.sample("sim:gpu0").is_none() {
+            assert!(begun.elapsed() < Duration::from_secs(5), "no sample");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let now = Instant::now();
+        gpu.tick(&CompositeFeed::default(), now);
+        assert_eq!(sim.fan("sim:gpu0/fan0").duty, 60.0);
+        assert_eq!(gpu.view()["fans"][0]["temperature_c"], 45.0);
+        // The driver hangs: the same old sample is offered again and again.
+        gpu.temps = GpuTemps::default();
+        gpu.temps.set_for_test("sim:gpu0", now, Some(45.0));
+        for second in 1..=4 {
+            gpu.tick(&CompositeFeed::default(), now + Duration::from_secs(second));
+        }
+        assert_eq!(sim.fan("sim:gpu0/fan0").duty, 100.0);
+        assert_eq!(gpu.view()["fans"][0]["interlock"], "sensor_stale");
     }
 
     #[test]

@@ -50,6 +50,10 @@ C4. AMD GPU (RX 9060 XT, ADLX; prompt 09): `cooling.gpu.list` shows
     zero-RPM setting are back. Kill the daemon during control, restart ->
     the default fan curve is applied (check AMD Software). Record whether
     writes need administrator rights.
+C4a. GPU temperature from the driver: `cooling.gpu.list` shows `temperature_c`
+    within 2 C of `nvidia-smi` or AMD Software, idle and under load. At a manual
+    60 % the fan holds 60 % (`interlock: null`) below 85 C and goes to 100 %
+    above. A curve on the "(driver)" source follows the temperature.
 C5. Drive temperatures: `monitoring.sensors.list` shows provider `storage`
     for the NVMe/SATA drives (990 PRO x2, Toshiba HDD) with plausible values;
     motherboard fan readings keep updating every second meanwhile. Use one

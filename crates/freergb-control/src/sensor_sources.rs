@@ -34,6 +34,9 @@ pub fn classify(provider: &str, device: &str, sensor: &str) -> SourceCategory {
     if provider == "file" {
         return SourceCategory::File;
     }
+    if provider == "gpu.driver" {
+        return SourceCategory::Gpu;
+    }
     if ["liquid", "coolant", "water"]
         .iter()
         .any(|w| sensor.contains(w) || device.contains(w))
@@ -229,6 +232,7 @@ mod tests {
             ),
             Gpu
         );
+        assert_eq!(classify("gpu.driver", "adlx:768", "GPU Core (driver)"), Gpu);
         assert_eq!(
             classify("mainboard.lhm", "mainboard.lhm:/nvme/0", "Temperature"),
             Storage

@@ -17,7 +17,7 @@ Every Celsius reading the daemon caches becomes a curve/custom-sensor input in
 | Category | Windows (optional LHM provider) | Linux (hwmon) |
 |---|---|---|
 | CPU package/CCD/core | `IsCpuEnabled` (`/amdcpu`, `/intelcpu`) | `k10temp`, `coretemp`, `zenpower` |
-| GPU core/hotspot/memory | `IsGpuEnabled` (`/gpu-nvidia`, `/gpu-amd`, `/gpu-intel`) | `amdgpu`, `nouveau`, `i915`/`xe` |
+| GPU core/hotspot/memory | `IsGpuEnabled` (`/gpu-nvidia`, `/gpu-amd`, `/gpu-intel`); driver readings below | `amdgpu`, `nouveau`, `i915`/`xe`; driver readings below (NVIDIA) |
 | Motherboard | `IsMotherboardEnabled` (`/lpc/<chip>`) | SuperIO/EC drivers |
 | Storage NVMe/SATA | Not via LHM (blocked fan telemetry, 2026-11-05): own unprivileged reader `storage_temps.rs` / `crates/freergb-storage-temp` (storage-query IOCTL, provider `storage`, ids `/storage/<N>/temperature/0`) | `nvme`, `drivetemp` |
 | Liquid | Corsair iCUE LINK telemetry (device sensors) | same |
@@ -53,7 +53,7 @@ saves atomically (`-32602` on error, saved state unchanged).
 
 ## GPU fans
 
-`cooling.gpu.list` → `{started,paused,guard,backends,fans:[{fan,floor_percent,assignment,applied_percent,unguarded,interlock,fault}]}`.
+`cooling.gpu.list` → `{started,paused,guard,backends,fans:[{fan,floor_percent,assignment,temperature_c,applied_percent,unguarded,interlock,fault}]}`.
 `cooling.gpu.set` takes `{fan_id,mode:"manual",percent}` or
 `{fan_id,mode:"composite",output}` (a `cooling.curve_set` node) and requires the
 accepted safety notice (`-32006` otherwise). `cooling.gpu.release {fan_id?}`
@@ -79,6 +79,29 @@ Safety (same pattern as the motherboard providers):
 * duty never below `max(40 %, driver minimum)`; manual values below are refused;
 * composite output missing, older than 3 s or fail-safe → 100 %;
 * at most 16 assignments; unknown or non-controllable fans are refused.
+
+### GPU temperatures from the driver
+
+`gpu_temps.rs` reads the card's temperature through the same vendor libraries
+that control its fans (simulated tests only, no hardware acceptance):
+
+* NVML: `nvmlDeviceGetTemperatureV` (GPU die sensor), or the deprecated
+  `nvmlDeviceGetTemperature` on older drivers. Both are optional symbols.
+  Layout and version constant follow NVIDIA's `nvidia-ml-py` bindings.
+* ADLX: core and hotspot from the current-metrics API described below.
+
+They appear in the catalog as provider `gpu.driver`, category `gpu`, for example
+`["nvml:GPU-<uuid>","temperature/core"]`, and work without LHM. With LHM the same
+card is listed twice; the driver entries are labelled "(driver)".
+
+Manual duties use the core value (hotspot if there is no core value). Each vendor
+API is polled every 0.5 s on its own thread; a sample is stamped before the read.
+A failed read has no value. Without a value for more than 3 s, Manual goes to
+100 %; curves go to 100 % as for any missing source. If a read hangs, the next
+fan write of that vendor waits for it and the fan guard returns the fans.
+
+Only cards with a controllable fan are polled, so that a laptop GPU without
+one can still power down.
 
 ### AMD on Windows: ADLX, not LHM
 
@@ -116,9 +139,8 @@ catalog's freshness policy. A tuning curve's maximum speed is not live duty;
 ADLX fan discovery now reports `duty_percent: null` rather than presenting that
 curve target as a measurement. Actual RPM is available through `sensors()`.
 
-The new source API is not yet wired into the daemon's sensor catalog: existing
-Windows GPU temperature inputs continue to come from LHM. This source increment
-does not change the controller, recovery journal, supervisor or consent path.
+The daemon uses core and hotspot, see [below](#gpu-temperatures-from-the-driver);
+the RPM value is not used yet.
 Fake-vtable tests cover readings, unsupported/failed polls, invalid values,
 interface ownership, complete curve capture and duty/range validation. They do
 not load the installed ADLX runtime or provide new hardware acceptance evidence.
@@ -142,7 +164,8 @@ but `set` fails with an explanatory error. ADLX may also need elevation for
 tuning writes on some drivers; such failures surface the same way. A protected
 elevated GPU worker (like the motherboard broker) remains future work.
 
-Tests: `gpu_cooling::tests` (take/set/release, composite fail-safe, write fault,
+Tests: `gpu_temps::tests` (failed, stale and hanging reads), `freergb-gpu-nvml`
+(call selection, invalid values), `gpu_cooling::tests` (take/set/release, composite fail-safe, write fault,
 pause/drop/crash-journal recovery, refusal), `freergb-gpu-adlx` (range clamp,
 flat curve, vtable sizes, missing runtime, fake-interface metrics and curve-read
 failures, duty floor/step validation), `storage_temps::tests` (hanging

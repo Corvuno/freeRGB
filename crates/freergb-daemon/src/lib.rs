@@ -25,6 +25,7 @@ pub mod fan_coverage;
 pub mod fan_guard;
 pub mod fan_support;
 pub mod gpu_cooling;
+pub mod gpu_temps;
 pub mod hardware;
 pub mod hwmon;
 pub mod ipc;

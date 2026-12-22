@@ -344,17 +344,29 @@ impl Adlx {
     pub fn sensors(&mut self) -> Vec<AdlxSensors> {
         self.gpus
             .iter()
-            .filter_map(|&gpu| {
-                // SAFETY: GPU and optional monitoring service are held by self.
-                unsafe {
-                    let mut unique = 0;
-                    if !ok(((*(*gpu).vtbl).unique_id)(gpu, &mut unique)) {
-                        return None;
-                    }
-                    Some(sensors::read(self.performance, gpu, unique))
-                }
-            })
+            .filter_map(|&gpu| self.read_gpu(gpu, None))
             .collect()
+    }
+
+    /// Like [`Self::sensors`] for one GPU; no other GPU's metrics are queried.
+    pub fn gpu_sensors(&mut self, gpu_id: &str) -> Option<AdlxSensors> {
+        let wanted = gpu_id.strip_prefix("adlx:")?.parse().ok()?;
+        self.gpus
+            .iter()
+            .find_map(|&gpu| self.read_gpu(gpu, Some(wanted)))
+    }
+
+    fn read_gpu(&self, gpu: P<GpuVtbl>, wanted: Option<i32>) -> Option<AdlxSensors> {
+        // SAFETY: GPU and optional monitoring service are held by self.
+        unsafe {
+            let mut unique = 0;
+            if !ok(((*(*gpu).vtbl).unique_id)(gpu, &mut unique))
+                || wanted.is_some_and(|id| id != unique)
+            {
+                return None;
+            }
+            Some(sensors::read(self.performance, gpu, unique))
+        }
     }
 
     pub fn discover(&mut self) -> Vec<AdlxFan> {
