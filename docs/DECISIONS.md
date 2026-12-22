@@ -87,3 +87,9 @@
     automatically persistent modes are refused. No selection persistence or
     reconnect replay. Original fixture and virtual-device tests only, no family
     ports or hardware acceptance. See HARDWARE_MODULES.md, hardware effect modes.
+20. **OpenRGB as a device source (2026-12-22).** Optional client for the OpenRGB SDK,
+    off by default and loopback only, written from the protocol description so the
+    core stays MIT/Apache. OpenRGB owns every USB device it lists; freeRGB opens the
+    rest only when the list is stable and every entry is identified. Modes that save
+    automatically are never streamed. Protocol 5; version 6 follows later. Simulated
+    server tests only, no hardware acceptance. See OPENRGB_CLIENT.md.

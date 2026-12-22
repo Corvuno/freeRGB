@@ -221,3 +221,12 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
   to direct mode may not be reversible without Armoury Crate or a reboot. Before any write
   test: read-only probe (`0x82`, `0xB0`), find out how to read and restore the current mode,
   and ask the user.
+
+## OpenRGB network SDK (client)
+
+* Sources: the project's `Documentation/OpenRGBSDK.md` (packet ids and data blocks up to
+  version 5) and the published openrgb-python documentation (enum values, colour bytes
+  `R G B 0`). No OpenRGB code was used.
+* Packets used: 0, 1, 40, 50, 100, 1050, 1100, 1101. No packet that saves to a device.
+* Tests: hand-written byte fixtures and a simulated server. No real OpenRGB, no hardware.
+* Details and limits: [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md).

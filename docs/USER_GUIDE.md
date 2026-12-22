@@ -146,6 +146,9 @@ Close SignalRGB, iCUE, Synapse, OpenRGB and G HUB (also from the tray), then
 restart freeRGB. Check **Devices** for a conflict message. Replug USB devices
 and try another USB port without a hub.
 
+freeRGB can also use devices through OpenRGB, which then stays open. See
+[Devices through OpenRGB](OPENRGB_CLIENT.md).
+
 ### "Motherboard reader is starting"
 The optional motherboard reader (temperatures and fan speeds) is a separate
 helper process that needs a few seconds to load its library and driver, so the

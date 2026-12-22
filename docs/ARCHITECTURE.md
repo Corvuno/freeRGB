@@ -14,6 +14,7 @@ freergb-daemon ──┼─ freergb-protocols ── freergb-device-api ── f
 * **freergb-protocols** – vendor protocols as pure packet functions plus a state machine
   generic over `HidTransport`; `registry` maps interfaces to adapters.
 * **freergb-hid** – hidapi with native backends (Windows/Linux), report descriptor parser.
+* **freergb-openrgb** – client for the OpenRGB network SDK (`OPENRGB_CLIENT.md`).
 * **freergb-effects** – effects are pure functions of time → deterministic tests.
 * **freergb-plugins** – `RgbDevice` proxy for explicit native child processes;
   validated JSON manifests, versioned stdio frames and bounded asynchronous I/O.

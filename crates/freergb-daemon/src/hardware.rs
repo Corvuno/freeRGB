@@ -39,6 +39,13 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     if lock(engine).lighting_paused() {
         conflicts.push(crate::engine::PAUSED_BY_USER);
     }
+    let list = freergb_hid::enumerate();
+    let share = crate::openrgb::sync(
+        engine,
+        list.as_deref().unwrap_or_default(),
+        conflicts.iter().any(|c| *c != crate::openrgb::PRODUCT),
+    );
+    share.adjust(&mut conflicts);
     {
         let mut e = lock(engine);
         if e.conflicts() != conflicts.as_slice() {
@@ -54,8 +61,12 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
             }
             e.set_conflicts(conflicts.clone());
         }
+        // Devices OpenRGB drives are closed here before anything is reopened.
+        if e.openrgb.set_owned(share.owned()) {
+            e.release_hardware();
+        }
     }
-    let list = match freergb_hid::enumerate() {
+    let list = match list {
         Ok(l) => l,
         Err(e) => {
             tracing::warn!(error = %e, "HID enumeration failed");
@@ -87,6 +98,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     // HID path -> built-in adapter's device name; modules never claim these.
     let mut builtin = std::collections::BTreeMap::new();
     for info in &list {
+        if share.owns(info.vid, info.pid) {
+            builtin.insert(info.path.clone(), crate::openrgb::PRODUCT.to_owned());
+            continue;
+        }
         let Some(m) = registry::match_interface_with(
             &opts.user_devices,
             info.vid,
@@ -189,6 +204,11 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         .as_ref()
         .map(|m| m.configured())
         .unwrap_or_default();
+    if share.active() {
+        // As with any other running RGB software: cooling plugins keep the
+        // device they have and take no new one.
+        return added;
+    }
     lock(engine).cooling_plugins.scan(&list, &|info| {
         builtin.contains_key(&info.path)
             || configured.contains_key(&freergb_modules::setup::device_key(

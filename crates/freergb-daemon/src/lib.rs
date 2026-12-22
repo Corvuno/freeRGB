@@ -37,6 +37,7 @@ pub mod modules;
 pub mod native_bridge;
 pub mod native_session;
 pub mod onboarding;
+pub mod openrgb;
 pub mod profiles;
 pub mod report;
 pub mod state;

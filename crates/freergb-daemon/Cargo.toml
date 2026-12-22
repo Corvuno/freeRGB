@@ -37,6 +37,7 @@ freergb-device-api.workspace = true
 freergb-protocols.workspace = true
 freergb-effects.workspace = true
 freergb-hid.workspace = true
+freergb-openrgb.workspace = true
 freergb-audio.workspace = true
 freergb-screen.workspace = true
 freergb-plugins.workspace = true

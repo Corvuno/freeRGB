@@ -299,6 +299,10 @@ fn main() -> Result<()> {
         .map(|path| freergb_plugins::Manifest::load(path))
         .collect::<std::io::Result<Vec<_>>>()?;
     engine.controls.input_enabled = args.enable_input_macros;
+    if !args.no_hardware {
+        // Connects only if switched on (openrgb.set); off by default.
+        engine.openrgb.allow();
+    }
     engine
         .configure_plugins(manifests, !args.no_hardware)
         .map_err(anyhow::Error::msg)?;
@@ -457,6 +461,7 @@ fn render_loop(
                 .modules
                 .as_ref()
                 .is_some_and(|m| m.rescan.swap(false, Ordering::SeqCst));
+            let requested = lock(&engine).openrgb.take_rescan() || requested;
             if requested || last_scan.elapsed() >= every {
                 last_scan = Instant::now();
                 let n = hardware::scan(&engine, &scan_opts);
