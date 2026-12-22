@@ -15,6 +15,7 @@ members = [
     "crates/freergb-client",
     "crates/freergb-session",
     "crates/freergb-gui",
+    "crates/freergb-gui-slint",
     "crates/freergb-gui-win32",
     "crates/freergb-installer",
     "crates/freergb-audio",

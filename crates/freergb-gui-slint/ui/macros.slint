@@ -1,0 +1,504 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Select, SliderField, ColorField, SwitchRow, Input, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, Separator, Banner, Toggle } from "@freergb/kit.slint";
+import { Field } from "lighting.slint";
+import { Shortcuts } from "automation.slint";
+
+export struct StepRow {
+    kind: string,
+    title: string,
+    text: string,
+    number: float,
+    number-text: string,
+    color: color,
+    choice: int,
+    options: [string],
+    fields: [Field],
+    ctrl: bool,
+    alt: bool,
+    shift: bool,
+    meta: bool,
+    hint: string,
+}
+export struct MacroRow { name: string, detail: string, selected: bool }
+
+export global Macros {
+    in property <bool> connected;
+    in-out property <int> tab;
+    in property <[MacroRow]> items;
+    // Selected macro (an unsaved draft has an empty title).
+    in property <string> title;
+    in-out property <string> name;
+    in property <int> repeat: 1;
+    in property <[StepRow]> steps;
+    in property <[string]> step-types;
+    in-out property <int> add-type;
+    in property <string> problem;
+    in property <bool> can-save;
+    in property <bool> can-run;
+    in property <bool> can-delete;
+    in property <bool> saved;
+    in property <bool> confirm-delete;
+    in property <string> running;
+    in property <string> error;
+
+    in property <bool> recording;
+    in-out property <bool> record-text;
+    in-out property <string> recorded-text;
+    in property <string> record-summary;
+
+    in property <[string]> devices;
+    in-out property <int> device: -1;
+    in property <[string]> keys;
+    in-out property <int> key: -1;
+    in property <[string]> names;
+    in-out property <int> target: -1;
+    in property <[string]> bindings;
+    in-out property <bool> keys-enabled;
+
+    callback new-macro();
+    callback select(string);
+    callback run(string);
+    callback stop();
+    callback name-edited(string);
+    callback set-repeat(int);
+    callback add-step();
+    callback move-step(int, int);
+    callback remove-step(int);
+    callback set-number(int, float);
+    callback set-color(int, color);
+    callback set-text(int, string);
+    callback set-choice(int, int);
+    callback set-modifier(int, string, bool);
+    callback set-field(int, string, float);
+    callback set-field-color(int, string, color);
+    callback save();
+    callback run-selected();
+    callback delete();
+
+    callback set-tab(int);
+    callback record();
+    callback record-stop();
+    callback record-discard();
+    callback record-key(string, bool);
+
+    callback pick-device(int);
+    callback assign();
+    callback unassign(int);
+    callback set-keys-enabled(bool);
+}
+
+// Selectable entry of the macro list with a run button.
+component Item inherits Rectangle {
+    in property <MacroRow> data;
+    height: 52px;
+    border-radius: Theme.radius;
+    background: data.selected ? Theme.accent : touch.has-hover ? Theme.muted : transparent;
+    accessible-role: list-item;
+    accessible-label: data.name;
+    accessible-item-selectable: true;
+    accessible-item-selected: data.selected;
+    accessible-action-default => { Macros.select(data.name); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { Macros.select(root.data.name); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { Macros.select(root.data.name); return accept; }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+            Muted { text: root.data.detail; font-size: Theme.text-xs; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                small: true;
+                variant: ghost;
+                icon: Icons.play;
+                label: Tr.t("macros.macrosView.run") + " " + root.data.name;
+                enabled: Macros.running == "";
+                clicked => { Macros.run(root.data.name); }
+            }
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+}
+
+component TextArea inherits Rectangle {
+    in-out property <string> text <=> edit.text;
+    in property <string> label;
+    in property <string> placeholder;
+    callback edited(string);
+    public function focus-input() { edit.focus(); }
+    out property <bool> focused: edit.has-focus;
+    height: 76px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.input;
+    background: Theme.background;
+    accessible-role: text-input;
+    accessible-label: label;
+    accessible-value: text;
+    Rectangle {
+        x: 11px;
+        y: 8px;
+        width: parent.width - 22px;
+        height: parent.height - 16px;
+        clip: true;
+        Text {
+            width: 100%;
+            height: 100%;
+            text: edit.text == "" ? root.placeholder : "";
+            color: Theme.muted-foreground;
+            font-size: Theme.text;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        edit := TextInput {
+            width: 100%;
+            height: 100%;
+            single-line: false;
+            wrap: word-wrap;
+            color: Theme.foreground;
+            font-size: Theme.text;
+            selection-background-color: Theme.ring.with-alpha(0.4);
+            selection-foreground-color: Theme.foreground;
+            accessible-role: none;
+            edited => { root.edited(self.text); }
+        }
+    }
+    FocusRing { shown: edit.has-focus; }
+}
+
+component Step inherits Rectangle {
+    in property <StepRow> data;
+    in property <int> index;
+    in property <int> count;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: list-item;
+    accessible-label: (index + 1) + ". " + data.title;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: start;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: Theme.accent;
+                Txt { text: root.index + 1; font-size: Theme.text-xs; font-weight: Theme.medium; horizontal-alignment: center; }
+            }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 2px;
+                Txt { text: root.data.title; font-weight: Theme.medium; horizontal-stretch: 1; overflow: elide; height: 30px; }
+                Button { small: true; variant: ghost; icon: Icons.arrow-up; label: Tr.t("macros.stepEditor.moveStepUp"); enabled: root.index > 0; clicked => { Macros.move-step(root.index, -1); } }
+                Button { small: true; variant: ghost; icon: Icons.arrow-down; label: Tr.t("macros.stepEditor.moveStepDown"); enabled: root.index + 1 < root.count; clicked => { Macros.move-step(root.index, 1); } }
+                Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("macros.stepEditor.removeStep"); clicked => { Macros.remove-step(root.index); } }
+            }
+            if root.data.kind == "delay": SliderField {
+                label: Tr.t("macros.stepEditor.seconds");
+                value-text: root.data.number-text;
+                value: root.data.number;
+                minimum: 0;
+                maximum: 10000;
+                step: 50;
+                changed(v) => { Macros.set-number(root.index, v); }
+            }
+            if root.data.kind == "brightness": SliderField {
+                label: Tr.t("macros.stepEditor.brightness");
+                value-text: root.data.number-text;
+                value: root.data.number;
+                changed(v) => { Macros.set-number(root.index, v); }
+            }
+            if root.data.kind == "color": ColorField {
+                label: Tr.t("macros.stepEditor.colour");
+                value: root.data.color;
+                changed(c) => { Macros.set-color(root.index, c); }
+            }
+            if root.data.kind == "effect": Select {
+                label: Tr.t("macros.stepEditor.effect");
+                options: root.data.options;
+                selected: root.data.choice;
+                placeholder: root.data.text;
+                picked(i) => { Macros.set-choice(root.index, i); }
+            }
+            for field in root.data.fields: VerticalLayout {
+                if field.is-color: ColorField {
+                    label: field.label;
+                    value: field.color;
+                    changed(c) => { Macros.set-field-color(root.index, field.key, c); }
+                }
+                if !field.is-color: SliderField {
+                    label: field.label;
+                    value-text: field.text;
+                    value: field.value;
+                    minimum: field.minimum;
+                    maximum: field.maximum;
+                    step: field.step;
+                    changed(v) => { Macros.set-field(root.index, field.key, v); }
+                }
+            }
+            if root.data.kind == "text": TextArea {
+                label: Tr.t("macros.stepEditor.text");
+                placeholder: Tr.t("macros.stepEditor.textToTypeIntoTheFocusedApp");
+                text: root.data.text;
+                edited(v) => { Macros.set-text(root.index, v); }
+            }
+            if root.data.kind == "key" || root.data.kind == "key_down" || root.data.kind == "key_up": Select {
+                label: root.data.kind == "key" ? Tr.t("macros.stepEditor.key") : Tr.t("macros.stepEditor.recordedKey");
+                options: root.data.options;
+                selected: root.data.choice;
+                placeholder: root.data.text;
+                picked(i) => { Macros.set-choice(root.index, i); }
+            }
+            if root.data.kind == "chord": HorizontalLayout {
+                spacing: 6px;
+                Toggle { text: "Ctrl"; checked: root.data.ctrl; clicked => { Macros.set-modifier(root.index, "ctrl", !root.data.ctrl); } }
+                Toggle { text: "Alt"; checked: root.data.alt; clicked => { Macros.set-modifier(root.index, "alt", !root.data.alt); } }
+                Toggle { text: "Shift"; checked: root.data.shift; clicked => { Macros.set-modifier(root.index, "shift", !root.data.shift); } }
+                Toggle { text: "Meta"; checked: root.data.meta; clicked => { Macros.set-modifier(root.index, "meta", !root.data.meta); } }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Select {
+                        height: 32px;
+                        label: Tr.t("macros.stepEditor.key");
+                        options: root.data.options;
+                        selected: root.data.choice;
+                        placeholder: Tr.t("macros.stepEditor.key");
+                        picked(i) => { Macros.set-choice(root.index, i); }
+                    }
+                }
+            }
+            if root.data.hint != "": Muted { text: root.data.hint; wrap: word-wrap; font-size: Theme.text-xs; }
+        }
+    }
+}
+
+// Focus-scoped capture: only keys typed while the pad has the focus are sent.
+component RecordingPanel inherits Section {
+    title: Tr.t("macros.recordingPanel.macroRecording");
+    description: Tr.t("macros.recordingPanel.recordingUnsavedFocusedPadOnly30S");
+    if Macros.record-summary != "": Muted { text: Macros.record-summary; }
+    if Macros.record-text: area := TextArea {
+        label: Tr.t("macros.recordingPanel.recordingPad");
+        placeholder: Tr.t("macros.recordingPanel.recordText");
+        text <=> Macros.recorded-text;
+        init => { self.focus-input(); }
+        changed focused => { if (!self.focused) { Macros.record-discard(); } }
+    }
+    if !Macros.record-text: Rectangle {
+        height: 92px;
+        border-radius: Theme.radius;
+        border-width: pad.has-focus ? 2px : 1px;
+        border-color: pad.has-focus ? Theme.danger : Theme.input;
+        background: Theme.muted;
+        accessible-role: text-input;
+        accessible-label: Tr.t("macros.recordingPanel.recordingPad");
+        Txt {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            text: Tr.t("macros.recordingPanel.typeKeysHereFocusChangesDiscardRecording");
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            font-size: Theme.text-sm;
+        }
+        TouchArea { clicked => { pad.focus(); } }
+        pad := FocusScope {
+            init => { self.focus(); }
+            changed has-focus => { if (!self.has-focus) { Macros.record-discard(); } }
+            key-pressed(event) => {
+                if (event.text == Key.F12) { Macros.record-stop(); return accept; }
+                Macros.record-key(event.text, true);
+                accept
+            }
+            key-released(event) => {
+                Macros.record-key(event.text, false);
+                accept
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Button { variant: primary; icon: Icons.square; text: Tr.t("macros.recordingPanel.stopAndReview"); clicked => { Macros.record-stop(); } }
+        Button { variant: ghost; text: Tr.t("macros.recordingPanel.discard"); clicked => { Macros.record-discard(); } }
+    }
+}
+
+component Editor inherits Section {
+    title: Macros.title == "" ? Tr.t("macros.macrosView.newMacro") : Macros.title;
+    HorizontalLayout {
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            Muted { text: Tr.t("macros.macrosView.macroName"); }
+            Input {
+                label: Tr.t("macros.macrosView.macroName");
+                placeholder: Tr.t("macros.macrosView.eGMovieMode");
+                text <=> Macros.name;
+                edited(v) => { Macros.name-edited(v); }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Muted { text: Tr.t("macros.macrosView.repeat"); }
+            HorizontalLayout {
+                spacing: 6px;
+                Button { text: "−"; label: Tr.t("macros.macrosView.repeat") + " −"; enabled: Macros.repeat > 1; clicked => { Macros.set-repeat(Macros.repeat - 1); } }
+                Txt { width: 40px; text: Macros.repeat + "×"; horizontal-alignment: center; accessible-role: AccessibleRole.text; }
+                Button { text: "+"; label: Tr.t("macros.macrosView.repeat") + " +"; enabled: Macros.repeat < 20; clicked => { Macros.set-repeat(Macros.repeat + 1); } }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        for step[i] in Macros.steps: Step {
+            data: step;
+            index: i;
+            count: Macros.steps.length;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Select {
+            width: 180px;
+            horizontal-stretch: 0;
+            label: Tr.t("macros.macrosView.stepToAdd");
+            options: Macros.step-types;
+            selected <=> Macros.add-type;
+        }
+        Button { icon: Icons.plus; text: Tr.t("macros.macrosView.addStep"); enabled: Macros.steps.length < 128; clicked => { Macros.add-step(); } }
+    }
+    if Macros.problem != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Macros.problem; }
+    Separator { }
+    HorizontalLayout {
+        spacing: 8px;
+        Button {
+            variant: primary;
+            icon: Icons.save;
+            text: Macros.saved ? Tr.t("macros.macrosView.saved") : Tr.t("macros.macrosView.saveMacro");
+            enabled: Macros.can-save;
+            clicked => { Macros.save(); }
+        }
+        Button { icon: Icons.play; text: Tr.t("macros.macrosView.run"); enabled: Macros.can-run; clicked => { Macros.run-selected(); } }
+        Rectangle { horizontal-stretch: 1; }
+        if Macros.can-delete: Button {
+            variant: Macros.confirm-delete ? ButtonVariant.destructive : ButtonVariant.ghost;
+            icon: Macros.confirm-delete ? @image-url("") : Icons.trash-2;
+            text: Macros.confirm-delete ? Tr.t("common.deleteConfirm") : "";
+            label: Tr.named("macros.deleteNamed", Macros.title);
+            clicked => { Macros.delete(); }
+        }
+    }
+}
+
+component DeviceKeys inherits Scroll {
+    Section {
+        title: Tr.t("macros.deviceKeysPanel.deviceMacroKeys");
+        description: Tr.t("macros.deviceKeysPanel.assignMappedF6F10KeysTypingKeys");
+        Banner { tone: warning; icon: Icons.info; text: Tr.t("macros.deviceKeysPanel.physicalSourceIdentityAwaitsOwnerVerificationAnonymous"); }
+        if Macros.devices.length == 0: Muted { text: Tr.t("macros.deviceKeysPanel.noDevices"); wrap: word-wrap; }
+        if Macros.devices.length > 0: HorizontalLayout {
+            spacing: 8px;
+            Select { label: Tr.t("macros.deviceKeysPanel.device"); placeholder: Tr.t("macros.deviceKeysPanel.chooseDevice"); options: Macros.devices; selected <=> Macros.device; picked(i) => { Macros.pick-device(i); } }
+            Select { width: 140px; horizontal-stretch: 0; label: Tr.t("macros.deviceKeysPanel.deviceKey"); placeholder: Tr.t("macros.deviceKeysPanel.deviceKey"); options: Macros.keys; selected <=> Macros.key; }
+            Select { label: Tr.t("macros.deviceKeysPanel.savedMacro"); placeholder: Tr.t("macros.deviceKeysPanel.chooseMacro"); options: Macros.names; selected <=> Macros.target; }
+            Button { variant: primary; text: Tr.t("macros.deviceKeysPanel.assign"); enabled: Macros.device >= 0 && Macros.key >= 0 && Macros.target >= 0; clicked => { Macros.assign(); } }
+        }
+        for entry[i] in Macros.bindings: HorizontalLayout {
+            spacing: 8px;
+            Txt { text: entry; horizontal-stretch: 1; overflow: elide; }
+            Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("macros.deviceKeysPanel.remove") + " " + entry; clicked => { Macros.unassign(i); } }
+        }
+        Separator { }
+        SwitchRow {
+            title: Tr.t("macros.deviceKeysPanel.enableDeviceMacroKeysForThisSession");
+            checked <=> Macros.keys-enabled;
+            toggled(v) => { Macros.set-keys-enabled(v); }
+        }
+    }
+}
+
+export component MacrosPage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("nav.macros");
+        description: Tr.t("nav.macros.hint");
+        VerticalLayout {
+            alignment: center;
+            Tabs {
+                options: [Tr.t("macros.tab.sequences"), Tr.t("macros.deviceKeysPanel.deviceMacroKeys"), Tr.t("macros.tab.shortcuts")];
+                selected <=> Macros.tab;
+                picked(i) => { Macros.set-tab(i); }
+            }
+        }
+    }
+    if !Macros.connected: VerticalLayout {
+        vertical-stretch: 1;
+        alignment: start;
+        padding-left: 28px;
+        padding-right: 28px;
+        EmptyState { icon: Icons.plug; title: Tr.t("shell.offline.title"); }
+    }
+    if Macros.connected && Macros.tab == 1: DeviceKeys { vertical-stretch: 1; }
+    if Macros.connected && Macros.tab == 2: Shortcuts { vertical-stretch: 1; }
+    if Macros.connected && Macros.tab == 0: HorizontalLayout {
+        vertical-stretch: 1;
+        VerticalLayout {
+            width: 268px;
+            padding-left: 28px;
+            padding-top: 4px;
+            spacing: 8px;
+            Button { icon: Icons.plus; text: Tr.t("macros.macrosView.newMacro"); clicked => { Macros.new-macro(); } }
+            Button { icon: Icons.circle-dot; text: Tr.t("macros.recordingPanel.record"); enabled: !Macros.recording && Macros.running == ""; clicked => { Macros.record(); } }
+            SwitchRow {
+                title: Tr.t("macros.recordingPanel.recordText");
+                checked <=> Macros.record-text;
+                enabled: !Macros.recording;
+            }
+            Separator { }
+            if Macros.items.length == 0: Muted { text: Tr.t("macros.shortcutsPanel.nothingSavedYet"); horizontal-alignment: center; height: 40px; }
+            Scroll {
+                pad: 0px;
+                pad-top: 0px;
+                VerticalLayout {
+                    spacing: 2px;
+                    for item in Macros.items: Item { data: item; }
+                }
+            }
+        }
+        Scroll {
+            pad: 20px;
+            if Macros.running != "": Banner {
+                icon: Icons.zap;
+                text: Tr.named("macros.running", Macros.running);
+                Button { small: true; icon: Icons.square; text: Tr.t("macros.macrosView.stop"); clicked => { Macros.stop(); } }
+            }
+            if Macros.error != "": Banner {
+                tone: danger;
+                icon: Icons.triangle-alert;
+                text: Tr.t("macros.macrosView.lastMacroStopped") + " " + Macros.error;
+            }
+            if Macros.recording: RecordingPanel { }
+            Editor { }
+        }
+    }
+}

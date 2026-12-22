@@ -52,6 +52,15 @@ pub struct DeviceInfo {
     pub firmware: Option<String>,
 }
 
+/// USB devices that a person confirmed to work with freeRGB (docs/DEVICES.md).
+/// Everything else was only tested against simulated devices. A test keeps this
+/// in step with `docs/openrgb-compatibility.json`.
+pub const HARDWARE_VERIFIED: &[(u16, u16)] = &[(0x1b1c, 0x0c3f), (0x1b1c, 0x1bfd)];
+
+pub fn hardware_verified(vid: u16, pid: u16) -> bool {
+    HARDWARE_VERIFIED.contains(&(vid, pid))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeviceStatus {
     Disconnected,
@@ -141,4 +150,28 @@ pub fn check_frame(layout: &LedLayout, frame: &Frame) -> Result<(), DeviceError>
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verified_devices_match_the_compatibility_list() {
+        let list: serde_json::Value =
+            serde_json::from_str(include_str!("../../../docs/openrgb-compatibility.json")).unwrap();
+        let mut ids: Vec<_> = list["devices"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["status"] == "hardware-verified")
+            .map(|d| d["ids"].as_str().unwrap().to_owned())
+            .collect();
+        ids.sort();
+        let ours: Vec<_> = HARDWARE_VERIFIED
+            .iter()
+            .map(|(vid, pid)| format!("{vid:04x}:{pid:04x}"))
+            .collect();
+        assert_eq!(ids, ours);
+    }
 }

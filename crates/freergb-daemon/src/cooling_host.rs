@@ -225,6 +225,9 @@ mod tests {
                 "lease_ms":1000,"owned":true,"physical_write_verified":false,"tier":"lhm_supported",
                 "telemetry":{"sequence":1,"temperature_c":45,"rpm":900,"age_ms":initial_age_ms,
                     "sources":{"temperature_sequence":1,"rpm_sequence":1,"temperature_age_ms":initial_age_ms,"rpm_age_ms":0}}});
+            // A real worker needs time to open the hardware. Without it, the first two
+            // RPM values can share a millisecond, which is a clock fault by design.
+            tokio::time::sleep(Duration::from_millis(5)).await;
             worker
                 .get_mut()
                 .write_all(format!("{reply}\n").as_bytes())

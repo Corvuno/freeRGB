@@ -1,0 +1,283 @@
+// First-run wizard: covers the whole window until the daemon reports setup as done.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Scroll, FocusRing } from "@freergb/kit.slint";
+import { KindIcon } from "devices.slint";
+
+export struct Risk { title: string, text: string }
+export struct Confirmation { text: string, checked: bool }
+export struct WizardDevice { name: string, id: string, kind: string }
+
+export global Onboarding {
+    in-out property <bool> active;
+    in-out property <bool> acknowledged;
+    in-out property <bool> busy;
+    // 0 welcome, 1 safety, 2 devices, 3 fans, 4 done
+    in-out property <int> step;
+    in-out property <bool> confirming;
+    in-out property <bool> all-checked;
+    in property <string> safety-title;
+    in property <[Risk]> risks;
+    in property <[string]> terms;
+    in property <[Confirmation]> confirmations;
+    in property <[WizardDevice]> devices;
+    callback check(int, bool);
+    callback accept();
+    callback devices-done();
+    callback finish();
+    // From Settings.
+    callback run-again();
+    callback revoke();
+}
+
+component Checkbox inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(bool);
+    function flip() { toggled(!checked); }
+    accessible-role: checkbox;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => { flip(); }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: root.checked ? Theme.primary : Theme.ring;
+                background: root.checked ? Theme.primary : Theme.background;
+                if root.checked: Icon { source: Icons.check; size: 14px; color: Theme.primary-foreground; }
+                FocusRing { shown: scope.has-focus; radius: 4px; }
+            }
+        }
+        Txt { text: root.text; wrap: word-wrap; horizontal-stretch: 1; }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.flip(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.flip(); return accept; }
+            reject
+        }
+    }
+}
+
+component Title inherits Text {
+    color: Theme.foreground;
+    font-size: 28px;
+    font-weight: Theme.medium;
+    letter-spacing: -0.5px;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+component Body inherits Text {
+    color: Theme.muted-foreground;
+    font-size: Theme.text;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+component Steps inherits HorizontalLayout {
+    property <[string]> labels: [
+        Tr.t("onboarding.step.welcome"), Tr.t("onboarding.step.safety"), Tr.t("onboarding.step.devices"),
+        Tr.t("onboarding.step.fans"), Tr.t("onboarding.step.summary"),
+    ];
+    spacing: 8px;
+    alignment: start;
+    accessible-role: list;
+    accessible-label: Tr.t("onboarding.progress");
+    for label[i] in root.labels: HorizontalLayout {
+        spacing: 8px;
+        accessible-role: list-item;
+        accessible-label: label;
+        accessible-item-selected: i == Onboarding.step;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 12px;
+                background: i <= Onboarding.step ? Theme.primary : Theme.muted;
+                if i < Onboarding.step: Icon { source: Icons.check; size: 14px; color: Theme.primary-foreground; }
+                if i >= Onboarding.step: Text {
+                    text: i + 1;
+                    color: i == Onboarding.step ? Theme.primary-foreground : Theme.muted-foreground;
+                    font-size: Theme.text-xs;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        Muted { text: label; color: i == Onboarding.step ? Theme.foreground : Theme.muted-foreground; }
+        if i + 1 < root.labels.length: VerticalLayout {
+            alignment: center;
+            Rectangle { width: 24px; height: 1px; background: Theme.border; }
+        }
+    }
+}
+
+// One wizard page: header, progress and a centred column that scrolls.
+component Page inherits Scroll {
+    pad: max(28px, (self.width - 800px) / 2);
+    pad-top: 32px;
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        VerticalLayout { alignment: center; Image { source: @image-url("../../../assets/icons/freergb.png"); width: 24px; height: 24px; } }
+        Txt { text: "freeRGB"; font-weight: Theme.medium; font-size: Theme.text-lg; }
+        Muted { text: Tr.t("onboarding.setup"); }
+    }
+    Steps { }
+    Rectangle { height: 8px; }
+    @children
+}
+
+component Feature inherits Card {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    horizontal-stretch: 1;
+    // Equal columns regardless of how long the texts are.
+    preferred-width: 100px;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+        HorizontalLayout { alignment: start; Icon { size: 20px; source: root.icon; } }
+        Txt { text: root.title; font-weight: Theme.medium; wrap: word-wrap; }
+        Muted { text: root.text; wrap: word-wrap; }
+    }
+}
+
+component Actions inherits HorizontalLayout {
+    alignment: start;
+    spacing: 8px;
+}
+
+component SafetyNotice inherits Card {
+    border-width: 2px;
+    border-color: Theme.danger;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: start; Icon { size: 28px; source: Icons.triangle-alert; color: Theme.danger; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text { text: Onboarding.safety-title; color: Theme.danger; font-size: 20px; font-weight: Theme.medium; wrap: word-wrap; accessible-role: text; }
+                Txt { text: Tr.t("onboarding.safety.intro"); wrap: word-wrap; font-size: Theme.text-sm; }
+                Muted { text: Tr.t("onboarding.safety.langNote"); wrap: word-wrap; font-size: Theme.text-xs; }
+            }
+        }
+        for risk in Onboarding.risks: VerticalLayout {
+            spacing: 2px;
+            Txt { text: risk.title; font-weight: Theme.medium; wrap: word-wrap; }
+            Body { text: risk.text; font-size: Theme.text-sm; }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        for term in Onboarding.terms: Body { text: term; font-size: Theme.text-sm; color: Theme.foreground; }
+        Rectangle { height: 1px; background: Theme.border; }
+        for item[i] in Onboarding.confirmations: Checkbox {
+            text: item.text;
+            checked: item.checked;
+            toggled(v) => { Onboarding.check(i, v); }
+        }
+        // A second, explicit question before fan control is unlocked.
+        if Onboarding.confirming: Rectangle {
+            border-width: 1px;
+            border-color: Theme.danger;
+            border-radius: Theme.radius;
+            background: Theme.danger.with-alpha(0.08);
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                Txt { text: Tr.t("onboarding.safety.sure"); font-weight: Theme.medium; }
+                Body { text: Tr.t("onboarding.safety.sureText"); font-size: Theme.text-sm; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    Button { variant: ghost; text: Tr.t("onboarding.safety.back"); enabled: !Onboarding.busy; clicked => { Onboarding.confirming = false; } }
+                    Button { variant: destructive; text: Tr.t("onboarding.safety.yes"); enabled: !Onboarding.busy; clicked => { Onboarding.accept(); } }
+                }
+            }
+        }
+        if !Onboarding.confirming: HorizontalLayout {
+            spacing: 16px;
+            Muted { text: Tr.t("onboarding.safety.without"); wrap: word-wrap; horizontal-stretch: 1; font-size: Theme.text-xs; }
+            VerticalLayout {
+                alignment: center;
+                Button { variant: destructive; text: Tr.t("onboarding.safety.accept"); enabled: Onboarding.all-checked; clicked => { Onboarding.confirming = true; } }
+            }
+        }
+    }
+}
+
+export component OnboardingPage inherits Rectangle {
+    // The whole screen turns red while the safety notice is open.
+    background: Onboarding.step == 1 && !Onboarding.acknowledged ? (Theme.dark ? #2a0808 : #fee2e2) : Theme.background;
+    accessible-role: groupbox;
+    accessible-label: Tr.t("onboarding.dialog");
+    // Nothing behind the wizard may be clicked or scrolled.
+    TouchArea { scroll-event(e) => { accept } }
+
+    if Onboarding.step == 0: Page {
+        Title { text: Tr.t("onboarding.welcome.title"); }
+        Body { text: Tr.t("onboarding.welcome.text"); }
+        HorizontalLayout {
+            spacing: 12px;
+            Feature { icon: Icons.triangle-alert; title: Tr.t("onboarding.welcome.safetyTitle"); text: Tr.t("onboarding.welcome.safetyText"); }
+            Feature { icon: Icons.lightbulb; title: Tr.t("onboarding.welcome.devicesTitle"); text: Tr.t("onboarding.welcome.devicesText"); }
+            Feature { icon: Icons.fan; title: Tr.t("onboarding.welcome.fansTitle"); text: Tr.t("onboarding.welcome.fansText"); }
+        }
+        Actions { Button { variant: primary; text: Tr.t("onboarding.welcome.start"); clicked => { Onboarding.step = 1; } } }
+    }
+    if Onboarding.step == 1: Page {
+        if Onboarding.acknowledged: VerticalLayout {
+            spacing: 16px;
+            Title { text: Tr.t("onboarding.accepted.title"); }
+            Body { text: Tr.t("onboarding.accepted.text"); }
+            Actions { Button { variant: primary; text: Tr.t("onboarding.continue"); clicked => { Onboarding.step = 2; } } }
+        }
+        if !Onboarding.acknowledged: SafetyNotice { }
+        if !Onboarding.acknowledged: Actions { Button { variant: ghost; text: Tr.t("onboarding.skipSafety"); clicked => { Onboarding.step = 2; } } }
+    }
+    if Onboarding.step == 2: Page {
+        Title { text: Tr.t("onboarding.welcome.devicesTitle"); }
+        Body { text: Tr.t("onboarding.welcome.devicesText"); }
+        if Onboarding.devices.length == 0: Body { text: Tr.t("onboarding.devices.none"); }
+        for device in Onboarding.devices: Card {
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 12px;
+                KindIcon { kind: device.kind; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Txt { text: device.name; font-weight: Theme.medium; overflow: elide; }
+                    Muted { text: device.id; overflow: elide; font-size: Theme.text-xs; }
+                }
+            }
+        }
+        Actions { Button { variant: primary; text: Tr.t("onboarding.continue"); clicked => { Onboarding.devices-done(); } } }
+    }
+    if Onboarding.step == 3: Page {
+        Title { text: Tr.t("onboarding.fans.title"); }
+        Body { text: Tr.t("onboarding.fans.later"); }
+        Actions { Button { variant: primary; text: Tr.t("onboarding.continue"); clicked => { Onboarding.step = 4; } } }
+    }
+    if Onboarding.step == 4: Page {
+        Title { text: Tr.t("onboarding.summary.title"); }
+        Body { text: Onboarding.acknowledged ? Tr.t("onboarding.summary.serviceText") : Tr.t("onboarding.summary.safetyText"); }
+        Body { text: Tr.t("onboarding.summary.note"); font-size: Theme.text-sm; }
+        Actions { Button { variant: primary; text: Onboarding.busy ? Tr.t("onboarding.summary.saving") : Tr.t("onboarding.summary.open"); enabled: !Onboarding.busy; clicked => { Onboarding.finish(); } } }
+    }
+}

@@ -1,13 +1,14 @@
 [package]
 name = "freergb-gui"
-description = "Native freeRGB GUI (egui); talks to freergbd only through the local API"
+description = "Previous freeRGB GUI (egui, legacy) and the launcher; talks to freergbd only through the local API"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+# Previous GUI, kept for debugging: `freergb-gui --legacy`.
 [[bin]]
-name = "freergb-gui"
+name = "freergb-gui-legacy"
 path = "src/main.rs"
 
 [dependencies]

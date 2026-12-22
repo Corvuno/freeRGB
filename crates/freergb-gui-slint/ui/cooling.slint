@@ -1,0 +1,529 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator } from "@freergb/kit.slint";
+import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
+import { FansSection } from "cooling_fans.slint";
+import { ExpertTab } from "cooling_expert.slint";
+
+export struct CurvePointRow { temperature: float, duty: float, label: string }
+export struct SavedCurve { name: string, detail: string, active: bool }
+export struct SafetyText { title: string, text: string }
+
+export global Cooling {
+    in-out property <int> tab;
+
+    // Curve editor
+    in property <[CurvePointRow]> points;
+    in property <int> selected: -1;
+    // Counts up whenever the selected point should take the keyboard focus.
+    in property <int> focus-tick;
+    in property <float> t-min: 0;
+    in property <int> revision;
+    in property <float> minimum;
+    in property <float> critical: 85;
+    in property <float> critical-floor: 40;
+    in property <float> hysteresis;
+    in property <float> rise;
+    in property <float> fall;
+    in property <string> title;
+    // The curve has no name yet, so the name field is shown.
+    in property <bool> unnamed: true;
+    in property <string> name;
+    in property <bool> unsaved;
+    in property <bool> can-save;
+    in property <string> problem;
+    in property <bool> can-remove;
+    in property <[SavedCurve]> saved;
+    in property <[string]> saved-names;
+    in property <int> saved-index: -1;
+    in property <[string]> sources;
+    in property <int> source: -1;
+    // How fans follow the curve: 0 calm, 1 normal, 2 immediate, -1 own values
+    in property <int> response: 1;
+    in-out property <bool> naming;
+    in property <bool> curve-ok;
+    in property <bool> marker-known;
+    in property <float> marker-temperature;
+    in property <float> marker-duty;
+    in property <string> marker-text;
+    pure callback curve-line(float, float, int) -> string;
+    pure callback curve-area(float, float, int) -> string;
+    // Temperature where a click on the line adds a point, or -1000.
+    pure callback free-spot(float, float, float, float, int) -> float;
+    pure callback duty-at(float, int) -> float;
+    // Pointer position and plot size in pixels.
+    callback pointer-down(float, float, float, float);
+    callback pointer-move(float, float, float, float);
+    callback pointer-up();
+    callback add-at(float, float, float, float);
+    callback remove-at(float, float, float, float);
+    callback select-point(int);
+    callback nudge(int, float, float);
+    callback remove-point();
+    callback set-limit(string, float);
+    callback set-source(int);
+    callback set-response(int);
+    callback revert-curve();
+    callback set-name(string);
+    callback open-curve(string);
+    callback new-curve();
+    callback save-curve();
+    callback delete-curve();
+
+    // Question before an action that changes hardware or loses work.
+    in property <bool> asking;
+    in property <string> ask-title;
+    in property <string> ask-text;
+    in property <string> ask-yes;
+    in property <bool> ask-danger;
+    callback answer(bool);
+
+    // Safety notice; the wording is English only on purpose.
+    in property <bool> locked: true;
+    in property <bool> notice-open;
+    in property <string> notice-title;
+    in property <[SafetyText]> notice-risks;
+    in property <[string]> notice-terms;
+    in property <[string]> notice-confirmations;
+    in property <[bool]> notice-checked;
+    in property <bool> notice-ready;
+    in property <bool> notice-sure;
+    callback notice-show(bool);
+    callback notice-check(int, bool);
+    callback notice-accept();
+    callback notice-back();
+    callback notice-confirm();
+    callback notice-withdraw();
+}
+
+component PointHandle inherits Rectangle {
+    in property <int> index;
+    in property <CurvePointRow> data;
+    property <bool> active: Cooling.selected == index;
+    property <int> tick: Cooling.focus-tick;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: Theme.primary;
+    background: active ? Theme.primary : Theme.card;
+    accessible-role: slider;
+    accessible-label: Tr.t("cooling.curvesSection.point") + " " + (index + 1);
+    accessible-value: data.label;
+    accessible-action-increment => { Cooling.nudge(root.index, 0, 1); }
+    accessible-action-decrement => { Cooling.nudge(root.index, 0, -1); }
+    changed tick => { if (root.active) { scope.focus(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        changed has-focus => { if (self.has-focus && !root.active) { Cooling.select-point(root.index); } }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { Cooling.nudge(root.index, e.modifiers.shift ? -5 : -1, 0); return accept; }
+            if (e.text == Key.RightArrow) { Cooling.nudge(root.index, e.modifiers.shift ? 5 : 1, 0); return accept; }
+            if (e.text == Key.UpArrow) { Cooling.nudge(root.index, 0, e.modifiers.shift ? 5 : 1); return accept; }
+            if (e.text == Key.DownArrow) { Cooling.nudge(root.index, 0, e.modifiers.shift ? -5 : -1); return accept; }
+            if (e.text == Key.Delete || e.text == Key.Backspace) { Cooling.remove-point(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; radius: 7px; }
+}
+
+// A limit that is dragged by its label on the axis.
+component LimitGrip inherits Rectangle {
+    in property <string> label;
+    in property <string> text;
+    in property <color> ink: Theme.foreground;
+    in property <bool> vertical;
+    out property <bool> active: touch.has-hover || touch.pressed || scope.has-focus;
+    // Pointer position relative to the grip's own corner.
+    callback dragged(length);
+    callback nudge(int);
+    width: 44px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: active ? ink : ink.with-alpha(0.5);
+    background: Theme.card;
+    accessible-role: slider;
+    accessible-label: label;
+    accessible-value: text;
+    accessible-action-increment => { root.nudge(1); }
+    accessible-action-decrement => { root.nudge(-1); }
+    Rectangle { border-radius: parent.border-radius; background: root.ink.with-alpha(root.active ? 0.25 : 0.12); }
+    Text { text: root.text; color: root.ink; font-size: Theme.text-xs; font-weight: Theme.medium; accessible-role: none; }
+    touch := TouchArea {
+        mouse-cursor: root.vertical ? ns-resize : ew-resize;
+        moved => { if (self.pressed) { root.dragged(root.vertical ? self.mouse-y : self.mouse-x); } }
+        clicked => { scope.focus(); }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.UpArrow || e.text == Key.RightArrow) { root.nudge(e.modifiers.shift ? 5 : 1); return accept; }
+            if (e.text == Key.DownArrow || e.text == Key.LeftArrow) { root.nudge(e.modifiers.shift ? -5 : -1); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; radius: 10px; }
+}
+
+component Bubble inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Theme.foreground;
+    width: tip.preferred-width + 16px;
+    height: 26px;
+    border-radius: Theme.radius-sm;
+    background: Theme.popover;
+    border-width: 1px;
+    border-color: Theme.border;
+    tip := Text { text: root.text; color: root.ink; font-size: Theme.text-xs; vertical-alignment: center; accessible-role: none; }
+}
+
+component CurvePlot inherits Rectangle {
+    property <length> left: 52px;
+    property <length> top: 34px;
+    property <length> pw: self.width - left - 14px;
+    property <length> ph: self.height - top - 32px;
+    pure function px(t: float) -> length { return left + clamp((t - Cooling.t-min) / (110 - Cooling.t-min), 0, 1) * pw; }
+    pure function py(d: float) -> length { return top + (1 - clamp(d / 100, 0, 1)) * ph; }
+    accessible-role: groupbox;
+    accessible-label: Tr.t("cooling.curveEditor.fanCurveDutyOverTemperature");
+
+    for d in [0, 25, 50, 75, 100]: Rectangle {
+        x: root.left; y: root.py(d); width: root.pw; height: 1px;
+        background: Theme.border;
+        if abs((root.py(d) - root.py(Cooling.minimum)) / 1px) > 17: Muted { x: -root.left; y: -9px; width: root.left - 10px; height: 18px; text: d + " %"; font-size: Theme.text-xs; horizontal-alignment: right; }
+    }
+    for t in [-20, 0, 20, 40, 60, 80, 100]: Muted {
+        visible: t >= Cooling.t-min && abs((root.px(t) - root.px(Cooling.critical)) / 1px) > 42;
+        x: root.px(t) - 24px; y: root.top + root.ph + 10px; width: 48px;
+        text: t + " °C"; font-size: Theme.text-xs; horizontal-alignment: center;
+    }
+    // Below the minimum duty and above the emergency temperature the curve has no say.
+    Rectangle {
+        x: root.left; y: root.py(Cooling.minimum); width: root.pw; height: root.top + root.ph - self.y;
+        background: Theme.muted-foreground.with-alpha(low.active ? 0.16 : 0.07);
+    }
+    Rectangle {
+        x: root.px(Cooling.critical); y: root.top; width: root.left + root.pw - self.x; height: root.ph;
+        background: Theme.danger.with-alpha(hot.active ? 0.16 : 0.08);
+        Rectangle { x: 0; width: 1px; background: Theme.danger.with-alpha(0.7); }
+    }
+    Path {
+        x: root.left; y: root.top; width: root.pw; height: root.ph;
+        viewbox-width: root.pw / 1px; viewbox-height: root.ph / 1px;
+        fill: Theme.primary.with-alpha(0.07);
+        commands: Cooling.curve-area(root.pw / 1px, root.ph / 1px, Cooling.revision);
+    }
+    Path {
+        // A stroked path is shrunk by its stroke; this keeps the scale at 1.
+        x: root.left - 1px; y: root.top - 1px; width: root.pw + 2px; height: root.ph + 2px;
+        viewbox-width: root.pw / 1px; viewbox-height: root.ph / 1px;
+        stroke: Theme.primary; stroke-width: 2px;
+        commands: Cooling.curve-line(root.pw / 1px, root.ph / 1px, Cooling.revision);
+    }
+    if Cooling.marker-known: Rectangle {
+        x: root.px(Cooling.marker-temperature) - 1px; y: root.top; width: 2px; height: root.ph;
+        background: Theme.success.with-alpha(0.4);
+        Rectangle { x: -5px; y: root.py(Cooling.marker-duty) - root.top - 6px; width: 12px; height: 12px; border-radius: 6px; background: Theme.success; border-width: 2px; border-color: Theme.card; }
+    }
+    if Cooling.marker-known: Bubble {
+        x: clamp(root.px(Cooling.marker-temperature) - self.width / 2, root.left, root.left + root.pw - self.width);
+        y: 0px;
+        text: Cooling.marker-text;
+        ink: Theme.success;
+    }
+    touch := TouchArea {
+        property <float> spot: self.has-hover && !self.pressed ? Cooling.free-spot(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px, Cooling.revision) : -1000;
+        x: root.left - 12px; y: root.top - 12px; width: root.pw + 24px; height: root.ph + 24px;
+        mouse-cursor: self.pressed ? grabbing : pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                Cooling.pointer-down(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px);
+            } else if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                Cooling.remove-at(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px);
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                Cooling.pointer-up();
+            }
+        }
+        moved => { if (self.pressed) { Cooling.pointer-move(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px); } }
+        double-clicked => { Cooling.add-at(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px); }
+    }
+    // Where a click adds a point.
+    if touch.spot > -100: Rectangle {
+        property <float> duty: Cooling.duty-at(touch.spot, Cooling.revision);
+        x: root.px(touch.spot) - 9px;
+        y: root.py(self.duty) - 9px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.primary;
+        Icon { source: Icons.plus; size: 12px; color: Theme.primary-foreground; }
+        Bubble {
+            x: (parent.width - self.width) / 2;
+            y: root.py(parent.duty) > root.top + 40px ? -34px : 26px;
+            text: Math.round(touch.spot) + " °C · " + Math.round(parent.duty) + " %";
+        }
+    }
+    for point[i] in Cooling.points: PointHandle {
+        x: root.px(point.temperature) - 7px;
+        y: root.py(point.duty) - 7px;
+        index: i;
+        data: point;
+    }
+    if Cooling.selected >= 0 && Cooling.selected < Cooling.points.length: Rectangle {
+        property <CurvePointRow> p: Cooling.points[Cooling.selected];
+        x: clamp(root.px(p.temperature) - self.width / 2, root.left, root.left + root.pw - self.width);
+        y: root.py(p.duty) > root.top + 46px ? root.py(p.duty) - 44px : root.py(p.duty) + 14px;
+        width: row.preferred-width;
+        height: 30px;
+        border-radius: Theme.radius;
+        background: Theme.popover;
+        border-width: 1px;
+        border-color: Theme.border;
+        row := HorizontalLayout {
+            padding-left: 10px;
+            padding-right: Cooling.can-remove ? 2px : 10px;
+            spacing: 4px;
+            Txt { text: p.label; font-size: Theme.text-xs; }
+            if Cooling.can-remove: Rectangle {
+                width: 26px;
+                accessible-role: button;
+                accessible-label: Tr.t("cooling.channelBindings.remove") + " " + Tr.t("cooling.curvesSection.point");
+                accessible-action-default => { Cooling.remove-point(); }
+                Icon { source: Icons.trash-2; size: 14px; color: bin.has-hover ? Theme.danger : Theme.muted-foreground; }
+                bin := TouchArea { mouse-cursor: pointer; clicked => { Cooling.remove-point(); } }
+            }
+        }
+    }
+    low := LimitGrip {
+        x: 0px;
+        y: root.py(Cooling.minimum) - 10px;
+        vertical: true;
+        label: Tr.t("cooling.curvesSection.minimumDuty");
+        text: Math.round(Cooling.minimum) + " %";
+        dragged(d) => { Cooling.set-limit("minimum", clamp(Math.round((1 - (self.y + d - root.top) / root.ph) * 100), 0, 100)); }
+        nudge(n) => { Cooling.set-limit("minimum", Cooling.minimum + n); }
+    }
+    hot := LimitGrip {
+        x: root.px(Cooling.critical) - 25px;
+        y: root.top + root.ph + 9px;
+        width: 50px;
+        ink: Theme.danger;
+        label: Tr.t("cooling.curvesSection.critical");
+        text: Math.round(Cooling.critical) + " °C";
+        dragged(d) => { Cooling.set-limit("critical", Math.round(Cooling.t-min + (self.x + d - root.left) / root.pw * (110 - Cooling.t-min))); }
+        nudge(n) => { Cooling.set-limit("critical", Cooling.critical + n); }
+    }
+    if low.active: Bubble { x: root.left + 6px; y: root.py(Cooling.minimum) - 13px; text: Tr.t("cooling.curvesSection.minimumDuty"); }
+    if hot.active: Bubble { x: root.px(Cooling.critical) - self.width - 8px; y: root.top + root.ph - 34px; text: Tr.t("cooling.curveEditor.critical100"); ink: Theme.danger; }
+}
+
+component CurveChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> dot;
+    callback clicked;
+    height: 32px;
+    width: min(180px, chip.preferred-width);
+    border-radius: Theme.radius;
+    background: active ? Theme.accent : touch.has-hover ? Theme.muted : transparent;
+    accessible-role: tab;
+    accessible-label: text;
+    accessible-item-selectable: true;
+    accessible-item-selected: active;
+    accessible-action-default => { root.clicked(); }
+    chip := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 7px;
+        Txt { text: root.text; color: root.active ? Theme.foreground : Theme.muted-foreground; font-weight: root.active ? Theme.medium : 400; overflow: elide; }
+        if root.dot: VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Theme.warning; } }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+}
+
+component CurveCard inherits Card {
+    property <bool> fine;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 14px;
+        HorizontalLayout {
+            height: 36px;
+            spacing: 4px;
+            // Only the curves; long collections become a list.
+            if Cooling.saved.length <= 5: HorizontalLayout {
+                spacing: 4px;
+                for curve in Cooling.saved: VerticalLayout {
+                    alignment: center;
+                    CurveChip { text: curve.name; active: curve.active; dot: curve.active && Cooling.unsaved; clicked => { if (!curve.active) { Cooling.open-curve(curve.name); } } }
+                }
+            }
+            if Cooling.saved.length > 5: SyncSelect {
+                width: 240px;
+                show-label: false;
+                label: Tr.t("cooling.curve.saved");
+                placeholder: Tr.t("cooling.curvesSection.newCurve");
+                options: Cooling.saved-names;
+                source: Cooling.saved-index;
+                edited(i) => { Cooling.open-curve(Cooling.saved-names[i]); }
+            }
+            if Cooling.unnamed: VerticalLayout { alignment: center; CurveChip { text: Tr.t("cooling.curvesSection.newCurve"); active: true; dot: Cooling.unsaved; } }
+            if !Cooling.unnamed: VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.plus; label: Tr.t("cooling.curvesSection.newCurve"); clicked => { Cooling.new-curve(); } } }
+            Rectangle { horizontal-stretch: 1; }
+            if Cooling.unsaved: Button { variant: ghost; icon: Icons.rotate-ccw; label: Tr.t("cooling.channelBindings.discardEdits"); clicked => { Cooling.revert-curve(); } }
+            if Cooling.unsaved || Cooling.unnamed: Button {
+                variant: primary;
+                enabled: Cooling.curve-ok;
+                text: Tr.t("cooling.fanOverview.save");
+                clicked => { if (Cooling.unnamed) { Cooling.naming = true; } else { Cooling.save-curve(); } }
+            }
+            if !Cooling.unnamed && !Cooling.unsaved: Button { variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + Cooling.title; clicked => { Cooling.delete-curve(); } }
+        }
+        if Cooling.problem != "" && !Cooling.naming: Text { text: Cooling.problem; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
+        CurvePlot { height: 300px; }
+        HorizontalLayout {
+            spacing: 10px;
+            if Cooling.sources.length > 0: SyncSelect {
+                width: 230px;
+                horizontal-stretch: 0;
+                show-label: false;
+                label: Tr.t("cooling.hwmonSection.temperature");
+                options: Cooling.sources;
+                source: Cooling.source;
+                edited(i) => { Cooling.set-source(i); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Muted { text: Tr.t("cooling.response"); }
+            VerticalLayout {
+                alignment: center;
+                Tabs {
+                    options: [Tr.t("cooling.response.calm"), Tr.t("cooling.response.normal"), Tr.t("cooling.response.direct")];
+                    selected: Cooling.response;
+                    picked(i) => { Cooling.set-response(i); }
+                }
+            }
+            Button { variant: root.fine ? ButtonVariant.secondary : ButtonVariant.ghost; icon: Icons.sliders-horizontal; label: Tr.t("cooling.response.fine"); clicked => { root.fine = !root.fine; } }
+        }
+        if root.fine: HorizontalLayout {
+            spacing: 24px;
+            SyncSlider { horizontal-stretch: 1; preferred-width: 0px; min-width: 0px; label: Tr.t("cooling.curvesSection.hysteresis"); value-text: Math.round(self.source * 10) / 10 + " °C"; maximum: 10; step: 0.5; source: Cooling.hysteresis; edited(v) => { Cooling.set-limit("hysteresis", v); } }
+            SyncSlider { horizontal-stretch: 1; preferred-width: 0px; min-width: 0px; label: Tr.t("cooling.curvesSection.stepUp0Off"); value-text: Math.round(self.source) + " %/s"; source: Cooling.rise; edited(v) => { Cooling.set-limit("rise", v); } }
+            SyncSlider { horizontal-stretch: 1; preferred-width: 0px; min-width: 0px; label: Tr.t("cooling.curvesSection.stepDown0Off"); value-text: Math.round(self.source) + " %/s"; source: Cooling.fall; edited(v) => { Cooling.set-limit("fall", v); } }
+        }
+    }
+}
+
+component NameDialog inherits Modal {
+    take-focus: false;
+    title: Tr.t("cooling.curvesSection.saveCurve");
+    dismissed => { Cooling.naming = false; }
+    init => { field.focus-input(); }
+    field := Entry {
+        label: Tr.t("cooling.curvesSection.curveName");
+        placeholder: Tr.t("cooling.curvesSection.nameThisCurveEGQuiet");
+        source: Cooling.name;
+        edited(v) => { Cooling.set-name(v); }
+        accepted => { if (Cooling.can-save) { Cooling.save-curve(); } }
+    }
+    if Cooling.problem != "": Text { text: Cooling.problem; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: Tr.t("cooling.liveSession.cancel"); clicked => { Cooling.naming = false; } }
+        Button { variant: primary; enabled: Cooling.can-save; text: Tr.t("cooling.fanOverview.save"); clicked => { Cooling.save-curve(); } }
+    }
+}
+
+component AskDialog inherits Modal {
+    title: Cooling.ask-title;
+    dismissed => { Cooling.answer(false); }
+    Txt { text: Cooling.ask-text; wrap: word-wrap; color: Theme.muted-foreground; }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: Tr.t("cooling.liveSession.cancel"); clicked => { Cooling.answer(false); } }
+        Button { variant: Cooling.ask-danger ? ButtonVariant.destructive : ButtonVariant.primary; text: Cooling.ask-yes; clicked => { Cooling.answer(true); } }
+    }
+}
+
+component SafetyDialog inherits Modal {
+    dialog-width: 720px;
+    title: Cooling.notice-title;
+    dismissed => { Cooling.notice-show(false); }
+    if !Cooling.notice-sure: Rectangle {
+        vertical-stretch: 1;
+        preferred-height: 560px;
+        min-height: 120px;
+        Scroll {
+            pad: 0px;
+            Txt { text: Tr.t("onboarding.safety.intro"); wrap: word-wrap; }
+            Muted { text: Tr.t("onboarding.safety.langNote"); wrap: word-wrap; }
+            for risk in Cooling.notice-risks: VerticalLayout {
+                spacing: 2px;
+                padding-right: 14px;
+                Txt { text: risk.title; font-weight: Theme.medium; wrap: word-wrap; }
+                Muted { text: risk.text; wrap: word-wrap; }
+            }
+            for term in Cooling.notice-terms: HorizontalLayout { padding-right: 14px; Muted { text: term; wrap: word-wrap; } }
+            Separator { }
+            for text[i] in Cooling.notice-confirmations: CheckRow {
+                text: text;
+                source: Cooling.notice-checked[i];
+                edited(v) => { Cooling.notice-check(i, v); }
+            }
+        }
+    }
+    if !Cooling.notice-sure: Muted { text: Tr.t("onboarding.safety.without"); wrap: word-wrap; vertical-stretch: 0; }
+    if !Cooling.notice-sure: HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        vertical-stretch: 0;
+        Button { text: Tr.t("cooling.liveSession.cancel"); clicked => { Cooling.notice-show(false); } }
+        Button { variant: destructive; enabled: Cooling.notice-ready; text: Tr.t("onboarding.safety.accept"); clicked => { Cooling.notice-accept(); } }
+    }
+    if Cooling.notice-sure: Txt { text: Tr.t("onboarding.safety.sure"); font-weight: Theme.medium; }
+    if Cooling.notice-sure: Muted { text: Tr.t("onboarding.safety.sureText"); wrap: word-wrap; }
+    if Cooling.notice-sure: HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: Tr.t("onboarding.safety.back"); clicked => { Cooling.notice-back(); } }
+        Button { variant: destructive; text: Tr.t("onboarding.safety.yes"); clicked => { Cooling.notice-confirm(); } }
+    }
+}
+
+export component CoolingPage inherits Rectangle {
+    VerticalLayout {
+        PageHeader {
+            title: Cooling.tab == 0 ? Tr.t("nav.cooling") : Tr.t("cooling.tab.expert");
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    variant: ghost;
+                    icon: Cooling.tab == 0 ? Icons.settings : Icons.x;
+                    label: Cooling.tab == 0 ? Tr.t("cooling.tab.expert") : Tr.t("nav.cooling");
+                    clicked => { Cooling.tab = Cooling.tab == 0 ? 1 : 0; }
+                }
+            }
+        }
+        if Cooling.tab == 0: Scroll {
+            CurveCard { }
+            FansSection { locked: Cooling.locked; open-notice => { Cooling.notice-show(true); } }
+        }
+        if Cooling.tab == 1: Scroll {
+            ExpertTab { locked: Cooling.locked; open-notice => { Cooling.notice-show(true); } withdraw => { Cooling.notice-withdraw(); } }
+        }
+    }
+    if Cooling.notice-open: SafetyDialog { width: 100%; height: 100%; }
+    if Cooling.naming: NameDialog { width: 100%; height: 100%; }
+    if Cooling.asking: AskDialog { width: 100%; height: 100%; }
+}

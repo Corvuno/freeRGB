@@ -540,8 +540,19 @@ fn draw_curve_graph(p: &mut Panels, ui: &mut egui::Ui) {
         .iter()
         .map(|point| to_pos(point.temperature_c, point.duty_percent))
         .collect();
+    // A smooth curve is drawn the way the service runs it.
+    let line = if p.curve.interpolation == freergb_control::CurveInterpolation::Smooth {
+        p.curve
+            .to_linear(freergb_control::MAX_CURVE_POINTS)
+            .points
+            .iter()
+            .map(|point| to_pos(point.temperature_c, point.duty_percent))
+            .collect()
+    } else {
+        pts.clone()
+    };
     painter.add(egui::Shape::line(
-        pts.clone(),
+        line,
         egui::Stroke::new(2.0_f32, crate::theme::ACCENT),
     ));
     for (index, pos) in pts.iter().enumerate() {

@@ -9,10 +9,11 @@ untested.
 
 ## Switch it on
 
-Off by default. There is no switch in the GUI yet.
+Off by default.
 
 1. Close OpenRGB, or choose another port: both use 6742 by default.
-2. Run `freergb ctl openrgb.server.set '{"enabled":true}'`.
+2. In freeRGB, turn on *Settings > Let programs made for OpenRGB control freeRGB*, or run
+   `freergb ctl openrgb.server.set '{"enabled":true}'`.
 3. In the other program, connect to `127.0.0.1`, port 6742.
 
 `openrgb.server.get` shows whether it listens, who is connected and which devices

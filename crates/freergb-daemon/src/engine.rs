@@ -79,11 +79,22 @@ pub struct DeviceSummary {
     pub region: Region,
     /// Rotation and mirroring inside that region.
     pub orientation: Orientation,
+    /// Whether someone confirmed this device on real hardware; `null` for virtual
+    /// devices and those that OpenRGB drives.
+    pub hardware_verified: Option<bool>,
     pub leds: usize,
     pub frames: u64,
     /// Frames replaced before the device could take them (device slower than the engine).
     pub dropped: u64,
     pub last_error: Option<String>,
+}
+
+fn hardware_verified(info: &DeviceInfo) -> Option<bool> {
+    if info.kind == freergb_device_api::DeviceKind::Virtual || crate::openrgb::is_device(&info.id) {
+        return None;
+    }
+    let ids = info.usb_vid.zip(info.usb_pid);
+    Some(ids.is_some_and(|(vid, pid)| freergb_device_api::hardware_verified(vid, pid)))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1386,6 +1397,7 @@ impl Engine {
                     brightness: w.correction.brightness,
                     region: w.region,
                     orientation: w.orientation,
+                    hardware_verified: hardware_verified(&v.info),
                     leds: v.layout.len(),
                     frames: v.frames,
                     dropped: v.dropped,

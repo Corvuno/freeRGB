@@ -71,7 +71,8 @@ pub fn protected_entry(
         "tier": plan.tier.as_str(),
         "floor_percent": plan.minimum_percent,
         "critical_c": plan.critical_c,
-        "curve": channel.curve,
+        // The service only knows straight lines between at most 16 points.
+        "curve": channel.curve.to_linear(16),
     });
     if plan.role == freergb_control::channels::ChannelRole::Pump && plan.minimum_percent < 100 {
         entry["pump_unlocked"] = json!(true);

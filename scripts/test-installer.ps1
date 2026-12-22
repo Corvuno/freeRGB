@@ -101,7 +101,7 @@ try {
     foreach ($entry in $provenance.payload.PSObject.Properties) {
         Assert-True ((Get-FileHash -LiteralPath (Join-Path $app $entry.Name) -Algorithm SHA256).Hash.ToLowerInvariant() -eq $entry.Value) "Installed payload differs from build manifest: $($entry.Name)"
     }
-    foreach ($file in @('freergb.exe','freergbd.exe','freergb-gui.exe','freergb-launcher.exe','freergb-tray.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe','unins000.exe')) {
+    foreach ($file in @('freergb.exe','freergbd.exe','freergb-gui.exe','freergb-gui-legacy.exe','freergb-launcher.exe','freergb-tray.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe','unins000.exe')) {
         Assert-True (Test-Path -LiteralPath (Join-Path $app $file)) "Missing installed file $file"
     }
     Assert-True (Test-Path -LiteralPath "$group/freeRGB.lnk") 'Start Menu should default on.'
@@ -150,7 +150,7 @@ try {
     Invoke-TestProcess "$app/unins000.exe" @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="{0}"' -f (Join-Path $logs 'uninstall.log')))
     Assert-True ($daemon.WaitForExit(10000) -and $daemon.ExitCode -eq 0) 'Uninstall did not gracefully stop its daemon.'
     $daemon = $null
-    foreach ($file in @('freergb.exe','freergbd.exe','freergb-gui.exe','freergb-launcher.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe','remove-mainboard.ps1')) {
+    foreach ($file in @('freergb.exe','freergbd.exe','freergb-gui.exe','freergb-gui-legacy.exe','freergb-launcher.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe','remove-mainboard.ps1')) {
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $app $file))) "Installed file remains: $file"
     }
     Assert-True (-not (Test-Path -LiteralPath $uninstallKey)) 'Uninstall registry entry remains.'

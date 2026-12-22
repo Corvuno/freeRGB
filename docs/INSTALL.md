@@ -60,7 +60,8 @@ git clone https://github.com/leotrax3d/freeRGB.git
 cd FreeRGB
 cargo install --path crates/freergb-daemon   # freergbd
 cargo install --path crates/freergb-cli      # freergb
-cargo install --path crates/freergb-gui      # freergb-gui
+cargo install --path crates/freergb-gui-slint # freergb-gui
+cargo install --path crates/freergb-gui      # freergb-launcher, freergb-gui-legacy
 ```
 
 Run `freergb-launcher` (or `freergb-launcher --demo` for the virtual demo).
@@ -86,7 +87,7 @@ Build dependencies (Debian/Ubuntu names):
 ```bash
 sudo apt install build-essential pkg-config libudev-dev \
   libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
-  libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev \
+  libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev libfontconfig-dev \
   libglib2.0-dev
 ```
 
@@ -97,6 +98,7 @@ git clone https://github.com/leotrax3d/freeRGB.git
 cd FreeRGB
 cargo install --path crates/freergb-daemon
 cargo install --path crates/freergb-cli
+cargo install --path crates/freergb-gui-slint
 cargo install --path crates/freergb-gui
 ```
 
@@ -136,7 +138,7 @@ API socket: `$XDG_RUNTIME_DIR/freergb.sock`.
 ## Uninstall
 
 ```bash
-cargo uninstall freergb-daemon freergb-cli freergb-gui
+cargo uninstall freergb-daemon freergb-cli freergb-gui-slint freergb-gui
 ```
 
 Linux: remove `/etc/udev/rules.d/60-freergb.rules` and the user unit. Windows source

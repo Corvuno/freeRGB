@@ -1,0 +1,51 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, PageHeader, Scroll, Badge, Tone, EmptyState, Tabs } from "@freergb/kit.slint";
+import { AppRules } from "automation.slint";
+
+export global Profiles {
+    in-out property <int> tab;
+    in property <[string]> names;
+    in property <bool> available: true;
+    in property <string> active;
+    callback save(string);
+    callback load(string);
+    callback delete(string);
+}
+
+export component ProfilesPage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("profileview.title");
+        description: Profiles.tab == 0 ? Tr.t("profileview.description") : "";
+        VerticalLayout {
+            alignment: center;
+            Tabs { options: [Tr.t("profileview.title"), Tr.t("profileview.auto")]; selected <=> Profiles.tab; }
+        }
+    }
+    if Profiles.tab == 1: AppRules { vertical-stretch: 1; }
+    if Profiles.tab == 0: Scroll {
+        if !Profiles.available: EmptyState { icon: Icons.bookmark; title: Tr.t("profileview.off.title"); text: Tr.t("profileview.off.text"); }
+        if Profiles.available: Section {
+            title: Tr.t("profileview.save");
+            HorizontalLayout {
+                spacing: 8px;
+                entry := Input { placeholder: Tr.t("profileview.placeholder"); label: Tr.t("profileview.name"); accepted(v) => { Profiles.save(v); self.text = ""; } }
+                Button { variant: primary; text: Tr.t("profileview.submit"); enabled: entry.text != ""; clicked => { Profiles.save(entry.text); entry.text = ""; } }
+            }
+        }
+        if Profiles.available && Profiles.names.length == 0: EmptyState { icon: Icons.bookmark; title: Tr.t("profileview.none"); }
+        for name in Profiles.names: Card {
+            height: 60px;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 12px;
+                VerticalLayout { alignment: center; Icon { source: Icons.bookmark; color: Theme.muted-foreground; } }
+                Txt { text: name; font-weight: Theme.medium; horizontal-stretch: 1; overflow: elide; }
+                if name == Profiles.active: VerticalLayout { alignment: center; Badge { text: Tr.t("profileview.active"); tone: success; } }
+                VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; text: Tr.named("profileview.load", name); clicked => { Profiles.load(name); } } }
+                VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.named("profileview.delete", name); clicked => { Profiles.delete(name); } } }
+            }
+        }
+    }
+}

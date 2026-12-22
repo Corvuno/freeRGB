@@ -544,6 +544,14 @@ generator script and the license files. Each package contains `COPYING`
 across build directories (embedded paths); the archive is the complete
 corresponding source either way.
 
+## Untested devices
+
+Modules may be released without a test on real hardware. The service reports
+`hardware_verified` for every device and setup card, and the GUI then shows "Not yet
+tested on real hardware" with a link to report a fault. After a confirmed test, add the
+device to `HARDWARE_VERIFIED` in `crates/freergb-device-api` and to
+`scripts/openrgb/compat-overrides.json`; a test keeps both in step.
+
 ## Adding a module
 
 1. New directory `modules/<id>` (own crate, license of the ported code).

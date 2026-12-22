@@ -11,7 +11,7 @@ target/debug/freergbd --no-hardware --virtual-device --no-modules >/tmp/d.log 2>
 sleep 2
 python3 -c "
 import socket,json;s=socket.socket(socket.AF_UNIX);s.connect('/tmp/frt/freergb.sock');s.sendall(json.dumps({'jsonrpc':'2.0','id':1,'method':'onboarding.complete'}).encode()+b'\n');s.recv(999)"
-target/debug/freergb-gui 2>/tmp/err &
+target/debug/freergb-gui-legacy 2>/tmp/err &
 sleep 6
 W=$(xdotool search --name freeRGB | head -1); xdotool windowmove $W 0 0 windowsize $W 1600 1000; sleep 2
 shot(){ xdotool mousemove 100 $2 click 1; sleep 2; import -window root -crop 1600x1000+0+0 /tmp/caps/$1.png; }

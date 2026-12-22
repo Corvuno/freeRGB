@@ -1,0 +1,288 @@
+// Live fan control: motherboard headers on Linux (hwmon) and sessions of the
+// protected Windows service. Every action here is an explicit click; limits,
+// fail-safes and authorization belong to the daemon.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Badge, Tone, Separator, FocusRing } from "@freergb/kit.slint";
+import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Disclosure, JsonEdit } from "cooling_kit.slint";
+
+export struct HeaderRow {
+    id: string, name: string, detail: string, summary: string, state: string, tone: Tone,
+    writable: bool,
+    // 0 firmware, 1 fixed, 2 curve
+    mode: int,
+    // 0 not chosen, 1 fan, 2 pump
+    role: int,
+    percent: float, floor: float,
+    sensors: [string], sensor: int,
+    curves: [string], curve: int,
+    hint: string,
+    can-apply: bool,
+}
+export struct JobRow { control: string, name: string, state: string, bad: bool, error: string, can-stop: bool }
+
+export global Fans {
+    in property <bool> connected;
+
+    in property <bool> hwmon;
+    in property <bool> hwmon-paused;
+    in property <[HeaderRow]> headers;
+    in property <bool> assigned;
+    callback header-mode(int, int);
+    callback header-role(int, int);
+    callback header-percent(int, float);
+    callback header-sensor(int, int);
+    callback header-curve(int, int);
+    callback header-apply(int);
+    callback release-all();
+
+    in property <bool> live;
+    in property <[JobRow]> jobs;
+    in property <string> job-count;
+    in property <bool> any-active;
+    in property <[string]> controls;
+    in property <int> control: -1;
+    in property <[string]> rpms;
+    in property <int> rpm: -1;
+    in property <[string]> temperatures;
+    in property <int> temperature: -1;
+    in property <[string]> curves;
+    in property <int> curve: -1;
+    in property <bool> confirmed;
+    in property <string> support;
+    in property <string> refusal;
+    in property <[string]> hints;
+    in property <float> duty: 60;
+    in property <float> duty-floor: 40;
+    in property <bool> can-curve;
+    in property <bool> can-measure;
+    in property <bool> can-fixed;
+    in property <string> error;
+    in property <string> report;
+    callback pick(string, int);
+    callback set-confirmed(bool);
+    callback set-duty(float);
+    callback start(string);
+    callback stop(string);
+    callback stop-all();
+
+    in property <bool> background;
+    in property <[JobRow]> background-rows;
+    in property <bool> can-background;
+    in property <bool> can-disable-background;
+    in property <string> background-error;
+    in property <[string]> profiles;
+    in property <int> profile: -1;
+    in property <string> active-profile;
+    in property <string> profile-name;
+    in property <bool> can-profile;
+    callback run-background();
+    callback disable-background();
+    callback pick-profile(int);
+    callback name-profile(string);
+    callback save-profile();
+    callback activate-profile();
+    callback delete-profile();
+}
+
+// One line per fan; its controls open on a click.
+component HeaderCard inherits Rectangle {
+    in property <int> index;
+    in property <HeaderRow> data;
+    property <bool> open;
+    border-radius: Theme.radius;
+    background: open ? Theme.muted.with-alpha(0.5) : touch.has-hover ? Theme.muted.with-alpha(0.5) : transparent;
+    vertical-stretch: 0;
+    accessible-role: button;
+    accessible-label: data.name + ", " + data.detail + ", " + data.summary;
+    accessible-expandable: true;
+    accessible-expanded: open;
+    accessible-action-default => { root.open = !root.open; }
+    touch := TouchArea { height: 44px; y: 0px; mouse-cursor: pointer; clicked => { root.open = !root.open; } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { root.open = !root.open; return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-bottom: root.open ? 14px : 0px;
+        spacing: root.open ? 8px : 0px;
+        HorizontalLayout {
+            height: 44px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Icon { size: 18px; source: Icons.fan; color: Theme.muted-foreground; } }
+            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+            Muted { text: root.data.detail; overflow: elide; horizontal-stretch: 1; }
+            if root.data.state != "" && root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.state; tone: root.data.tone; } }
+            Muted { text: root.data.summary; overflow: elide; horizontal-alignment: right; }
+            VerticalLayout { alignment: center; Icon { source: root.open ? Icons.chevron-down : Icons.chevron-right; color: Theme.muted-foreground; } }
+        }
+        if root.open && root.data.writable: HorizontalLayout {
+            spacing: 12px;
+            SyncSelect {
+                width: 168px;
+                label: Tr.t("cooling.pluginsSection.mode");
+                options: [Tr.t("cooling.hwmonSection.firmwareBios"), Tr.t("cooling.hwmonSection.fixedDuty"), Tr.t("cooling.hwmonSection.curve")];
+                source: root.data.mode;
+                edited(i) => { Fans.header-mode(root.index, i); }
+            }
+            if root.data.mode != 0: SyncSelect {
+                width: 148px;
+                label: Tr.t("cooling.channelBindings.channelRole");
+                options: [Tr.t("cooling.fanCard.aFan"), Tr.t("cooling.fanCard.aPumpAio")];
+                source: root.data.role - 1;
+                edited(i) => { Fans.header-role(root.index, i + 1); }
+            }
+            if root.data.mode == 1 && root.data.role != 2: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                SyncSlider {
+                    label: Tr.t("cooling.fanCard.speed");
+                    value-text: Math.round(self.source) + " %";
+                    minimum: root.data.floor;
+                    source: root.data.percent;
+                    edited(v) => { Fans.header-percent(root.index, v); }
+                }
+            }
+            if root.data.mode == 2 && root.data.role != 2: SyncSelect { label: Tr.t("cooling.hwmonSection.temperature"); options: root.data.sensors; source: root.data.sensor; edited(i) => { Fans.header-sensor(root.index, i); } }
+            if root.data.mode == 2 && root.data.role != 2: SyncSelect { label: Tr.t("cooling.hwmonSection.curve"); options: root.data.curves; source: root.data.curve; edited(i) => { Fans.header-curve(root.index, i); } }
+            if root.data.mode == 0 || root.data.role == 2: Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: end;
+                Button { text: Tr.t("cooling.hwmonSection.apply"); enabled: root.data.can-apply; label: Tr.t("cooling.hwmonSection.apply") + " " + root.data.name; clicked => { Fans.header-apply(root.index); } }
+            }
+        }
+        if root.open && root.data.hint != "": Muted { text: root.data.hint; wrap: word-wrap; }
+    }
+}
+
+component JobLine inherits HorizontalLayout {
+    in property <JobRow> data;
+    spacing: 12px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 1px;
+        Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+        if root.data.error != "": Muted { text: root.data.error; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Badge { text: root.data.state; tone: root.data.bad ? Tone.danger : Tone.neutral; } }
+    if root.data.can-stop: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("cooling.liveSession.stop"); label: Tr.t("cooling.liveSession.stop") + " " + root.data.name; enabled: Fans.connected; clicked => { Fans.stop(root.data.control); } } }
+}
+
+component LiveForm inherits VerticalLayout {
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 14px;
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.fanOutput"); options: Fans.controls; source: Fans.control; edited(i) => { Fans.pick("control", i); } }
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.matchingFanRpm"); options: Fans.rpms; source: Fans.rpm; edited(i) => { Fans.pick("rpm", i); } }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.temperatureSource"); options: Fans.temperatures; source: Fans.temperature; edited(i) => { Fans.pick("temperature", i); } }
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.savedCurve"); options: Fans.curves; source: Fans.curve; edited(i) => { Fans.pick("curve", i); } }
+    }
+    if Fans.support != "": Muted { text: Fans.support; wrap: word-wrap; }
+    if Fans.refusal != "": Notice { text: Fans.refusal; }
+    for hint in Fans.hints: Muted { text: hint; wrap: word-wrap; }
+    CheckRow { text: Tr.t("cooling.live.confirmFan"); source: Fans.confirmed; edited(v) => { Fans.set-confirmed(v); } }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Button { text: Tr.t("cooling.liveSession.startSavedCurveUac"); enabled: Fans.can-curve; clicked => { Fans.start("curve"); } }
+        Button { text: Tr.t("cooling.liveSession.runChannelTestUac"); enabled: Fans.can-measure; clicked => { Fans.start("channel_test"); } }
+        Button { text: Tr.t("cooling.liveSession.calibrateFanUac"); enabled: Fans.can-measure; clicked => { Fans.start("calibration"); } }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        SyncSlider { width: 280px; label: Tr.t("cooling.liveSession.fixedDuty"); value-text: Math.round(self.source) + " %"; minimum: Fans.duty-floor; source: Fans.duty; edited(v) => { Fans.set-duty(v); } }
+        VerticalLayout { alignment: end; Button { text: Tr.t("cooling.liveSession.runFixedDutyUac"); enabled: Fans.can-fixed; clicked => { Fans.start("manual"); } } }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if Fans.error != "": Text { text: Fans.error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+    if Fans.report != "": report := Disclosure {
+        title: Tr.t("cooling.liveSession.lastExecutionCalibrationResult");
+        if report.open: JsonEdit { label: Tr.t("cooling.liveSession.lastExecutionCalibrationResult"); source: Fans.report; read-only: true; }
+    }
+}
+
+component BackgroundForm inherits VerticalLayout {
+    spacing: 14px;
+    Muted { text: Tr.t("cooling.background.text"); wrap: word-wrap; }
+    for row in Fans.background-rows: JobLine { data: row; }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Button { text: Tr.t("cooling.background.run"); enabled: Fans.can-background; clicked => { Fans.run-background(); } }
+        Button { text: Tr.t("cooling.background.disable"); enabled: Fans.can-disable-background; clicked => { Fans.disable-background(); } }
+    }
+    if Fans.background-error != "": Text { text: Fans.background-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+    Separator { }
+    HorizontalLayout {
+        spacing: 8px;
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.fanOverview.profile") + (Fans.active-profile != "" ? " · " + Fans.active-profile : ""); placeholder: Tr.t("cooling.fanOverview.chooseProfile"); options: Fans.profiles; source: Fans.profile; edited(i) => { Fans.pick-profile(i); } }
+        VerticalLayout { alignment: end; Button { text: Tr.t("cooling.background.activate"); enabled: Fans.can-profile && Fans.profile >= 0; clicked => { Fans.activate-profile(); } } }
+        VerticalLayout { alignment: end; Button { variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + Tr.t("cooling.fanOverview.profile"); enabled: Fans.connected && Fans.profile >= 0; clicked => { Fans.delete-profile(); } } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Entry { label: Tr.t("cooling.fanOverview.profileName"); placeholder: Tr.t("cooling.fanOverview.profileName"); source: Fans.profile-name; edited(v) => { Fans.name-profile(v); } }
+        Button { text: Tr.t("cooling.fanOverview.saveAsProfile"); enabled: Fans.connected && Fans.profile-name != ""; clicked => { Fans.save-profile(); } }
+    }
+}
+
+export component FansSection inherits VerticalLayout {
+    in property <bool> locked;
+    callback open-notice();
+    spacing: 16px;
+    if root.locked: Notice {
+        text: Tr.t("cooling.fanOverview.fanControlIsLockedUntilYouAccept");
+        VerticalLayout { alignment: center; Button { small: true; text: Tr.t("onboarding.summary.safety"); clicked => { root.open-notice(); } } }
+    }
+    if Fans.hwmon: Section {
+        title: Tr.t("cooling.fanOverview.fans");
+        gap: 4px;
+        if Fans.hwmon-paused: Notice { text: Tr.t("cooling.hwmonSection.fanControlIsPausedAllHeadersFollow"); }
+        if Fans.headers.length == 0: Muted {
+            wrap: word-wrap;
+            text: Tr.t("cooling.hwmonSection.noFanHeadersFoundLoadYourBoard") + " sudo modprobe nct6775 " + Tr.t("cooling.hwmonSection.or") + " sudo modprobe it87" + Tr.t("cooling.hwmonSection.thenReopenThisPage");
+        }
+        for header[i] in Fans.headers: HeaderCard { index: i; data: header; }
+        if Fans.assigned: HorizontalLayout {
+            padding-top: 8px;
+            alignment: start;
+            Button { small: true; variant: ghost; icon: Icons.rotate-ccw; text: Tr.t("cooling.hwmonSection.returnAllHeadersToBios"); enabled: Fans.connected; clicked => { Fans.release-all(); } }
+        }
+    }
+    if Fans.live: Section {
+        title: Tr.t("cooling.fanOverview.fans");
+        for job in Fans.jobs: JobLine { data: job; }
+        if Fans.jobs.length > 0: HorizontalLayout {
+            spacing: 12px;
+            Muted { text: Fans.job-count; horizontal-stretch: 1; }
+            Button { variant: destructive; text: Tr.t("cooling.liveSession.stopAllAndReturnToBios"); enabled: Fans.connected && Fans.any-active; clicked => { Fans.stop-all(); } }
+        }
+        assign := Disclosure {
+            title: Tr.t("cooling.liveSession.liveMotherboardFanControl");
+            if assign.open: LiveForm { }
+        }
+        if Fans.background: background := Disclosure {
+            title: Tr.t("cooling.background.title");
+            if background.open: BackgroundForm { }
+        }
+    }
+    if Fans.background && !Fans.live: Section {
+        title: Tr.t("cooling.background.title");
+        BackgroundForm { }
+    }
+    if !Fans.hwmon && !Fans.live: Muted {
+        text: Tr.t("cooling.fanOverview.noControllableMotherboardFanHeadersWereFound");
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}

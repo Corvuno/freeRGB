@@ -5,7 +5,7 @@ No new cooling write command has been sent to real hardware.
 
 `freergb-control::FanCurve` validates 2–16 strictly ordered temperature points with
 nondecreasing duty, minimum duty 20–100%, critical threshold 40–110 °C and downward
-hysteresis 0–10 °C. Linear interpolation uses endpoints outside the point range.
+hysteresis 0–10 °C. Linear and smooth interpolation use the endpoints outside the point range.
 Missing/nonfinite/implausible/stale (>3 s) temperatures or invalid policy select
 100% in the policy model. Critical temperature bypasses hysteresis. These defaults
 are not validated model-specific pump/fan limits and are not sent to devices.

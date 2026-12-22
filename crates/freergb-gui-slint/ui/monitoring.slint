@@ -1,0 +1,238 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+import { Entry, LabelledEntry, Notice, Disclosure, JsonEdit } from "cooling_kit.slint";
+
+export struct SensorCard {
+    key: string, device: string, name: string, value: string, unit: string, range: string,
+    badge: string, tone: Tone, live: bool,
+    // 0 no rule possible, 1 can be added, 2 has a rule
+    rule: int,
+}
+export struct RuleRow {
+    device: string, sensor: string, unit: string,
+    minimum: string, maximum: string, hysteresis: string,
+    condition: string, tone: Tone, can-acknowledge: bool,
+}
+export struct StatRow { label: string, value: string, detail: string }
+
+export global Monitoring {
+    in-out property <int> tab;
+    in property <bool> connected;
+    in property <[SensorCard]> sensors;
+    in property <[SensorCard]> custom;
+    in property <int> revision;
+    pure callback graph(string, float, float, bool, int) -> string;
+
+    in property <[RuleRow]> rules;
+    in property <int> open-warnings;
+    in property <bool> rules-dirty;
+    in property <string> rules-error;
+    callback add-rule(string);
+    callback edit-rule(int, string, string);
+    callback remove-rule(int);
+    callback acknowledge(int);
+    callback save-rules();
+
+    in property <[StatRow]> stats;
+    in property <[string]> inputs;
+    in property <bool> saving;
+    in property <string> report-path;
+    in property <string> report-error;
+    in property <string> raw;
+    callback save-report(bool);
+}
+
+component SensorTile inherits Card {
+    in property <SensorCard> data;
+    accessible-role: groupbox;
+    accessible-label: data.name + ", " + data.device + ": " + data.value + " " + data.unit + (data.badge != "" ? ", " + data.badge : "");
+    VerticalLayout {
+        padding: 14px;
+        padding-bottom: 12px;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+                Muted { text: root.data.device; font-size: Theme.text-xs; overflow: elide; }
+            }
+            if root.data.badge != "": VerticalLayout { alignment: center; Badge { text: root.data.badge; tone: root.data.tone; } }
+            if root.data.rule != 0: VerticalLayout {
+                alignment: center;
+                Button {
+                    small: true;
+                    variant: root.data.rule == 2 ? ButtonVariant.secondary : ButtonVariant.ghost;
+                    icon: Icons.triangle-alert;
+                    label: Tr.t("monitoring.alerts.add") + " " + root.data.name;
+                    clicked => { Monitoring.add-rule(root.data.key); }
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 34px;
+            spacing: 6px;
+            Text { text: root.data.value; color: root.data.live ? Theme.foreground : Theme.muted-foreground; font-size: 26px; font-weight: Theme.medium; vertical-alignment: center; }
+            Muted { text: root.data.unit; font-size: Theme.text; }
+            Muted { text: root.data.range; font-size: Theme.text-xs; horizontal-stretch: 1; horizontal-alignment: right; overflow: elide; }
+        }
+        plot := Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            Path {
+                width: 100%; height: 100%;
+                viewbox-width: plot.width / 1px; viewbox-height: plot.height / 1px;
+                fill: Theme.primary.with-alpha(0.08);
+                commands: Monitoring.graph(root.data.key, plot.width / 1px, plot.height / 1px, true, Monitoring.revision);
+            }
+            Path {
+                // A stroked path is shrunk by its stroke; this keeps the scale at 1.
+                x: -0.75px; y: -0.75px; width: plot.width + 1.5px; height: plot.height + 1.5px;
+                viewbox-width: plot.width / 1px; viewbox-height: plot.height / 1px;
+                stroke: Theme.primary.with-alpha(0.8); stroke-width: 1.5px;
+                commands: Monitoring.graph(root.data.key, plot.width / 1px, plot.height / 1px, false, Monitoring.revision);
+            }
+        }
+    }
+}
+
+component SensorGrid inherits Rectangle {
+    in property <[SensorCard]> cards;
+    property <int> columns: max(1, floor((self.width + 16px) / 276px));
+    property <length> cell: (self.width - (columns - 1) * 16px) / columns;
+    height: ceil(cards.length / columns) * 184px - 16px;
+    vertical-stretch: 0;
+    for card[i] in root.cards: SensorTile {
+        x: mod(i, root.columns) * (root.cell + 16px);
+        y: floor(i / root.columns) * 184px;
+        width: root.cell;
+        height: 168px;
+        data: card;
+    }
+}
+
+component RuleCard inherits Card {
+    in property <int> index;
+    in property <RuleRow> data;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Txt { text: root.data.sensor; font-weight: Theme.medium; overflow: elide; }
+                Muted { text: root.data.device; overflow: elide; }
+            }
+            VerticalLayout { alignment: center; Badge { text: root.data.condition; tone: root.data.tone; } }
+            if root.data.can-acknowledge: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("monitoring.alerts.acknowledge"); clicked => { Monitoring.acknowledge(root.index); } } }
+            VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + root.data.sensor; clicked => { Monitoring.remove-rule(root.index); } } }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            LabelledEntry { horizontal-stretch: 1; preferred-width: 0px; label: Tr.t("cooling.liveSession.min"); unit: root.data.unit; on-commit: true; source: root.data.minimum; edited(v) => { Monitoring.edit-rule(root.index, "minimum", v); } }
+            LabelledEntry { horizontal-stretch: 1; preferred-width: 0px; label: Tr.t("cooling.liveSession.max"); unit: root.data.unit; on-commit: true; source: root.data.maximum; edited(v) => { Monitoring.edit-rule(root.index, "maximum", v); } }
+            LabelledEntry { horizontal-stretch: 1; preferred-width: 0px; label: Tr.t("cooling.curvesSection.hysteresis"); unit: root.data.unit; on-commit: true; source: root.data.hysteresis; edited(v) => { Monitoring.edit-rule(root.index, "hysteresis", v); } }
+        }
+    }
+}
+
+component Stats inherits Rectangle {
+    property <int> columns: self.width > 560px ? 4 : 2;
+    property <length> cell: (self.width - (columns - 1) * 12px) / columns;
+    height: ceil(Monitoring.stats.length / columns) * 76px - 12px;
+    vertical-stretch: 0;
+    for stat[i] in Monitoring.stats: Rectangle {
+        x: mod(i, root.columns) * (root.cell + 12px);
+        y: floor(i / root.columns) * 76px;
+        width: root.cell;
+        height: 64px;
+        border-radius: Theme.radius;
+        background: Theme.muted;
+        VerticalLayout {
+            padding: 12px;
+            spacing: 2px;
+            alignment: center;
+            Muted { text: stat.label; font-size: Theme.text-xs; overflow: elide; }
+            HorizontalLayout {
+                spacing: 5px;
+                Txt { text: stat.value; font-size: Theme.text-lg; font-weight: Theme.medium; }
+                Muted { text: stat.detail; font-size: Theme.text-xs; horizontal-stretch: 1; overflow: elide; }
+            }
+        }
+    }
+}
+
+export component MonitoringPage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("monitoring.title");
+        description: Tr.t("monitoring.description");
+        VerticalLayout {
+            alignment: center;
+            Tabs {
+                options: [
+                    Tr.t("monitoring.tab.sensors"),
+                    Tr.t("monitoring.tab.warnings") + (Monitoring.open-warnings > 0 ? " (" + Monitoring.open-warnings + ")" : ""),
+                    Tr.t("monitoring.tab.diagnostics"),
+                ];
+                selected <=> Monitoring.tab;
+            }
+        }
+    }
+    if Monitoring.tab == 0: Scroll {
+        if Monitoring.open-warnings > 0: Notice {
+            tone: danger;
+            text: Tr.t("monitoring.alerts.active");
+            VerticalLayout { alignment: center; Button { small: true; text: Tr.t("monitoring.tab.warnings"); clicked => { Monitoring.tab = 1; } } }
+        }
+        if Monitoring.sensors.length > 0: SensorGrid { cards: Monitoring.sensors; }
+        if Monitoring.sensors.length == 0: EmptyState { icon: Icons.activity; title: Tr.t("monitoring.noSensors"); text: Tr.t("monitoring.board.empty"); }
+        if Monitoring.custom.length > 0: Txt { text: Tr.t("monitoring.custom"); font-size: Theme.text-lg; font-weight: Theme.medium; }
+        if Monitoring.custom.length > 0: SensorGrid { cards: Monitoring.custom; }
+    }
+    if Monitoring.tab == 1: Scroll {
+        Notice { tone: neutral; text: Tr.t("monitoring.alerts.text"); }
+        if Monitoring.rules.length == 0: EmptyState { icon: Icons.triangle-alert; title: Tr.t("monitoring.alerts.none"); text: Tr.t("monitoring.alerts.noneText"); }
+        for rule[i] in Monitoring.rules: RuleCard { index: i; data: rule; }
+        if Monitoring.rules-error != "": Text { text: Monitoring.rules-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+        if Monitoring.rules.length > 0 || Monitoring.rules-dirty: HorizontalLayout {
+            alignment: start;
+            Button { variant: primary; text: Monitoring.rules-dirty ? Tr.t("monitoring.alerts.save") : Tr.t("cooling.curvesSection.saved"); enabled: Monitoring.rules-dirty; clicked => { Monitoring.save-rules(); } }
+        }
+    }
+    if Monitoring.tab == 2: Scroll {
+        Section {
+            title: Tr.t("monitoring.service");
+            if Monitoring.stats.length == 0: Muted { text: Tr.t("monitoring.serviceUnavailable"); }
+            if Monitoring.stats.length > 0: Stats { }
+            for line in Monitoring.inputs: Muted { text: line; wrap: word-wrap; }
+        }
+        Section {
+            title: Tr.t("monitoring.diag");
+            description: Tr.t("monitoring.diag.text");
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Button { variant: primary; icon: Icons.download; text: Monitoring.saving ? Tr.t("monitoring.diag.saving") : Tr.t("monitoring.diag.save"); enabled: Monitoring.connected && !Monitoring.saving; clicked => { Monitoring.save-report(false); } }
+                Button { text: Tr.t("monitoring.diag.fan"); enabled: Monitoring.connected && !Monitoring.saving; clicked => { Monitoring.save-report(true); } }
+            }
+            Muted { text: Tr.t("monitoring.diag.fanHint"); wrap: word-wrap; }
+            if Monitoring.report-path != "": HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout { alignment: center; Icon { source: Icons.circle-check; color: Theme.success; } }
+                // Selectable, so the path can be copied.
+                TextInput { text: Monitoring.report-path; read-only: true; single-line: false; wrap: word-wrap; color: Theme.foreground; font-size: Theme.text-sm; horizontal-stretch: 1; selection-background-color: Theme.ring.with-alpha(0.4); selection-foreground-color: Theme.foreground; }
+            }
+            if Monitoring.report-error != "": Text { text: Monitoring.report-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+            if Monitoring.raw != "": raw := Disclosure {
+                title: Tr.t("monitoring.diag.raw");
+                if raw.open: JsonEdit { label: Tr.t("monitoring.diag.raw"); source: Monitoring.raw; read-only: true; }
+            }
+        }
+    }
+}

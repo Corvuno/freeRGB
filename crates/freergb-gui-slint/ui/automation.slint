@@ -1,0 +1,175 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Txt, Muted, Button, Select, Input, Section, SwitchRow, Separator, Scroll, Toggle, Banner, Tone } from "@freergb/kit.slint";
+
+export struct AppRuleRow { program: string, profile: int, profile-missing: string, cooling: int, cooling-missing: string, problem: string }
+export struct ShortcutRow { alt: bool, shift: bool, key: int, target: int, target-missing: string, problem: string }
+
+export global Automation {
+    in property <bool> supported;
+    // Why the desktop session cannot do this, from the service.
+    in property <string> reason;
+
+    in-out property <bool> rules-enabled;
+    in property <bool> rules-dirty;
+    in property <bool> rules-valid;
+    in property <string> rules-error;
+    in property <string> foreground;
+    in property <[AppRuleRow]> rules;
+    // The first entry of both lists means "leave as it is".
+    in property <[string]> profiles;
+    in property <[string]> cooling;
+
+    in-out property <bool> shortcuts-enabled;
+    in property <bool> shortcuts-dirty;
+    in property <bool> shortcuts-valid;
+    in property <string> shortcuts-error;
+    in property <[ShortcutRow]> shortcuts;
+    in property <[string]> targets;
+
+    callback enable-rules(bool);
+    callback add-rule();
+    callback remove-rule(int);
+    callback set-program(int, string);
+    callback set-profile(int, int);
+    callback set-cooling(int, int);
+    callback save-rules();
+    callback discard-rules();
+
+    callback enable-shortcuts(bool);
+    callback add-shortcut();
+    callback remove-shortcut(int);
+    callback set-modifiers(int, bool, bool);
+    callback set-key(int, int);
+    callback set-target(int, int);
+    callback save-shortcuts();
+    callback discard-shortcuts();
+}
+
+component Column inherits Muted { font-size: Theme.text-xs; }
+
+component SaveBar inherits HorizontalLayout {
+    in property <bool> valid;
+    callback save;
+    callback discard;
+    spacing: 8px;
+    alignment: start;
+    Button { variant: primary; icon: Icons.save; text: Tr.t("automation.save"); enabled: root.valid; clicked => { root.save(); } }
+    Button { variant: ghost; text: Tr.t("macros.recordingPanel.discard"); clicked => { root.discard(); } }
+}
+
+export component AppRules inherits Scroll {
+    Section {
+        Muted { text: Tr.t("automation.apps.text"); wrap: word-wrap; }
+        if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
+        SwitchRow {
+            title: Tr.t("automation.apps.enable");
+            description: Automation.foreground;
+            enabled: Automation.rules-enabled || (Automation.supported && !Automation.rules-dirty && Automation.rules.length > 0);
+            checked <=> Automation.rules-enabled;
+            toggled(v) => { Automation.enable-rules(v); }
+        }
+        if Automation.rules-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.rules-error; }
+        Separator { }
+        if Automation.rules.length == 0: Muted { text: Tr.t("automation.apps.none"); wrap: word-wrap; }
+        if Automation.rules.length > 0: HorizontalLayout {
+            spacing: 8px;
+            Column { text: Tr.t("macros.shortcutsPanel.program"); width: 210px; }
+            Column { text: Tr.t("nav.lighting"); horizontal-stretch: 1; preferred-width: 0px; }
+            Column { text: Tr.t("nav.cooling"); horizontal-stretch: 1; preferred-width: 0px; }
+            Rectangle { width: 36px; }
+        }
+        for rule[i] in Automation.rules: VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                Input {
+                    width: 210px;
+                    horizontal-stretch: 0;
+                    label: Tr.t("macros.shortcutsPanel.program");
+                    placeholder: Tr.t("automation.apps.placeholder");
+                    text: rule.program;
+                    edited(v) => { Automation.set-program(i, v); }
+                }
+                Select {
+                    preferred-width: 0px;
+                    label: Tr.t("nav.lighting");
+                    options: Automation.profiles;
+                    selected: rule.profile;
+                    placeholder: rule.profile-missing;
+                    picked(n) => { Automation.set-profile(i, n); }
+                }
+                Select {
+                    preferred-width: 0px;
+                    label: Tr.t("nav.cooling");
+                    options: Automation.cooling;
+                    selected: rule.cooling;
+                    placeholder: rule.cooling-missing;
+                    picked(n) => { Automation.set-cooling(i, n); }
+                }
+                Button { width: 36px; variant: ghost; icon: Icons.trash-2; label: Tr.named("automation.apps.remove", rule.program); clicked => { Automation.remove-rule(i); } }
+            }
+            if rule.problem != "": Txt { text: rule.problem; color: Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { icon: Icons.plus; text: Tr.t("automation.apps.add"); enabled: Automation.rules.length < 64; clicked => { Automation.add-rule(); } }
+        }
+        if Automation.rules-dirty: SaveBar {
+            valid: Automation.rules-valid;
+            save => { Automation.save-rules(); }
+            discard => { Automation.discard-rules(); }
+        }
+    }
+}
+
+export component Shortcuts inherits Scroll {
+    Section {
+        Muted { text: Tr.t("automation.shortcuts.text"); wrap: word-wrap; }
+        if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
+        SwitchRow {
+            title: Tr.t("automation.shortcuts.enable");
+            enabled: Automation.shortcuts-enabled || (Automation.supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
+            checked <=> Automation.shortcuts-enabled;
+            toggled(v) => { Automation.enable-shortcuts(v); }
+        }
+        if Automation.shortcuts-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.shortcuts-error; }
+        Separator { }
+        if Automation.shortcuts.length == 0: Muted { text: Tr.t("macros.shortcutsPanel.nothingSavedYet"); }
+        for row[i] in Automation.shortcuts: VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                Txt { text: "Ctrl +"; width: 44px; color: Theme.muted-foreground; }
+                VerticalLayout { alignment: center; Toggle { text: "Alt"; checked: row.alt; clicked => { Automation.set-modifiers(i, !row.alt, row.shift); } } }
+                VerticalLayout { alignment: center; Toggle { text: "Shift"; checked: row.shift; clicked => { Automation.set-modifiers(i, row.alt, !row.shift); } } }
+                Select {
+                    width: 120px;
+                    horizontal-stretch: 0;
+                    label: Tr.t("macros.shortcutsPanel.shortcut");
+                    options: ["F6", "F7", "F8", "F9", "F10"];
+                    selected: row.key;
+                    picked(n) => { Automation.set-key(i, n); }
+                }
+                Select {
+                    label: Tr.t("macros.shortcutsPanel.action");
+                    options: Automation.targets;
+                    selected: row.target;
+                    placeholder: row.target-missing == "" ? Tr.t("macros.shortcutsPanel.choose") : row.target-missing;
+                    picked(n) => { Automation.set-target(i, n); }
+                }
+                Button { width: 36px; variant: ghost; icon: Icons.trash-2; label: Tr.t("macros.shortcutsPanel.removeShortcut"); clicked => { Automation.remove-shortcut(i); } }
+            }
+            if row.problem != "": Txt { text: row.problem; color: Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { icon: Icons.plus; text: Tr.t("macros.shortcutsPanel.addShortcut"); enabled: Automation.shortcuts.length < 16; clicked => { Automation.add-shortcut(); } }
+        }
+        if Automation.shortcuts-dirty: SaveBar {
+            valid: Automation.shortcuts-valid;
+            save => { Automation.save-shortcuts(); }
+            discard => { Automation.discard-shortcuts(); }
+        }
+    }
+}

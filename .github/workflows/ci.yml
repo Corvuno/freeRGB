@@ -94,7 +94,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
-            libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev libglib2.0-dev
+            libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev libglib2.0-dev libfontconfig-dev
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
         with:
@@ -236,6 +236,15 @@ jobs:
       - name: Windows daemon and process plugin smoke test
         shell: pwsh
         run: ./scripts/smoke-daemon.ps1 -WithPlugin
+      - name: GUI smoke test (no graphics driver, so the software renderer)
+        shell: pwsh
+        run: ./scripts/smoke-gui.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: gui-smoke-windows
+          path: target/gui-smoke/*
+          if-no-files-found: warn
       - name: Isolated live cooling API disabled/error cases (no hardware)
         shell: pwsh
         run: ./scripts/test-cooling-session-api.ps1 -Daemon ./target/release/freergbd.exe

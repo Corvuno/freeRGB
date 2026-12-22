@@ -1,0 +1,57 @@
+// Design tokens after shadcn/ui ("zinc", dark and light). Every colour, radius
+// and text size used by the other files comes from here.
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    // 0 follows the system, 1 light, 2 dark.
+    in property <int> choice;
+    out property <bool> dark: choice == 2 || (choice == 0 && Palette.color-scheme != ColorScheme.light);
+
+    out property <color> background: dark ? #09090b : #ffffff;
+    out property <color> sidebar: dark ? #0d0d10 : #fafafa;
+    out property <color> card: dark ? #111113 : #ffffff;
+    out property <color> popover: dark ? #18181b : #ffffff;
+    out property <color> muted: dark ? #1f1f23 : #f4f4f5;
+    out property <color> accent: dark ? #27272a : #f4f4f5;
+    out property <color> border: dark ? #27272a : #e4e4e7;
+    out property <color> input: dark ? #34343a : #d4d4d8;
+    out property <color> foreground: dark ? #fafafa : #09090b;
+    out property <color> muted-foreground: dark ? #a1a1aa : #63636c;
+    out property <color> primary: dark ? #fafafa : #18181b;
+    out property <color> primary-foreground: dark ? #18181b : #fafafa;
+    out property <color> ring: dark ? #a1a1aa : #71717a;
+    out property <color> success: dark ? #4ade80 : #15803d;
+    out property <color> warning: dark ? #fbbf24 : #a16207;
+    out property <color> danger: dark ? #f87171 : #dc2626;
+    out property <color> destructive: dark ? #b91c1c : #dc2626;
+    // The preview stage is a dark room in both themes, so light looks like light.
+    out property <color> stage: #050506;
+
+    out property <length> radius-sm: 6px;
+    out property <length> radius: 8px;
+    out property <length> radius-card: 12px;
+
+    out property <length> text-xs: 12px;
+    out property <length> text-sm: 13px;
+    out property <length> text: 14px;
+    out property <length> text-lg: 16px;
+    out property <length> text-title: 24px;
+
+    out property <int> medium: 600;
+    out property <duration> fast: 120ms;
+}
+
+// Translations use the shared JSON catalogues (../freergb-gui/locales).
+export global Tr {
+    // Changes whenever the language changes, so bindings re-evaluate.
+    in property <int> revision;
+    pure callback lookup(string, int) -> string;
+    public pure function t(key: string) -> string {
+        return lookup(key, revision);
+    }
+    // Same, with the `{name}` placeholder filled in.
+    pure callback lookup-named(string, string, int) -> string;
+    public pure function named(key: string, name: string) -> string {
+        return lookup-named(key, name, revision);
+    }
+}

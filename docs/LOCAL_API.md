@@ -36,7 +36,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `daemon.version` | – | `{api_version, daemon_version}` |
 | `daemon.shutdown` | – | `true`; daemon releases devices and exits |
 | `daemon.shutdown_if` | `{expected_executable:absolute_path}` | `true` and shutdown only for a canonical executable-path match; `false` leaves another copy running; malformed relative/missing paths produce `-32602` |
-| `devices.list` | – | `[{info, status, brightness, region, leds, frames, dropped, last_error}]` |
+| `devices.list` | – | `[{info, status, brightness, region, orientation, hardware_verified, leds, frames, dropped, last_error}]`; `hardware_verified` is `false` when the device was only tested with simulated hardware, `null` for virtual devices and those driven by OpenRGB |
 | `cooling.status` | – | Hardware-control availability and reason (currently preview only) |
 | `cooling.sensors.get` / `cooling.sensors.save` | – / `{graph:{version:1,nodes:{...}}}` | Read/validate/save the custom Celsius source graph; evaluation and bounded history run in the daemon. See `CUSTOM_SENSORS.md`. |
 | `cooling.curves.list` | – | Map of curve names to definitions |
@@ -549,8 +549,10 @@ keeps lease, tier floor, critical-temperature override and fail-safe return.
   runs a FanControl linear curve as a validated two-point graph (`mode:"curve"`
   rules and floors). Remembered like curves.
 * Curves (`curve`, background channels, composite `graph` nodes) accept 2..64
-  points and `interpolation:"linear"|"step"` (omitted = linear; `step` holds the
-  lower point's duty up to the next point).
+  points and `interpolation:"linear"|"step"|"smooth"` (omitted = linear; `step` holds the
+  lower point's duty up to the next point; `smooth` is a monotone cubic that never
+  leaves the range between two points). Background channels run a smooth curve as
+  up to 16 straight pieces.
 * `mode:"rpm"` with `closed_loop:true` (optional `pi:{kp,ki,max_correction_percent}`,
   defaults 0.01 / 0.02 / 20): PI correction on top of the measured duty/RPM map.
   The integral is bounded and does not wind up against 0/100 %. Missing, stale

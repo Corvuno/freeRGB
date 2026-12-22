@@ -1,0 +1,45 @@
+[package]
+name = "freergb-gui-slint"
+description = "freeRGB desktop GUI (Slint, shadcn/ui look); talks to freergbd only through the local API"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "freergb-gui"
+path = "src/main.rs"
+
+[dependencies]
+# Used under the Slint Royalty-free licence 2.0; the About section shows the
+# required AboutSlint widget (ui/settings.slint).
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "accessibility",
+] }
+freergb-client.workspace = true
+freergb-control.workspace = true
+freergb-core.workspace = true
+freergb-effects.workspace = true
+freergb-session.workspace = true
+freergb-update.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sys-locale = "0.3"
+
+[build-dependencies]
+slint-build = "1.19.1"
+winresource = "0.1"
+
+# Generated Slint code needs `unsafe`; hand-written modules stay safe
+# (`#![deny(unsafe_code)]` in main.rs, allowed only for the generated module).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

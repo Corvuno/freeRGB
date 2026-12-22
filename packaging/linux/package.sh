@@ -16,7 +16,7 @@ mkdir -p "$out"
 work=$(mktemp -d "$out/stage.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 app="$work/AppDir"
-for executable in freergbd freergb freergb-gui freergb-screen-capture; do
+for executable in freergbd freergb freergb-gui freergb-gui-legacy freergb-screen-capture; do
     install -Dm0755 "$bin/$executable" "$app/usr/bin/$executable"
 done
 install -Dm0644 "$root/packaging/linux/60-freergb.rules" "$app/usr/lib/udev/rules.d/60-freergb.rules"
@@ -44,7 +44,7 @@ deb)
     # Calculate ELF dependencies on the build distro, including version floors.
     mkdir -p "$work/debian"
     printf 'Source: freergb\nSection: utils\nPriority: optional\nMaintainer: freeRGB contributors <noreply@github.com>\n\nPackage: freergb\nArchitecture: any\nDescription: freeRGB lighting\n' > "$work/debian/control"
-    dependencies=$(cd "$work" && dpkg-shlibdeps -O -e"$app/usr/bin/freergbd" -e"$app/usr/bin/freergb" -e"$app/usr/bin/freergb-gui" -e"$app/usr/bin/freergb-screen-capture")
+    dependencies=$(cd "$work" && dpkg-shlibdeps -O -e"$app/usr/bin/freergbd" -e"$app/usr/bin/freergb" -e"$app/usr/bin/freergb-gui" -e"$app/usr/bin/freergb-gui-legacy" -e"$app/usr/bin/freergb-screen-capture")
     dependencies=${dependencies#shlibs:Depends=}
     cat > "$app/DEBIAN/control" <<EOF
 Package: freergb
@@ -116,7 +116,7 @@ EOF
     cd "$out"
     OUTPUT="freeRGB-$version-$arch.AppImage" linuxdeploy --appdir "$app" \
         --executable "$app/usr/bin/freergbd" --executable "$app/usr/bin/freergb" \
-        --executable "$app/usr/bin/freergb-gui" --executable "$app/usr/bin/freergb-screen-capture" \
+        --executable "$app/usr/bin/freergb-gui" --executable "$app/usr/bin/freergb-gui-legacy" --executable "$app/usr/bin/freergb-screen-capture" \
         --desktop-file "$app/usr/share/applications/freergb.desktop" \
         --icon-file "$app/usr/share/icons/hicolor/256x256/apps/freergb.png" --output appimage
     ;;

@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='freergb-native-smoke-') as d:
    if (runtime/'freergb.sock').exists():break
    assert daemon.poll() is None;time.sleep(.1)
   assert rpc('daemon.version')['api_version']==1
-  for name in ['freergb-gui']:
+  for name in ['freergb-gui','freergb-gui-legacy']:
    gui=spawn([str(bin/name)],name);time.sleep(8)
    assert gui.poll() is None,(name,gui.returncode)
    assert rpc('devices.list')[0]['frames']>0

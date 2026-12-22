@@ -1,0 +1,191 @@
+// Rarely used cooling settings, kept apart from the everyday page.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SwitchRow, Badge, Tone, Separator, Select } from "@freergb/kit.slint";
+import { SyncSelect, Entry, LabelledEntry, CheckRow, Notice, Disclosure, JsonEdit, NodeCard, NodeCardView, EditorState } from "cooling_kit.slint";
+
+export struct ProviderRow { name: string, detail: string, state: string, tone: Tone }
+
+export global CoolingExpert {
+    in property <bool> connected;
+    // 0 temperature sources, 1 composite curves, 2 channel assignments
+    in property <[NodeCard]> sensors;
+    in property <[NodeCard]> curves;
+    in property <[NodeCard]> bindings;
+    in property <EditorState> sensors-state;
+    in property <EditorState> curves-state;
+    in property <EditorState> bindings-state;
+    in property <[string]> sensor-kinds;
+    in property <[string]> curve-kinds;
+    in property <[string]> assignable;
+    callback edit-text(int, int, string, string);
+    callback edit-choice(int, int, string, int);
+    callback edit-on(int, int, string, bool);
+    callback press(int, int, string);
+    callback remove(int, int);
+    callback add(int, int);
+    callback save(int);
+    callback discard(int);
+    callback set-json(int, string);
+
+    in property <[ProviderRow]> providers;
+    in property <[ProviderRow]> channels;
+
+    in property <bool> unrestricted-known;
+    in property <bool> unrestricted;
+    in property <bool> board-known;
+    in property <[string]> controls;
+    in property <int> control: -1;
+    in property <string> unlock-state;
+    in property <string> unlock-hint;
+    in property <string> pump-hint;
+    in property <string> confirmation;
+    in property <bool> understood;
+    in property <bool> can-unlock;
+    in property <bool> can-pump;
+    in property <bool> can-revoke;
+    callback set-unrestricted(bool);
+    callback pick-control(int);
+    callback set-confirmation(string);
+    callback set-understood(bool);
+    callback unlock(bool);
+    callback revoke();
+}
+
+component GraphEditor inherits Section {
+    in property <int> area;
+    in property <[NodeCard]> cards;
+    in property <EditorState> state;
+    in property <[string]> kinds;
+    in property <string> save-text;
+    in property <bool> has-json: true;
+    if root.state.empty != "": Muted { text: root.state.empty; wrap: word-wrap; }
+    for card[i] in root.cards: NodeCardView {
+        data: card;
+        edit-text(key, v) => { CoolingExpert.edit-text(root.area, i, key, v); }
+        edit-choice(key, v) => { CoolingExpert.edit-choice(root.area, i, key, v); }
+        edit-on(key, v) => { CoolingExpert.edit-on(root.area, i, key, v); }
+        press(key) => { CoolingExpert.press(root.area, i, key); }
+        remove() => { CoolingExpert.remove(root.area, i); }
+    }
+    if root.state.error != "": Text { text: root.state.error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.kinds.length > 0: SyncSelect {
+            width: 260px;
+            show-label: false;
+            label: Tr.t("cooling.compositeCurvesSection.add");
+            placeholder: Tr.t("cooling.compositeCurvesSection.add") + "…";
+            options: root.kinds;
+            source: -1;
+            edited(i) => { CoolingExpert.add(root.area, i); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.state.dirty: Button { variant: ghost; text: Tr.t("cooling.channelBindings.discardEdits"); clicked => { CoolingExpert.discard(root.area); } }
+        Button { text: root.save-text; enabled: root.state.can-save; clicked => { CoolingExpert.save(root.area); } }
+    }
+    if root.has-json: json := Disclosure {
+        title: Tr.t("cooling.expert.json");
+        if json.open: JsonEdit { label: Tr.t("cooling.expert.json"); source: root.state.json; edited(v) => { CoolingExpert.set-json(root.area, v); } }
+    }
+}
+
+component ProviderLine inherits HorizontalLayout {
+    in property <ProviderRow> data;
+    spacing: 12px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 1px;
+        Txt { text: root.data.name; overflow: elide; }
+        if root.data.detail != "": Muted { text: root.data.detail; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; Badge { text: root.data.state; tone: root.data.tone; } }
+}
+
+component UnrestrictedSection inherits Section {
+    in property <bool> locked;
+    title: Tr.t("cooling.unrestrictedSection.unrestrictedControl");
+    Notice { text: Tr.t("cooling.unrestrictedSection.forHardwareFreergbHasNotTestedAn"); }
+    CheckRow {
+        text: Tr.t("cooling.unrestrictedSection.allowUnrestrictedControlOffByDefaultTurning");
+        source: CoolingExpert.unrestricted;
+        // Switching it off is always allowed.
+        enabled: CoolingExpert.connected && (CoolingExpert.unrestricted || !root.locked);
+        edited(v) => { CoolingExpert.set-unrestricted(v); }
+    }
+    if CoolingExpert.unrestricted && !CoolingExpert.board-known: Notice { text: Tr.t("cooling.unrestrictedSection.theProtectedServiceReportsNoBoardIdentity"); }
+    if CoolingExpert.unrestricted && CoolingExpert.controls.length > 0: VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 12px;
+            SyncSelect { label: Tr.t("cooling.unrestrictedSection.channel"); options: CoolingExpert.controls; source: CoolingExpert.control; edited(i) => { CoolingExpert.pick-control(i); } }
+            LabelledEntry { horizontal-stretch: 1; label: Tr.t("cooling.unrestrictedSection.confirmation"); source: CoolingExpert.confirmation; edited(v) => { CoolingExpert.set-confirmation(v); } }
+        }
+        if CoolingExpert.control >= 0 && CoolingExpert.unlock-state != "": Txt { text: CoolingExpert.unlock-state; }
+        if CoolingExpert.control >= 0: Muted { text: CoolingExpert.unlock-hint; wrap: word-wrap; }
+        if CoolingExpert.control >= 0: Muted { text: CoolingExpert.pump-hint; wrap: word-wrap; }
+        CheckRow { text: Tr.t("cooling.unrestrictedSection.iUnderstandTheRisksForThisChannel"); source: CoolingExpert.understood; edited(v) => { CoolingExpert.set-understood(v); } }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button { text: Tr.t("cooling.unrestrictedSection.unlockChannel"); enabled: CoolingExpert.can-unlock; clicked => { CoolingExpert.unlock(false); } }
+            Button { text: Tr.t("cooling.unrestrictedSection.confirmPumpControl"); enabled: CoolingExpert.can-pump; clicked => { CoolingExpert.unlock(true); } }
+            Button { text: Tr.t("cooling.unrestrictedSection.revoke"); enabled: CoolingExpert.can-revoke; clicked => { CoolingExpert.revoke(); } }
+        }
+        Muted { text: Tr.t("cooling.unrestrictedSection.unlocksAreBoundToThisBoardIts"); wrap: word-wrap; }
+    }
+}
+
+export component ExpertTab inherits VerticalLayout {
+    in property <bool> locked;
+    callback open-notice();
+    callback withdraw();
+    spacing: 16px;
+    GraphEditor {
+        area: 0;
+        title: Tr.t("cooling.sensorsSection.customTemperatureSources");
+        description: Tr.t("cooling.sensorsSection.combineRealTemperatureReadingsIntoNewSources");
+        cards: CoolingExpert.sensors;
+        state: CoolingExpert.sensors-state;
+        kinds: CoolingExpert.sensor-kinds;
+        save-text: Tr.t("cooling.sensorsSection.saveSources");
+    }
+    GraphEditor {
+        area: 1;
+        title: Tr.t("cooling.liveSession.compositeCurve");
+        description: Tr.t("cooling.compositeCurvesSection.buildCurvesFromOtherCurvesConstantValues");
+        cards: CoolingExpert.curves;
+        state: CoolingExpert.curves-state;
+        kinds: CoolingExpert.curve-kinds;
+        save-text: Tr.t("cooling.compositeCurvesSection.saveCurves");
+    }
+    GraphEditor {
+        area: 2;
+        title: Tr.t("cooling.channelBindings.physicalChannelAnnotations");
+        description: Tr.t("cooling.channelBindings.nameAPhysicalHeaderAndAssignIts");
+        cards: CoolingExpert.bindings;
+        state: CoolingExpert.bindings-state;
+        kinds: CoolingExpert.assignable;
+        save-text: Tr.t("cooling.channelBindings.saveAssignments");
+        has-json: false;
+    }
+    if CoolingExpert.unrestricted-known: UnrestrictedSection { locked: root.locked; }
+    Section {
+        title: Tr.t("monitoring.board.providers");
+        description: Tr.t("cooling.expert.pairing");
+        if CoolingExpert.providers.length == 0: Muted { text: Tr.t("monitoring.board.noStatus"); }
+        for provider in CoolingExpert.providers: ProviderLine { data: provider; }
+        if CoolingExpert.channels.length > 0: Separator { }
+        for channel in CoolingExpert.channels: ProviderLine { data: channel; }
+    }
+    Section {
+        title: Tr.t("onboarding.summary.safety");
+        description: root.locked ? Tr.t("settings.setup.locked") : Tr.t("settings.setup.accepted");
+        HorizontalLayout {
+            alignment: start;
+            if root.locked: Button { text: Tr.t("onboarding.summary.safety"); clicked => { root.open-notice(); } }
+            if !root.locked: Button { text: Tr.t("settings.setup.withdraw"); clicked => { root.withdraw(); } }
+        }
+    }
+}

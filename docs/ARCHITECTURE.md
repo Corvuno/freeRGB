@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-freergb-gui (native, egui) ─── freergb-client ──(JSON-RPC, local IPC)──▶ freergbd
+freergb-gui (native, Slint) ── freergb-client ──(JSON-RPC, local IPC)──▶ freergbd
 freergb-cli ─────┐
 freergb-daemon ──┼─ freergb-protocols ── freergb-device-api ── freergb-core
                  ├─ freergb-hid ──────── freergb-device-api
@@ -51,16 +51,22 @@ workspace-wide. Decisions: `DECISIONS.md`.
 
 ## Native GUI (`freergb-gui`)
 
-egui/eframe (glow backend) is the only GUI and the launcher's target. It contains no
+`crates/freergb-gui-slint` (Slint) is the GUI and the launcher's target. It contains no
 device or protocol code and needs no webview. A worker thread polls the daemon and
 sends queued commands (bursts from slider drags are coalesced per method). The window
 only repaints when new state arrives, keeping idle CPU low. Translations are embedded
 JSON catalogs ([I18N.md](I18N.md)).
 
+The window is drawn by the graphics card. If it cannot be opened, or if the previous
+start ended before the window was up, the software renderer is used until the next
+version (`FREERGB_SOFTWARE_RENDERER=1` forces it). If that fails too, a system message
+offers the previous egui GUI, which is also started by `freergb-gui --legacy` or
+`freergb-launcher --legacy`.
+
 Closing the GUI leaves the daemon running. `freergb-launcher --daemon-only`
 starts only the daemon, including the fixed installed motherboard-provider opt-in;
-Windows login startup uses this mode. The former `--classic` flag is accepted and
-ignored.
+Windows login startup uses this mode. `--classic`, which old
+shortcuts pass, means `--legacy`.
 
 Mainboard monitoring, native cooling sessions/calibration, channel annotations and
 keyboard reactions use the daemon APIs. Session authorization, watchdogs,

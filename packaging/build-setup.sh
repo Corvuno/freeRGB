@@ -9,7 +9,7 @@ bin=${1:?release bin dir}; out=${2:?output}
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
-    for f in freergb-launcher freergb-gui freergb-tray freergbd freergb-mainboard \
+    for f in freergb-launcher freergb-gui freergb-gui-legacy freergb-tray freergbd freergb-mainboard \
              freergb-keyboard-input freergb-mainboard-service freergb; do
       [ -f "$bin/$f.exe" ] && cp "$bin/$f.exe" "$stage/"
     done
@@ -17,7 +17,7 @@ case "$(uname -s)" in
     setup="$bin/freergb-setup.exe" ;;
   *)
     mkdir -p "$stage/bin" "$stage/share"
-    for f in freergb freergbd freergb-gui freergb-tray freergb-screen-capture; do
+    for f in freergb freergbd freergb-gui freergb-gui-legacy freergb-tray freergb-screen-capture; do
       [ -f "$bin/$f" ] && cp "$bin/$f" "$stage/bin/"
     done
     cp "$root/packaging/linux/freergb.desktop" "$root/packaging/linux/freergbd.service" \

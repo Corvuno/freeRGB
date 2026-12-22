@@ -81,6 +81,8 @@ pub struct Card {
     pub dismissed: bool,
     /// Built into freeRGB; needs no module.
     pub builtin: bool,
+    /// Whether someone confirmed this device on real hardware.
+    pub hardware_verified: bool,
     /// Module already installed and compatible; no download needed.
     pub installed: bool,
     pub connected: bool,
@@ -440,6 +442,7 @@ impl Manager {
                 configured,
                 dismissed: false,
                 builtin,
+                hardware_verified: freergb_device_api::hardware_verified(i.vid, i.pid),
                 installed: false,
                 connected: false,
                 engine_id: None,

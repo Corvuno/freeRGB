@@ -1,0 +1,82 @@
+// Keyboard reactions: keys glow over the current effect when pressed.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Txt, Muted, Button, ButtonVariant, Section, SliderField, SwitchRow, ColorField, Separator } from "@freergb/kit.slint";
+
+export struct KeyboardDevice { id: string, label: string, selected: bool, selectable: bool }
+
+export global Keyboard {
+    in property <bool> available;
+    in property <bool> dirty;
+    in property <bool> on;
+    in property <color> color;
+    in property <float> fade: 650;
+    in property <bool> iso;
+    in property <bool> has-targets;
+    in property <string> status;
+    in property <string> problem;
+    in property <[KeyboardDevice]> devices;
+    callback set-enabled(bool);
+    callback set-color(color);
+    callback set-fade(float);
+    callback set-iso(bool);
+    callback set-device(string, bool);
+    callback apply();
+    callback disable();
+    callback preview();
+    callback discard();
+}
+
+// Follows the model again after Discard (the switch assigns its own value).
+component Toggle inherits SwitchRow {
+    in property <bool> value;
+    init => { self.checked = self.value; }
+    changed value => { self.checked = self.value; }
+}
+
+export component KeyboardSection inherits Section {
+    title: Tr.t("settings.kbd.title");
+    description: Keyboard.available ? Tr.t("settings.kbd.intro") : Tr.t("settings.kbd.unavailable");
+    if Keyboard.available: VerticalLayout {
+        spacing: 14px;
+        Toggle { title: Tr.t("settings.kbd.enable"); value: Keyboard.on; toggled(v) => { Keyboard.set-enabled(v); } }
+        HorizontalLayout {
+            spacing: 24px;
+            ColorField {
+                width: 220px;
+                label: Tr.t("settings.kbd.colorAria");
+                value: Keyboard.color;
+                changed(c) => { Keyboard.set-color(c); }
+            }
+            SliderField {
+                property <float> model: Keyboard.fade;
+                init => { self.value = self.model; }
+                changed model => { self.value = self.model; }
+                label: Tr.t("settings.kbd.fade");
+                minimum: 50;
+                maximum: 5000;
+                step: 50;
+                value-text: Math.round(self.value) + " ms";
+                changed(v) => { Keyboard.set-fade(v); }
+            }
+        }
+        Toggle { title: Tr.t("settings.kbd.iso"); value: Keyboard.iso; toggled(v) => { Keyboard.set-iso(v); } }
+        Separator { }
+        if Keyboard.devices.length == 0: Muted { text: Tr.t("settings.kbd.none"); }
+        for device in Keyboard.devices: Toggle {
+            title: device.label;
+            value: device.selected;
+            enabled: device.selectable;
+            toggled(v) => { Keyboard.set-device(device.id, v); }
+        }
+        Muted { text: Keyboard.status; wrap: word-wrap; }
+        if Keyboard.problem != "": Txt { text: Keyboard.problem; color: Theme.warning; wrap: word-wrap; font-size: Theme.text-sm; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button { variant: Keyboard.dirty ? ButtonVariant.primary : ButtonVariant.outline; text: Tr.t("settings.kbd.save"); clicked => { Keyboard.apply(); } }
+            Button { text: Tr.t("settings.kbd.preview"); enabled: !Keyboard.dirty && Keyboard.has-targets; clicked => { Keyboard.preview(); } }
+            Button { text: Tr.t("settings.kbd.disable"); clicked => { Keyboard.disable(); } }
+            if Keyboard.dirty: Button { variant: ghost; text: Tr.t("settings.kbd.reset"); clicked => { Keyboard.discard(); } }
+        }
+    }
+}

@@ -37,6 +37,9 @@ pub const OPTIONAL: &[(&str, &str)] = &[
     ("cooling_support", "cooling.support.get"),
     ("cooling_profiles", "cooling.profiles.list"),
     ("keyboard_reactive", "keyboard.reactive.get"),
+    ("layouts", "layouts.list"),
+    ("openrgb", "openrgb.get"),
+    ("openrgb_server", "openrgb.server.get"),
     ("profiles", "profiles.list"),
     ("custom_effects", "custom_effects.list"),
     ("plugins", "plugins.list"),
@@ -47,6 +50,13 @@ pub const OPTIONAL: &[(&str, &str)] = &[
     ("sensor_graph", "cooling.sensors.get"),
     ("sensor_sources", "cooling.sensors.sources"),
     ("cooling_status", "cooling.status"),
+    ("curve_set", "cooling.curve_set.get"),
+    ("curve_set_values", "cooling.curve_set.values"),
+    ("hwmon", "cooling.hwmon.get"),
+    ("mainboard_rgb", "mainboard_rgb.get"),
+    ("macro_device_keys", "macros.device_keys.get"),
+    ("marketplace", "marketplace.status"),
+    ("automation", "automation.get"),
 ];
 
 #[derive(Clone, Serialize, PartialEq, Debug)]

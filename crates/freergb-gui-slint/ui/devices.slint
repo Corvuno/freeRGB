@@ -1,0 +1,287 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Slider, SliderField, Input, PageHeader, Scroll, Badge, Tone,
+    EmptyState, Tabs, Progress, Separator } from "@freergb/kit.slint";
+import { HeadersTab } from "headers.slint";
+import { KeyboardSection } from "keyboard.slint";
+
+export struct SensorRow { name: string, value: string }
+export struct DeviceRow {
+    id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
+    fault: string, brightness: float, sensors: [SensorRow],
+    x: float, y: float, w: float, h: float,
+    // Mirrored in the device's own directions first, then turned clockwise.
+    rotation: int, flip-x: bool, flip-y: bool,
+    // Link for a fault report on devices nobody has tested yet, else empty.
+    report: string,
+}
+export enum Turn { clockwise, mirror-x, mirror-y }
+export struct SetupRow {
+    key: string, name: string, kind: string, phase: string, tone: Tone, hint: string,
+    progress: float, can-start: bool, can-retry: bool, can-forget: bool, report: string,
+}
+
+export global Devices {
+    in property <[DeviceRow]> rows;
+    in property <[SetupRow]> setup;
+    in property <string> summary;
+    in-out property <int> tab;
+    in-out property <int> picked: 0;
+    in property <image> canvas;
+    callback set-brightness(string, float);
+    callback set-region(int, float, float, float, float, bool);
+    callback turn(int, Turn);
+    in property <[string]> layouts;
+    in property <bool> can-save-layouts;
+    callback save-layout(string);
+    callback load-layout(string);
+    callback delete-layout(string);
+    callback light-test(string);
+    callback setup-start(string);
+    callback setup-retry(string);
+    callback setup-forget(string);
+}
+
+export component KindIcon inherits Rectangle {
+    in property <string> kind;
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius;
+    background: Theme.muted;
+    Icon {
+        size: 20px;
+        color: Theme.muted-foreground;
+        source: kind == "Keyboard" || kind == "keyboard" ? Icons.keyboard : kind == "Mouse" || kind == "mouse" ? Icons.mouse
+            : kind == "FanHub" || kind == "Cooler" ? Icons.fan : kind == "Memory" ? Icons.memory-stick
+            : kind == "Headset" || kind == "headset" ? Icons.headphones : kind == "LightingController" ? Icons.lightbulb : Icons.cpu;
+    }
+}
+
+component Untested inherits HorizontalLayout {
+    in property <string> report;
+    spacing: 8px;
+    Muted { text: Tr.t("devices.untested"); wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+    VerticalLayout {
+        alignment: center;
+        Button { small: true; variant: ghost; icon: Icons.external-link; text: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
+    }
+}
+
+component DeviceCard inherits Card {
+    in property <DeviceRow> data;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            KindIcon { kind: root.data.kind; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+                Muted { text: root.data.detail; overflow: elide; }
+            }
+            VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
+            VerticalLayout {
+                alignment: center;
+                Button { small: true; variant: ghost; icon: Icons.zap; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
+            }
+        }
+        for sensor in root.data.sensors: HorizontalLayout {
+            Muted { text: sensor.name; horizontal-stretch: 1; overflow: elide; }
+            Txt { text: sensor.value; font-size: Theme.text-sm; }
+        }
+        if root.data.report != "": Untested { report: root.data.report; }
+        if root.data.fault != "": Text { text: root.data.fault; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: center; Icon { source: Icons.sun; color: Theme.muted-foreground; } }
+            slider := Slider {
+                label: Tr.t("lighting.brightness");
+                value: root.data.brightness;
+                value-text: Math.round(self.value * 100) + " %";
+                changed(v) => { Devices.set-brightness(root.data.id, v); }
+            }
+            Muted { text: Math.round(slider.value * 100) + " %"; width: 44px; horizontal-alignment: right; }
+        }
+    }
+}
+
+component SetupCard inherits Card {
+    in property <SetupRow> data;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 12px;
+        KindIcon { kind: root.data.kind; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+            Muted { text: root.data.hint; wrap: word-wrap; }
+            if root.data.report != "": Untested { report: root.data.report; }
+            if root.data.progress >= 0: Progress { value: root.data.progress; }
+        }
+        VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
+        if root.data.can-start: VerticalLayout { alignment: center; Button { variant: primary; small: true; text: Tr.t("setup.wizard.setUp"); clicked => { Devices.setup-start(root.data.key); } } }
+        if root.data.can-retry: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("setup.card.retry"); clicked => { Devices.setup-retry(root.data.key); } } }
+        if root.data.can-forget: VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("setup.card.forgetConfirm"); clicked => { Devices.setup-forget(root.data.key); } } }
+    }
+}
+
+component LayoutTab inherits HorizontalLayout {
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-bottom: 28px;
+    spacing: 16px;
+    room := Rectangle {
+        horizontal-stretch: 1;
+        border-radius: Theme.radius-card;
+        background: Theme.stage;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: smooth; opacity: 0.35; }
+        for d[i] in Devices.rows: Rectangle {
+            property <bool> active: i == Devices.picked;
+            x: d.x * room.width;
+            y: d.y * room.height;
+            width: d.w * room.width;
+            height: d.h * room.height;
+            border-radius: Theme.radius;
+            background: #09090b.with-alpha(0.72);
+            border-width: active ? 2px : 1px;
+            border-color: active ? #fafafa : #71717a;
+            accessible-role: button;
+            accessible-label: d.name;
+            accessible-action-default => { Devices.picked = i; }
+            Text { x: 10px; y: 8px; width: parent.width - 20px; text: d.name; color: #fafafa; font-size: Theme.text-sm; font-weight: Theme.medium; overflow: elide; }
+            // Points to the top of the device once it no longer is at the top.
+            if d.rotation != 0 || d.flip-y: Icon {
+                x: 10px;
+                y: 28px;
+                source: Icons.arrow-up;
+                color: #a1a1aa;
+                transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg;
+            }
+            move := TouchArea {
+                mouse-cursor: self.pressed ? grabbing : grab;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) { Devices.picked = i; keys.focus(); }
+                    if (e.kind == PointerEventKind.up) { Devices.set-region(i, d.x, d.y, d.w, d.h, true); }
+                }
+                moved => {
+                    if (self.pressed) {
+                        Devices.set-region(i, d.x + (self.mouse-x - self.pressed-x) / room.width,
+                            d.y + (self.mouse-y - self.pressed-y) / room.height, d.w, d.h, false);
+                    }
+                }
+            }
+            Rectangle {
+                x: parent.width - 16px; y: parent.height - 16px;
+                width: 12px; height: 12px;
+                border-radius: 3px;
+                background: parent.active ? #fafafa : #71717a;
+                TouchArea {
+                    x: -4px; y: -4px; width: 20px; height: 20px;
+                    mouse-cursor: nwse-resize;
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) { Devices.picked = i; }
+                        if (e.kind == PointerEventKind.up) { Devices.set-region(i, d.x, d.y, d.w, d.h, true); }
+                    }
+                    moved => {
+                        if (self.pressed) {
+                            Devices.set-region(i, d.x, d.y, d.w + (self.mouse-x - self.pressed-x) / room.width,
+                                d.h + (self.mouse-y - self.pressed-y) / room.height, false);
+                        }
+                    }
+                }
+            }
+        }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => {
+                if (Devices.picked >= Devices.rows.length) { return reject; }
+                if (e.text == Key.LeftArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x - 0.01, Devices.rows[Devices.picked].y, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
+                if (e.text == Key.RightArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x + 0.01, Devices.rows[Devices.picked].y, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
+                if (e.text == Key.UpArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x, Devices.rows[Devices.picked].y - 0.01, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
+                if (e.text == Key.DownArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x, Devices.rows[Devices.picked].y + 0.01, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
+                reject
+            }
+        }
+    }
+    VerticalLayout {
+        width: 284px;
+        alignment: start;
+        spacing: 16px;
+        if Devices.picked < Devices.rows.length: Section {
+            property <DeviceRow> d: Devices.rows[Devices.picked];
+            title: d.name;
+            description: d.detail;
+            SliderField { label: Tr.t("layout.left"); value: d.x; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, v, d.y, d.w, d.h, true); } }
+            SliderField { label: Tr.t("layout.top"); value: d.y; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, v, d.w, d.h, true); } }
+            SliderField { label: Tr.t("layout.width"); minimum: 0.05; value: d.w; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, d.y, v, d.h, true); } }
+            SliderField { label: Tr.t("layout.height"); minimum: 0.05; value: d.h; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, d.y, d.w, v, true); } }
+            HorizontalLayout {
+                spacing: 8px;
+                Button { icon: Icons.rotate-cw; label: Tr.t("layout.turn"); clicked => { Devices.turn(Devices.picked, Turn.clockwise); } }
+                Button { icon: Icons.flip-horizontal-2; label: Tr.t("layout.mirrorX"); clicked => { Devices.turn(Devices.picked, Turn.mirror-x); } }
+                Button { icon: Icons.flip-vertical-2; label: Tr.t("layout.mirrorY"); clicked => { Devices.turn(Devices.picked, Turn.mirror-y); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Button { text: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
+        }
+        if Devices.can-save-layouts && Devices.rows.length > 0: Section {
+            title: Tr.t("layout.saved");
+            description: Tr.t("layout.saved.hint");
+            for name in Devices.layouts: HorizontalLayout {
+                spacing: 4px;
+                Button { small: true; variant: ghost; icon: Icons.bookmark; text: name; label: Tr.named("profileview.load", name); clicked => { Devices.load-layout(name); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.named("profileview.delete", name); clicked => { Devices.delete-layout(name); } }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                entry := Input { placeholder: Tr.t("layout.name"); label: Tr.t("layout.name"); accepted(v) => { Devices.save-layout(v); self.text = ""; } }
+                Button { icon: Icons.save; label: Tr.t("automation.save"); enabled: entry.text != ""; clicked => { Devices.save-layout(entry.text); entry.text = ""; } }
+            }
+        }
+    }
+}
+
+export component DevicesPage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("devices.title");
+        description: Devices.tab == 0 ? Devices.summary : Devices.tab == 2 ? Tr.t("mainboardRgb.hint") : "";
+        VerticalLayout {
+            alignment: center;
+            Tabs { options: [Tr.t("devices.title"), Tr.t("layout.title"), Tr.t("mainboardRgb.headers")]; selected <=> Devices.tab; }
+        }
+    }
+    if Devices.tab == 0: Scroll {
+        list := Rectangle {
+            property <int> columns: self.width > 760px ? 2 : 1;
+            vertical-stretch: 0;
+            HorizontalLayout {
+                spacing: 16px;
+                for column in list.columns: VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    width: (list.width - (list.columns - 1) * 16px) / list.columns;
+                    for row[i] in Devices.rows: VerticalLayout {
+                        padding-bottom: mod(i, list.columns) == column ? 16px : 0px;
+                        if mod(i, list.columns) == column: DeviceCard { data: row; }
+                    }
+                }
+            }
+        }
+        if Devices.rows.length == 0: EmptyState { icon: Icons.plug; title: Tr.t("devices.empty.title"); text: Tr.t("devices.empty.text"); }
+        for row in Devices.setup: SetupCard { data: row; }
+        KeyboardSection { }
+    }
+    if Devices.tab == 1: LayoutTab { vertical-stretch: 1; }
+    if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
+}

@@ -9,12 +9,12 @@ or real hardware has been done yet.
 
 ## Switch it on
 
-Off by default. There is no switch in the GUI yet. For the opposite direction, see
-[OPENRGB_SERVER.md](OPENRGB_SERVER.md).
+Off by default. For the opposite direction, see [OPENRGB_SERVER.md](OPENRGB_SERVER.md).
 
 1. In OpenRGB, open the SDK Server tab and start the server.
-2. Run `freergb ctl openrgb.set '{"enabled":true}'`.
-3. Run `freergb ctl openrgb.get` to see the connection and every controller.
+2. In freeRGB, turn on *Settings > Devices through OpenRGB*, or run
+   `freergb ctl openrgb.set '{"enabled":true}'`.
+3. The same place, or `freergb ctl openrgb.get`, shows the connection and every controller.
 
 freeRGB only connects to `127.0.0.1`, port 6742 unless `port` is given. The setting is
 stored in `openrgb.json` next to `state.json`. `--no-hardware` prevents the connection.

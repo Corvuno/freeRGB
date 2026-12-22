@@ -1,0 +1,265 @@
+// Devices → RGB headers: motherboard ARGB/RGB header setup.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
+
+export struct RgbHeaderRow {
+    title: string, placeholder: string, name: string, kind: int, locked: bool, leds: string,
+    order: int, has-fallback: bool, fallback: int, color: color,
+    x: string, y: string, w: string, h: string,
+    report: string, open: bool, can-test: bool,
+}
+export struct ControllerRow { key: string, title: string, subtitle: string, headers: [RgbHeaderRow] }
+
+export global Headers {
+    in property <bool> available;
+    in property <bool> enabled;
+    in property <bool> dirty;
+    in property <bool> saving;
+    in property <string> warning;
+    in property <string> error;
+    in property <[ControllerRow]> controllers;
+    in property <[string]> preset-labels;
+    in property <[int]> preset-values;
+    in property <int> fans: 1;
+    callback set-enabled(bool);
+    callback set-name(string, int, string);
+    callback set-type(string, int, int);
+    callback set-leds(string, int, string);
+    callback preset(string, int, int);
+    callback set-order(string, int, int);
+    callback set-fallback(string, int, int);
+    callback set-color(string, int, color);
+    callback set-region(string, int, int, string);
+    callback toggle-advanced(string, int);
+    callback set-fans(int);
+    callback save();
+    callback discard();
+    callback test(string, int);
+}
+
+// Controls assign their own value while used, which would break a plain
+// binding; these follow the model again after Discard or clamping.
+component Field inherits Input {
+    in property <string> value;
+    init => { self.text = self.value; }
+    changed value => { if (self.text != self.value) { self.text = self.value; } }
+}
+
+component Choice inherits Select {
+    in property <int> value;
+    init => { self.selected = self.value; }
+    changed value => { self.selected = self.value; }
+}
+
+component Caption inherits VerticalLayout {
+    in property <string> text;
+    spacing: 4px;
+    alignment: start;
+    Muted { text: root.text; font-size: Theme.text-xs; overflow: elide; }
+    @children
+}
+
+component HeaderBlock inherits VerticalLayout {
+    in property <RgbHeaderRow> data;
+    in property <string> key;
+    in property <int> index;
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 8px;
+        Txt { text: root.data.title; font-weight: Theme.medium; horizontal-stretch: 1; }
+        if root.data.report != "": Muted { text: root.data.report; font-size: Theme.text-xs; }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Caption {
+            horizontal-stretch: 1;
+            text: Tr.t("cooling.channelBindings.headerName");
+            Field {
+                label: root.data.title + " · " + Tr.t("cooling.channelBindings.headerName");
+                placeholder: root.data.placeholder;
+                value: root.data.name;
+                edited(v) => { Headers.set-name(root.key, root.index, v); }
+            }
+        }
+        Caption {
+            width: 140px;
+            text: Tr.t("mainboardRgb.type");
+            Choice {
+                label: root.data.title + " · " + Tr.t("mainboardRgb.type");
+                options: [Tr.t("mainboardRgb.argb"), Tr.t("mainboardRgb.rgb")];
+                value: root.data.kind;
+                enabled: !root.data.locked;
+                picked(i) => { Headers.set-type(root.key, root.index, i); }
+            }
+        }
+        Caption {
+            width: 90px;
+            text: "LEDs";
+            Field {
+                label: root.data.title + " · LEDs";
+                input-type: InputType.number;
+                value: root.data.leds;
+                enabled: !root.data.locked;
+                edited(v) => { Headers.set-leds(root.key, root.index, v); }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        Muted { text: Tr.t("mainboardRgb.mainboardRgb.ledsFanPreset"); font-size: Theme.text-xs; }
+        for label[p] in Headers.preset-labels: Button {
+            small: true;
+            text: label;
+            label: root.data.title + " · " + label + " LEDs";
+            enabled: !root.data.locked;
+            clicked => { Headers.preset(root.key, root.index, Headers.preset-values[p]); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Button {
+            small: true;
+            variant: ghost;
+            text: Tr.t("mainboardRgb.advanced");
+            icon: root.data.open ? Icons.chevron-down : Icons.chevron-right;
+            label: root.data.title + " · " + Tr.t("mainboardRgb.advanced");
+            clicked => { Headers.toggle-advanced(root.key, root.index); }
+        }
+        Button {
+            small: true;
+            text: Tr.t("mainboardRgb.test");
+            label: root.data.title + " · " + Tr.t("mainboardRgb.test");
+            icon: Icons.play;
+            enabled: root.data.can-test;
+            clicked => { Headers.test(root.key, root.index); }
+        }
+    }
+    if root.data.open: Rectangle {
+        border-radius: Theme.radius;
+        background: Theme.muted.with-alpha(0.5);
+        VerticalLayout {
+            padding: 12px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Caption {
+                    width: 120px;
+                    text: Tr.t("mainboardRgb.mainboardRgb.colourOrder");
+                    Choice {
+                        label: root.data.title + " · " + Tr.t("mainboardRgb.mainboardRgb.colourOrder");
+                        options: ["RGB", "RBG", "GRB", "GBR", "BRG", "BGR"];
+                        value: root.data.order;
+                        picked(i) => { Headers.set-order(root.key, root.index, i); }
+                    }
+                }
+                if root.data.has-fallback: Caption {
+                    width: 220px;
+                    text: Tr.t("mainboardRgb.mainboardRgb.whenFreergbStops");
+                    Choice {
+                        label: root.data.title + " · " + Tr.t("mainboardRgb.mainboardRgb.whenFreergbStops");
+                        options: [Tr.t("mainboardRgb.mainboardRgb.firmwareSpectrum"), Tr.t("mainboardRgb.mainboardRgb.off"), Tr.t("mainboardRgb.mainboardRgb.staticColour")];
+                        value: root.data.fallback;
+                        picked(i) => { Headers.set-fallback(root.key, root.index, i); }
+                    }
+                }
+                if root.data.has-fallback && root.data.fallback == 2: Caption {
+                    width: 200px;
+                    text: " ";
+                    ColorField {
+                        label: Tr.t("mainboardRgb.mainboardRgb.staticColour");
+                        value: root.data.color;
+                        changed(c) => { Headers.set-color(root.key, root.index, c); }
+                    }
+                }
+            }
+            Caption {
+                text: Tr.t("mainboardRgb.canvas");
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Muted { text: "X"; }
+                    Field { width: 72px; label: root.data.title + " X"; input-type: InputType.decimal; value: root.data.x; edited(v) => { Headers.set-region(root.key, root.index, 0, v); } }
+                    Muted { text: "Y"; }
+                    Field { width: 72px; label: root.data.title + " Y"; input-type: InputType.decimal; value: root.data.y; edited(v) => { Headers.set-region(root.key, root.index, 1, v); } }
+                    Muted { text: "W"; }
+                    Field { width: 72px; label: root.data.title + " W"; input-type: InputType.decimal; value: root.data.w; edited(v) => { Headers.set-region(root.key, root.index, 2, v); } }
+                    Muted { text: "H"; }
+                    Field { width: 72px; label: root.data.title + " H"; input-type: InputType.decimal; value: root.data.h; edited(v) => { Headers.set-region(root.key, root.index, 3, v); } }
+                }
+            }
+        }
+    }
+}
+
+export component HeadersTab inherits VerticalLayout {
+    if !Headers.available: Scroll {
+        EmptyState { icon: Icons.plug; title: Tr.t("mainboardRgb.headers"); text: Tr.t("mainboardRgb.unavailable"); }
+    }
+    if Headers.available: Scroll {
+        Section {
+            HorizontalLayout {
+                spacing: 16px;
+                Txt { text: Tr.t("mainboardRgb.mainboardRgb.manageMotherboardRgbArgbRgbHeaders"); wrap: word-wrap; horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        property <bool> value: Headers.enabled;
+                        label: Tr.t("mainboardRgb.mainboardRgb.manageMotherboardRgbArgbRgbHeaders");
+                        init => { self.checked = self.value; }
+                        changed value => { self.checked = self.value; }
+                        toggled(v) => { Headers.set-enabled(v); }
+                    }
+                }
+            }
+            if Headers.warning != "": HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout { alignment: center; Icon { source: Icons.triangle-alert; color: Theme.warning; } }
+                Txt { text: Headers.warning; wrap: word-wrap; horizontal-stretch: 1; font-size: Theme.text-sm; }
+            }
+            if Headers.error != "": Txt { text: Headers.error; wrap: word-wrap; color: Theme.danger; font-size: Theme.text-sm; }
+        }
+        if Headers.enabled && Headers.controllers.length == 0: EmptyState {
+            icon: Icons.plug;
+            title: Tr.t("mainboardRgb.mainboardRgb.motherboardRgb");
+            text: Tr.t("mainboardRgb.mainboardRgb.noSupportedMotherboardRgbControllerWasFound");
+        }
+        for controller in Headers.controllers: Section {
+            title: controller.title;
+            description: controller.subtitle;
+            for header[i] in controller.headers: VerticalLayout {
+                spacing: 14px;
+                if i > 0: Separator { }
+                HeaderBlock { data: header; key: controller.key; index: i; }
+            }
+        }
+        if Headers.enabled && Headers.controllers.length > 0: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Muted { text: Tr.t("mainboardRgb.mainboardRgb.fansChainedPerHeaderForPresets"); }
+            Choice {
+                width: 80px;
+                label: Tr.t("mainboardRgb.mainboardRgb.fansChainedPerHeaderForPresets");
+                options: ["1", "2", "3", "4", "5", "6", "7", "8"];
+                value: Headers.fans - 1;
+                picked(i) => { Headers.set-fans(i + 1); }
+            }
+        }
+        Muted { text: Tr.t("mainboardRgb.help"); wrap: word-wrap; }
+        Muted { text: Tr.t("mainboardRgb.mainboardRgb.headersWith0LedsKeepTheirFirmware"); wrap: word-wrap; }
+    }
+    // Stays in view while the list scrolls.
+    if Headers.available && Headers.dirty: Rectangle {
+        vertical-stretch: 0;
+        Rectangle { y: 0; height: 1px; background: Theme.border; }
+        HorizontalLayout {
+            padding-left: 28px;
+            padding-right: 28px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            alignment: end;
+            Button { variant: ghost; text: Tr.t("mainboardRgb.mainboardRgb.discard"); enabled: !Headers.saving; clicked => { Headers.discard(); } }
+            Button { variant: primary; icon: Icons.save; text: Tr.t("mainboardRgb.mainboardRgb.save"); enabled: !Headers.saving; clicked => { Headers.save(); } }
+        }
+    }
+}

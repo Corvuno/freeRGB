@@ -1,0 +1,362 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
+    ColorField, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+
+export struct Shape { x: float, y: float, w: float, h: float, r: float }
+export struct StageDevice {
+    id: string,
+    name: string,
+    x: float, y: float, w: float, h: float,
+    bodies: [Shape],
+    leds: [Shape],
+    colors: [color],
+    online: bool,
+}
+export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
+export struct Field {
+    key: string, label: string, is-color: bool,
+    value: float, minimum: float, maximum: float, step: float, text: string, color: color,
+}
+export struct LayerRow { label: string, blend: string }
+
+export global Lighting {
+    in property <[StageDevice]> devices;
+    in property <float> scene-width: 900;
+    in property <float> scene-height: 300;
+    in property <float> glow-margin;
+    in property <image> glow;
+    in property <[EffectTile]> effects;
+    in property <[EffectTile]> installed;
+    in property <[string]> saved;
+    in property <string> current-label;
+    in property <string> note;
+    in property <bool> mirrors-screen;
+    in property <[Field]> fields;
+    in-out property <float> brightness: 1;
+    in-out property <bool> on: true;
+
+    in property <bool> layered;
+    in property <[LayerRow]> layers;
+    in property <int> layer: 0;
+    in property <[string]> layer-effects;
+    in property <int> layer-effect;
+    in property <[string]> blends;
+    in property <int> layer-blend;
+    in property <float> layer-opacity;
+    in property <bool> layer-limited;
+    in property <[Field]> layer-area;
+
+    callback select-effect(string);
+    callback select-installed(string);
+    callback apply-saved(string);
+    callback delete-saved(string);
+    callback save-as(string);
+    callback set-number(string, float);
+    callback set-color(string, color);
+    callback set-brightness(float);
+    callback set-on(bool);
+    callback hovered(string);
+    callback layer-select(int);
+    callback layer-add();
+    callback layer-remove(int);
+    callback layer-move(int, int);
+    callback layer-set-effect(int);
+    callback layer-set-blend(int);
+    callback layer-set-opacity(float);
+    callback layer-set-limited(bool);
+}
+
+// The user's devices in a dark room, lit by the running effect.
+export component Stage inherits Rectangle {
+    property <length> unit: min((self.width - 48px) / Lighting.scene-width, (self.height - 56px) / Lighting.scene-height);
+    property <length> ox: (self.width - Lighting.scene-width * unit) / 2;
+    property <length> oy: (self.height - 14px - Lighting.scene-height * unit) / 2;
+    background: Theme.stage;
+    border-radius: Theme.radius-card;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+    accessible-role: image;
+    accessible-label: Lighting.current-label;
+
+    Image {
+        // The glow image reaches `glow-margin` beyond the scene on every side.
+        x: root.ox - Lighting.glow-margin * root.unit;
+        y: root.oy - Lighting.glow-margin * root.unit;
+        width: (Lighting.scene-width + 2 * Lighting.glow-margin) * root.unit;
+        height: (Lighting.scene-height + 2 * Lighting.glow-margin) * root.unit;
+        source: Lighting.glow;
+        image-fit: fill;
+        image-rendering: smooth;
+    }
+    for device in Lighting.devices: Rectangle {
+        x: root.ox + device.x * root.unit;
+        y: root.oy + device.y * root.unit;
+        width: device.w * root.unit;
+        height: device.h * root.unit;
+        opacity: device.online ? 1 : 0.35;
+        for body in device.bodies: Rectangle {
+            x: body.x * root.unit;
+            y: body.y * root.unit;
+            width: body.w * root.unit;
+            height: body.h * root.unit;
+            border-radius: body.r * root.unit;
+            background: #131316;
+            border-width: 1px;
+            border-color: #2c2c32;
+        }
+        for led[i] in device.leds: Rectangle {
+            x: led.x * root.unit;
+            y: led.y * root.unit;
+            width: led.w * root.unit;
+            height: led.h * root.unit;
+            border-radius: led.r * root.unit;
+            background: device.colors[i];
+        }
+        Text {
+            y: parent.height + 7px;
+            width: max(parent.width, 120px);
+            x: (parent.width - self.width) / 2;
+            text: device.name;
+            color: #e4e4e7;
+            font-size: Theme.text-xs;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component Tile inherits Rectangle {
+    in property <EffectTile> data;
+    callback clicked;
+    height: 92px;
+    accessible-role: button;
+    accessible-label: data.label;
+    accessible-checkable: true;
+    accessible-checked: data.active;
+    accessible-action-default => { root.clicked(); }
+    VerticalLayout {
+        spacing: 7px;
+        Rectangle {
+            height: 64px;
+            border-radius: Theme.radius;
+            background: Theme.stage;
+            Rectangle {
+                border-radius: Theme.radius;
+                clip: true;
+                Image { width: 100%; height: 100%; source: root.data.preview; image-fit: fill; image-rendering: smooth; }
+            }
+            Rectangle {
+                border-radius: Theme.radius;
+                border-width: root.data.active ? 2px : 1px;
+                border-color: root.data.active ? Theme.foreground : touch.has-hover ? Theme.ring : Theme.border;
+            }
+            if root.data.active: Rectangle {
+                x: parent.width - 26px; y: 8px;
+                width: 18px; height: 18px;
+                border-radius: 9px;
+                background: Theme.primary;
+                Icon { source: Icons.check; size: 12px; color: Theme.primary-foreground; }
+            }
+            FocusRing { shown: scope.has-focus; }
+        }
+        Text {
+            text: root.data.label;
+            color: root.data.active ? Theme.foreground : Theme.muted-foreground;
+            font-size: Theme.text-sm;
+            font-weight: root.data.active ? Theme.medium : 400;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        changed has-hover => { Lighting.hovered(self.has-hover ? root.data.name : ""); }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+// Tiles in equal columns that follow the available width.
+component TileGrid inherits Rectangle {
+    in property <[EffectTile]> tiles;
+    callback picked(string);
+    property <int> columns: max(2, Math.floor((self.width + 12px) / 150px));
+    property <length> cell: (self.width - (columns - 1) * 12px) / columns;
+    height: Math.ceil(tiles.length / columns) * 104px - 12px;
+    vertical-stretch: 0;
+    for tile[i] in tiles: Tile {
+        x: mod(i, root.columns) * (root.cell + 12px);
+        y: Math.floor(i / root.columns) * 104px;
+        width: root.cell;
+        data: tile;
+        clicked => { root.picked(tile.name); }
+    }
+}
+
+component Fields inherits VerticalLayout {
+    in property <[Field]> fields;
+    spacing: 14px;
+    for field in fields: VerticalLayout {
+        if field.is-color: ColorField {
+            label: field.label;
+            value: field.color;
+            changed(c) => { Lighting.set-color(field.key, c); }
+        }
+        if !field.is-color: SliderField {
+            label: field.label;
+            value-text: field.text;
+            value: field.value;
+            minimum: field.minimum;
+            maximum: field.maximum;
+            step: field.step;
+            changed(v) => { Lighting.set-number(field.key, v); }
+        }
+    }
+}
+
+component LayerEditor inherits VerticalLayout {
+    spacing: 12px;
+    VerticalLayout {
+        spacing: 4px;
+        for layer[i] in Lighting.layers: Rectangle {
+            height: 36px;
+            border-radius: Theme.radius-sm;
+            background: i == Lighting.layer ? Theme.accent : row.has-hover ? Theme.muted : transparent;
+            row := TouchArea { mouse-cursor: pointer; clicked => { Lighting.layer-select(i); } }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 4px;
+                spacing: 2px;
+                Txt { text: layer.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
+                VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.arrow-up; label: Tr.t("lighting.layer.up"); enabled: i + 1 < Lighting.layers.length; clicked => { Lighting.layer-move(i, 1); } } }
+                VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.arrow-down; label: Tr.t("lighting.layer.down"); enabled: i > 0; clicked => { Lighting.layer-move(i, -1); } } }
+                VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("lighting.layer.remove"); enabled: Lighting.layers.length > 1; clicked => { Lighting.layer-remove(i); } } }
+            }
+        }
+    }
+    Button { text: Tr.t("lighting.layer.add"); icon: Icons.plus; small: true; enabled: Lighting.layers.length < 8; clicked => { Lighting.layer-add(); } }
+    Separator { }
+    Select { label: Tr.t("lighting.layer.effect"); options: Lighting.layer-effects; selected: Lighting.layer-effect; picked(i) => { Lighting.layer-set-effect(i); } }
+    Select { label: Tr.t("lighting.layer.blend"); options: Lighting.blends; selected: Lighting.layer-blend; picked(i) => { Lighting.layer-set-blend(i); } }
+    SliderField {
+        label: Tr.t("lighting.layer.opacity");
+        value: Lighting.layer-opacity;
+        value-text: Math.round(self.value * 100) + " %";
+        changed(v) => { Lighting.layer-set-opacity(v); }
+    }
+    SwitchRow { title: Tr.t("lighting.layer.region"); checked: Lighting.layer-limited; toggled(v) => { Lighting.layer-set-limited(v); } }
+    if Lighting.layer-limited: Fields { fields: Lighting.layer-area; }
+}
+
+export global Screen {
+    in property <[string]> monitors;
+    in-out property <int> picked;
+    in-out property <bool> bars;
+    in property <bool> ready;
+    callback load();
+    callback pick(int);
+    callback ignore-bars(bool);
+}
+
+component ScreenSource inherits VerticalLayout {
+    spacing: 12px;
+    init => { Screen.load(); }
+    // The first entry is "primary monitor", so one real monitor needs no choice.
+    if Screen.ready && Screen.monitors.length > 2: VerticalLayout {
+        spacing: 6px;
+        Txt { text: Tr.t("screen.monitor"); font-size: Theme.text-sm; }
+        Select { label: Tr.t("screen.monitor"); options: Screen.monitors; selected <=> Screen.picked; picked(i) => { Screen.pick(i); } }
+    }
+    if Screen.ready: SwitchRow { title: Tr.t("screen.bars"); checked <=> Screen.bars; toggled(v) => { Screen.ignore-bars(v); } }
+}
+
+export component LightingPage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("lighting.title");
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 12px;
+                width: 260px;
+                VerticalLayout { alignment: center; Icon { source: Icons.sun; color: Theme.muted-foreground; } }
+                VerticalLayout {
+                    alignment: center;
+                    Slider {
+                        label: Tr.t("lighting.brightness");
+                        value <=> Lighting.brightness;
+                        value-text: Math.round(self.value * 100) + " %";
+                        changed(v) => { Lighting.set-brightness(v); }
+                    }
+                }
+                Muted { text: Math.round(Lighting.brightness * 100) + " %"; width: 44px; horizontal-alignment: right; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch { label: Tr.t("lighting.title"); checked <=> Lighting.on; toggled(v) => { Lighting.set-on(v); } }
+        }
+    }
+    HorizontalLayout {
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 16px;
+            HorizontalLayout {
+                padding-left: 28px;
+                padding-right: 20px;
+                Stage { min-height: 220px; preferred-height: 330px; max-height: 440px; vertical-stretch: 2; opacity: Lighting.on ? 1 : 0.4; }
+            }
+            Scroll {
+                TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
+                if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
+                if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
+                if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
+                for name in Lighting.saved: Card {
+                    height: 48px;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 8px;
+                        spacing: 8px;
+                        Txt { text: name; horizontal-stretch: 1; overflow: elide; }
+                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; label: name; variant: ghost; clicked => { Lighting.apply-saved(name); } } }
+                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.trash-2; label: Tr.named("lighting.custom.delete", name); variant: ghost; clicked => { Lighting.delete-saved(name); } } }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            width: 312px;
+            Scroll {
+                pad: 0px;
+                pad-top: 0px;
+                width: 284px;
+                x: 0px;
+                Section {
+                    title: Lighting.current-label;
+                    description: Lighting.note;
+                    gap: 16px;
+                    if Lighting.layered: LayerEditor { }
+                    if Lighting.mirrors-screen: ScreenSource { }
+                    Fields { fields: Lighting.fields; }
+                    Separator { }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        entry := Input { placeholder: Tr.t("lighting.custom.name"); accepted(v) => { Lighting.save-as(v); self.text = ""; } }
+                        Button {
+                            icon: Icons.save;
+                            label: Tr.t("lighting.custom.save");
+                            enabled: entry.text != "";
+                            clicked => { Lighting.save-as(entry.text); entry.text = ""; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

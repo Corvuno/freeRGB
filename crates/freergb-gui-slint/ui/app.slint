@@ -1,0 +1,173 @@
+import { Palette } from "std-widgets.slint";
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Badge, Tone } from "@freergb/kit.slint";
+import { Lighting, Screen, LightingPage } from "lighting.slint";
+import { Devices, DevicesPage } from "devices.slint";
+import { Cooling, CoolingPage } from "cooling.slint";
+import { Fans } from "cooling_fans.slint";
+import { CoolingExpert } from "cooling_expert.slint";
+import { Monitoring, MonitoringPage } from "monitoring.slint";
+import { Profiles, ProfilesPage } from "profiles.slint";
+import { Macros, MacrosPage } from "macros.slint";
+import { Automation } from "automation.slint";
+import { Marketplace, MarketplacePage } from "marketplace.slint";
+import { Settings, SettingsPage } from "settings.slint";
+import { Onboarding, OnboardingPage } from "onboarding.slint";
+import { Headers } from "headers.slint";
+import { Keyboard } from "keyboard.slint";
+import "../../freergb-ui/fonts/Inter-Regular.ttf";
+import "../../freergb-ui/fonts/Inter-SemiBold.ttf";
+
+export { Theme, Tr, Lighting, Screen, Devices, Profiles, Settings, Onboarding, Headers, Keyboard, Palette, Macros, Marketplace }
+export { Automation, Cooling, Fans, CoolingExpert, Monitoring }
+
+export global Shell {
+    // 0 lighting, 1 devices, 2 profiles, 3 cooling, 4 monitoring, 5 macros, 6 marketplace, 7 settings
+    in-out property <int> page;
+    // Banner above every page: other RGB software running, service offline.
+    in property <string> banner;
+    // Hardware stays closed after two starts the computer did not survive.
+    in property <bool> hardware-held;
+    callback allow-hardware();
+    in property <string> toast;
+    in property <bool> toast-bad;
+    // Sensor warnings nobody acknowledged yet.
+    in property <int> sensor-warnings;
+    callback page-changed(int);
+}
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <int> page;
+    in property <int> count;
+    property <bool> active: Shell.page == page;
+    function open() { Shell.page = page; Shell.page-changed(page); }
+    height: 36px;
+    border-radius: Theme.radius;
+    background: active ? Theme.accent : touch.has-hover ? Theme.muted : transparent;
+    accessible-role: tab;
+    accessible-label: text;
+    accessible-item-selectable: true;
+    accessible-item-selected: active;
+    accessible-action-default => { open(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; color: root.active ? Theme.foreground : Theme.muted-foreground; } }
+        Text {
+            text: root.text;
+            color: root.active ? Theme.foreground : Theme.muted-foreground;
+            font-size: Theme.text;
+            font-weight: root.active ? Theme.medium : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.count > 0: VerticalLayout { alignment: center; Badge { text: root.count; tone: danger; } }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.open(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.open(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+}
+
+export component AppWindow inherits Window {
+    title: "freeRGB";
+    icon: @image-url("../../../assets/icons/freergb.png");
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 940px;
+    min-height: 620px;
+    background: Theme.background;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+
+    HorizontalLayout {
+        // Hidden controls cannot take the keyboard focus behind the wizard.
+        visible: !Onboarding.active;
+        Rectangle {
+            width: 216px;
+            background: Theme.sidebar;
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding: 12px;
+                spacing: 2px;
+                HorizontalLayout {
+                    height: 48px;
+                    padding-left: 10px;
+                    padding-bottom: 12px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("../../../assets/icons/freergb.png"); width: 22px; height: 22px; } }
+                    Txt { text: "freeRGB"; font-weight: Theme.medium; font-size: Theme.text-lg; }
+                }
+                NavItem { icon: Icons.lightbulb; text: Tr.t("nav.lighting"); page: 0; }
+                NavItem { icon: Icons.keyboard; text: Tr.t("nav.devices"); page: 1; }
+                NavItem { icon: Icons.bookmark; text: Tr.t("nav.profiles"); page: 2; }
+                Rectangle { height: 12px; }
+                NavItem { icon: Icons.fan; text: Tr.t("nav.cooling"); page: 3; }
+                NavItem { icon: Icons.activity; text: Tr.t("nav.monitoring"); page: 4; count: Shell.sensor-warnings; }
+                Rectangle { height: 12px; }
+                NavItem { icon: Icons.zap; text: Tr.t("nav.macros"); page: 5; }
+                NavItem { icon: Icons.store; text: Tr.t("nav.marketplace"); page: 6; }
+                Rectangle { vertical-stretch: 1; }
+                NavItem { icon: Icons.settings; text: Tr.t("nav.settings"); page: 7; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            if Shell.banner != "": Rectangle {
+                vertical-stretch: 0;
+                background: Theme.warning.with-alpha(0.12);
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 28px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Icon { source: Icons.triangle-alert; color: Theme.warning; } }
+                    Txt { text: Shell.banner; wrap: word-wrap; horizontal-stretch: 1; font-size: Theme.text-sm; }
+                    if Shell.hardware-held: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("startup.allow"); clicked => { Shell.allow-hardware(); } } }
+                }
+            }
+            if Shell.page == 0: LightingPage { vertical-stretch: 1; }
+            if Shell.page == 1: DevicesPage { vertical-stretch: 1; }
+            if Shell.page == 2: ProfilesPage { vertical-stretch: 1; }
+            if Shell.page == 3: CoolingPage { vertical-stretch: 1; }
+            if Shell.page == 4: MonitoringPage { vertical-stretch: 1; }
+            if Shell.page == 5: MacrosPage { vertical-stretch: 1; }
+            if Shell.page == 6: MarketplacePage { vertical-stretch: 1; }
+            if Shell.page == 7: SettingsPage { vertical-stretch: 1; }
+        }
+    }
+
+    if Onboarding.active: OnboardingPage {
+        width: 100%;
+        height: 100%;
+    }
+
+    if Shell.toast != "": Rectangle {
+        x: root.width - self.width - 20px;
+        y: root.height - self.height - 20px;
+        width: min(420px, note.preferred-width);
+        height: note.preferred-height;
+        background: Theme.popover;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000060;
+        note := HorizontalLayout {
+            padding: 14px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Icon { source: Shell.toast-bad ? Icons.triangle-alert : Icons.circle-check; color: Shell.toast-bad ? Theme.danger : Theme.success; } }
+            Txt { text: Shell.toast; wrap: word-wrap; font-size: Theme.text-sm; accessible-role: text; }
+        }
+    }
+}

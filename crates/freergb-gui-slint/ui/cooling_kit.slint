@@ -1,0 +1,387 @@
+// Controls shared by the cooling and monitoring pages. `source` is always the
+// value the Rust side holds: after every edit the control shows it again, so
+// a refused edit can never look accepted.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Select, Slider, FocusRing, Badge, Tone } from "@freergb/kit.slint";
+
+export component SyncSlider inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value-text;
+    in property <float> source;
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> step: 1;
+    in property <bool> enabled: true;
+    callback edited(float);
+    spacing: 6px;
+    changed source => { inner.value = source; }
+    init => { inner.value = source; }
+    HorizontalLayout {
+        Txt { text: root.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
+        Muted { text: root.value-text; horizontal-alignment: right; }
+    }
+    inner := Slider {
+        label: root.label;
+        value-text: root.value-text;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        enabled: root.enabled;
+        changed(v) => { root.edited(v); self.value = root.source; }
+    }
+}
+
+export component SyncSelect inherits VerticalLayout {
+    in property <string> label;
+    in property <string> placeholder: Tr.t("common.choose");
+    in property <[string]> options;
+    in property <int> source: -1;
+    in property <bool> enabled: true;
+    in property <bool> show-label: true;
+    callback edited(int);
+    spacing: 6px;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    alignment: start;
+    changed source => { inner.selected = source; }
+    init => { inner.selected = source; }
+    if root.show-label: Txt { text: root.label; font-size: Theme.text-sm; overflow: elide; }
+    inner := Select {
+        label: root.label;
+        placeholder: root.placeholder;
+        options: root.options;
+        enabled: root.enabled && root.options.length > 0;
+        picked(i) => { root.edited(i); self.selected = root.source; }
+    }
+}
+
+// Text that is handed over on every key press, or (with `on-commit`) on Enter
+// and when the field loses the focus, which suits numbers.
+export component Entry inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <string> source;
+    in property <bool> enabled: true;
+    in property <bool> on-commit;
+    in property <bool> invalid;
+    in property <string> unit;
+    callback edited(string);
+    callback accepted(string);
+    public function focus-input() { edit.focus(); }
+    function commit() {
+        if (root.on-commit && edit.text != root.source) {
+            root.edited(edit.text);
+        }
+        if (root.on-commit) { edit.text = root.source; }
+    }
+    height: 36px;
+    min-width: 60px;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: invalid ? Theme.danger : Theme.input;
+    background: Theme.background;
+    opacity: enabled ? 1 : 0.45;
+    accessible-role: text-input;
+    accessible-label: label;
+    accessible-value: edit.text;
+    accessible-placeholder-text: placeholder;
+    changed source => { if (edit.text != source) { edit.text = source; } }
+    init => { edit.text = source; }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 6px;
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            Muted { width: 100%; height: 100%; text: edit.text == "" ? root.placeholder : ""; font-size: Theme.text; overflow: elide; accessible-role: none; }
+            edit := TextInput {
+                accessible-role: none;
+                width: 100%;
+                height: 100%;
+                color: Theme.foreground;
+                font-size: Theme.text;
+                vertical-alignment: center;
+                single-line: true;
+                enabled: root.enabled;
+                selection-background-color: Theme.ring.with-alpha(0.4);
+                selection-foreground-color: Theme.foreground;
+                edited => { if (!root.on-commit) { root.edited(self.text); } }
+                accepted => { root.commit(); root.accepted(self.text); }
+                changed has-focus => { if (!self.has-focus) { root.commit(); } }
+            }
+        }
+        if root.unit != "": Muted { text: root.unit; horizontal-stretch: 0; }
+    }
+    FocusRing { shown: edit.has-focus; }
+}
+
+export component LabelledEntry inherits VerticalLayout {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <string> source;
+    in property <string> unit;
+    in property <bool> enabled: true;
+    in property <bool> on-commit;
+    callback edited(string);
+    spacing: 6px;
+    alignment: start;
+    Txt { text: root.label; font-size: Theme.text-sm; overflow: elide; }
+    Entry {
+        label: root.label;
+        placeholder: root.placeholder;
+        source: root.source;
+        unit: root.unit;
+        enabled: root.enabled;
+        on-commit: root.on-commit;
+        edited(v) => { root.edited(v); }
+    }
+}
+
+export component CheckRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> source;
+    in property <bool> enabled: true;
+    callback edited(bool);
+    vertical-stretch: 0;
+    opacity: enabled ? 1 : 0.45;
+    accessible-role: checkbox;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: source;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.edited(!root.source); } }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            padding-top: 1px;
+            alignment: start;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 5px;
+                border-width: 1px;
+                border-color: root.source ? Theme.primary : Theme.muted-foreground;
+                background: root.source ? Theme.primary : transparent;
+                if root.source: Icon { source: Icons.check; size: 14px; color: Theme.primary-foreground; }
+                FocusRing { shown: scope.has-focus; radius: 5px; }
+            }
+        }
+        Txt { text: root.text; wrap: word-wrap; horizontal-stretch: 1; }
+    }
+    TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.edited(!root.source); } }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.edited(!root.source); return accept; }
+            reject
+        }
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> text;
+    in property <Tone> tone: Tone.warning;
+    property <color> ink: tone == Tone.danger ? Theme.danger : tone == Tone.warning ? Theme.warning : Theme.muted-foreground;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: tone == Tone.neutral ? Theme.border : ink.with-alpha(0.35);
+    background: tone == Tone.neutral ? transparent : ink.with-alpha(0.08);
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout { padding-top: 1px; alignment: start; Icon { source: root.tone == Tone.neutral ? Icons.info : Icons.triangle-alert; color: root.ink; } }
+        Txt { text: root.text; wrap: word-wrap; font-size: Theme.text-sm; horizontal-stretch: 1; }
+        @children
+    }
+}
+
+// Collapsed by default: details nobody needs every day.
+export component Disclosure inherits VerticalLayout {
+    in property <string> title;
+    out property <bool> open;
+    spacing: 10px;
+    alignment: start;
+    Rectangle {
+        height: 28px;
+        accessible-role: button;
+        accessible-label: root.title;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-default => { root.open = !root.open; }
+        HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout { alignment: center; Icon { size: 14px; source: root.open ? Icons.chevron-down : Icons.chevron-right; color: Theme.muted-foreground; } }
+            Muted { text: root.title; horizontal-stretch: 1; overflow: elide; }
+        }
+        TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } }
+        scope := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == " " || event.text == Key.Return) { root.open = !root.open; return accept; }
+                reject
+            }
+        }
+        FocusRing { shown: scope.has-focus; radius: Theme.radius-sm; }
+    }
+    @children
+}
+
+// Multi-line editor for the JSON of an expert graph.
+export component JsonEdit inherits Rectangle {
+    in property <string> source;
+    in property <bool> read-only;
+    in property <string> label;
+    callback edited(string);
+    height: 240px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.input;
+    background: Theme.background;
+    clip: true;
+    accessible-role: text-input;
+    accessible-label: label;
+    accessible-value: edit.text;
+    changed source => { if (edit.text != source) { edit.text = source; } }
+    init => { edit.text = source; }
+    flick := Flickable {
+        x: 11px;
+        y: 8px;
+        width: parent.width - 22px;
+        height: parent.height - 16px;
+        content-width: self.width;
+        content-height: max(self.height, edit.preferred-height);
+        edit := TextInput {
+            width: flick.width;
+            height: max(flick.height, self.preferred-height);
+            accessible-role: none;
+            single-line: false;
+            wrap: word-wrap;
+            read-only: root.read-only;
+            color: Theme.foreground;
+            font-family: "monospace";
+            font-size: Theme.text-xs;
+            selection-background-color: Theme.ring.with-alpha(0.4);
+            selection-foreground-color: Theme.foreground;
+            edited => { root.edited(self.text); }
+            cursor-position-changed(at) => {
+                if (at.y + flick.content-y < 0) { flick.content-y = -at.y; }
+                if (at.y + 18px + flick.content-y > flick.height) { flick.content-y = flick.height - at.y - 18px; }
+            }
+        }
+    }
+}
+
+// Covers the page it is placed in; Escape and the cancel button close it.
+export component Modal inherits Rectangle {
+    in property <string> title;
+    in property <length> dialog-width: 480px;
+    // Off when a field of the dialog takes the focus itself.
+    in property <bool> take-focus: true;
+    callback dismissed();
+    background: #00000099;
+    accessible-role: groupbox;
+    accessible-label: title;
+    init => { if (root.take-focus) { keys.focus(); } }
+    TouchArea { scroll-event(e) => { accept } }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.dismissed(); return accept; }
+            reject
+        }
+        Rectangle {
+            width: min(root.dialog-width, root.width - 40px);
+            height: min(body.preferred-height, root.height - 40px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-card;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.popover;
+            body := VerticalLayout {
+                padding: 22px;
+                spacing: 14px;
+                Txt { text: root.title; font-size: Theme.text-lg; font-weight: Theme.medium; wrap: word-wrap; vertical-stretch: 0; }
+                @children
+            }
+        }
+    }
+}
+
+// One parameter of an expert graph node.
+export struct FormRow {
+    key: string,
+    // 0 number, 1 choice, 2 on/off, 3 text, 4 button, 5 note
+    kind: int,
+    label: string, text: string, unit: string,
+    options: [string], selected: int, on: bool,
+}
+export struct NodeCard { id: string, title: string, subtitle: string, output: string, tone: Tone, rows: [FormRow] }
+export struct EditorState { dirty: bool, can-save: bool, error: string, json: string, empty: string }
+
+export component FormField inherits VerticalLayout {
+    in property <FormRow> data;
+    callback edit-text(string);
+    callback edit-choice(int);
+    callback edit-on(bool);
+    callback press();
+    alignment: start;
+    if root.data.kind == 0: LabelledEntry { label: root.data.label; source: root.data.text; unit: root.data.unit; on-commit: true; edited(v) => { root.edit-text(v); } }
+    if root.data.kind == 1: SyncSelect { label: root.data.label; options: root.data.options; source: root.data.selected; edited(i) => { root.edit-choice(i); } }
+    if root.data.kind == 2: CheckRow { text: root.data.label; source: root.data.on; edited(v) => { root.edit-on(v); } }
+    if root.data.kind == 3: LabelledEntry { label: root.data.label; source: root.data.text; edited(v) => { root.edit-text(v); } }
+    if root.data.kind == 4: HorizontalLayout { alignment: start; Button { small: true; text: root.data.label; clicked => { root.press(); } } }
+    if root.data.kind == 5: Muted { text: root.data.label; wrap: word-wrap; }
+}
+
+export component NodeCardView inherits Rectangle {
+    in property <NodeCard> data;
+    callback edit-text(string, string);
+    callback edit-choice(string, int);
+    callback edit-on(string, bool);
+    callback press(string);
+    callback remove();
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    vertical-stretch: 0;
+    property <int> columns: self.width > 520px ? 2 : 1;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Txt { text: root.data.title; font-weight: Theme.medium; overflow: elide; }
+                if root.data.subtitle != "": Muted { text: root.data.subtitle; overflow: elide; }
+            }
+            if root.data.output != "": VerticalLayout { alignment: center; Badge { text: root.data.output; tone: root.data.tone; } }
+            VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + root.data.title; clicked => { root.remove(); } } }
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            for column in root.columns: VerticalLayout {
+                alignment: start;
+                width: (root.width - 28px - (root.columns - 1) * 14px) / root.columns;
+                for row[i] in root.data.rows: VerticalLayout {
+                    padding-bottom: mod(i, root.columns) == column && i < root.data.rows.length - root.columns ? 12px : 0px;
+                    if mod(i, root.columns) == column: FormField {
+                        data: row;
+                        edit-text(v) => { root.edit-text(row.key, v); }
+                        edit-choice(v) => { root.edit-choice(row.key, v); }
+                        edit-on(v) => { root.edit-on(row.key, v); }
+                        press() => { root.press(row.key); }
+                    }
+                }
+            }
+        }
+    }
+}

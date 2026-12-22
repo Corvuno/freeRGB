@@ -1,0 +1,232 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Switch, SwitchRow, Input, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, Progress } from "@freergb/kit.slint";
+
+export struct EffectCard {
+    id: string,
+    name: string,
+    description: string,
+    author: string,
+    meta: string,
+    preview-a: color,
+    preview-b: color,
+    installed: bool,
+    enabled: bool,
+    active: bool,
+    update: bool,
+    update-text: string,
+    working: bool,
+    cancellable: bool,
+    progress: float,
+    progress-text: string,
+}
+
+export global Marketplace {
+    in property <bool> connected;
+    in property <bool> loading: true;
+    in property <bool> available;
+    in property <[EffectCard]> cards;
+    in property <string> installed-count;
+    in property <bool> busy;
+    in property <bool> checking;
+    in property <string> error;
+    in property <string> runtime-error;
+    in-out property <string> query;
+    in-out property <int> filter;
+    in-out property <bool> online;
+    in-out property <bool> count-downloads;
+
+    callback changed-view();
+    callback refresh();
+    callback install(string);
+    callback cancel();
+    callback activate(string);
+    callback set-enabled(string, bool);
+    callback uninstall(string);
+    callback set-online(bool);
+    callback set-count(bool);
+}
+
+component ErrorBox inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.danger.with-alpha(0.35);
+    background: Theme.danger.with-alpha(0.06);
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout { alignment: start; Icon { source: Icons.triangle-alert; color: Theme.danger; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Txt { text: root.text; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+            Muted { text: root.hint; wrap: word-wrap; font-size: Theme.text-xs; }
+        }
+    }
+}
+
+component Tile inherits Card {
+    in property <EffectCard> data;
+    property <bool> on: data.enabled;
+    changed on => { enable.checked = self.on; }
+    height: 270px;
+    border-color: data.active ? Theme.foreground : Theme.border;
+    accessible-role: groupbox;
+    accessible-label: data.name;
+    VerticalLayout {
+        padding: 1px;
+        Rectangle {
+            height: 72px;
+            border-top-left-radius: Theme.radius-card - 1px;
+            border-top-right-radius: Theme.radius-card - 1px;
+            background: @linear-gradient(100deg, root.data.preview-a 0%, root.data.preview-b 100%);
+            Rectangle {
+                x: 10px;
+                y: parent.height - self.height - 8px;
+                width: meta.preferred-width + 16px;
+                height: 20px;
+                border-radius: Theme.radius-sm;
+                background: #000000a0;
+                meta := Text { text: root.data.meta; color: white; font-size: Theme.text-xs; vertical-alignment: center; horizontal-alignment: center; }
+            }
+        }
+        VerticalLayout {
+            padding: 16px;
+            padding-top: 12px;
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                height: 22px;
+                Txt { text: root.data.name; font-size: Theme.text-lg; font-weight: Theme.medium; overflow: elide; horizontal-stretch: 1; }
+                if root.data.active: Badge { text: Tr.t("market.active"); tone: success; }
+                if root.data.installed && !root.data.enabled: Badge { text: Tr.t("market.disabled"); }
+                VerticalLayout {
+                    alignment: center;
+                    visible: root.data.installed;
+                    width: root.data.installed ? 36px : 0px;
+                    enable := Switch {
+                        checked: root.data.enabled;
+                        enabled: !Marketplace.busy && root.data.installed;
+                        label: Tr.named(root.data.enabled ? "market.disableAria" : "market.enableAria", root.data.name);
+                        toggled(v) => { Marketplace.set-enabled(root.data.id, v); }
+                    }
+                }
+            }
+            Muted { text: root.data.description; wrap: word-wrap; overflow: elide; height: 52px; vertical-alignment: top; }
+            Muted { text: root.data.author; font-size: Theme.text-xs; overflow: elide; height: 16px; }
+            Rectangle {
+                height: 30px;
+                if root.data.working: VerticalLayout {
+                    spacing: 6px;
+                    alignment: center;
+                    Muted { text: root.data.progress-text; font-size: Theme.text-xs; }
+                    Progress { value: root.data.progress; }
+                }
+                if !root.data.working && root.data.update: Muted { width: parent.width; height: parent.height; text: root.data.update-text; color: Theme.warning; overflow: elide; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                height: 30px;
+                if root.data.working && root.data.cancellable: Button { small: true; icon: Icons.x; text: Tr.t("market.cancel"); clicked => { Marketplace.cancel(); } }
+                if !root.data.working && (!root.data.installed || root.data.update): Button {
+                    small: true;
+                    variant: secondary;
+                    icon: Icons.download;
+                    text: root.data.update ? Tr.t("market.update") : Tr.t("market.install");
+                    label: self.text + " " + root.data.name;
+                    enabled: !Marketplace.busy;
+                    clicked => { Marketplace.install(root.data.id); }
+                }
+                if !root.data.working && root.data.installed && !root.data.active: Button {
+                    small: true;
+                    icon: Icons.play;
+                    text: Tr.t("market.activate");
+                    label: self.text + " " + root.data.name;
+                    enabled: !Marketplace.busy && root.data.enabled;
+                    clicked => { Marketplace.activate(root.data.id); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if !root.data.working && root.data.installed: Button {
+                    small: true;
+                    variant: ghost;
+                    icon: Icons.trash-2;
+                    label: Tr.named("market.uninstall", root.data.name);
+                    enabled: !Marketplace.busy;
+                    clicked => { Marketplace.uninstall(root.data.id); }
+                }
+            }
+        }
+    }
+}
+
+component Grid inherits Rectangle {
+    property <int> columns: max(1, Math.floor((self.width + 16px) / 316px));
+    property <length> cell: (self.width - (columns - 1) * 16px) / columns;
+    height: Math.ceil(Marketplace.cards.length / columns) * 286px - 16px;
+    vertical-stretch: 0;
+    for card[i] in Marketplace.cards: Tile {
+        x: mod(i, root.columns) * (root.cell + 16px);
+        y: Math.floor(i / root.columns) * 286px;
+        width: root.cell;
+        data: card;
+    }
+}
+
+export component MarketplacePage inherits VerticalLayout {
+    PageHeader {
+        title: Tr.t("nav.marketplace");
+        description: Tr.t("nav.marketplace.hint");
+        if Marketplace.available: VerticalLayout {
+            alignment: center;
+            Button { variant: primary; icon: Icons.refresh-cw; text: Tr.t("market.check"); enabled: !Marketplace.busy; clicked => { Marketplace.refresh(); } }
+        }
+    }
+    if Marketplace.available: HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 28px;
+        padding-bottom: 12px;
+        spacing: 12px;
+        vertical-stretch: 0;
+        Input {
+            max-width: 360px;
+            label: Tr.t("market.search");
+            placeholder: Tr.t("market.searchPlaceholder");
+            text <=> Marketplace.query;
+            edited => { Marketplace.changed-view(); }
+        }
+        Tabs {
+            options: [Tr.t("market.all"), Tr.t("market.sort.installed"), Tr.t("market.sort.updates")];
+            selected <=> Marketplace.filter;
+            picked => { Marketplace.changed-view(); }
+        }
+        Muted { text: Marketplace.installed-count; horizontal-stretch: 1; horizontal-alignment: right; overflow: elide; }
+    }
+    Scroll {
+        if !Marketplace.connected: EmptyState { icon: Icons.plug; title: Tr.t("shell.offline.title"); }
+        if Marketplace.connected && Marketplace.loading: EmptyState { icon: Icons.store; title: Tr.t("market.connecting"); }
+        if Marketplace.connected && !Marketplace.loading && !Marketplace.available: EmptyState { icon: Icons.triangle-alert; title: Tr.t("market.unavailable"); }
+        if Marketplace.available && Marketplace.error != "": ErrorBox { text: Marketplace.error; hint: Tr.t("market.err.package"); }
+        if Marketplace.available && Marketplace.runtime-error != "": ErrorBox { text: Marketplace.runtime-error; hint: Tr.t("market.err.runtime"); }
+        if Marketplace.available && Marketplace.cards.length == 0: EmptyState { icon: Icons.search; title: Tr.t("market.noMatch"); }
+        if Marketplace.available && Marketplace.cards.length > 0: Grid { }
+        if Marketplace.available: Section {
+            title: Tr.t("market.privacy.title");
+            description: Tr.t("market.privacy.body");
+            SwitchRow {
+                title: Tr.t("market.privacy.online");
+                checked <=> Marketplace.online;
+                enabled: !Marketplace.busy;
+                toggled(v) => { Marketplace.set-online(v); }
+            }
+            SwitchRow {
+                title: Tr.t("market.privacy.count");
+                checked <=> Marketplace.count-downloads;
+                enabled: !Marketplace.busy && Marketplace.online;
+                toggled(v) => { Marketplace.set-count(v); }
+            }
+        }
+    }
+}

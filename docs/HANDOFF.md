@@ -8,7 +8,8 @@ version is [archived](archive/HANDOFF_2026-11-09.md), with the November run hist
 
 * `main` holds everything, at `0.1.0-beta.8`. Work on one branch per task from `main`,
   with one pull request.
-* The native egui app `crates/freergb-gui` is the only GUI that is shipped. The
+* The GUI is `crates/freergb-gui-slint` (Slint, binary `freergb-gui`). The previous
+  egui app `crates/freergb-gui` is shipped as `freergb-gui-legacy` for debugging. The
   Tauri/React client (`apps/desktop`) was removed in beta.7. `apps/admin` is the
   community admin panel, not a client. `crates/freergb-gui-win32` is a Win32 GUI in
   the workspace that the installer does not ship.

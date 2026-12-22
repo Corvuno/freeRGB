@@ -38,7 +38,8 @@ pub struct FanCurve {
     /// Optional step-down limit (percent per second).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_fall_percent_per_s: Option<f32>,
-    /// Between points: `linear` (default) or `step` (hold the lower point).
+    /// Between points: `linear` (default), `step` (hold the lower point) or
+    /// `smooth` (rounded, always between the two neighbouring points).
     #[serde(default, skip_serializing_if = "CurveInterpolation::is_linear")]
     pub interpolation: CurveInterpolation,
 }
@@ -51,6 +52,7 @@ pub enum CurveInterpolation {
     #[default]
     Linear,
     Step,
+    Smooth,
 }
 impl CurveInterpolation {
     fn is_linear(&self) -> bool {
@@ -245,11 +247,14 @@ impl FanCurve {
         if t <= self.points[0].temperature_c {
             return self.points[0].duty_percent;
         }
-        for pair in self.points.windows(2) {
+        for (index, pair) in self.points.windows(2).enumerate() {
             if self.interpolation == CurveInterpolation::Step && t < pair[1].temperature_c {
                 return pair[0].duty_percent;
             }
             if t <= pair[1].temperature_c {
+                if self.interpolation == CurveInterpolation::Smooth {
+                    return self.smooth_duty(index, t);
+                }
                 let fraction =
                     (t - pair[0].temperature_c) / (pair[1].temperature_c - pair[0].temperature_c);
                 return pair[0].duty_percent
@@ -257,6 +262,77 @@ impl FanCurve {
             }
         }
         self.points.last().unwrap().duty_percent
+    }
+
+    /// Slope at a point for `smooth`: the weighted harmonic mean of both sides
+    /// (Fritsch-Butland), which keeps the curve monotone, so it can never leave
+    /// the range between two points. Flat at both ends, where it goes on level.
+    fn smooth_slope(&self, index: usize) -> f32 {
+        if index == 0 || index + 1 >= self.points.len() {
+            return 0.0;
+        }
+        let side = |i: usize| {
+            let (a, b) = (&self.points[i], &self.points[i + 1]);
+            let width = b.temperature_c - a.temperature_c;
+            (width, (b.duty_percent - a.duty_percent) / width)
+        };
+        let ((h0, d0), (h1, d1)) = (side(index - 1), side(index));
+        if d0 <= 0.0 || d1 <= 0.0 {
+            return 0.0;
+        }
+        let (w0, w1) = (2.0 * h1 + h0, h1 + 2.0 * h0);
+        (w0 + w1) / (w0 / d0 + w1 / d1)
+    }
+
+    /// Cubic between the points `index` and `index + 1`.
+    fn smooth_duty(&self, index: usize, t: f32) -> f32 {
+        let (a, b) = (&self.points[index], &self.points[index + 1]);
+        let width = b.temperature_c - a.temperature_c;
+        let x = ((t - a.temperature_c) / width).clamp(0.0, 1.0);
+        let (x2, x3) = (x * x, x * x * x);
+        let duty = (2.0 * x3 - 3.0 * x2 + 1.0) * a.duty_percent
+            + (x3 - 2.0 * x2 + x) * width * self.smooth_slope(index)
+            + (3.0 * x2 - 2.0 * x3) * b.duty_percent
+            + (x3 - x2) * width * self.smooth_slope(index + 1);
+        // Rounding errors must not leave the range either.
+        duty.clamp(a.duty_percent, b.duty_percent)
+    }
+
+    /// The curve with straight lines only, for executors that know nothing
+    /// else. A smooth curve keeps its points and gets more, up to
+    /// `max_points`, where straight lines are furthest off.
+    pub fn to_linear(&self, max_points: usize) -> FanCurve {
+        let mut linear = self.clone();
+        if self.interpolation != CurveInterpolation::Smooth || self.validate().is_err() {
+            return linear;
+        }
+        linear.interpolation = CurveInterpolation::Linear;
+        while linear.points.len() < max_points.min(MAX_CURVE_POINTS) {
+            let worst = linear
+                .points
+                .windows(2)
+                .flat_map(|p| {
+                    let (from, width) =
+                        (p[0].temperature_c, p[1].temperature_c - p[0].temperature_c);
+                    [0.25, 0.5, 0.75].map(|f| from + width * f)
+                })
+                .map(|t| (t, self.duty(Some(t), 0)))
+                .map(|(t, duty)| (t, duty, (duty - linear.duty(Some(t), 0)).abs()))
+                .max_by(|a, b| a.2.total_cmp(&b.2))
+                .filter(|(_, _, error)| *error > 0.05);
+            let Some((t, duty, _)) = worst else {
+                break;
+            };
+            let at = linear.points.partition_point(|p| p.temperature_c < t);
+            linear.points.insert(
+                at,
+                CurvePoint {
+                    temperature_c: t,
+                    duty_percent: duty,
+                },
+            );
+        }
+        linear
     }
 }
 
@@ -615,6 +691,62 @@ mod tests {
         };
         assert!(definition.validate().is_ok() && definition.needs_input());
     }
+    #[test]
+    fn smooth_curves_stay_between_their_points_and_keep_the_fail_safe() {
+        let shapes: [&[(f32, f32)]; 5] = [
+            &[(25.0, 30.0), (50.0, 55.0), (75.0, 100.0)],
+            &[(30.0, 25.0), (31.0, 90.0), (80.0, 91.0)],
+            &[(20.0, 40.0), (40.0, 40.0), (60.0, 40.0), (61.0, 100.0)],
+            &[(30.0, 0.0), (85.0, 100.0)],
+            &[
+                (-20.0, 25.0),
+                (0.0, 26.0),
+                (5.0, 80.0),
+                (70.0, 80.0),
+                (84.0, 99.0),
+            ],
+        ];
+        for shape in shapes {
+            let curve = FanCurve {
+                points: shape
+                    .iter()
+                    .map(|&(temperature_c, duty_percent)| CurvePoint {
+                        temperature_c,
+                        duty_percent,
+                    })
+                    .collect(),
+                minimum_percent: shape[0].1,
+                interpolation: CurveInterpolation::Smooth,
+                ..FanCurve::default()
+            };
+            curve.validate().unwrap();
+            let linear = curve.to_linear(16);
+            linear.validate().unwrap();
+            assert!(linear.points.len() <= 16);
+            for p in &curve.points {
+                assert_eq!(curve.duty(Some(p.temperature_c), 0), p.duty_percent);
+                assert!(linear.points.contains(p), "own points are kept");
+            }
+            let mut last = 0.0;
+            for step in 0..=1040 {
+                let t = -20.0 + step as f32 * 0.1;
+                let duty = curve.duty(Some(t), 0);
+                assert!(duty >= last, "{shape:?} falls at {t}");
+                for pair in curve.points.windows(2) {
+                    if (pair[0].temperature_c..=pair[1].temperature_c).contains(&t) {
+                        assert!((pair[0].duty_percent..=pair[1].duty_percent).contains(&duty));
+                    }
+                }
+                let off = (linear.duty(Some(t), 0) - duty).abs();
+                assert!(off <= 1.5, "{shape:?}: {off} % off at {t} °C");
+                last = duty;
+            }
+            assert_eq!(curve.duty(Some(curve.critical_c), 0), 100.0);
+            assert_eq!(curve.duty(None, 0), 100.0);
+            assert_eq!(curve.duty(Some(40.0), 3001), 100.0);
+        }
+    }
+
     #[test]
     fn curve_interpolation_and_fail_safe() {
         let curve = FanCurve::default();

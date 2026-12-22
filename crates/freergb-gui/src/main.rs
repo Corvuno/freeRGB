@@ -1360,7 +1360,7 @@ fn nav_item(ui: &mut egui::Ui, current: &mut u8, page: u8, name: &str, badge: Op
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("freeRGB")
+            .with_title("freeRGB (legacy)")
             .with_icon(
                 eframe::icon_data::from_png_bytes(include_bytes!(
                     "../../../assets/icons/freergb.png"

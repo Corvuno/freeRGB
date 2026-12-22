@@ -1,0 +1,143 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Onboarding } from "onboarding.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator } from "@freergb/kit.slint";
+
+export struct PluginRow { id: string, name: string, detail: string, state: string, tone: Tone, running: bool, allowed: bool }
+
+export struct OpenRgbRow { name: string, detail: string }
+
+export global Settings {
+    in property <[string]> languages;
+    in-out property <int> language;
+    // 0 system, 1 light, 2 dark
+    in-out property <int> theme;
+    in property <string> version;
+    in property <string> service;
+    in property <string> update-message;
+    in property <bool> update-busy;
+    in property <bool> update-available;
+    in property <bool> update-ready;
+    in-out property <bool> update-automatic;
+    in property <[PluginRow]> plugins;
+    in-out property <bool> openrgb-on;
+    in property <bool> openrgb-available;
+    in property <string> openrgb-state;
+    in property <Tone> openrgb-tone;
+    // Why it does not work or what it holds up; empty when all is well.
+    in property <string> openrgb-problem;
+    in property <[OpenRgbRow]> openrgb-devices;
+    callback set-openrgb(bool);
+    in-out property <bool> server-on;
+    in property <bool> server-available;
+    // Connected programs or the error; empty while nobody is connected.
+    in property <string> server-state;
+    callback set-server(bool);
+    callback set-language(int);
+    callback set-theme(int);
+    callback check-updates();
+    callback download-update();
+    callback install-update();
+    callback set-automatic(bool);
+    callback toggle-plugin(string, bool);
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Txt { text: root.title; }
+        if root.description != "": Muted { text: root.description; wrap: word-wrap; }
+    }
+    @children
+}
+
+export component SettingsPage inherits VerticalLayout {
+    PageHeader { title: Tr.t("settings.title"); }
+    Scroll {
+        Section {
+            title: Tr.t("settings.appearance");
+            Row {
+                title: Tr.t("settings.theme");
+                VerticalLayout {
+                    alignment: center;
+                    Tabs {
+                        options: [Tr.t("settings.theme.system"), Tr.t("settings.theme.light"), Tr.t("settings.theme.dark")];
+                        selected <=> Settings.theme;
+                        picked(i) => { Settings.set-theme(i); }
+                    }
+                }
+            }
+            Separator { }
+            Row {
+                title: Tr.t("settings.language.label");
+                description: Tr.t("settings.language.hint");
+                VerticalLayout {
+                    alignment: center;
+                    Select { width: 240px; label: Tr.t("settings.language.label"); options: Settings.languages; selected <=> Settings.language; picked(i) => { Settings.set-language(i); } }
+                }
+            }
+        }
+        Section {
+            title: Tr.t("settings.updates");
+            description: Settings.update-message != "" ? Settings.update-message : Tr.t("settings.updates.hint");
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Button { text: Settings.update-busy ? Tr.t("settings.updates.checking") : Tr.t("settings.updates.check"); icon: Icons.refresh-cw; enabled: !Settings.update-busy; clicked => { Settings.check-updates(); } }
+                if Settings.update-available && !Settings.update-ready: Button { variant: primary; text: Tr.t("settings.updates.download"); icon: Icons.download; enabled: !Settings.update-busy; clicked => { Settings.download-update(); } }
+                if Settings.update-ready: Button { variant: primary; text: Tr.t("settings.updates.install"); clicked => { Settings.install-update(); } }
+            }
+            SwitchRow { title: Tr.t("settings.updates.automatic"); checked <=> Settings.update-automatic; toggled(v) => { Settings.set-automatic(v); } }
+        }
+        Section {
+            title: Tr.t("settings.setup");
+            HorizontalLayout {
+                spacing: 16px;
+                Muted { text: Tr.t("settings.setup.again"); wrap: word-wrap; horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.run"); clicked => { Onboarding.run-again(); } } }
+            }
+            Separator { }
+            HorizontalLayout {
+                spacing: 16px;
+                Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("settings.setup.locked"); wrap: word-wrap; horizontal-stretch: 1; }
+                if Onboarding.acknowledged: VerticalLayout { alignment: center; Button { variant: destructive; text: Tr.t("settings.setup.withdraw"); clicked => { Onboarding.revoke(); } } }
+            }
+        }
+        if Settings.openrgb-available || Settings.server-available: Section {
+            if Settings.openrgb-available: SwitchRow { title: Tr.t("settings.openrgb"); description: Tr.t("settings.openrgb.hint"); checked <=> Settings.openrgb-on; toggled(v) => { Settings.set-openrgb(v); } }
+            if Settings.openrgb-on: HorizontalLayout { alignment: start; Badge { text: Settings.openrgb-state; tone: Settings.openrgb-tone; } }
+            if Settings.openrgb-on && Settings.openrgb-problem != "": Muted { text: Settings.openrgb-problem; wrap: word-wrap; }
+            for device in Settings.openrgb-on ? Settings.openrgb-devices : []: Row { title: device.name; description: device.detail; }
+            if Settings.openrgb-available && Settings.server-available: Separator { }
+            if Settings.server-available: SwitchRow { title: Tr.t("settings.server"); description: Tr.t("settings.server.hint"); checked <=> Settings.server-on; toggled(v) => { Settings.set-server(v); } }
+            if Settings.server-on && Settings.server-state != "": Muted { text: Settings.server-state; wrap: word-wrap; }
+        }
+        Section {
+            title: Tr.t("settings.plugins");
+            description: Settings.plugins.length == 0 ? Tr.t("settings.plugins.none") : "";
+            for plugin in Settings.plugins: Row {
+                title: plugin.name;
+                description: plugin.detail;
+                VerticalLayout { alignment: center; Badge { text: plugin.state; tone: plugin.tone; } }
+                VerticalLayout {
+                    alignment: center;
+                    Button { small: true; enabled: plugin.allowed; text: plugin.running ? Tr.t("settings.plugins.stop") : Tr.t("settings.plugins.start"); clicked => { Settings.toggle-plugin(plugin.id, !plugin.running); } }
+                }
+            }
+        }
+        Section {
+            title: Tr.t("settings.about");
+            Row { title: Tr.t("settings.about.app"); Muted { text: Settings.version; } }
+            Row { title: Tr.t("settings.about.service"); Muted { text: Settings.service; } }
+            Muted { text: Tr.t("settings.about.disclaimer"); wrap: word-wrap; }
+            Muted { text: Tr.t("settings.about.risk"); wrap: word-wrap; }
+            HorizontalLayout { alignment: start; AboutSlint { width: 180px; height: 90px; } }
+        }
+    }
+}

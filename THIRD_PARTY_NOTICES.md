@@ -667,7 +667,7 @@ The desktop GUI bundles the Inter variable font through the npm package
 `@fontsource-variable/inter`, declared **OFL-1.1**. The font license text is
 reproduced below (copy kept in `packaging/licenses/Inter-OFL-1.1.txt`).
 The native GUI (`crates/freergb-gui`) embeds Inter 4.1 Regular and SemiBold
-(static TTF from rsms/inter), same license (`crates/freergb-gui/assets/fonts/Inter-OFL.txt`).
+(static TTF from rsms/inter), same license (`crates/freergb-ui/fonts/Inter-OFL.txt`).
 
 ## Not covered
 

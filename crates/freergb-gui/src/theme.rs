@@ -53,11 +53,13 @@ fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "inter".into(),
-        egui::FontData::from_static(include_bytes!("../assets/fonts/Inter-Regular.ttf")).into(),
+        egui::FontData::from_static(include_bytes!("../../freergb-ui/fonts/Inter-Regular.ttf"))
+            .into(),
     );
     fonts.font_data.insert(
         "inter-semibold".into(),
-        egui::FontData::from_static(include_bytes!("../assets/fonts/Inter-SemiBold.ttf")).into(),
+        egui::FontData::from_static(include_bytes!("../../freergb-ui/fonts/Inter-SemiBold.ttf"))
+            .into(),
     );
     let fallback = fonts
         .families

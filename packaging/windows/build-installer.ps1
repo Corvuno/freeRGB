@@ -27,7 +27,7 @@ if (-not (Test-Path -LiteralPath $setup)) { throw 'freergb-setup.exe missing; bu
 $stage = [System.IO.Path]::GetFullPath("$PSScriptRoot/../../target/installer-stage")
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Path "$stage/licenses", "$stage/prerequisites" -Force | Out-Null
-foreach ($file in @('freergb-launcher.exe','freergb-gui.exe','freergb-tray.exe','freergbd.exe','freergb-mainboard.exe','freergb-keyboard-input.exe','freergb-mainboard-service.exe','freergb.exe')) {
+foreach ($file in @('freergb-launcher.exe','freergb-gui.exe','freergb-gui-legacy.exe','freergb-tray.exe','freergbd.exe','freergb-mainboard.exe','freergb-keyboard-input.exe','freergb-mainboard-service.exe','freergb.exe')) {
     Copy-Item -LiteralPath (Join-Path $binPath $file) -Destination $stage
 }
 foreach ($file in @('install-mainboard.ps1','remove-mainboard.ps1','prepare-mainboard.ps1','mainboard-prerequisites.psm1','mainboard-packages.json','stop-installed-tray.ps1')) {
@@ -44,7 +44,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer)) { throw 'I
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLowerInvariant()
 [System.IO.File]::WriteAllText("$installer.sha256", "$hash  $([System.IO.Path]::GetFileName($installer))`n")
 $payload = [ordered]@{}
-foreach ($file in @('freergb.exe','freergbd.exe','freergb-launcher.exe','freergb-gui.exe','freergb-tray.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe')) {
+foreach ($file in @('freergb.exe','freergbd.exe','freergb-launcher.exe','freergb-gui.exe','freergb-gui-legacy.exe','freergb-tray.exe','freergb-mainboard.exe','freergb-mainboard-service.exe','freergb-keyboard-input.exe')) {
     $payload[$file] = (Get-FileHash -LiteralPath (Join-Path $binPath $file) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 $commit = (& git -C $workspace rev-parse HEAD).Trim()

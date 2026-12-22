@@ -111,7 +111,7 @@ To test the app with the real engine and a virtual device, start:
 cargo run --release --locked -p freergb-daemon --bin freergbd -- --no-hardware --no-state --virtual-device
 ```
 
-Then run `cargo run --release --locked -p freergb-gui`.
+Then run `cargo run --release --locked -p freergb-gui-slint`.
 
 ## Device support
 
