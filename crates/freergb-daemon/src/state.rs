@@ -17,6 +17,9 @@ pub struct State {
     /// Where each device sits on the effect canvas, by device id; missing = full canvas.
     #[serde(default)]
     pub device_regions: std::collections::BTreeMap<String, freergb_core::Region>,
+    /// Rotation/mirroring by device id; missing = as the device reports it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_orientations: std::collections::BTreeMap<String, freergb_core::Orientation>,
     /// User pause from the tray/GUI; survives a service restart. Profiles ignore it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lighting_paused: bool,
@@ -32,6 +35,7 @@ impl Default for State {
             brightness: 1.0,
             device_brightness: Default::default(),
             device_regions: Default::default(),
+            device_orientations: Default::default(),
             lighting_paused: false,
         }
     }

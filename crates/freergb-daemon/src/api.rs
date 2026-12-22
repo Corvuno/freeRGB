@@ -259,6 +259,51 @@ fn profile_call(
     }
 }
 
+/// `layouts.*` methods: named device placements, independent of effect and
+/// brightness. Error codes as for `profiles.*`.
+fn layout_call(
+    engine: &SharedEngine,
+    method: &str,
+    params: &Value,
+) -> Result<Value, (i64, String)> {
+    use crate::layouts::{self, LayoutStoreError};
+
+    let dir = lock(engine).layouts_dir().ok_or((
+        -32003,
+        "layouts are disabled (daemon runs with --no-state)".to_owned(),
+    ))?;
+    let map_err = |e: LayoutStoreError| match e {
+        LayoutStoreError::InvalidName(_) | LayoutStoreError::Corrupt(..) => (-32602, e.to_string()),
+        LayoutStoreError::NotFound(_) => (-32004, e.to_string()),
+        _ => (-32000, e.to_string()),
+    };
+    let name = || {
+        params
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid_params("expected {\"name\": \"…\"}"))
+    };
+
+    match method {
+        "layouts.list" => layouts::list(&dir).map(|l| json!(l)).map_err(map_err),
+        "layouts.save" => {
+            let n = name()?;
+            let placement = lock(engine).current_placement();
+            layouts::save(&dir, n, &placement)
+                .map(|()| json!(true))
+                .map_err(map_err)
+        }
+        "layouts.load" => {
+            let placement = layouts::load(&dir, name()?).map_err(map_err)?;
+            lock(engine).load_placement(placement);
+            Ok(json!(true))
+        }
+        _ => layouts::delete(&dir, name()?)
+            .map(|()| json!(true))
+            .map_err(map_err),
+    }
+}
+
 pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
     let req: Value = match serde_json::from_str(line) {
         Ok(v) => v,
@@ -929,6 +974,31 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 )),
             }
         }
+        "devices.set_orientation" => {
+            let id = params.get("id").and_then(Value::as_str);
+            // All three fields are optional, but a misspelt one must not reset.
+            let known = params.as_object().is_some_and(|o| {
+                o.keys()
+                    .all(|k| matches!(k.as_str(), "id" | "rotation" | "flip_x" | "flip_y"))
+            });
+            let orientation =
+                serde_json::from_value::<freergb_core::Orientation>(params.clone()).ok();
+            match (id, orientation) {
+                (Some(id), Some(o)) if known => {
+                    if lock(engine).set_device_orientation(id, o) {
+                        Ok(json!(true))
+                    } else {
+                        Err((-32004, format!("no device with id {id:?}")))
+                    }
+                }
+                _ => Err(invalid_params(
+                    "expected {\"id\", \"rotation\"?: 0|90|180|270, \"flip_x\"?, \"flip_y\"?}",
+                )),
+            }
+        }
+        "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" => {
+            layout_call(engine, method, &params)
+        }
         "devices.set_brightness" => {
             let id = params.get("id").and_then(Value::as_str);
             let value = params
@@ -1414,6 +1484,107 @@ mod tests {
         let r = call(&e, r#"{"jsonrpc":"2.0","id":3,"method":"devices.list"}"#);
         assert_eq!(r["result"][0]["info"]["id"], json!("virtual:api-test"));
         assert_eq!(r["result"][0]["status"], json!("Connected"));
+    }
+
+    #[test]
+    fn orientation_and_named_layouts_survive_restarts() {
+        let dir = std::env::temp_dir().join(format!("freergb-layouts-api-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let state = dir.join("state.json");
+        let start = || {
+            let mut engine = Engine::new(EffectSpec::default_for("solid").unwrap(), 30)
+                .with_state_file(state.clone());
+            engine.add_device(Box::new(VirtualDevice::new("strip", LedLayout::strip(4))));
+            std::sync::Arc::new(std::sync::Mutex::new(engine))
+        };
+        let e = start();
+        let ok = |e: &SharedEngine, req: &str| {
+            let r = call(e, req);
+            assert!(r.get("error").is_none(), "{req}: {r}");
+            r["result"].clone()
+        };
+        let placed = |e: &SharedEngine| {
+            let d = ok(e, r#"{"id":0,"method":"devices.list"}"#)[0].clone();
+            (
+                d["orientation"]["rotation"].clone(),
+                d["region"]["w"].clone(),
+            )
+        };
+
+        ok(
+            &e,
+            r#"{"id":1,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotation":90,"flip_x":true}}"#,
+        );
+        ok(
+            &e,
+            r#"{"id":2,"method":"devices.set_region","params":{"id":"virtual:strip","x":0,"y":0,"w":0.5,"h":1}}"#,
+        );
+        ok(
+            &e,
+            r#"{"id":3,"method":"layouts.save","params":{"name":"Senkrecht"}}"#,
+        );
+        ok(
+            &e,
+            r#"{"id":4,"method":"profiles.save","params":{"name":"Abend"}}"#,
+        );
+        ok(
+            &e,
+            r#"{"id":5,"method":"devices.set_orientation","params":{"id":"virtual:strip"}}"#,
+        );
+        assert_eq!(placed(&e), (json!(0), json!(0.5)));
+
+        ok(
+            &e,
+            r#"{"id":6,"method":"layouts.load","params":{"name":"Senkrecht"}}"#,
+        );
+        assert_eq!(placed(&e), (json!(90), json!(0.5)));
+        drop(e);
+        let e = start();
+        assert_eq!(placed(&e), (json!(90), json!(0.5)), "restart");
+
+        ok(
+            &e,
+            r#"{"id":7,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotation":180}}"#,
+        );
+        ok(
+            &e,
+            r#"{"id":8,"method":"profiles.load","params":{"name":"Abend"}}"#,
+        );
+        assert_eq!(placed(&e), (json!(90), json!(0.5)), "profile");
+
+        assert_eq!(
+            ok(&e, r#"{"id":9,"method":"layouts.list"}"#),
+            json!(["Senkrecht"])
+        );
+        ok(
+            &e,
+            r#"{"id":10,"method":"layouts.delete","params":{"name":"Senkrecht"}}"#,
+        );
+        for (req, code) in [
+            (
+                r#"{"id":1,"method":"layouts.load","params":{"name":"Senkrecht"}}"#,
+                -32004,
+            ),
+            (
+                r#"{"id":2,"method":"layouts.save","params":{"name":"../x"}}"#,
+                -32602,
+            ),
+            (
+                r#"{"id":3,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotation":45}}"#,
+                -32602,
+            ),
+            (
+                r#"{"id":4,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotate":90}}"#,
+                -32602,
+            ),
+            (
+                r#"{"id":5,"method":"devices.set_orientation","params":{"id":"nope"}}"#,
+                -32004,
+            ),
+        ] {
+            assert_eq!(call(&e, req)["error"]["code"], code, "{req}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

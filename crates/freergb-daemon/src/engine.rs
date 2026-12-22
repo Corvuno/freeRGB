@@ -7,7 +7,7 @@
 //! handle connecting and retrying with a fixed back-off.
 
 use crate::state;
-use freergb_core::{Canvas, ColorCorrection, Frame, LedLayout, Region};
+use freergb_core::{Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region};
 use freergb_device_api::{DeviceId, DeviceInfo, DeviceStatus, RgbDevice};
 use freergb_effects::{Effect, EffectSpec};
 use freergb_plugins::{Access, Manifest, ProcessDevice};
@@ -64,6 +64,7 @@ struct Worker {
     stop: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
     region: Region,
+    orientation: Orientation,
     correction: ColorCorrection,
 }
 
@@ -76,6 +77,8 @@ pub struct DeviceSummary {
     pub brightness: f32,
     /// Where the device sits on the effect canvas (normalised).
     pub region: Region,
+    /// Rotation and mirroring inside that region.
+    pub orientation: Orientation,
     pub leds: usize,
     pub frames: u64,
     /// Frames replaced before the device could take them (device slower than the engine).
@@ -171,6 +174,8 @@ pub struct Engine {
     device_brightness: std::collections::BTreeMap<String, f32>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
+    /// Per-device rotation/mirroring by device id (persisted).
+    device_orientations: std::collections::BTreeMap<String, Orientation>,
     profiles_dir: Option<PathBuf>,
     retry_interval: Duration,
     conflicts: Vec<&'static str>,
@@ -391,6 +396,7 @@ impl Engine {
             state_path: None,
             device_brightness: Default::default(),
             device_regions: Default::default(),
+            device_orientations: Default::default(),
             profiles_dir: None,
             retry_interval: RETRY_INTERVAL,
             conflicts: Vec::new(),
@@ -717,6 +723,11 @@ impl Engine {
                 .get(&id_str)
                 .copied()
                 .unwrap_or(Region::FULL),
+            orientation: self
+                .device_orientations
+                .get(&id_str)
+                .copied()
+                .unwrap_or_default(),
             correction: ColorCorrection {
                 brightness: self.device_brightness.get(&id_str).copied().unwrap_or(1.0),
                 ..ColorCorrection::default()
@@ -758,6 +769,7 @@ impl Engine {
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
         self.device_regions = s.device_regions;
+        self.device_orientations = s.device_orientations;
         self.lighting_paused = s.lighting_paused;
         self.profiles_dir = crate::profiles::dir_for_state(&path);
         self.state_path = Some(path);
@@ -767,6 +779,14 @@ impl Engine {
     /// Directory for named profiles; `None` when state persistence is off.
     pub fn profiles_dir(&self) -> Option<&std::path::Path> {
         self.profiles_dir.as_deref()
+    }
+
+    /// Directory for named layouts (`layouts/` next to profiles).
+    pub fn layouts_dir(&self) -> Option<PathBuf> {
+        self.profiles_dir
+            .as_deref()
+            .and_then(std::path::Path::parent)
+            .map(|d| d.join("layouts"))
     }
 
     /// Directory of the effect editor's library (`effects/` next to profiles).
@@ -789,6 +809,7 @@ impl Engine {
             brightness: self.brightness,
             device_brightness: self.device_brightness.clone(),
             device_regions: self.device_regions.clone(),
+            device_orientations: self.device_orientations.clone(),
             lighting_paused: self.lighting_paused,
         }
     }
@@ -797,16 +818,56 @@ impl Engine {
     pub fn apply_state(&mut self, s: state::State) {
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
-        self.device_regions = s.device_regions;
         for w in &mut self.workers {
             w.correction.brightness = self.device_brightness.get(&w.id.0).copied().unwrap_or(1.0);
-            w.region = self
-                .device_regions
-                .get(&w.id.0)
-                .copied()
-                .unwrap_or(Region::FULL);
         }
+        self.apply_placement(s.device_regions, s.device_orientations);
         self.set_effect(s.effect);
+    }
+
+    /// The current placement of every device, as stored in a named layout.
+    pub fn current_placement(&self) -> crate::layouts::Placement {
+        crate::layouts::Placement {
+            regions: self.device_regions.clone(),
+            orientations: self.device_orientations.clone(),
+        }
+    }
+
+    /// Replaces all placements; devices not listed cover the whole canvas,
+    /// unrotated. The caller validates the regions and persists.
+    fn apply_placement(
+        &mut self,
+        regions: std::collections::BTreeMap<String, Region>,
+        orientations: std::collections::BTreeMap<String, Orientation>,
+    ) {
+        for w in &mut self.workers {
+            w.region = regions.get(&w.id.0).copied().unwrap_or(Region::FULL);
+            w.orientation = orientations.get(&w.id.0).copied().unwrap_or_default();
+        }
+        self.device_regions = regions;
+        self.device_orientations = orientations;
+    }
+
+    /// Switches to a named layout and persists it.
+    pub fn load_placement(&mut self, p: crate::layouts::Placement) {
+        self.apply_placement(p.regions, p.orientations);
+        self.persist();
+    }
+
+    /// Turns/mirrors one device inside its region. Returns `false` if no such
+    /// device.
+    pub fn set_device_orientation(&mut self, id: &str, orientation: Orientation) -> bool {
+        let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
+            return false;
+        };
+        w.orientation = orientation;
+        if orientation == Orientation::default() {
+            self.device_orientations.remove(id);
+        } else {
+            self.device_orientations.insert(id.to_owned(), orientation);
+        }
+        self.persist();
+        true
     }
 
     fn persist(&self) {
@@ -1161,7 +1222,9 @@ impl Engine {
             if layout.is_empty() {
                 continue;
             }
-            let mut frame = self.canvas.sample_layout(&layout, w.region);
+            let mut frame = self
+                .canvas
+                .sample_layout_oriented(&layout, w.region, w.orientation);
             self.keyboard.apply(&w.id.0, &key_map, &mut frame);
             if let Some((ids, color)) = &test_color {
                 if ids.contains(&w.id.0) {
@@ -1231,6 +1294,7 @@ impl Engine {
                     status: v.status.clone(),
                     brightness: w.correction.brightness,
                     region: w.region,
+                    orientation: w.orientation,
                     leds: v.layout.len(),
                     frames: v.frames,
                     dropped: v.dropped,

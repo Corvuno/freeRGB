@@ -63,6 +63,24 @@ impl Canvas {
         self.pixels[y * self.width + x]
     }
 
+    /// Like [`Canvas::sample_layout`], with the device turned or mirrored
+    /// inside its region.
+    pub fn sample_layout_oriented(
+        &self,
+        layout: &LedLayout,
+        region: Region,
+        orientation: Orientation,
+    ) -> Frame {
+        let colors = (0..layout.len())
+            .map(|i| {
+                let (lx, ly) = layout.normalized_pos(i).unwrap_or((0.0, 0.0));
+                let (lx, ly) = orientation.apply(lx, ly);
+                self.sample(region.x + lx * region.w, region.y + ly * region.h)
+            })
+            .collect();
+        Frame::from_colors(colors)
+    }
+
     /// Samples one colour per LED of `layout`, assuming the device spans the
     /// whole canvas. Placement of devices on a shared canvas is handled by the
     /// caller via `region`.
@@ -113,6 +131,72 @@ impl Default for Region {
     }
 }
 
+/// Clockwise quarter turns, serialised as degrees (`0`, `90`, `180`, `270`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "u16", into = "u16")]
+pub enum Rotation {
+    #[default]
+    Deg0,
+    Deg90,
+    Deg180,
+    Deg270,
+}
+
+impl TryFrom<u16> for Rotation {
+    type Error = String;
+
+    fn try_from(degrees: u16) -> Result<Self, Self::Error> {
+        match degrees {
+            0 => Ok(Self::Deg0),
+            90 => Ok(Self::Deg90),
+            180 => Ok(Self::Deg180),
+            270 => Ok(Self::Deg270),
+            other => Err(format!("rotation must be 0, 90, 180 or 270, not {other}")),
+        }
+    }
+}
+
+impl From<Rotation> for u16 {
+    fn from(r: Rotation) -> u16 {
+        match r {
+            Rotation::Deg0 => 0,
+            Rotation::Deg90 => 90,
+            Rotation::Deg180 => 180,
+            Rotation::Deg270 => 270,
+        }
+    }
+}
+
+/// How a device is turned inside its canvas region. Mirroring happens first,
+/// in the device's own coordinates, then the clockwise rotation. The region
+/// itself keeps its size; only the LED positions inside it move.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Orientation {
+    #[serde(default)]
+    pub rotation: Rotation,
+    /// Mirror left to right.
+    #[serde(default)]
+    pub flip_x: bool,
+    /// Mirror top to bottom.
+    #[serde(default)]
+    pub flip_y: bool,
+}
+
+impl Orientation {
+    /// Maps a normalised LED position (`0..=1`, y pointing down) to its
+    /// position inside the region.
+    pub fn apply(self, x: f32, y: f32) -> (f32, f32) {
+        let x = if self.flip_x { 1.0 - x } else { x };
+        let y = if self.flip_y { 1.0 - y } else { y };
+        match self.rotation {
+            Rotation::Deg0 => (x, y),
+            Rotation::Deg90 => (1.0 - y, x),
+            Rotation::Deg180 => (1.0 - x, 1.0 - y),
+            Rotation::Deg270 => (y, 1.0 - x),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,5 +225,72 @@ mod tests {
         };
         let f = c.sample_layout(&layout, left_half);
         assert!(f.colors().iter().all(|&c| c == Rgb::RED));
+    }
+
+    #[test]
+    fn every_orientation_moves_the_corners() {
+        use Rotation::*;
+        // Where the device's top-left and top-right corners end up.
+        let cases = [
+            (Deg0, false, false, (0.0, 0.0), (1.0, 0.0)),
+            (Deg90, false, false, (1.0, 0.0), (1.0, 1.0)),
+            (Deg180, false, false, (1.0, 1.0), (0.0, 1.0)),
+            (Deg270, false, false, (0.0, 1.0), (0.0, 0.0)),
+            (Deg0, true, false, (1.0, 0.0), (0.0, 0.0)),
+            (Deg90, true, false, (1.0, 1.0), (1.0, 0.0)),
+            (Deg180, true, false, (0.0, 1.0), (1.0, 1.0)),
+            (Deg270, true, false, (0.0, 0.0), (0.0, 1.0)),
+            (Deg0, false, true, (0.0, 1.0), (1.0, 1.0)),
+            (Deg90, false, true, (0.0, 0.0), (0.0, 1.0)),
+            (Deg180, false, true, (1.0, 0.0), (0.0, 0.0)),
+            (Deg270, false, true, (1.0, 1.0), (1.0, 0.0)),
+            (Deg0, true, true, (1.0, 1.0), (0.0, 1.0)),
+            (Deg90, true, true, (0.0, 1.0), (0.0, 0.0)),
+            (Deg180, true, true, (0.0, 0.0), (1.0, 0.0)),
+            (Deg270, true, true, (1.0, 0.0), (1.0, 1.0)),
+        ];
+        for (rotation, flip_x, flip_y, left, right) in cases {
+            let o = Orientation {
+                rotation,
+                flip_x,
+                flip_y,
+            };
+            assert_eq!(o.apply(0.0, 0.0), left, "{o:?}");
+            assert_eq!(o.apply(1.0, 0.0), right, "{o:?}");
+        }
+    }
+
+    #[test]
+    fn oriented_strip_runs_along_the_canvas() {
+        let mut c = Canvas::new(4, 4);
+        c.paint(|_, y| if y < 0.5 { Rgb::RED } else { Rgb::GREEN });
+        let strip = LedLayout::strip(4);
+        let sample = |rotation| {
+            let o = Orientation {
+                rotation,
+                ..Default::default()
+            };
+            c.sample_layout_oriented(&strip, Region::FULL, o)
+                .colors()
+                .to_vec()
+        };
+        let (r, g) = (Rgb::RED, Rgb::GREEN);
+        assert_eq!(sample(Rotation::Deg90), [r, r, g, g]);
+        assert_eq!(sample(Rotation::Deg270), [g, g, r, r]);
+        assert_eq!(
+            c.sample_layout_oriented(&strip, Region::FULL, Orientation::default()),
+            c.sample_layout(&strip, Region::FULL)
+        );
+    }
+
+    #[test]
+    fn rotation_is_serialised_as_degrees() {
+        let o: Orientation = serde_json::from_str(r#"{"rotation":270}"#).unwrap();
+        assert_eq!(o.rotation, Rotation::Deg270);
+        assert_eq!(
+            serde_json::to_string(&o).unwrap(),
+            r#"{"rotation":270,"flip_x":false,"flip_y":false}"#
+        );
+        assert!(serde_json::from_str::<Orientation>(r#"{"rotation":45}"#).is_err());
     }
 }

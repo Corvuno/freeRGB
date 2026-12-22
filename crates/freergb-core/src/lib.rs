@@ -13,7 +13,7 @@ pub mod lhm;
 pub mod screen;
 
 pub use audio::AudioFeatures;
-pub use canvas::{Canvas, Region};
+pub use canvas::{Canvas, Orientation, Region, Rotation};
 pub use color::{ColorCorrection, Hsv, Rgb};
 pub use frame::Frame;
 pub use layout::{LayoutError, Led, LedLayout};

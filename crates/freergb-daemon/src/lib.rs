@@ -29,6 +29,7 @@ pub mod hardware;
 pub mod hwmon;
 pub mod ipc;
 pub mod keyboard;
+pub mod layouts;
 pub mod macro_recorder;
 pub mod mainboard;
 pub mod mainboard_rgb;
