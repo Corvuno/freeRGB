@@ -46,14 +46,20 @@ fn all_rust_examples_render_animate_and_configure() {
             .unwrap();
         let mut first = Canvas::new(320, 200);
         effect.render(Duration::ZERO, &mut first);
-        let mut later = Canvas::new(320, 200);
-        effect.render(Duration::from_millis(700), &mut later);
+        // Some effects rest for part of their cycle, so sample several times and
+        // require that the output changes at least once. A static effect still fails.
+        let mut moved = false;
+        for ms in (100..=3000).step_by(100) {
+            let mut sample = Canvas::new(320, 200);
+            effect.render(Duration::from_millis(ms), &mut sample);
+            moved |= sample != first;
+        }
         assert!(
             fault.lock().unwrap().is_none(),
             "{:?}",
             fault.lock().unwrap()
         );
-        assert_ne!(first, later);
+        assert!(moved, "{} never changes over 3 s", e.id);
         let mut dark = m
             .load(
                 &e.id,
@@ -62,8 +68,9 @@ fn all_rust_examples_render_animate_and_configure() {
                 WasmEffect::fault(),
             )
             .unwrap();
-        dark.render(Duration::ZERO, &mut later);
-        assert_eq!(later, Canvas::new(320, 200));
+        let mut dark_frame = Canvas::new(320, 200);
+        dark.render(Duration::ZERO, &mut dark_frame);
+        assert_eq!(dark_frame, Canvas::new(320, 200));
     }
 }
 #[test]

@@ -294,6 +294,73 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
         )),
         "comet" => Some(include_bytes!("../../../effects/packages/comet-1.0.0.wasm")),
         "prism" => Some(include_bytes!("../../../effects/packages/prism-1.0.0.wasm")),
+        "polarlicht" => Some(include_bytes!(
+            "../../../effects/packages/polarlicht-1.0.0.wasm"
+        )),
+        "feuer" => Some(include_bytes!("../../../effects/packages/feuer-1.0.0.wasm")),
+        "gewitter" => Some(include_bytes!(
+            "../../../effects/packages/gewitter-1.0.0.wasm"
+        )),
+        "regentropfen" => Some(include_bytes!(
+            "../../../effects/packages/regentropfen-1.0.0.wasm"
+        )),
+        "sternenhimmel" => Some(include_bytes!(
+            "../../../effects/packages/sternenhimmel-1.0.0.wasm"
+        )),
+        "meteorschauer" => Some(include_bytes!(
+            "../../../effects/packages/meteorschauer-1.0.0.wasm"
+        )),
+        "ozean" => Some(include_bytes!("../../../effects/packages/ozean-1.0.0.wasm")),
+        "lava" => Some(include_bytes!("../../../effects/packages/lava-1.0.0.wasm")),
+        "plasma" => Some(include_bytes!(
+            "../../../effects/packages/plasma-1.0.0.wasm"
+        )),
+        "galaxie" => Some(include_bytes!(
+            "../../../effects/packages/galaxie-1.0.0.wasm"
+        )),
+        "schwarzes-loch" => Some(include_bytes!(
+            "../../../effects/packages/schwarzes-loch-1.0.0.wasm"
+        )),
+        "konfetti" => Some(include_bytes!(
+            "../../../effects/packages/konfetti-1.0.0.wasm"
+        )),
+        "gluehwuermchen" => Some(include_bytes!(
+            "../../../effects/packages/gluehwuermchen-1.0.0.wasm"
+        )),
+        "neonroehren" => Some(include_bytes!(
+            "../../../effects/packages/neonroehren-1.0.0.wasm"
+        )),
+        "cyberpunk" => Some(include_bytes!(
+            "../../../effects/packages/cyberpunk-1.0.0.wasm"
+        )),
+        "matrixregen" => Some(include_bytes!(
+            "../../../effects/packages/matrixregen-1.0.0.wasm"
+        )),
+        "radar" => Some(include_bytes!("../../../effects/packages/radar-1.0.0.wasm")),
+        "herzschlag" => Some(include_bytes!(
+            "../../../effects/packages/herzschlag-1.0.0.wasm"
+        )),
+        "atemlicht" => Some(include_bytes!(
+            "../../../effects/packages/atemlicht-1.0.0.wasm"
+        )),
+        "pendel" => Some(include_bytes!(
+            "../../../effects/packages/pendel-1.0.0.wasm"
+        )),
+        "kaleidoskop" => Some(include_bytes!(
+            "../../../effects/packages/kaleidoskop-1.0.0.wasm"
+        )),
+        "schachbrett" => Some(include_bytes!(
+            "../../../effects/packages/schachbrett-1.0.0.wasm"
+        )),
+        "farbfluss" => Some(include_bytes!(
+            "../../../effects/packages/farbfluss-1.0.0.wasm"
+        )),
+        "feuerwerk" => Some(include_bytes!(
+            "../../../effects/packages/feuerwerk-1.0.0.wasm"
+        )),
+        "reaktionsdiffusion" => Some(include_bytes!(
+            "../../../effects/packages/reaktionsdiffusion-1.0.0.wasm"
+        )),
         _ => None,
     }
 }

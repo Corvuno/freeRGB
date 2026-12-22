@@ -124,6 +124,1631 @@
         "size": 478,
         "sha256": "2a1cc72fcd0f188493156a13e13d5975a1dc1164f4f0daf1e880e38c606e208f"
       }
+    },
+    {
+      "id": "polarlicht",
+      "name": "Polarlicht",
+      "description": "Mehrschichtige weich wandernde Farbbänder.",
+      "category": "Ambient",
+      "preview": [
+        "#20efad",
+        "#7845ff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "layers",
+          "label": "Bänder",
+          "min": 2,
+          "max": 6,
+          "default": 4,
+          "step": 1
+        },
+        {
+          "key": "width",
+          "label": "Bandbreite",
+          "min": 0.08,
+          "max": 0.5,
+          "default": 0.24,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "polarlicht-1.0.0.wasm",
+        "size": 6251,
+        "sha256": "e4171e2d3af3d859f6b88f6f4d006250dbdfac7d7e8806da96b5942a5429d1cf"
+      }
+    },
+    {
+      "id": "feuer",
+      "name": "Feuer",
+      "description": "Flackernde Flammen über einer Glutzone.",
+      "category": "Nature",
+      "preview": [
+        "#ff3200",
+        "#ffcc44"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "heat",
+          "label": "Hitze",
+          "min": 0.2,
+          "max": 1,
+          "default": 0.7,
+          "step": 0.05
+        },
+        {
+          "key": "turbulence",
+          "label": "Unruhe",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "feuer-1.0.0.wasm",
+        "size": 6237,
+        "sha256": "ee6ba33b416cf8b30eb54aad9e589ff2924799b5ad3aa6c2d40be84bf19e2dcc"
+      }
+    },
+    {
+      "id": "gewitter",
+      "name": "Gewitter",
+      "description": "Unregelmäßige Blitze mit Nachleuchten über dunklem Hintergrund.",
+      "category": "Nature",
+      "preview": [
+        "#162545",
+        "#dfedff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "frequency",
+          "label": "Blitzhäufigkeit",
+          "min": 0.2,
+          "max": 2,
+          "default": 0.7,
+          "step": 0.05
+        },
+        {
+          "key": "afterglow",
+          "label": "Nachleuchten",
+          "min": 0.05,
+          "max": 0.8,
+          "default": 0.3,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "gewitter-1.0.0.wasm",
+        "size": 6205,
+        "sha256": "a3f7f506b7baac6005f0497b2000a3283da2fcfd8490364caf13ea34e4053d0f"
+      }
+    },
+    {
+      "id": "regentropfen",
+      "name": "Regentropfen",
+      "description": "Tropfen erzeugen sich ausbreitende Kreiswellen.",
+      "category": "Nature",
+      "preview": [
+        "#083466",
+        "#49cfff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "density",
+          "label": "Tropfen",
+          "min": 1,
+          "max": 6,
+          "default": 3,
+          "step": 1
+        },
+        {
+          "key": "width",
+          "label": "Wellenbreite",
+          "min": 0.02,
+          "max": 0.2,
+          "default": 0.07,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "regentropfen-1.0.0.wasm",
+        "size": 7003,
+        "sha256": "5a74da76727b342ab8d4aa01b2cc5e2d3ec17965696c4b3626e0b07e6c920cd7"
+      }
+    },
+    {
+      "id": "sternenhimmel",
+      "name": "Sternenhimmel",
+      "description": "Sterne mit unabhängiger Helligkeit und Lebensdauer.",
+      "category": "Ambient",
+      "preview": [
+        "#090b30",
+        "#d6e6ff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "density",
+          "label": "Sterndichte",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.05
+        },
+        {
+          "key": "lifetime",
+          "label": "Lebensdauer",
+          "min": 0.5,
+          "max": 6,
+          "default": 3,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "sternenhimmel-1.0.0.wasm",
+        "size": 6337,
+        "sha256": "dec2558ab500d5b6a22f0cb53b00c60cf6352201d68bff5b04d6439dcf41f987"
+      }
+    },
+    {
+      "id": "meteorschauer",
+      "name": "Meteorschauer",
+      "description": "Versetzte Meteore mit gerichteten Schweifen.",
+      "category": "Motion",
+      "preview": [
+        "#ffad64",
+        "#4d76ff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "direction",
+          "label": "Richtung",
+          "min": 0,
+          "max": 360,
+          "default": 30,
+          "step": 1
+        },
+        {
+          "key": "spread",
+          "label": "Streuung",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.05
+        },
+        {
+          "key": "length",
+          "label": "Schweiflänge",
+          "min": 0.1,
+          "max": 0.8,
+          "default": 0.35,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "meteorschauer-1.0.0.wasm",
+        "size": 6313,
+        "sha256": "d3ed0e35f24903f7bcbe2b969867f99b376d4206164c4b48b07b3cd9f79fdd68"
+      }
+    },
+    {
+      "id": "ozean",
+      "name": "Ozean",
+      "description": "Überlagerte Tiefenwellen mit hellen Schaumkronen.",
+      "category": "Nature",
+      "preview": [
+        "#023566",
+        "#76e5e3"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "depth",
+          "label": "Tiefe",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.7,
+          "step": 0.05
+        },
+        {
+          "key": "foam",
+          "label": "Schaum",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.05
+        },
+        {
+          "key": "scale",
+          "label": "Wellengröße",
+          "min": 1,
+          "max": 6,
+          "default": 3,
+          "step": 0.05
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "ozean-1.0.0.wasm",
+        "size": 6066,
+        "sha256": "5d0a015ed9f86e65cc7d74b152b04622d3395a27856f2f6664d3a3ebd8f801b7"
+      }
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "description": "Langsam fließende verschmelzende heiße Farbflächen.",
+      "category": "Nature",
+      "preview": [
+        "#8c071b",
+        "#ffa124"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "size",
+          "label": "Flächengröße",
+          "min": 0.2,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.05
+        },
+        {
+          "key": "contrast",
+          "label": "Kontrast",
+          "min": 0.5,
+          "max": 3,
+          "default": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "lava-1.0.0.wasm",
+        "size": 7150,
+        "sha256": "42135501185ea75dc3aa1479c5b3273e86d18545100b1875653b056b513b65d3"
+      }
+    },
+    {
+      "id": "plasma",
+      "name": "Plasma",
+      "description": "Ineinanderlaufende mathematische Farbwellen.",
+      "category": "Abstract",
+      "preview": [
+        "#f52d99",
+        "#246dff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "scale",
+          "label": "Wellenzahl",
+          "min": 1,
+          "max": 8,
+          "default": 3,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "plasma-1.0.0.wasm",
+        "size": 6334,
+        "sha256": "d09953070f9e2d02cdb12e1f2a4bad36ade85a4909b5eb874e35a717bcde1ee5"
+      }
+    },
+    {
+      "id": "galaxie",
+      "name": "Galaxie",
+      "description": "Rotierende Spiralarme mit unabhängig funkelnden Sternen.",
+      "category": "Space",
+      "preview": [
+        "#9036de",
+        "#dceaff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "arms",
+          "label": "Spiralarme",
+          "min": 2,
+          "max": 6,
+          "default": 3,
+          "step": 1
+        },
+        {
+          "key": "twist",
+          "label": "Windung",
+          "min": 1,
+          "max": 8,
+          "default": 4,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "galaxie-1.0.0.wasm",
+        "size": 6288,
+        "sha256": "dc3040221cb8e3e97937ea67aa9e2965756ce69c843a734513bb2dcaf0932daf"
+      }
+    },
+    {
+      "id": "schwarzes-loch",
+      "name": "Schwarzes Loch",
+      "description": "Spiralförmiger Sog um einen dunklen Kern mit Außenring.",
+      "category": "Space",
+      "preview": [
+        "#100421",
+        "#ff982e"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "radius",
+          "label": "Kernradius",
+          "min": 0.1,
+          "max": 0.45,
+          "default": 0.23,
+          "step": 0.05
+        },
+        {
+          "key": "twist",
+          "label": "Sogwindung",
+          "min": 2,
+          "max": 10,
+          "default": 6,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "schwarzes-loch-1.0.0.wasm",
+        "size": 6320,
+        "sha256": "a4431dac1a4830dfa57a5ed65640dd284a9a3448ddc1db7aa11b5d7413e3904d"
+      }
+    },
+    {
+      "id": "konfetti",
+      "name": "Konfetti",
+      "description": "Bunte Partikel mit unabhängigen Geburtszeiten und Verblassen.",
+      "category": "Particles",
+      "preview": [
+        "#ed388d",
+        "#39e48b"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "density",
+          "label": "Dichte",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.05
+        },
+        {
+          "key": "fade",
+          "label": "Verblassdauer",
+          "min": 0.3,
+          "max": 4,
+          "default": 1.8,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "konfetti-1.0.0.wasm",
+        "size": 6329,
+        "sha256": "85f1b2640931c5639e19d2959a1897b0e1c6bc9e335b4061af64f4528a086b1c"
+      }
+    },
+    {
+      "id": "gluehwuermchen",
+      "name": "Glühwürmchen",
+      "description": "Langsam wandernde pulsierende Lichtpunkte.",
+      "category": "Particles",
+      "preview": [
+        "#183810",
+        "#d9ff76"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "density",
+          "label": "Dichte",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.05
+        },
+        {
+          "key": "size",
+          "label": "Leuchtgröße",
+          "min": 0.1,
+          "max": 0.8,
+          "default": 0.35,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "gluehwuermchen-1.0.0.wasm",
+        "size": 6412,
+        "sha256": "0ae85860770f583513ae5d2568d2b062ee10811e850eaacbf956e6a0893beaf3"
+      }
+    },
+    {
+      "id": "neonroehren",
+      "name": "Neonröhren",
+      "description": "Segmentierte Röhren mit zeitversetztem Startflackern.",
+      "category": "Urban",
+      "preview": [
+        "#fd328c",
+        "#22cfff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "segments",
+          "label": "Segmente",
+          "min": 2,
+          "max": 12,
+          "default": 6,
+          "step": 1
+        },
+        {
+          "key": "flicker",
+          "label": "Startflackern",
+          "min": 0,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "neonroehren-1.0.0.wasm",
+        "size": 6137,
+        "sha256": "a04c8c572540c304145d0569bc2b79d9ddba8f0ab46cc66e8c65b4ce53ee2e01"
+      }
+    },
+    {
+      "id": "cyberpunk",
+      "name": "Cyberpunk",
+      "description": "Harte Farbflächen mit Lauflichtern und seltenen Störungen.",
+      "category": "Urban",
+      "preview": [
+        "#ff16a0",
+        "#00dafa"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "glitch",
+          "label": "Störanteil",
+          "min": 0,
+          "max": 0.5,
+          "default": 0.15,
+          "step": 0.05
+        },
+        {
+          "key": "lanes",
+          "label": "Lichtbahnen",
+          "min": 2,
+          "max": 10,
+          "default": 5,
+          "step": 1
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "cyberpunk-1.0.0.wasm",
+        "size": 7116,
+        "sha256": "f65acb922e452a1a3284da3c57d76408ef2022db0a4b25d804a773964cdb75e3"
+      }
+    },
+    {
+      "id": "matrixregen",
+      "name": "Matrixregen",
+      "description": "Fallende Lichtspuren mit wechselnder Länge.",
+      "category": "Urban",
+      "preview": [
+        "#003c17",
+        "#a6ffbe"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "length",
+          "label": "Spurlänge",
+          "min": 0.1,
+          "max": 0.8,
+          "default": 0.4,
+          "step": 0.05
+        },
+        {
+          "key": "density",
+          "label": "Spaltendichte",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.7,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "matrixregen-1.0.0.wasm",
+        "size": 6095,
+        "sha256": "5b82d9cb418132a132f543e2b2a50bf98e7933b893e8cc31ddde37f637393886"
+      }
+    },
+    {
+      "id": "radar",
+      "name": "Radar",
+      "description": "Rotierender Suchstrahl erhellt nachleuchtende Ziele.",
+      "category": "Motion",
+      "preview": [
+        "#002e18",
+        "#80ffad"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "width",
+          "label": "Strahlbreite",
+          "min": 0.02,
+          "max": 0.3,
+          "default": 0.1,
+          "step": 0.05
+        },
+        {
+          "key": "afterglow",
+          "label": "Nachleuchten",
+          "min": 0.1,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "radar-1.0.0.wasm",
+        "size": 6197,
+        "sha256": "ee168e3ef86a8f40ddc366e88450abe48e964d312a5af2125bc032b0731ad003"
+      }
+    },
+    {
+      "id": "herzschlag",
+      "name": "Herzschlag",
+      "description": "Rhythmischer Doppelpuls mit einstellbarer Ruhephase.",
+      "category": "Rhythm",
+      "preview": [
+        "#260011",
+        "#ff275e"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "rest",
+          "label": "Ruheanteil",
+          "min": 0.2,
+          "max": 0.7,
+          "default": 0.5,
+          "step": 0.05
+        },
+        {
+          "key": "sharpness",
+          "label": "Pulsschärfe",
+          "min": 1,
+          "max": 6,
+          "default": 3,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 345,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "herzschlag-1.0.0.wasm",
+        "size": 6220,
+        "sha256": "39df1b9b48b21b66dff9a4f7a8dd834a14736b5bed9aeada123c5e77ba7ff84e"
+      }
+    },
+    {
+      "id": "atemlicht",
+      "name": "Atemlicht",
+      "description": "Weiche Helligkeitskurve mit optionalem Farbwechsel.",
+      "category": "Rhythm",
+      "preview": [
+        "#143f78",
+        "#70caff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "curve",
+          "label": "Atemkurve",
+          "min": 0.5,
+          "max": 3,
+          "default": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "color_shift",
+          "label": "Farbwechsel",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "atemlicht-1.0.0.wasm",
+        "size": 6117,
+        "sha256": "27910a2ae645da3dd71a4f628589103a351fb51881964eb04ab51d8803861999"
+      }
+    },
+    {
+      "id": "pendel",
+      "name": "Pendel",
+      "description": "Ein Lichtpunkt schwingt mit weichen Umkehrpunkten.",
+      "category": "Motion",
+      "preview": [
+        "#10223b",
+        "#ffc66e"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "width",
+          "label": "Lichtbreite",
+          "min": 0.03,
+          "max": 0.4,
+          "default": 0.12,
+          "step": 0.05
+        },
+        {
+          "key": "direction",
+          "label": "Richtung",
+          "min": 0,
+          "max": 360,
+          "default": 0,
+          "step": 1
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "pendel-1.0.0.wasm",
+        "size": 7070,
+        "sha256": "63f5e5556844e2ebceb81f9ac7451db19c5d81ecbb4a4f0b1cbabc06c7cf05a2"
+      }
+    },
+    {
+      "id": "kaleidoskop",
+      "name": "Kaleidoskop",
+      "description": "Rotierende Farbmuster mit einstellbarer Spiegelsymmetrie.",
+      "category": "Abstract",
+      "preview": [
+        "#ed3cbb",
+        "#2fe0e3"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "symmetry",
+          "label": "Symmetrie",
+          "min": 2,
+          "max": 10,
+          "default": 6,
+          "step": 1
+        },
+        {
+          "key": "scale",
+          "label": "Musterdichte",
+          "min": 1,
+          "max": 6,
+          "default": 3,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "kaleidoskop-1.0.0.wasm",
+        "size": 6247,
+        "sha256": "d4b5ce4f948cf4b4da9f14fe303b3d04ccaaf4a907efa372e9fd1cc646a75953"
+      }
+    },
+    {
+      "id": "schachbrett",
+      "name": "Schachbrett",
+      "description": "Wandernde wechselnde Felder mit Überblendung.",
+      "category": "Geometry",
+      "preview": [
+        "#713ad4",
+        "#ffb84d"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "cells",
+          "label": "Felder",
+          "min": 2,
+          "max": 12,
+          "default": 6,
+          "step": 1
+        },
+        {
+          "key": "blend",
+          "label": "Überblendung",
+          "min": 0.02,
+          "max": 0.5,
+          "default": 0.2,
+          "step": 0.05
+        },
+        {
+          "key": "direction",
+          "label": "Richtung",
+          "min": 0,
+          "max": 360,
+          "default": 25,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "schachbrett-1.0.0.wasm",
+        "size": 7111,
+        "sha256": "f271087a71520b136231e59abcab4f9c63b991a1785dbd9633b181d47938e96c"
+      }
+    },
+    {
+      "id": "farbfluss",
+      "name": "Farbfluss",
+      "description": "Mehrere Palettenfarben fließen entlang einer wählbaren Richtung.",
+      "category": "Colour",
+      "preview": [
+        "#ff4675",
+        "#32cec9"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "direction",
+          "label": "Richtung",
+          "min": 0,
+          "max": 360,
+          "default": 45,
+          "step": 1
+        },
+        {
+          "key": "scale",
+          "label": "Farbzyklen",
+          "min": 0.5,
+          "max": 5,
+          "default": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 360,
+          "default": 180,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "farbfluss-1.0.0.wasm",
+        "size": 6421,
+        "sha256": "bf97e982bbb652dea0920bd383aea8087c02b3ac95fef34b3b4deb02bde41f8c"
+      }
+    },
+    {
+      "id": "feuerwerk",
+      "name": "Feuerwerk",
+      "description": "Aufsteigende Raketen zerfallen in ausglühende Funken.",
+      "category": "Particles",
+      "preview": [
+        "#ff943d",
+        "#df51ff"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "sparks",
+          "label": "Funken",
+          "min": 6,
+          "max": 24,
+          "default": 16,
+          "step": 1
+        },
+        {
+          "key": "size",
+          "label": "Explosionsgröße",
+          "min": 0.2,
+          "max": 1,
+          "default": 0.65,
+          "step": 0.05
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "feuerwerk-1.0.0.wasm",
+        "size": 7898,
+        "sha256": "cf8454f550df46b1016426c1719f2a5f7a4e024597aff23312e476c2af4b161b"
+      }
+    },
+    {
+      "id": "reaktionsdiffusion",
+      "name": "Reaktionsdiffusion",
+      "description": "Zwei reagierende diffundierende Stoffe bilden organische Muster.",
+      "category": "Abstract",
+      "preview": [
+        "#183667",
+        "#bdf5ba"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Geschwindigkeit",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "feed",
+          "label": "Zufuhr",
+          "min": 0.02,
+          "max": 0.07,
+          "default": 0.04,
+          "step": 0.001
+        },
+        {
+          "key": "kill",
+          "label": "Abbau",
+          "min": 0.045,
+          "max": 0.075,
+          "default": 0.06,
+          "step": 0.001
+        },
+        {
+          "key": "seed",
+          "label": "Seed",
+          "min": 0,
+          "max": 65535,
+          "default": 42,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "permissions": [],
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "reaktionsdiffusion-1.0.0.wasm",
+        "size": 9065,
+        "sha256": "bfdecf63316ce16243ce21edccf1385011bcb8aeb6422555a33efa7ddfefa433"
+      }
     }
   ]
 }
