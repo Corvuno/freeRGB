@@ -17,6 +17,12 @@ a 30 s window; the table gives the range.
 Machine: cloud VM, 4 vCPUs (Intel Xeon, 2.30 GHz), 16 GB RAM, Ubuntu 24.04.
 Target frame rate: 30. Effect: `rainbow_wave`. Each device: a strip of 100 LEDs.
 
+With a different effect on each of the 50 devices (one run, 3 s warm-up, 8 s
+window, same kind of machine) the daemon used 13.6 % of one core and 22 MiB,
+compared with 12.4 % and 12.3 MiB for 50 devices with one shared effect in the
+same session. Effects of single devices compute only the pixels their LEDs show;
+the memory is one canvas per different effect.
+
 Most of the CPU time does not depend on the number of devices: going from 1 to
 50 devices adds about 5 % of one core.
 
@@ -50,6 +56,7 @@ a 5 s window, which adds about half a minute. It fails when:
 | 1 | 40 | 30 | 27 |
 | 10 | 45 | 32 | 27 |
 | 50 | 60 | 40 | 27 |
+| 50, each with its own effect | 60 | 50 | 27 |
 
 The CPU and memory limits are several times the measured values, because runners
 differ in speed. They catch large regressions, such as a busy loop, a leak of

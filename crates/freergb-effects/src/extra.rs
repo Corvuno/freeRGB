@@ -131,31 +131,27 @@ impl Effect for Twinkle {
         let threshold = (f64::from(self.density.clamp(0.0, 1.0)) * u32::MAX as f64) as u64;
         let (fg, bg) = (self.color, self.background);
         let w = canvas.width();
-        let h = canvas.height();
-        for y in 0..h {
-            for x in 0..w {
-                // Each pixel gets its own phase offset so pixels do not all
-                // switch at the same instant.
-                let cell = (y * w + x) as u64;
-                let offset = (hash(cell) % 1000) as f64 / 1000.0;
-                let local = slots + offset;
-                let slot = local.floor() as u64;
-                let lit = (hash(cell ^ slot.rotate_left(32)) & 0xFFFF_FFFF) < threshold;
-                let c = if lit {
-                    // Fast rise, slow fade inside the slot.
-                    let f = local.fract() as f32;
-                    let level = if f < 0.15 {
-                        f / 0.15
-                    } else {
-                        1.0 - (f - 0.15) / 0.85
-                    };
-                    bg.lerp(fg, level)
+        canvas.update(|x, y, pixel| {
+            // Each pixel gets its own phase offset so pixels do not all
+            // switch at the same instant.
+            let cell = (y * w + x) as u64;
+            let offset = (hash(cell) % 1000) as f64 / 1000.0;
+            let local = slots + offset;
+            let slot = local.floor() as u64;
+            let lit = (hash(cell ^ slot.rotate_left(32)) & 0xFFFF_FFFF) < threshold;
+            *pixel = if lit {
+                // Fast rise, slow fade inside the slot.
+                let f = local.fract() as f32;
+                let level = if f < 0.15 {
+                    f / 0.15
                 } else {
-                    bg
+                    1.0 - (f - 0.15) / 0.85
                 };
-                canvas.set(x, y, c);
-            }
-        }
+                bg.lerp(fg, level)
+            } else {
+                bg
+            };
+        });
     }
 }
 

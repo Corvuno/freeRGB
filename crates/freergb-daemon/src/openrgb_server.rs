@@ -135,6 +135,11 @@ impl OpenRgbServer {
         self.colors.clear();
     }
 
+    /// Hands one device back to its effect.
+    pub fn release_device(&mut self, id: &str) {
+        self.colors.remove(id);
+    }
+
     /// The colours a program set, if they fit the device's LEDs.
     pub(crate) fn colors(&self, id: &str, leds: usize) -> Option<&[Rgb]> {
         self.colors
@@ -401,6 +406,30 @@ mod tests {
 
     fn controlled(engine: &SharedEngine) -> usize {
         lock(engine).openrgb_server.colors.len()
+    }
+
+    #[test]
+    fn choosing_an_effect_for_one_device_ends_only_its_program_colours() {
+        use freergb_core::LedLayout;
+        use freergb_device_api::VirtualDevice;
+        let black = freergb_effects::EffectSpec::Solid {
+            color: Rgb::new(0, 0, 0),
+        };
+        let mut engine = crate::engine::Engine::new(black.clone(), 30);
+        for id in ["a", "b"] {
+            engine.add_device(Box::new(VirtualDevice::new(id, LedLayout::strip(1))));
+            let colors = vec![Rgb::new(1, 2, 3)];
+            let id = format!("virtual:{id}");
+            engine.openrgb_server.colors.insert(id, colors);
+        }
+        let change = serde_json::json!({"id":"virtual:a","effect":black});
+        engine
+            .set_device_effect(serde_json::from_value(change).unwrap())
+            .unwrap();
+        assert!(engine.openrgb_server.colors("virtual:a", 1).is_none());
+        assert!(engine.openrgb_server.colors("virtual:b", 1).is_some());
+        engine.clear_device_effects(None).unwrap();
+        assert!(engine.openrgb_server.colors("virtual:b", 1).is_none());
     }
 
     #[test]

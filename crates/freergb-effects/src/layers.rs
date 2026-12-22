@@ -148,25 +148,24 @@ impl Effect for Layered {
         if scratch.width() != w || scratch.height() != h {
             *scratch = Canvas::new(w, h);
         }
+        scratch.copy_sparse(canvas);
         for (effect, layer) in &mut self.layers {
             effect.render(t, scratch);
             let region = layer.region.unwrap_or(Region::FULL);
             let opacity = layer.opacity.clamp(0.0, 1.0);
-            for y in 0..h {
+            canvas.update(|x, y, pixel| {
                 let yn = (y as f32 + 0.5) / h as f32;
-                if yn < region.y || yn > region.y + region.h {
-                    continue;
+                let xn = (x as f32 + 0.5) / w as f32;
+                if yn < region.y
+                    || yn > region.y + region.h
+                    || xn < region.x
+                    || xn > region.x + region.w
+                {
+                    return;
                 }
-                for x in 0..w {
-                    let xn = (x as f32 + 0.5) / w as f32;
-                    if xn < region.x || xn > region.x + region.w {
-                        continue;
-                    }
-                    let below = canvas.get(x, y).unwrap_or(Rgb::BLACK);
-                    let above = scratch.get(x, y).unwrap_or(Rgb::BLACK);
-                    canvas.set(x, y, layer.blend.blend(below, above, opacity));
-                }
-            }
+                let above = scratch.get(x, y).unwrap_or(Rgb::BLACK);
+                *pixel = layer.blend.blend(*pixel, above, opacity);
+            });
         }
     }
 }

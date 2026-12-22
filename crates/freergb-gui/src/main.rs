@@ -72,6 +72,7 @@ fn is_setter(method: &str) -> bool {
             | "effects.set"
             | "devices.set_region"
             | "devices.set_brightness"
+            | "device_effects.set"
     )
 }
 
@@ -86,7 +87,9 @@ fn push_command(pending: &mut Vec<Command>, command: Command) {
         let mut index = start;
         while index < pending.len() {
             if pending[index].method == command.method
-                && pending[index].params.get("id") == command.params.get("id")
+                && ["id", "zone", "leds"]
+                    .iter()
+                    .all(|key| pending[index].params.get(key) == command.params.get(key))
             {
                 pending.remove(index);
             } else {

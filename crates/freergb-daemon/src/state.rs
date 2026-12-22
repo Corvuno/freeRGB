@@ -20,6 +20,10 @@ pub struct State {
     /// Rotation/mirroring by device id; missing = as the device reports it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub device_orientations: std::collections::BTreeMap<String, freergb_core::Orientation>,
+    /// Devices and zones with an effect of their own, by device id; missing =
+    /// the main effect everywhere.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_effects: crate::device_effects::Assignments,
     /// User pause from the tray/GUI; survives a service restart. Profiles ignore it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lighting_paused: bool,
@@ -36,6 +40,7 @@ impl Default for State {
             device_brightness: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
+            device_effects: Default::default(),
             lighting_paused: false,
         }
     }
@@ -55,7 +60,7 @@ impl State {
         if self.device_regions.values().any(|r| !r.is_valid()) {
             return Err("invalid device region".into());
         }
-        Ok(())
+        crate::device_effects::validate(&self.device_effects)
     }
 
     pub fn from_json(text: &str) -> Result<Self, String> {

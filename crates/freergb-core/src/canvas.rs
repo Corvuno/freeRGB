@@ -10,6 +10,8 @@ pub struct Canvas {
     width: usize,
     height: usize,
     pixels: Vec<Rgb>,
+    /// Pixels worth computing, sorted and unique; `None` = all of them.
+    sparse: Option<Vec<usize>>,
 }
 
 impl Canvas {
@@ -20,7 +22,28 @@ impl Canvas {
             width,
             height,
             pixels: vec![Rgb::BLACK; width * height],
+            sparse: None,
         }
+    }
+
+    /// Limits [`Canvas::paint`] and [`Canvas::update`] to the pixels at these
+    /// normalised positions, for a canvas that only a few LEDs look at. The
+    /// other pixels keep undefined colours. `None` computes every pixel.
+    pub fn set_sparse(&mut self, positions: Option<Vec<(f32, f32)>>) {
+        self.sparse = positions.map(|positions| {
+            let mut pixels: Vec<usize> = positions
+                .into_iter()
+                .map(|(x, y)| self.index_at(x, y))
+                .collect();
+            pixels.sort_unstable();
+            pixels.dedup();
+            pixels
+        });
+    }
+
+    /// Computes the same pixels as `other`, which must have the same size.
+    pub fn copy_sparse(&mut self, other: &Canvas) {
+        self.sparse.clone_from(&other.sparse);
     }
 
     pub fn width(&self) -> usize {
@@ -47,20 +70,35 @@ impl Canvas {
 
     /// Calls `f(x_norm, y_norm)` for every pixel centre and stores the result.
     pub fn paint(&mut self, mut f: impl FnMut(f32, f32) -> Rgb) {
-        for y in 0..self.height {
-            let yn = (y as f32 + 0.5) / self.height as f32;
-            for x in 0..self.width {
-                let xn = (x as f32 + 0.5) / self.width as f32;
-                self.pixels[y * self.width + x] = f(xn, yn);
+        let (w, h) = (self.width as f32, self.height as f32);
+        self.update(|x, y, pixel| *pixel = f((x as f32 + 0.5) / w, (y as f32 + 0.5) / h));
+    }
+
+    /// Calls `f(x, y, pixel)` for every pixel, or only for the sparse ones.
+    pub fn update(&mut self, mut f: impl FnMut(usize, usize, &mut Rgb)) {
+        let width = self.width;
+        if let Some(sparse) = &self.sparse {
+            for &i in sparse {
+                f(i % width, i / width, &mut self.pixels[i]);
+            }
+            return;
+        }
+        for (y, row) in self.pixels.chunks_exact_mut(width).enumerate() {
+            for (x, pixel) in row.iter_mut().enumerate() {
+                f(x, y, pixel);
             }
         }
     }
 
     /// Nearest-pixel sample at normalised coordinates `0..=1`.
     pub fn sample(&self, xn: f32, yn: f32) -> Rgb {
+        self.pixels[self.index_at(xn, yn)]
+    }
+
+    fn index_at(&self, xn: f32, yn: f32) -> usize {
         let x = ((xn.clamp(0.0, 1.0) * self.width as f32) as usize).min(self.width - 1);
         let y = ((yn.clamp(0.0, 1.0) * self.height as f32) as usize).min(self.height - 1);
-        self.pixels[y * self.width + x]
+        y * self.width + x
     }
 
     /// Like [`Canvas::sample_layout`], with the device turned or mirrored
@@ -209,6 +247,23 @@ mod tests {
         assert_eq!(c.sample(0.0, 0.0), Rgb::RED);
         assert_eq!(c.sample(1.0, 1.0), Rgb::BLUE);
         assert_eq!(c.get(4, 0), None);
+    }
+
+    #[test]
+    fn sparse_canvas_computes_each_requested_pixel_once() {
+        let mut c = Canvas::new(8, 4);
+        c.set_sparse(Some(vec![(0.0, 0.0), (1.0, 1.0), (0.01, 0.01)]));
+        let mut calls = 0;
+        c.paint(|_, _| {
+            calls += 1;
+            Rgb::RED
+        });
+        assert_eq!(calls, 2);
+        assert_eq!(c.get(7, 3), Some(Rgb::RED));
+        assert_eq!(c.get(3, 2), Some(Rgb::BLACK));
+        c.set_sparse(None);
+        c.paint(|_, _| Rgb::GREEN);
+        assert_eq!(c.get(3, 2), Some(Rgb::GREEN));
     }
 
     #[test]

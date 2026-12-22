@@ -148,6 +148,56 @@ fn install_activate_persist_restore_offline_and_uninstall() {
     let _ = std::fs::remove_dir_all(root);
 }
 #[test]
+fn a_device_can_run_a_package_beside_a_built_in_main_effect() {
+    use freergb_core::LedLayout;
+    use freergb_device_api::VirtualDevice;
+    let _process_test = marketplace_process_test();
+    let root = std::env::temp_dir().join(format!(
+        "freergb-marketplace-device-fx-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    let manager = Manager::new(root.join("packages")).unwrap();
+    let black = freergb_core::Rgb::BLACK;
+    let mut engine = Engine::new(EffectSpec::Solid { color: black }, 30);
+    engine.marketplace = Some(manager.clone());
+    let device = VirtualDevice::new("strip", LedLayout::strip(8));
+    let log = device.frame_log();
+    engine.add_device(Box::new(device));
+    let engine = Arc::new(Mutex::new(engine));
+    success(&engine, "marketplace.install", json!({"id":"aurora"}));
+    wait_for_marketplace(&manager);
+    let next_frame = || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let before = log.total();
+        while log.total() == before {
+            assert!(Instant::now() < deadline, "no frame");
+            lock(&engine).tick(Instant::now());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        log.last().unwrap().colors().to_vec()
+    };
+    assert_eq!(next_frame(), [black; 8]);
+    success(
+        &engine,
+        "device_effects.set",
+        json!({"id":"virtual:strip","effect":{"type":"marketplace","id":"aurora","version":"1.0.0","parameters":{"speed":0.7,"brightness":0.6}}}),
+    );
+    assert_eq!(success(&engine, "effects.get", json!({}))["type"], "solid");
+    // A frame from before the change may still be on its way.
+    next_frame();
+    assert_ne!(next_frame(), [black; 8]);
+    // Without its package the device follows the main effect again.
+    success(&engine, "marketplace.disable", json!({"id":"aurora"}));
+    next_frame();
+    assert_eq!(next_frame(), [black; 8]);
+    let device = success(&engine, "devices.list", json!({}))[0].clone();
+    assert!(device["effect_error"].is_string(), "{device}");
+    assert!(lock(&engine).runtime_error().is_none());
+    drop(engine);
+    let _ = std::fs::remove_dir_all(root);
+}
+#[test]
 fn failed_state_write_does_not_acknowledge_or_change_the_effect() {
     let root = std::env::temp_dir().join(format!(
         "freergb-marketplace-state-fail-{}",

@@ -19,6 +19,8 @@ TARGET_FPS = 30
 # Regression limits per device count: (CPU percent of one core, resident MiB).
 # Several times the values in docs/PERFORMANCE.md, because CI runners differ.
 LIMITS = {1: (40, 30), 10: (45, 32), 50: (60, 40)}
+# The same with a different effect on every device.
+OWN_EFFECT_LIMITS = {50: (60, 50)}
 MIN_FPS = 27.0
 
 
@@ -35,7 +37,7 @@ def resident_mib(pid):
     raise RuntimeError('VmRSS missing')
 
 
-def measure(daemon, devices, warmup, seconds):
+def measure(daemon, devices, warmup, seconds, own_effects=False):
     with tempfile.TemporaryDirectory(prefix='freergb-bench-') as tmp:
         root = Path(tmp)
         runtime = root / 'run'
@@ -71,6 +73,10 @@ def measure(daemon, devices, warmup, seconds):
                         raise
                     time.sleep(0.05)
             call('effects.set', dict(type='rainbow_wave', speed=0.2, scale=1.0))
+            if own_effects:
+                for n, device in enumerate(call('devices.list')):
+                    call('device_effects.set', dict(id=device['info']['id'], effect=dict(
+                        type='rainbow_wave', speed=0.2 + n / 100, scale=1.0)))
             time.sleep(warmup)
 
             def frames():
@@ -109,8 +115,12 @@ def main():
 
     failures = []
     print('devices  CPU % of one core  memory MiB  slowest device fps')
-    for devices, (max_cpu, max_memory) in LIMITS.items():
-        r = measure(args.daemon.resolve(), devices, args.warmup, args.seconds)
+    runs = [(devices, False, limits) for devices, limits in LIMITS.items()]
+    runs += [(devices, True, limits) for devices, limits in OWN_EFFECT_LIMITS.items()]
+    for devices, own_effects, (max_cpu, max_memory) in runs:
+        if own_effects:
+            print('A different effect on every device:')
+        r = measure(args.daemon.resolve(), devices, args.warmup, args.seconds, own_effects)
         print(f'{devices:7}  {r["cpu_percent"]:17.1f}  {r["memory_mib"]:10.1f}  {r["fps"]:18.1f}',
               flush=True)
         if r['cpu_percent'] > max_cpu:

@@ -52,6 +52,9 @@ privacy"); see [PRIVACY.md](PRIVACY.md) (draft).
 - **Lighting**: pick an effect, adjust colour, speed, direction and scale, and
   set the global brightness. Eleven built-in effects exist, plus layered custom
   effects.
+- **Effects per device** (service only, no control in the window yet): single
+  devices or parts of them, such as one fan, can show a different effect while
+  the rest follows the main one. See [LOCAL_API.md](LOCAL_API.md#effects-per-device-and-zone).
 - **Layout**: drag devices onto the shared canvas so an effect flows across the
   whole desk instead of repeating on every device.
 - **Audio reactive** and **screen ambience** effects use local capture on
@@ -62,7 +65,7 @@ privacy"); see [PRIVACY.md](PRIVACY.md) (draft).
 ## 4. Profiles
 
 A profile stores the complete lighting state (effect, parameters, brightness)
-under a name. Save one after you are happy with a setup, then switch from the
+under a name, including effects of single devices. Save one after you are happy with a setup, then switch from the
 Profiles page, the tray menu or the local API. Optional application rules can
 switch profiles when a chosen program is in the foreground
 ([APPLICATION_PROFILES.md](APPLICATION_PROFILES.md)); they are off until you

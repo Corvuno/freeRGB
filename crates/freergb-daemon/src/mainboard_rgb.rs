@@ -291,11 +291,14 @@ impl MainboardRgb {
 
     /// Apply header placement and colour order before device correction/protocol encoding.
     /// Built-in reports are authoritative; older adapters expose named contiguous zones.
+    /// Colours the configured headers. `sample(led, x, y)` returns the canvas
+    /// colour for a header with a region of its own, or `None` to keep the
+    /// colour that is already in `frame`.
     pub fn apply(
         &self,
         key: &str,
         layout: &freergb_core::LedLayout,
-        canvas: &freergb_core::Canvas,
+        sample: impl Fn(usize, f32, f32) -> Option<freergb_core::Rgb>,
         frame: &mut freergb_core::Frame,
     ) {
         use freergb_core::Rgb;
@@ -329,7 +332,9 @@ impl MainboardRgb {
                     } else {
                         (n as f32 + 0.5) / count as f32
                     };
-                    *color = canvas.sample(r.x + x * r.w, r.y + 0.5 * r.h);
+                    if let Some(c) = sample(start + n, r.x + x * r.w, r.y + 0.5 * r.h) {
+                        *color = c;
+                    }
                 }
                 if self
                     .test
@@ -547,8 +552,9 @@ mod tests {
         board.save(settings).unwrap();
         let mut canvas = Canvas::new(4, 1);
         canvas.paint(|x, _| if x < 0.5 { Rgb::BLUE } else { Rgb::RED });
+        let sample = |_, x, y| Some(canvas.sample(x, y));
         let mut frame = Frame::solid(4, Rgb::BLUE);
-        board.apply("26ce:01a2", &layout, &canvas, &mut frame);
+        board.apply("26ce:01a2", &layout, sample, &mut frame);
         assert_eq!(
             frame.colors(),
             &[Rgb::BLUE, Rgb::GREEN, Rgb::GREEN, Rgb::BLUE]
@@ -556,11 +562,11 @@ mod tests {
         board.start_test("26ce:01a2".into(), 0).unwrap();
         board.test.as_mut().unwrap().2 =
             std::time::Instant::now() - std::time::Duration::from_secs(2);
-        board.apply("26ce:01a2", &layout, &canvas, &mut frame);
+        board.apply("26ce:01a2", &layout, sample, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::RED); // green test phase after GRB
         board.test.as_mut().unwrap().2 =
             std::time::Instant::now() - std::time::Duration::from_secs(7);
-        board.apply("26ce:01a2", &layout, &canvas, &mut frame);
+        board.apply("26ce:01a2", &layout, sample, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::GREEN); // canvas restored
         board.set_vendor_software(vec!["MSI Center"]);
         assert!(board.start_test("26ce:01a2".into(), 0).is_err());

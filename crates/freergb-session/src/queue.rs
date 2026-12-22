@@ -59,6 +59,10 @@ pub const ALLOWED: &[&str] = &[
     "devices.set_region",
     "devices.set_brightness",
     "devices.set_orientation",
+    "device_effects.list",
+    "device_effects.zones",
+    "device_effects.set",
+    "device_effects.clear",
     "startup.allow_hardware",
     "screen.monitors",
     "screen.get",
@@ -159,6 +163,7 @@ fn is_setter(method: &str) -> bool {
             | "effects.set"
             | "devices.set_region"
             | "devices.set_brightness"
+            | "device_effects.set"
     )
 }
 
@@ -194,8 +199,16 @@ pub struct Job {
     pub reply: Sender<Reply>,
 }
 
+/// Whether two values of the same setter are for the same device and zone. A
+/// job that defines the LEDs of a zone is only replaced by one that does too.
+fn same_target(a: &Value, b: &Value) -> bool {
+    ["id", "zone", "leds"]
+        .iter()
+        .all(|key| a.get(key) == b.get(key))
+}
+
 /// Adds `job` to `pending`; an older queued setter for the same method and
-/// device after the last non-setter barrier is answered as superseded.
+/// target after the last non-setter barrier is answered as superseded.
 fn push_job(pending: &mut Vec<Job>, job: Job) {
     if is_setter(&job.method) {
         let start = pending
@@ -205,7 +218,7 @@ fn push_job(pending: &mut Vec<Job>, job: Job) {
         let mut index = start;
         while index < pending.len() {
             if pending[index].method == job.method
-                && pending[index].params.get("id") == job.params.get("id")
+                && same_target(&pending[index].params, &job.params)
             {
                 let old = pending.remove(index);
                 let _ = old.reply.send(Err(CallError::Superseded));
@@ -272,6 +285,27 @@ mod tests {
         assert_eq!(values, [json!(0.1), json!(0.2), Value::Null, json!(0.4)]);
         // The value before the barrier is kept; it was not superseded.
         assert!(a_rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn device_effect_bursts_merge_per_zone() {
+        let (define, _) = job(
+            "device_effects.set",
+            json!({"id":"a","zone":"z","leds":[1]}),
+        );
+        let (slide, slide_rx) = job("device_effects.set", json!({"id":"a","zone":"z"}));
+        let (other, _) = job("device_effects.set", json!({"id":"a","zone":"y"}));
+        let (slide2, _) = job("device_effects.set", json!({"id":"a","zone":"z"}));
+        let mut pending = Vec::new();
+        for j in [define, slide, other, slide2] {
+            push_job(&mut pending, j);
+        }
+        assert_eq!(
+            pending.len(),
+            3,
+            "zones are separate, their LEDs stay defined"
+        );
+        assert_eq!(slide_rx.recv().unwrap(), Err(CallError::Superseded));
     }
 
     #[test]

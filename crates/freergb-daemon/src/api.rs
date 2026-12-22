@@ -259,6 +259,58 @@ fn profile_call(
     }
 }
 
+/// `device_effects.*`: effects for single devices and zones. Errors: -32602 bad
+/// params, -32004 unknown device or zone, -32000 effect or storage failure.
+fn device_effect_call(
+    engine: &SharedEngine,
+    method: &str,
+    params: &Value,
+) -> Result<Value, (i64, String)> {
+    use crate::device_effects::SetError;
+
+    let map_err = |e: SetError| match e {
+        SetError::Invalid(m) => invalid_params(m),
+        SetError::NotFound(m) => (-32004, m),
+        SetError::Failed(m) => (-32000, m),
+    };
+    match method {
+        "device_effects.list" => Ok(json!(lock(engine).device_effects())),
+        "device_effects.zones" => {
+            let id = params["id"]
+                .as_str()
+                .ok_or_else(|| invalid_params("expected device id"))?;
+            lock(engine)
+                .suggested_zones(id)
+                .map(|zones| json!(zones))
+                .ok_or_else(|| (-32004, format!("no device with id {id:?}")))
+        }
+        "device_effects.set" => {
+            if params.get("effect").is_none() {
+                return Err(invalid_params(
+                    "effect required (null returns to the effect below)",
+                ));
+            }
+            let change = serde_json::from_value(params.clone()).map_err(invalid_params)?;
+            lock(engine)
+                .set_device_effect(change)
+                .map(|()| json!(true))
+                .map_err(map_err)
+        }
+        "device_effects.clear" => {
+            let id = match params.get("id") {
+                None => None,
+                Some(Value::String(id)) => Some(id.as_str()),
+                Some(_) => return Err(invalid_params("id must be a device id")),
+            };
+            lock(engine)
+                .clear_device_effects(id)
+                .map(|n| json!({ "cleared": n }))
+                .map_err(map_err)
+        }
+        _ => Err((-32601, format!("method not found: {method}"))),
+    }
+}
+
 /// `layouts.*` methods: named device placements, independent of effect and
 /// brightness. Error codes as for `profiles.*`.
 fn layout_call(
@@ -1020,6 +1072,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 )),
             }
         }
+        m if m.starts_with("device_effects.") => device_effect_call(engine, m, &params),
         "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" => {
             layout_call(engine, method, &params)
         }
@@ -1769,6 +1822,95 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         assert_eq!(log.last().unwrap().colors()[0], Rgb::new(64, 64, 64));
+    }
+
+    #[test]
+    fn device_effects_over_api_survive_profiles_and_restarts() {
+        let root =
+            std::env::temp_dir().join(format!("freergb-api-device-fx-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let start = || -> SharedEngine {
+            let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30)
+                .with_state_file(root.join("state.json"));
+            engine.add_device(Box::new(VirtualDevice::new("strip", LedLayout::strip(4))));
+            Arc::new(Mutex::new(engine))
+        };
+        let e = start();
+        let rpc = |e: &SharedEngine, method: &str, params: Value| {
+            call(
+                e,
+                &json!({"id":1,"method":method,"params":params}).to_string(),
+            )
+        };
+        // A profile as older versions wrote it.
+        std::fs::create_dir_all(root.join("profiles")).unwrap();
+        std::fs::write(
+            root.join("profiles/Alt.json"),
+            r#"{"effect":{"type":"solid","color":{"r":9,"g":9,"b":9}},"brightness":0.5}"#,
+        )
+        .unwrap();
+
+        let id = "virtual:strip";
+        let red = json!({"type":"solid","color":{"r":255,"g":0,"b":0}});
+        assert!(rpc(&e, "devices.list", json!({}))["result"][0]
+            .get("effects")
+            .is_none());
+        for params in [
+            json!({"id":id,"effect":red}),
+            json!({"id":id,"zone":"Ende","leds":[3,2],"effect":{"type":"color_cycle","period_ms":5000},"span":"canvas"}),
+        ] {
+            assert_eq!(rpc(&e, "device_effects.set", params)["result"], true);
+        }
+        let both = rpc(&e, "device_effects.list", json!({}))["result"].clone();
+        assert_eq!(both[id]["effect"], red);
+        assert_eq!(both[id]["zones"][0]["leds"], json!([2, 3]));
+        assert_eq!(
+            rpc(&e, "devices.list", json!({}))["result"][0]["effects"],
+            both[id]
+        );
+        for (params, code) in [
+            (json!({"id":"nope","effect":red}), -32004),
+            (json!({"id":id,"zone":"Unbekannt","effect":red}), -32004),
+            (json!({"id":id}), -32602),
+            (json!({"id":id,"effect":red,"zones":"typo"}), -32602),
+            (
+                json!({"id":id,"effect":{"type":"color_cycle","period_ms":0}}),
+                -32602,
+            ),
+            (
+                json!({"id":id,"zone":"Neu","leds":[3],"effect":red}),
+                -32602,
+            ),
+        ] {
+            let reply = rpc(&e, "device_effects.set", params.clone());
+            assert_eq!(reply["error"]["code"], code, "{params}");
+        }
+        assert_eq!(rpc(&e, "device_effects.list", json!({}))["result"], both);
+
+        rpc(&e, "profiles.save", json!({"name":"Bunt"}));
+        assert_eq!(
+            rpc(&e, "profiles.load", json!({"name":"Alt"}))["result"],
+            true
+        );
+        assert_eq!(
+            rpc(&e, "device_effects.list", json!({}))["result"],
+            json!({})
+        );
+        rpc(&e, "profiles.load", json!({"name":"Bunt"}));
+        assert_eq!(rpc(&e, "device_effects.list", json!({}))["result"], both);
+        drop(e);
+
+        let e = start();
+        assert_eq!(rpc(&e, "device_effects.list", json!({}))["result"], both);
+        assert_eq!(
+            rpc(&e, "device_effects.clear", json!({}))["result"]["cleared"],
+            1
+        );
+        drop(e);
+        assert!(!std::fs::read_to_string(root.join("state.json"))
+            .unwrap()
+            .contains("device_effects"));
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub mod cooling_runtime;
 pub mod cooling_service;
 pub mod cooling_sessions;
 pub mod custom_effects;
+pub mod device_effects;
 pub mod device_macros;
 pub mod engine;
 pub mod fan_coverage;
