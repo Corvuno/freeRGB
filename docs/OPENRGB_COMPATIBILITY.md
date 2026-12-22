@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
+hardware-verified: 2, implemented: 761, blocked: 1, not-implemented: 1378.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 759 | 0 | 414 |
+| USB HID | 1175 | 2 | 761 | 0 | 412 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -120,7 +120,7 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | `HPOmen30LController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hp-omen-30l |
 | `HPOmenLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `HyperXDRAMController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
-| `HyperXKeyboardController` | USB HID | 13 | 0 | 4 | 0 | 9 | module:hyperx-keyboard, module:hyperx-alloy-origins-core |
+| `HyperXKeyboardController` | USB HID | 13 | 0 | 6 | 0 | 7 | module:hyperx-keyboard, module:hyperx-alloy-origins, module:hyperx-alloy-origins-core |
 | `HyperXMicrophoneController` | USB HID | 8 | 0 | 8 | 0 | 0 | module:hyperx-microphone |
 | `HyperXMicrophoneV2Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyperx-microphone-v2 |
 | `HyperXMouseController` | USB HID | 12 | 0 | 12 | 0 | 0 | module:hyperx-mouse |
@@ -1311,8 +1311,8 @@ hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 | HyperX Alloy Elite 2 (HP) | `HyperXKeyboardController` | USB HID | 03f0:058f | — | — | not-implemented |
 | HyperX Alloy Elite RGB | `HyperXKeyboardController` | USB HID | 0951:16be | module:hyperx-keyboard | direct colour | implemented |
 | HyperX Alloy FPS RGB | `HyperXKeyboardController` | USB HID | 0951:16dc | module:hyperx-keyboard | direct colour | implemented |
-| HyperX Alloy Origins | `HyperXKeyboardController` | USB HID | 0951:16e5 | — | — | not-implemented |
-| HyperX Alloy Origins (HP) | `HyperXKeyboardController` | USB HID | 03f0:0591 | — | — | not-implemented |
+| HyperX Alloy Origins | `HyperXKeyboardController` | USB HID | 0951:16e5 | module:hyperx-alloy-origins | direct colour | implemented |
+| HyperX Alloy Origins (HP) | `HyperXKeyboardController` | USB HID | 03f0:0591 | module:hyperx-alloy-origins | direct colour | implemented |
 | HyperX Alloy Origins 60 | `HyperXKeyboardController` | USB HID | 0951:1734 | — | — | not-implemented |
 | HyperX Alloy Origins 60 (HP) | `HyperXKeyboardController` | USB HID | 03f0:0c8e | — | — | not-implemented |
 | HyperX Alloy Origins 65 (HP) | `HyperXKeyboardController` | USB HID | 03f0:038f | — | — | not-implemented |

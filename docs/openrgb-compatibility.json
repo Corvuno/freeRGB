@@ -11887,10 +11887,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0951:16e5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Origins is inventoried but its origins protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-origins",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Alloy Origins (HP)",
@@ -11898,10 +11898,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "03f0:0591",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Origins (HP) is inventoried but its origins protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-origins",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Alloy Origins 60",

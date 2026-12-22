@@ -2794,6 +2794,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-hyperx-alloy-origins"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-hyperx-alloy-origins-core"
 version = "0.1.0"
 dependencies = [
