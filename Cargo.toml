@@ -30,6 +30,7 @@ members = [
     "crates/freergb-modules",
     "crates/freergb-module-tool",
     "modules/razer-chroma",
+    "modules/razer-keyboard",
     "modules/cooling-virtual",
     "modules/corsair-link-cooling",
     "modules/redragon-mouse",

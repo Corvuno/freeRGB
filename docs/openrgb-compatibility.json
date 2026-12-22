@@ -1503,10 +1503,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18e3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Chakram (Wireless)",
@@ -1514,10 +1514,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18e5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Chakram Core",
@@ -1525,10 +1525,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1958",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Chakram X 2.4GHz",
@@ -1591,10 +1591,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1845",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Core",
@@ -1602,10 +1602,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18dd",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Origin",
@@ -1613,10 +1613,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1877",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Origin COD",
@@ -1624,10 +1624,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18b1",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Origin PNK LTD",
@@ -1635,10 +1635,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18cd",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Wireless",
@@ -1646,10 +1646,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:189e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II Wireless",
@@ -1657,10 +1657,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18a0",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III",
@@ -1668,10 +1668,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:197b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Core",
@@ -1679,10 +1679,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1c8d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Wireless 2.4Ghz",
@@ -1690,10 +1690,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:197f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Wireless AimPoint 2.4Ghz",
@@ -1723,10 +1723,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1981",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Wireless USB",
@@ -1734,10 +1734,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:197d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris",
@@ -1745,10 +1745,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:195c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris Wireless 2.4Ghz",
@@ -1756,10 +1756,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1960",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris Wireless AimPoint 2.4Ghz",
@@ -1789,10 +1789,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1962",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris Wireless USB",
@@ -1800,10 +1800,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:195e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG PG32UQ",
@@ -1822,10 +1822,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1846",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Pugio II (Wired)",
@@ -1833,10 +1833,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1906",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Pugio II (Wireless)",
@@ -1844,10 +1844,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1908",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Ryujin AIO",
@@ -1998,10 +1998,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1847",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II",
@@ -2009,10 +2009,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18e1",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II Electro Punk",
@@ -2020,10 +2020,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1956",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II Gundam",
@@ -2042,10 +2042,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19d2",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II Wireless 2.4 Ghz",
@@ -2053,10 +2053,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1949",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II Wireless USB",
@@ -2064,10 +2064,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1947",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact III",
@@ -2405,10 +2405,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1910",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming M3 Gen II",
@@ -2416,10 +2416,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a9b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming M5",
@@ -2427,10 +2427,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1898",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Cerberus Mech",
@@ -18366,10 +18366,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0241",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow Chroma",
@@ -18377,10 +18377,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0203",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow Chroma Tournament Edition",
@@ -18388,10 +18388,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0209",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow Chroma V2",
@@ -18399,10 +18399,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0221",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow Elite",
@@ -18410,10 +18410,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0228",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow Overwatch",
@@ -18432,10 +18432,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:024e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V3 Mini (Wired)",
@@ -18443,10 +18443,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0258",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V3 Mini (Wireless)",
@@ -18454,10 +18454,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0271",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V3 Pro (Wired)",
@@ -18465,10 +18465,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:025a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V3 Pro (Wireless)",
@@ -18476,10 +18476,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:025c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V3 TKL",
@@ -18487,10 +18487,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0a24",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4",
@@ -18509,10 +18509,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02a5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 Low Profile TKL (Wired)",
@@ -18520,10 +18520,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02d4",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 Low Profile TKL (Wireless)",
@@ -18531,10 +18531,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02d2",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 Pro",
@@ -18553,10 +18553,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02b3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 Pro 75% (Wireless)",
@@ -18564,10 +18564,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02b4",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 TKL (Wired)",
@@ -18575,10 +18575,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02d7",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 TKL (Wireless)",
@@ -18586,10 +18586,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02d5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 X",
@@ -18597,10 +18597,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0293",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow X Chroma",
@@ -18608,10 +18608,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0216",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow X Chroma Tournament Edition",
@@ -18619,10 +18619,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:021a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade (2016)",
@@ -18652,10 +18652,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0270",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade 14 (2022)",
@@ -18663,10 +18663,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:028c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade 14 (2023)",
@@ -18674,10 +18674,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:029d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade 15 (2018 Advanced)",
@@ -18817,10 +18817,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:028a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade 15 (Late 2020)",
@@ -18839,10 +18839,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0276",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade Pro (2016)",
@@ -18872,10 +18872,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0225",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade Pro (2019)",
@@ -18916,10 +18916,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0279",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade Stealth (2016)",
@@ -18927,10 +18927,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0205",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blade Stealth (2017)",
@@ -19015,10 +19015,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:026a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Charging Pad Chroma",
@@ -19136,10 +19136,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:022a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Cynosa Chroma V2",
@@ -19147,10 +19147,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:025e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Cynosa Lite",
@@ -19279,10 +19279,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0295",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Deathstalker V2 Pro (Wired)",
@@ -19290,10 +19290,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0292",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Deathstalker V2 Pro (Wireless)",
@@ -19301,10 +19301,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0290",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Deathstalker V2 Pro TKL (Wired)",
@@ -19312,10 +19312,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0298",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Deathstalker V2 Pro TKL (Wireless)",
@@ -19323,10 +19323,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0296",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Diamondback",
@@ -19433,10 +19433,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0227",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman Elite",
@@ -19444,10 +19444,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0226",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman Mini",
@@ -19455,10 +19455,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0257",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman Mini Analog",
@@ -19466,10 +19466,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0282",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman Tournament Edition",
@@ -19477,10 +19477,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0243",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman V2",
@@ -19488,10 +19488,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:026c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman V2 Analog",
@@ -19499,10 +19499,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0266",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman V2 TKL",
@@ -19510,10 +19510,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:026b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman V3 HE Magnetic Mini",
@@ -19532,10 +19532,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02a6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman V3 Pro TKL White",
@@ -19543,10 +19543,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:02a7",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken 7.1",
@@ -20126,10 +20126,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:021e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Ornata Chroma V2",
@@ -20137,10 +20137,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:025d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Ornata V3",
@@ -20247,10 +20247,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:022b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Thunderbolt 4 Dock Chroma",

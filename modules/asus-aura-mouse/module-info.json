@@ -1,1 +1,1 @@
-{"id":"asus-aura-mouse","name":"ASUS Aura Mouse (native Direct mode devices)","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["ASUS"],"devices":9,"detectors":10,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}
+{"id":"asus-aura-mouse","name":"ASUS Aura Mouse (OpenRGB port)","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["ASUS"],"devices":40,"detectors":40,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

@@ -21,7 +21,10 @@ version() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],
 # The standalone workspace manifest. Derived from the razer-chroma one, which
 # scripts/check-release.py keeps equal to the root workspace; the copies in the
 # other modules are not maintained.
-workspace_manifest() { sed "s/razer-chroma/$1/g" modules/razer-chroma/source-workspace.toml; }
+workspace_manifest() {
+  sed "s/razer-chroma/$1/g" modules/razer-chroma/source-workspace.toml |
+    if [ "$1" = razer-keyboard ]; then sed 's|"modules/razer-keyboard",|&\n    "modules/razer-chroma",|'; else cat; fi
+}
 info() { jq -r "$2" "modules/$1/module-info.json" | tr -d '\r'; }
 
 select_modules() {
@@ -37,6 +40,7 @@ check_tables() {
   for id in "$@"; do
     case $id in
       razer-chroma) name=razer ;;
+      razer-keyboard) echo "$id: uses the razer-chroma table"; continue ;;
       redragon-mouse) name=redragon ;;
       msi-motherboard) name=msi ;;
       *) name=$id ;;
@@ -76,6 +80,8 @@ source_archives() {
     local paths=(--path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json
       --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
       --path "modules/$id" --path scripts/openrgb)
+    # razer-keyboard builds on the tables and reports of razer-chroma.
+    if [ "$id" = razer-keyboard ]; then paths+=(--path modules/razer-chroma); fi
     rm -rf "$work/check"; mkdir "$work/check"
     workspace_manifest "$id" > "$work/manifest.toml"
     "$tool" source --root . --manifest "$work/manifest.toml" "${paths[@]}" --out "$archive"

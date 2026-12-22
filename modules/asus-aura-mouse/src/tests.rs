@@ -52,10 +52,85 @@ fn inventory_is_complete() {
     // upstream: AsusAuraMouseDevices.h direct=true devices with a usable
     // aura_mouse_led_maps entry; the Spatha X Dock product on 0x1979 stays
     // excluded because its direct=false.
-    assert_eq!(crate::devices_table::DETECTORS.len(), 9);
-    assert!(crate::devices_table::DETECTORS
+    use crate::devices_table::{DETECTORS, MODELS};
+    assert_eq!(DETECTORS.len(), 40);
+    assert!(DETECTORS.iter().all(|d| d.vid == 0x0b05));
+    assert!(DETECTORS
         .iter()
-        .all(|d| d.vid == 0x0b05 && d.usage_page == 0xff01 && d.interface == 0));
+        .all(|d| crate::table::model(d.pid).is_some()));
+    // every native-Direct model has a slot map covering its zones
+    for m in MODELS.iter().filter(|m| m.direct) {
+        let (_, slots) = crate::report::led_map(m.pid);
+        assert_eq!(
+            slots.iter().map(|s| s.0).collect::<Vec<_>>(),
+            m.zones,
+            "pid {:#x}",
+            m.pid
+        );
+    }
+}
+
+/// Simulated Static-mode mouse: every read is a timeout.
+#[derive(Default)]
+struct Quiet(Vec<Vec<u8>>);
+impl Hid for Quiet {
+    fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.0.push(b.to_vec());
+        Ok(b.len())
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        Ok(Vec::new())
+    }
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!()
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        unreachable!()
+    }
+}
+
+#[test]
+fn static_mode_mouse_is_byte_exact_and_skips_unchanged_zones() {
+    // Gladius II: logo, scroll wheel, underglow; brightness 4
+    let mut m = crate::M::default();
+    let mut h = Quiet::default();
+    m.initialize(&info_for(0x1845), &mut h).unwrap();
+    let mut colors = [Rgb { r: 1, g: 2, b: 3 }; 3];
+    m.frame(&colors, &mut h).unwrap();
+    assert_eq!(h.0.len(), 3);
+    assert_eq!(&h.0[2][..10], &[0, 0x51, 0x28, 2, 0, 0, 4, 1, 2, 3]);
+    colors[1] = Rgb { r: 9, g: 9, b: 9 };
+    m.frame(&colors, &mut h).unwrap();
+    assert_eq!(h.0.len(), 4);
+    assert_eq!(&h.0[3][..10], &[0, 0x51, 0x28, 1, 0, 0, 4, 9, 9, 9]);
+}
+
+#[test]
+fn pink_limited_edition_uses_the_long_packet() {
+    let mut m = crate::M::default();
+    let mut h = Quiet::default();
+    m.initialize(&info_for(0x18cd), &mut h).unwrap();
+    m.frame(&[Rgb { r: 1, g: 2, b: 3 }; 2], &mut h).unwrap();
+    assert_eq!(&h.0[0][..11], &[0, 0x51, 0x28, 1, 0, 0, 4, 0, 1, 2, 3]);
+}
+
+#[test]
+fn every_mouse_runs_a_simulated_frame() {
+    for d in crate::devices_table::DETECTORS {
+        let mut i = info_for(d.pid);
+        i.interface = d.interface;
+        i.usage_page = d.usage_page;
+        let mut m = crate::M::default();
+        let mut h = Quiet::default();
+        let caps = m.initialize(&i, &mut h).unwrap();
+        caps.layout.validate().unwrap();
+        m.frame(
+            &vec![Rgb { r: 1, g: 1, b: 1 }; caps.layout.leds.len()],
+            &mut h,
+        )
+        .unwrap();
+        assert!(!h.0.is_empty(), "{}", d.name);
+    }
 }
 
 #[test]
@@ -154,7 +229,7 @@ fn single_led_devices_send_one_packet() {
 fn unsupported_devices_are_rejected() {
     let mut m = crate::M::default();
     let mut h = Fake::default();
-    for pid in [0x1845u16, 0x1847, 0x1910] {
+    for pid in [0x181cu16, 0x185b] {
         let mut h2 = Fake::default();
         assert!(
             m.initialize(&info_for(pid), &mut h2).is_err(),

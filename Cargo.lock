@@ -2621,6 +2621,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-razer-keyboard"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "freergb-module-razer-chroma",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-redragon-mouse"
 version = "0.1.0"
 dependencies = [

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-use crate::devices_table::DETECTORS;
+use crate::devices_table::{DETECTORS, MODELS};
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +13,23 @@ pub struct Detector {
     /// 2.4GHz mouse; upstream switches on the product string. A None entry
     /// matches any product (including None).
     pub product: Option<&'static str>,
+}
+
+/// Per-model data from `aura_mouse_devices`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Model {
+    pub pid: u16,
+    /// Native Direct mode. Without it the Static mode is used per zone, which
+    /// is what upstream offers as "Direct" for these mice.
+    pub direct: bool,
+    pub brightness: u8,
+    /// Gladius II Origin PNK LTD has a second colour in its mode packet.
+    pub long_static: bool,
+    pub zones: &'static [u8],
+}
+
+pub fn model(pid: u16) -> Option<&'static Model> {
+    MODELS.iter().find(|m| m.pid == pid)
 }
 
 /// Upstream zone names from `RGBController_AsusAuraMouse.cpp`.
@@ -35,9 +52,9 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         supported: d.is_some(),
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| DeviceKind::Mouse),
-        reason: d.is_none().then(|| {
-            "no ASUS Aura mouse device with a native Direct mode for this interface".into()
-        }),
+        reason: d
+            .is_none()
+            .then(|| "no ASUS Aura mouse for this interface".into()),
     }
 }
 

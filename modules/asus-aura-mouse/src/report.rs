@@ -91,3 +91,17 @@ pub fn direct(colors: &[Rgb]) -> Vec<Vec<u8>> {
     }
     packets
 }
+
+/// Upstream: AuraMouseController.cpp SendUpdate with mode Static (value 0),
+/// no direction, not random, speed 0. Not saved (no `00 50 03`).
+pub fn static_color(zone: u8, brightness: u8, long: bool, c: Rgb) -> Vec<u8> {
+    let mut p = vec![0u8; PACKET_SIZE];
+    p[1] = 0x51;
+    p[2] = 0x28;
+    p[3] = zone;
+    p[6] = brightness;
+    // the long layout has one unused "second colour in use" flag first
+    let at = if long { 8 } else { 7 };
+    p[at..at + 3].copy_from_slice(&[c.r, c.g, c.b]);
+    p
+}
