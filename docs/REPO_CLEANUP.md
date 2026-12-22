@@ -40,7 +40,7 @@ Not deleted because agents still use them. Personal paths/names were redacted
 (`docs/promts/archive/*`, `docs/promts/herdr-*`); content is otherwise unchanged.
 
 - `docs/promts/` (incl. `archive/`, `fancontrol/`) — agent prompts, partly German
-- `docs/HANDOFF.md`, `docs/archive/HANDOFF_2026-10-19.md`, `docs/MARKETPLACE_HANDOFF.md`
+- `docs/HANDOFF.md`, `docs/archive/HANDOFF_*.md`, `docs/archive/OPEN_WORK_2026-11-09.md`, `docs/MARKETPLACE_HANDOFF.md`
 - `docs/OPEN_WORK.md`, `docs/UI_GAPS.md`
 
 Suggestion: move these to a `docs/internal/` folder or a private repo after the

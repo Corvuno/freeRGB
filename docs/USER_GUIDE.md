@@ -22,8 +22,7 @@ this folder and is linked where relevant.
 4. Finish setup. Details, silent install switches and source builds:
    [INSTALL.md](INSTALL.md).
 
-The modern interface needs the Microsoft Edge WebView2 runtime. A fallback
-interface, **freeRGB Classic**, has its own shortcut.
+The interface is a native program and needs no WebView2 or other browser runtime.
 
 Uninstalling keeps `%APPDATA%\freeRGB` (profiles, curves, macros, settings).
 Delete that folder yourself to remove your data.
@@ -107,9 +106,11 @@ Profiles live in `%APPDATA%\freeRGB\profiles\`. Copy the folder to back it up.
   with fixtures and CI only; real Linux hardware and package installation
   acceptance remain open. See the Linux section of [INSTALL.md](INSTALL.md).
 
-- **Language**: the modern GUI is available in English and German. Switch it
-  under **Settings → Language**; the choice applies immediately and is
-  remembered. Untranslated text falls back to English. See [I18N.md](I18N.md).
+- **Language**: the interface follows the system language. So far navigation,
+  page titles, the marketplace and the setup wizard are translated (mostly
+  machine-translated); everything else is English. There is no language switch in
+  the settings yet; set the environment variable `FREERGB_LANG` (for example
+  `de`) before starting freeRGB to override it. See [I18N.md](I18N.md).
 
 ## 6. Fan control basics and safety
 

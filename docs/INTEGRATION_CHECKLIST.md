@@ -1,5 +1,7 @@
 # Integration of main and feature/tauri-gui
 
+> **Historical (removed in 0.1.0-beta.7):** this describes the former Tauri/React client in `apps/desktop`. The only GUI is now the native egui app (`crates/freergb-gui`). Current gaps: [OPEN_WORK.md](OPEN_WORK.md).
+
 Integration branch: `codex/integrate-tauri-main`. Following user approval on
 October 22, 2026, merged locally into `main` by fast-forward (`b7e82ff`).
 The outstanding acceptance checks below remain prerequisites for release approval.

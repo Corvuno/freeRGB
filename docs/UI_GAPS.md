@@ -1,5 +1,7 @@
 # Tauri UI gaps (apps/desktop)
 
+> **Historical (removed in 0.1.0-beta.7):** this describes the former Tauri/React client in `apps/desktop`. The only GUI is now the native egui app (`crates/freergb-gui`). Current gaps: [OPEN_WORK.md](OPEN_WORK.md).
+
 Inventory by UI-LEAD, 2026-11-08. Rule: no redesign. Only completeness,
 correctness, consistency inside the existing design system, usability, bugs.
 Sources: `docs/LOCAL_API.md` methods vs. string literals in `apps/desktop/src`,

@@ -1,7 +1,7 @@
 # Delivery status
 
 This is the canonical, deduplicated checklist used for the README percentage.
-It consolidates the current product documents as of 2026-10-22. Historical plans
+It consolidates the current product documents as of 2026-10-22; GUI wording updated 2026-12-22. Historical plans
 and logs remain evidence, not additional tasks in the denominator.
 
 Each checkbox represents one named milestone with equal weight. The percentage
@@ -22,7 +22,7 @@ infer completion from a build, simulator, detected device or old pending CI note
 - [x] Classic desktop controls and local daemon API. Evidence: [architecture](ARCHITECTURE.md), [API](LOCAL_API.md).
 - [x] Reactive keyboard overlay, K70 mapping and optional Windows helper. Evidence: [keyboard reactions](KEYBOARD_REACTIVE.md).
 - [ ] Real keyboard typing, foreground-profile switching and GUI interaction acceptance. Evidence: [worklist](archive/WORKLIST.md), [testing](TESTING.md).
-- [ ] Modern Tauri/React interface integration, release and feature parity. Integration merged into local `main` with user approval on 22 October 2026; visual/hardware/Linux and installer lifecycle acceptance remain open. Evidence: [integration checklist](INTEGRATION_CHECKLIST.md).
+- [ ] Native GUI as the only client: release and feature parity. It replaced the Tauri/React client in 0.1.0-beta.7; translations beyond navigation, marketplace and setup, the wizard's fan identification step, and visual/hardware/Linux and installer lifecycle acceptance remain open. Evidence: [beta.7 notes](RELEASE_NOTES_0.1.0-beta.7.md), [open work](OPEN_WORK.md).
 
 ## Hardware and extensibility
 
@@ -54,9 +54,9 @@ infer completion from a build, simulator, detected device or old pending CI note
 - [ ] Sustained variable-duty calibration/curve acceptance and verified operating limits. Limited CHA_FAN2 calibration ran; recommendation remains hardware_verified=false. R5 settling, R5b native freshness and R5c loaded-startup/acknowledgement fixes have simulated regression coverage; owner re-tests remain open. Evidence: [acceptance record](COOLING_ACCEPTANCE.md#owner-session-2026-11-06-r5-calibration-settling).
 - [ ] Independent production fault supervision and service/boot/driver-hang recovery acceptance. Supervisor policy, headless `--cooling-service` watchdog and maintenance drains are implemented with simulated tests; acceptance is prompt 07. Evidence: [runtime](COOLING_RUNTIME.md), [service](COOLING_SERVICE.md).
 - [ ] Production maintenance drain and active-control upgrade/uninstall/rollback acceptance. Handshake implemented; same-version active replacement passed, release/fault/uninstall acceptance remains. Evidence: [maintenance](COOLING_MAINTENANCE.md), [acceptance record](COOLING_ACCEPTANCE.md).
-- [ ] Public daemon cooling methods and both GUI integrations after acceptance. Additive session API and Classic dialog implemented; public-path interactive acceptance and modern-GUI live-session parity remain. Evidence: [API](LOCAL_API.md), [acceptance record](COOLING_ACCEPTANCE.md).
+- [ ] Public daemon cooling methods and GUI integration after acceptance. Additive session API and the native GUI dialog are implemented; public-path interactive acceptance remains. Evidence: [API](LOCAL_API.md), [acceptance record](COOLING_ACCEPTANCE.md).
 - [ ] Multiple native channels and additional validated motherboard backends. Tiered LHM support (verified/LHM-supported/unrestricted), multi-channel journal, background control, guided channel test, unrestricted unlock, manual duty, step limits and cooling profiles are implemented on `main` with synthetic tests; nothing is hardware-confirmed yet. Per-chip coverage matrix with family simulators and community report import exists; only NCT6701D/CHA_FAN2 has hardware evidence. Evidence: [broad support plan](COOLING_BROAD_SUPPORT_PLAN.md), [fan coverage](FAN_COVERAGE.md).
-- [ ] Remaining controller types, RPM operation, guided setup and cooling profiles/plugins. Controller, curve and calibration features (shaping, closed-loop RPM, stall sweep, linear/step/equilibrium), the Tauri guided fan setup (identify, tachometer pairing, calibration, curve proposal), tray stop-all and the Classic composite-curve editor are implemented and simulated/mock-verified only; hardware acceptance is prompt 07. Evidence: [FanControl target](FANCONTROL_PARITY.md).
+- [ ] Remaining controller types, RPM operation, guided setup and cooling profiles/plugins. Controller, curve and calibration features (shaping, closed-loop RPM, stall sweep, linear/step/equilibrium), tray stop-all and the composite-curve editor are implemented and simulated/mock-verified only; the guided fan setup of the removed Tauri client is not ported to the native GUI; hardware acceptance is prompt 07. Evidence: [FanControl target](FANCONTROL_PARITY.md).
 - [x] Cooling plugin contract (API 3) with policy-enforcing host, crash/hang/malformed/violation process tests and reference plugins (simulated only). Evidence: [cooling plugins](COOLING_PLUGINS.md); iCUE LINK plugin hardware acceptance remains (prompt 07).
 - [ ] Cooling plugin hardware acceptance (iCUE LINK reference plugin on owner hardware). Evidence: [cooling plugins](COOLING_PLUGINS.md), [acceptance record](COOLING_ACCEPTANCE.md).
 
@@ -75,8 +75,8 @@ The older roadmap/product-plan tables and append-only handoff/testing logs conta
 superseded pending statements. Later worklist entries establish implemented global
 shortcuts, installer lifecycle runs and Linux CI results. The cooling execution,
 runtime, bridge and maintenance documents establish newer protected commissioning
-work; additive public sessions and Classic controls now exist, while their
-interactive acceptance and modern-GUI live-session parity remain open. Those later, specific records take
+work; additive public sessions and native GUI controls now exist, while their
+interactive acceptance remains open. Those later, specific records take
 precedence over older general statements; unresolved acceptance stays open.
 
 The README deliberately omits personal system inventories, individual fan RPM

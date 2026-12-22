@@ -11,8 +11,8 @@ It installs machine-wide under Program Files with an uninstaller and an initial
 UAC prompt. Start Menu entries (including Demo) default on; the desktop shortcut
 defaults off. Machine-wide login startup always starts the daemon/tray.
 Windows login starts only the background daemon, without opening a GUI. The main
-shortcut opens Tauri; the separate **freeRGB Classic** shortcut opens the fallback.
-The modern GUI requires the Microsoft Edge WebView2 runtime on Windows.
+shortcut opens the native GUI. It needs no WebView2 or other browser runtime.
+Upgrades remove the former **freeRGB Classic** shortcut and `freergb-desktop.exe`.
 Shortcut choices are retained on upgrades; deselection removes those shortcuts.
 Interactive setup prepares verified motherboard prerequisites and the protected
 service. Silent setup skips these components unless the exact `/WITHMAINBOARD`
@@ -60,13 +60,11 @@ cd FreeRGB
 cargo install --path crates/freergb-daemon   # freergbd
 cargo install --path crates/freergb-cli      # freergb
 cargo install --path crates/freergb-gui      # freergb-gui
-./scripts/build-desktop.ps1 -OutputDirectory "$env:USERPROFILE/.cargo/bin"
 ```
 
 Run `freergb-launcher` (or `freergb-launcher --demo` for the virtual demo).
-The launcher starts the daemon when needed and opens Tauri. Use `--classic` to open
-the fallback or `--daemon-only` to start without any window. Desktop builds also
-require Node.js 22+ and npm. No administrator
+The launcher starts the daemon when needed and opens the GUI. Use `--daemon-only`
+to start without any window. No administrator
 rights are needed for supported USB HID devices. For backend development the daemon
 also accepts `--enable-link-hub` for experimental LINK RGB.
 
@@ -78,10 +76,9 @@ State and profiles: `%APPDATA%\freeRGB\` (`state.json`, `profiles\`).
 ## Linux
 
 Use stable Rust (the locked dependency graph requires Rust 1.90 or newer;
-the current audit used Rust 1.99.1) and Node.js 22 or newer for the desktop UI.
+CI uses Rust 1.99.1).
 
-Status: Linux hardware is untested. An older CI run failed because PipeWire development
-libraries were missing; the dependency list has been corrected and a new result is pending.
+Status: Linux hardware is untested. CI builds and tests the workspace on Ubuntu.
 
 Build dependencies (Debian/Ubuntu names):
 
@@ -89,7 +86,7 @@ Build dependencies (Debian/Ubuntu names):
 sudo apt install build-essential pkg-config libudev-dev \
   libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
   libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev \
-  libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+  libglib2.0-dev
 ```
 
 Build and install:
@@ -100,12 +97,6 @@ cd FreeRGB
 cargo install --path crates/freergb-daemon
 cargo install --path crates/freergb-cli
 cargo install --path crates/freergb-gui
-cd apps/desktop
-npm ci
-npm run build
-cargo build --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol --release --locked
-install -m 0755 src-tauri/target/release/freergb-desktop ~/.cargo/bin/freergb-desktop
-cd ../..
 ```
 
 ### Device permissions (udev)

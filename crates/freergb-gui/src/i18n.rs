@@ -107,6 +107,8 @@ mod tests {
         assert!(pick("de_DE.UTF-8").is_some());
         assert!(pick("pt-BR").is_some());
         assert!(pick("pt").is_some());
+        assert!(pick("fr").is_some());
+        assert_eq!(pick("fr-FR"), pick("fr"));
         assert!(pick("ja-JP").is_none());
     }
 

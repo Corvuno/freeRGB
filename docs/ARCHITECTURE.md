@@ -1,8 +1,7 @@
 # Architecture
 
 ```
-freergb-desktop (Tauri/React) ──┐
-freergb-gui (Classic/egui) ─────┴─ freergb-client ──(JSON-RPC, local IPC)──▶ freergbd
+freergb-gui (native, egui) ─── freergb-client ──(JSON-RPC, local IPC)──▶ freergbd
 freergb-cli ─────┐
 freergb-daemon ──┼─ freergb-protocols ── freergb-device-api ── freergb-core
                  ├─ freergb-hid ──────── freergb-device-api
@@ -48,35 +47,27 @@ Principles: transport, protocol and device function are separate; unknown device
 never written to; property writes go through an allowlist; `unsafe` is forbidden
 workspace-wide. Decisions: `DECISIONS.md`.
 
-## Desktop GUI (`apps/desktop`)
+## Native GUI (`freergb-gui`)
 
-Tauri/React is the default launcher target. The Rust bridge reuses `freergb-client`
-and an explicit RPC allowlist; the webview never accesses hardware. A serialized
-command worker coalesces slider writes by method/device after action barriers.
-A separate poller emits changed slices every second (five seconds when hidden),
-fetches optional data only for mounted views, and clears cached readings on loss
-of connection. Production builds embed the frontend using `tauri/custom-protocol`.
-The separate Cargo workspace keeps webview dependencies out of backend-only builds.
+egui/eframe (glow backend) is the only GUI and the launcher's target. It contains no
+device or protocol code and needs no webview. A worker thread polls the daemon and
+sends queued commands (bursts from slider drags are coalesced per method). The window
+only repaints when new state arrives, keeping idle CPU low. Translations are embedded
+JSON catalogs ([I18N.md](I18N.md)).
 
-Closing either GUI leaves the daemon running. `freergb-launcher --daemon-only`
+Closing the GUI leaves the daemon running. `freergb-launcher --daemon-only`
 starts only the daemon, including the fixed installed motherboard-provider opt-in;
-Windows login startup uses this mode. `--classic` opens the optional Classic GUI.
-The desktop's service-start button delegates to this launcher when installed.
+Windows login startup uses this mode. The former `--classic` flag is accepted and
+ignored.
 
 Mainboard monitoring, native cooling sessions/calibration, channel annotations and
-keyboard reactions use the existing daemon APIs. Session authorization, watchdogs,
+keyboard reactions use the daemon APIs. Session authorization, watchdogs,
 native acquisition and verified hardware return remain daemon/service concerns.
 The GUI never infers that a channel annotation grants hardware write permission.
 
 Global macro hotkeys, foreground application profiles, sensor history/warnings and
-update installation remain Classic tools in this integration. Tauri can open the
-installed Classic executable. Hotkeys and application profiles require Classic to
-remain running. The mock transport is restricted to standalone browser previews;
-the desktop never falls back to fabricated data on a daemon error.
+the update check live in the GUI process, so hotkeys and application profiles only
+work while it is running.
 
-## Classic GUI (`freergb-gui`)
-egui/eframe (glow backend). Contains no device or protocol code. A worker thread
-polls `devices.list`, `diagnostics.get` and `effects.get` once per second and sends
-queued commands (bursts from slider drags are coalesced per method). The window only
-repaints when new state arrives, keeping idle CPU low.
-The worker also polls `plugins.list`; the Plugins section starts/stops configured IDs.
+The Tauri/React client (`apps/desktop`) was removed in 0.1.0-beta.7. Its design record
+is [GUI_MODERNIZATION.md](GUI_MODERNIZATION.md).

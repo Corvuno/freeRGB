@@ -2,6 +2,8 @@
 
 > Seit Dezember 2026 wird das Setup nicht mehr mit Inno Setup gebaut, sondern ist selbst geschrieben (`crates/freergb-installer`, Binary `freergb-setup`). Verhalten, Registry-Schlüssel, `unins000.exe` und die Schalter `/VERYSILENT /DIR= /TASKS= /LOG= /WITHMAINBOARD` bleiben kompatibel.
 
+> The wizard now lives in the native GUI (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
+
 Goal: Installation -> automatic GUI start -> first-run wizard -> safety
 confirmation -> device detection -> extension downloads -> fan tests -> GUI.
 
