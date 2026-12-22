@@ -187,6 +187,8 @@ pub struct Engine {
     /// Screen capture, running only while a screen effect is active.
     screen: Option<freergb_screen::ScreenInput>,
     screen_error: Option<String>,
+    screen_settings: freergb_screen::CaptureSettings,
+    screen_settings_path: Option<PathBuf>,
 }
 
 struct PluginEntry {
@@ -407,6 +409,8 @@ impl Engine {
             audio_error: None,
             screen: None,
             screen_error: None,
+            screen_settings: freergb_screen::CaptureSettings::default(),
+            screen_settings_path: None,
         };
         if engine.spec.needs_audio() || engine.spec.needs_screen() {
             // Starts the capture the effect needs.
@@ -741,6 +745,17 @@ impl Engine {
     /// there.
     pub fn with_state_file(mut self, path: PathBuf) -> Self {
         if let Some(parent) = path.parent() {
+            let file = parent.join("screen-capture.json");
+            if let Some(settings) = std::fs::read_to_string(&file)
+                .ok()
+                .and_then(|text| {
+                    serde_json::from_str::<freergb_screen::CaptureSettings>(&text).ok()
+                })
+                .filter(|settings| settings.validate().is_ok())
+            {
+                self.screen_settings = settings;
+            }
+            self.screen_settings_path = Some(file);
             self.controls =
                 crate::control::Controls::default().with_file(parent.join("control.json"));
             self.device_macros = std::mem::take(&mut self.device_macros)
@@ -924,7 +939,7 @@ impl Engine {
             return None;
         }
         if self.screen.is_none() {
-            match freergb_screen::ScreenInput::start_primary(30) {
+            match freergb_screen::ScreenInput::start(&self.screen_settings) {
                 Ok(s) => {
                     tracing::info!(monitor = %s.monitor_name(), "screen capture started for screen effect");
                     self.screen = Some(s);
@@ -939,6 +954,34 @@ impl Engine {
         self.screen
             .as_ref()
             .map(freergb_screen::ScreenInput::shared)
+    }
+
+    pub fn screen_settings(&self) -> &freergb_screen::CaptureSettings {
+        &self.screen_settings
+    }
+
+    /// Saves what to capture and restarts a running capture with it.
+    pub fn set_screen_settings(
+        &mut self,
+        settings: freergb_screen::CaptureSettings,
+    ) -> Result<(), String> {
+        settings.validate()?;
+        if let Some(path) = &self.screen_settings_path {
+            let text = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+            std::fs::write(path, text).map_err(|e| format!("cannot save settings ({e})"))?;
+        }
+        if self.screen_settings == settings {
+            return Ok(());
+        }
+        self.screen_settings = settings;
+        self.screen = None;
+        self.screen_error = None;
+        if self.spec.needs_screen() {
+            let spec = self.spec.clone();
+            let context = self.audio_context(&spec);
+            self.effect = spec.build_with(&context);
+        }
+        Ok(())
     }
 
     pub fn runtime_error_code(&self) -> Option<&'static str> {

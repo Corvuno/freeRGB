@@ -64,6 +64,8 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `openrgb.set` | `{enabled,port?}` | the same view; saved. Off by default, loopback only |
 | `diagnostics.get` | – | `{uptime_s, ticks, target_fps, measured_fps, effect, brightness, devices, conflicts, audio, screen}` – `conflicts` lists other RGB software that is running (hardware is released meanwhile) |
 | `diagnostics.export` | – | Offline report version 1 with anonymous device/plugin indexes and fault flags; omits IDs/serials, paths, names, raw errors and user macro/profile contents. See `DIAGNOSTICS.md`. |
+| `screen.monitors` | – | `[{id, label, primary, x, y, width, height}]`, the monitors `screen_ambience` can capture |
+| `screen.get` / `screen.set` | `{monitor?, region?, ignore_black_bars?, fps?}` | capture settings; `set` replaces all of them (missing fields take the defaults: primary monitor, `{x:0,y:0,w:1,h:1}`, `true`, `30`), is saved and restarts a running capture. An unplugged monitor falls back to the primary one. Under Wayland the portal dialog may decide the monitor. |
 | `effects.list` | – | effect names: `solid`, `rainbow_wave`, `breathing`, `gradient`, `color_cycle`, `radial_rainbow`, `scanner`, `twinkle`, `audio_pulse`, `audio_spectrum`, `screen_ambience`, `layers` (audio/screen effects start the respective capture only while active) |
 | `effects.default` | `{"name": "scanner"}` | default `EffectSpec` for that effect (use it as a template for `effects.set`) |
 | `effects.set` with `{"type":"layers","layers":[…]}` | each layer: `{"effect": EffectSpec, "blend": "normal|add|multiply|screen|max", "opacity": 0..1, "region": {x,y,w,h}?}`, 1–8 layers, no nesting | custom effect from the editor (validated, `-32602` on errors) |

@@ -929,6 +929,20 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             }
             Ok(report)
         }
+        "screen.monitors" => freergb_screen::monitors()
+            .map(|monitors| json!(monitors))
+            .map_err(|e| (-32000, e.to_string())),
+        "screen.get" => Ok(json!(lock(engine).screen_settings())),
+        "screen.set" => serde_json::from_value::<freergb_screen::CaptureSettings>(params)
+            .map_err(invalid_params)
+            .and_then(|settings| settings.validate().map(|()| settings).map_err(invalid_params))
+            .and_then(|settings| {
+                let mut engine = lock(engine);
+                engine
+                    .set_screen_settings(settings)
+                    .map(|()| json!(engine.screen_settings()))
+                    .map_err(|e| (-32000, e))
+            }),
         "effects.list" => Ok(json!(EffectSpec::NAMES)),
         "effects.default" => params
             .get("name")
@@ -1277,6 +1291,23 @@ mod tests {
 
     fn call(e: &SharedEngine, req: &str) -> Value {
         serde_json::from_str(&handle_line(e, req).line).unwrap()
+    }
+
+    #[test]
+    fn screen_settings_are_validated_and_returned() {
+        let e: SharedEngine = Arc::new(Mutex::new(Engine::new(
+            EffectSpec::default_for("solid").unwrap(),
+            30,
+        )));
+        let set = r#"{"id":1,"method":"screen.set","params":{"region":{"x":0.0,"y":0.0,"w":0.5,"h":1.0},"fps":20}}"#;
+        assert_eq!(call(&e, set)["result"]["fps"], 20);
+        let got = call(&e, r#"{"id":2,"method":"screen.get"}"#);
+        assert_eq!(got["result"]["region"]["w"], 0.5);
+        assert_eq!(got["result"]["ignore_black_bars"], true);
+        for bad in [r#"{"fps":0}"#, r#"{"unknown":1}"#] {
+            let request = format!(r#"{{"id":3,"method":"screen.set","params":{bad}}}"#);
+            assert_eq!(call(&e, &request)["error"]["code"], -32602, "{bad}");
+        }
     }
 
     #[test]
