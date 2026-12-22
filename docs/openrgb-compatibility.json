@@ -11942,10 +11942,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0951:16e6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Origins Core is inventoried but its origins-core protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-origins-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Alloy Origins Core (HP)",
@@ -11953,10 +11953,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "03f0:098f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Origins Core (HP) is inventoried but its origins-core protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-origins-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Eve 1800 (HP)",
