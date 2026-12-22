@@ -13,9 +13,9 @@ pub fn direct(zone_value: u8, c: Rgb) -> [u8; REPORT_LEN] {
     p[9 + idx * 4] = c.r;
     p[10 + idx * 4] = c.g;
     p[11 + idx * 4] = c.b;
-    p[30] = 0x64; // brightness
-    p[31] = 0x04; // direct type
-    p[36] = zone_value; // zone
-    p[37] = 0x01; // powered on
+    p[0x30] = 0x64; // brightness
+    p[0x31] = 0x04; // direct type
+    p[0x36] = zone_value; // zone
+    p[0x37] = 0x01; // powered on
     p
 }

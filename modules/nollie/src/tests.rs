@@ -131,16 +131,17 @@ fn fixed_device_initialize_frame_shutdown_sequence_is_byte_exact() {
     assert!(h.writes.is_empty()); // initialize sends nothing for fixed devices
     let colors = vec![Rgb { r: 1, g: 2, b: 3 }; 192];
     m.frame(&colors, &mut h).unwrap();
-    // each channel: 2 chunks (21 + 3) then SendUpdate; 8 channels x 24 LEDs
-    assert_eq!(h.writes.len(), 24);
+    // each channel: 2 chunks (21 + 3); one SendUpdate after all 8 channels
+    assert_eq!(h.writes.len(), 17);
     let p0 = &h.writes[0];
     assert_eq!(p0.len(), 65);
     assert_eq!(p0[1], 0); // packet 0 + channel 0 * 6
     assert_eq!(&p0[2..8], &[2, 1, 3, 2, 1, 3]); // GRB: Nollie 8CH (0x1F01) swaps R/G
     let p2 = &h.writes[2];
-    assert_eq!(p2[1], 0xff); // SendUpdate ends channel 0
+    assert_eq!(p2[1], 6); // channel 1 follows directly
+    assert_eq!(h.writes[16][1], 0xff); // SendUpdate ends the frame
     m.shutdown(None, &mut h).unwrap();
-    assert_eq!(h.writes.len(), 24);
+    assert_eq!(h.writes.len(), 17);
 }
 
 #[test]

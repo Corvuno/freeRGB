@@ -31,3 +31,10 @@ pub fn direct(colors: &[Rgb; 4]) -> [u8; REPORT_LEN] {
     p[24] = colors[3].b;
     p
 }
+
+/// upstream: RoccatBurstProAirController.cpp SetModeValues(Direct, speed 0, full brightness)
+pub fn direct_mode() -> [u8; REPORT_LEN] {
+    let mut p = [0u8; REPORT_LEN];
+    p[..9].copy_from_slice(&[0x06, 0x01, 0x4C, 0x06, 0x06, 0x01, 0x00, 0xFF, 0x0F]);
+    p
+}

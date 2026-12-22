@@ -129,9 +129,11 @@ impl Module for Nollie {
                     h.write(&report::fixed(self.pid, ch, chunk_idx, chunk))
                         .map_err(err)?;
                 }
-                h.write(&report::update()).map_err(err)?;
             }
             off += *n;
+        }
+        if self.protocol != "high" {
+            h.write(&report::update()).map_err(err)?;
         }
         Ok(())
     }

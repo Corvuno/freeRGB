@@ -13,7 +13,7 @@ pub fn direct(c: Rgb, brightness: u8) -> Vec<u8> {
     buf[4] = c.g;
     buf[5] = c.b;
     buf[6] = brightness;
-    let mut checksum: u8 = 0;
+    let mut checksum: u8 = 0xff;
     for b in &buf[1..8] {
         checksum = checksum.wrapping_sub(*b);
     }
@@ -29,6 +29,6 @@ mod tests {
         // RGB(1,2,3), brightness 0x19 -> checksum = 0 - 0x08 - 0x01 - 1 - 2 - 3 -
         // 0x19 = 0xD8 (wrapping).
         let p = direct(Rgb { r: 1, g: 2, b: 3 }, 0x19);
-        assert_eq!(&p[..9], &[0, 0x08, 0x01, 1, 2, 3, 0x19, 0, 0xd8]);
+        assert_eq!(&p[..9], &[0, 0x08, 0x01, 1, 2, 3, 0x19, 0, 0xd7]);
     }
 }

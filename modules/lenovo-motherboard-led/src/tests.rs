@@ -3,19 +3,19 @@ use freergb_core::Rgb;
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{InterfaceInfo, ModuleError};
 
-struct RecordingWrite {
+struct RecordingFeature {
     writes: Vec<Vec<u8>>,
 }
-impl Hid for RecordingWrite {
-    fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
-        self.writes.push(b.to_vec());
-        Ok(b.len())
+impl Hid for RecordingFeature {
+    fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!("upstream uses feature reports")
     }
     fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
         unreachable!()
     }
-    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-        unreachable!()
+    fn send_feature(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.writes.push(b.to_vec());
+        Ok(b.len())
     }
     fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
         unreachable!()
@@ -25,7 +25,7 @@ impl Hid for RecordingWrite {
 #[test]
 fn report_direct_is_byte_exact() {
     use crate::report;
-    let p = report::direct(
+    let [first, second] = report::direct(
         0x12,
         Rgb {
             r: 10,
@@ -33,15 +33,11 @@ fn report_direct_is_byte_exact() {
             b: 30,
         },
     );
-    assert_eq!(p.len(), 64);
-    assert_eq!(p[0], 0xCC);
-    assert_eq!(p[1], 0x12);
-    assert_eq!(p[2], 0x01);
-    assert_eq!(p[3], 0x01);
-    assert_eq!(p[4], 0x04);
-    assert_eq!(&p[5..8], &[10, 20, 30]);
-    assert_eq!(p[33], 0x12);
-    assert_eq!(&p[37..40], &[10, 20, 30]);
+    assert_eq!(&first[..8], &[0xCC, 0x12, 0x01, 0x01, 0x04, 10, 20, 30]);
+    assert!(first[8..].iter().all(|b| *b == 0));
+    assert_eq!(&second[..3], &[0xCC, 0x28, 0x06]);
+    assert_eq!(&second[33..40], &[0x12, 0x01, 0x01, 0x04, 10, 20, 30]);
+    assert!(second[3..33].iter().all(|b| *b == 0));
 }
 
 #[test]
@@ -63,7 +59,7 @@ fn supported_interface() -> InterfaceInfo {
 #[test]
 fn initialize_frame_shutdown() {
     let mut m = crate::LenovoMotherboardLed::default();
-    let mut h = RecordingWrite { writes: Vec::new() };
+    let mut h = RecordingFeature { writes: Vec::new() };
     let caps = m.initialize(&supported_interface(), &mut h).unwrap();
     assert_eq!(caps.layout.leds.len(), 2);
     assert!(h.writes.is_empty());
@@ -72,17 +68,14 @@ fn initialize_frame_shutdown() {
         &mut h,
     )
     .unwrap();
-    assert_eq!(h.writes.len(), 2);
-    assert_eq!(
-        h.writes[0],
-        crate::report::direct(0x12, Rgb { r: 1, g: 2, b: 3 })
-    );
-    assert_eq!(
-        h.writes[1],
-        crate::report::direct(0x11, Rgb { r: 4, g: 5, b: 6 })
-    );
+    let sent: Vec<_> = [(0x12, 1, 2, 3), (0x11, 4, 5, 6)]
+        .into_iter()
+        .flat_map(|(zone, r, g, b)| crate::report::direct(zone, Rgb { r, g, b }))
+        .map(|p| p.to_vec())
+        .collect();
+    assert_eq!(h.writes, sent);
     m.shutdown(None, &mut h).unwrap();
-    assert_eq!(h.writes.len(), 2);
+    assert_eq!(h.writes.len(), 4);
 }
 
 #[test]
@@ -95,7 +88,7 @@ fn wrong_device_not_supported() {
 #[test]
 fn frame_size_checked() {
     let mut m = crate::LenovoMotherboardLed::default();
-    let mut h = RecordingWrite { writes: Vec::new() };
+    let mut h = RecordingFeature { writes: Vec::new() };
     let _ = m.initialize(&supported_interface(), &mut h).unwrap();
     assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 1], &mut h).is_err());
     assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 2], &mut h).is_ok());

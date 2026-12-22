@@ -3,19 +3,19 @@ use freergb_core::Rgb;
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{InterfaceInfo, ModuleError};
 
-struct RecordingFeature {
+struct RecordingReports {
     features: Vec<Vec<u8>>,
 }
-impl Hid for RecordingFeature {
-    fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-        unreachable!()
+impl Hid for RecordingReports {
+    fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.features.push(b.to_vec());
+        Ok(b.len())
     }
     fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
         unreachable!()
     }
-    fn send_feature(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
-        self.features.push(b.to_vec());
-        Ok(b.len())
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!("upstream uses output reports")
     }
     fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
         unreachable!()
@@ -25,7 +25,7 @@ impl Hid for RecordingFeature {
 #[test]
 fn frame_is_byte_exact() {
     let mut m = crate::DarkProject::default();
-    let mut h = RecordingFeature {
+    let mut h = RecordingReports {
         features: Vec::new(),
     };
     let i = InterfaceInfo {

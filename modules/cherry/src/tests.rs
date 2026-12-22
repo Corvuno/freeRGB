@@ -55,8 +55,11 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
     m.frame(&colors, &mut h).unwrap();
     // upstream: CherryKeyboardController.cpp SetKeyboardColors -> SendKeyboardData
     // 378 color bytes in 7 packets of at most 0x36 bytes each, checksummed.
-    assert_eq!(h.writes.len(), 7);
-    for (n, packet) in h.writes.iter().enumerate() {
+    assert_eq!(h.writes.len(), 8);
+    let custom = crate::report::mode(0x08, 0x04, 0, false, Rgb::default());
+    assert_eq!(h.writes[0], custom);
+    assert_eq!(&custom[3..11], &[6, 9, 0, 0, 0x55, 0, 0x08, 0x04]);
+    for (n, packet) in h.writes[1..].iter().enumerate() {
         assert_eq!(packet.len(), 64);
         assert_eq!(packet[0], 4);
         assert_eq!(packet[3], 0x0b);
@@ -67,12 +70,12 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
         assert_eq!(packet[1], checksum as u8);
         assert_eq!(packet[2], (checksum >> 8) as u8);
     }
-    assert_eq!(h.writes[0][4], 0x36);
-    assert_eq!(&h.writes[0][8..11], &[1, 2, 3]);
-    assert_eq!(h.writes[6][4], 0x36);
-    assert_eq!(h.writes[6][5], 0x44);
+    assert_eq!(h.writes[1][4], 0x36);
+    assert_eq!(&h.writes[1][8..11], &[1, 2, 3]);
+    assert_eq!(h.writes[7][4], 0x36);
+    assert_eq!(h.writes[7][5], 0x44);
     m.shutdown(None, &mut h).unwrap();
-    assert_eq!(h.writes.len(), 7); // shutdown sends nothing in direct mode
+    assert_eq!(h.writes.len(), 8); // shutdown sends nothing in direct mode
 }
 
 #[test]

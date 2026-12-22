@@ -42,6 +42,11 @@ fn frame_is_byte_exact() {
     ];
     m.frame(&colors, &mut h).unwrap();
     assert_eq!(h.writes.len(), 4); // 1 init + 3 direct
+    assert_eq!(&h.writes[0][1..5], &[0x55, 0x0F, 0xB0, 0x01]);
+    let sum = h.writes[0][1..18]
+        .iter()
+        .fold(0u8, |a, b| a.wrapping_add(*b));
+    assert_eq!(h.writes[0][18], sum);
     let p = &h.writes[1];
     assert_eq!(p[0], 0x00);
     assert_eq!(p[1], 0x55);

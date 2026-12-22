@@ -114,7 +114,7 @@ impl Module for K {
         h.send_feature(&p).map_err(err)?;
         // 3-byte get_feature read (release notes: upstream overwrites its
         // header with returned triple; the Rust port ignores the value)
-        let buf = [0u8; 3];
+        let buf = [0x0d, 0, 0];
         let _ = h.get_feature(&buf, 3);
         Ok(())
     }

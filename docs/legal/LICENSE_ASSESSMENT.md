@@ -106,7 +106,8 @@ For each published module binary `freergb-module-<id>-<version>-<target>.zip`:
 5. Prominent modification notices (GPLv2 §2(a)): changes vs. OpenRGB are
    described in `PROVENANCE.md`; whether this suffices is open.
 6. Only allowlisted IDs build for release: `packaging/modules/release-allowlist.txt`
-   (currently only `razer-chroma`). No module release has been published yet
+   (`razer-chroma` and, since 2026-12-22, the modules that passed the check in
+   `MODULE_PROVENANCE_REVIEW.md`). No module release has been published yet
    (`LICENSE_AUDIT.md`), so no real binary/source pair has been checked.
 
 For the core installer: MIT/Apache notices for all bundled deps (FR-007), plus

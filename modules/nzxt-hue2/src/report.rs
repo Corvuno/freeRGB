@@ -43,12 +43,10 @@ pub fn parse_device_list(reply: &[u8], channels: usize) -> Vec<Vec<usize>> {
         for id in reply.get(start..start + 6).unwrap_or(&[]) {
             zone.push(match id {
                 1 | 4 | 10 => 10,
-                2 | 5 | 11 | 12 | 23 | 24 => 8,
+                2 | 5 | 11 | 12 | 23..=25 => 8,
                 6 => 6,
                 8 => 14,
                 9 => 15,
-                13 | 14 => 18,
-                15 => 20,
                 16 => 8, // Kraken X3 ring
                 17 => 1, // Kraken X3 logo
                 19..=20 => 18,

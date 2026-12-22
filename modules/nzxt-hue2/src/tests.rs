@@ -157,3 +157,12 @@ fn frame_size_is_checked_and_layouts_are_valid() {
     assert!(m.frame(&colors, &mut h).is_ok());
     assert!(m.frame(&colors[..sum - 1], &mut h).is_err());
 }
+
+#[test]
+fn device_ids_match_upstream_led_counts() {
+    let mut reply = [0u8; 64];
+    // F120 RGB Core case fan (0x19), and an id upstream does not know (0x0d)
+    reply[0x0f..0x11].copy_from_slice(&[0x19, 0x0d]);
+    let zones = crate::report::parse_device_list(&reply, 1);
+    assert_eq!(&zones[0][..2], &[8, 0]);
+}

@@ -57,3 +57,16 @@ Recorded as owner decisions; not legal approval. Details: `RELEASE_SCOPE.md`.
 - Known gaps accepted: no installer clean-machine test, no real-app visual pass, no screenshots.
 - No code-signing certificate and no CI for this release; local gates only.
 - Website: no Impressum planned (private, non-commercial). Whether a provider-identification duty applies to a worldwide website of a private person is an open lawyer question. External requests are removed (self-hosted fonts; GitHub release fetch only if documented) and a short privacy note page is added.
+
+## Owner answer, module release (2026-12-22)
+
+Recorded as an owner decision; not legal approval.
+
+- The 47 modules of group A in [MODULE_PROVENANCE_REVIEW.md](MODULE_PROVENANCE_REVIEW.md)
+  may be released.
+- Later the same day: further modules are released automatically, without a new
+  approval each time, because the owner has no matching hardware. A module goes on
+  `packaging/modules/release-allowlist.txt` only after its licence and provenance
+  are clear and its simulated packets match the upstream source byte for byte.
+- `steelseries` stays locked (origin not established for part of its code).
+- All of them are tested in simulation only.

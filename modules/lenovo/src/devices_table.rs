@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Generated from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac.
-use super::table::Detector;
+use super::table::{Detector, Device};
 pub static DETECTORS: &[Detector] = &[
     Detector {
         name: "Lenovo Ideapad 3-15ach6",
@@ -189,6 +189,152 @@ pub static DETECTORS: &[Detector] = &[
     Detector {
         name: "Lenovo Legion 5 Gen 10",
         handler: "DetectLenovoLegionUSBControllersGen7And8",
+        vid: 0x048D,
+        pid: 0xC195,
+        protocol: "gen7-8",
+        leds: 24,
+    },
+];
+pub static DEVICES: &[Device] = &[
+    Device {
+        vid: 0x048D,
+        pid: 0xC963,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC985,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC984,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC975,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC973,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC965,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC963,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC955,
+        protocol: "four-zone",
+        leds: 4,
+    },
+    Device {
+        vid: 0x17EF,
+        pid: 0x60D5,
+        protocol: "k500",
+        leds: 104,
+    },
+    Device {
+        vid: 0x17EF,
+        pid: 0x619A,
+        protocol: "k510",
+        leds: 1,
+    },
+    Device {
+        vid: 0x17EF,
+        pid: 0x60E4,
+        protocol: "m300",
+        leds: 1,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC935,
+        protocol: "legacy",
+        leds: 108,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC956,
+        protocol: "legacy",
+        leds: 145,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC957,
+        protocol: "legacy",
+        leds: 145,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC968,
+        protocol: "legacy",
+        leds: 145,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC967,
+        protocol: "legacy",
+        leds: 145,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC977,
+        protocol: "gen7-8",
+        leds: 101,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC978,
+        protocol: "gen7-8",
+        leds: 120,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC988,
+        protocol: "gen7-8",
+        leds: 111,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC987,
+        protocol: "gen7-8",
+        leds: 111,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC997,
+        protocol: "gen7-8",
+        leds: 111,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC998,
+        protocol: "gen7-8",
+        leds: 111,
+    },
+    Device {
+        vid: 0x048D,
+        pid: 0xC197,
+        protocol: "gen7-8",
+        leds: 119,
+    },
+    Device {
         vid: 0x048D,
         pid: 0xC195,
         protocol: "gen7-8",

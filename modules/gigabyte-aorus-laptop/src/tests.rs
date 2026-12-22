@@ -94,7 +94,7 @@ fn keyboard_initialize_frame_shutdown_sequence_is_byte_exact() {
     m.frame(&[Rgb { r: 1, g: 2, b: 3 }], &mut h).unwrap();
     assert_eq!(h.features.len(), 1);
     // upstream: SetDirect feature report, 9 bytes, default brightness 0x19
-    assert_eq!(h.features[0][..], [0, 0x08, 0x01, 1, 2, 3, 0x19, 0, 0xd8]);
+    assert_eq!(h.features[0][..], [0, 0x08, 0x01, 1, 2, 3, 0x19, 0, 0xd7]);
     m.shutdown(None, &mut h).unwrap();
     assert_eq!(h.features.len(), 1); // upstream sends no exit packets
 }

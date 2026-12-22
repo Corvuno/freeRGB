@@ -37,13 +37,17 @@ fn report_direct_is_byte_exact() {
     assert_eq!(p.len(), 58);
     assert_eq!(p[2], 0x12);
     assert_eq!(p[3], 0x04);
-    assert_eq!(p[36], 0x01);
+    assert_eq!(p[0x36], 0x01);
     assert_eq!(p[9], 11);
     assert_eq!(p[10], 22);
     assert_eq!(p[11], 33);
-    assert_eq!(p[30], 0x64);
+    assert_eq!(p[0x30], 0x64);
+    assert_eq!(p[0x31], 0x04);
+    assert_eq!(p[0x37], 0x01);
+    // upstream indexes are hexadecimal
+    assert_eq!([p[30], p[31], p[36], p[37]], [0; 4]);
     let p7 = report::direct(7, Rgb { r: 0, g: 0, b: 0 });
-    assert_eq!(p7[36], 0x07);
+    assert_eq!(p7[0x36], 0x07);
     assert_eq!(p7[8 + 6 * 4], 0x64);
 }
 

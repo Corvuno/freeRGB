@@ -79,6 +79,8 @@ impl Module for HyperXMicrophone {
         }
         h.send_feature(&report::direct(colors[0], colors[1]))
             .map_err(err)?;
+        // Upstream waits 15 ms after each report before the next one.
+        std::thread::sleep(std::time::Duration::from_millis(15));
         h.send_feature(&report::apply()).map_err(err)?;
         Ok(())
     }

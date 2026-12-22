@@ -121,6 +121,7 @@ pub fn frames_v3(counts: &[usize], colors: &[Rgb]) -> Vec<Vec<u8>> {
         header[offset + 1] = (count & 0xFF) as u8;
         offset += 2;
     }
+    out.push(header.to_vec());
     if total == 0 {
         return out;
     }

@@ -16,6 +16,7 @@ pub fn apply() -> [u8; REPORT_LEN] {
     let mut p = [0u8; REPORT_LEN];
     p[1] = 0x51;
     p[2] = 0x28;
+    p[5] = 0xE0;
     p
 }
 pub fn packet(ids: &[u8], colors: &[Rgb]) -> [u8; REPORT_LEN] {

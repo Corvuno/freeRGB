@@ -1,6 +1,6 @@
 # Origin review of the locked hardware modules
 
-Engineering review of all 96 modules that are not on `packaging/modules/release-allowlist.txt`. It is not a legal opinion, and nothing was unlocked. Release is the owner's decision (`OWNER_DECISIONS.md`, D2/D3).
+Engineering review of all 96 modules that are not on `packaging/modules/release-allowlist.txt`. It is not a legal opinion, and the review itself unlocked nothing. The groups and notes below describe the state of that review; the current release list is the one in "Byte-level check before release". Release is the owner's decision (`OWNER_DECISIONS.md`, D2/D3): on 2026-12-22 the owner first approved the 47 group A modules and then decided that further modules are released automatically once licence and simulation have been checked.
 
 ## What was checked
 
@@ -63,6 +63,22 @@ Keep locked. The module drives no device.
 `cooling-virtual`: no origin concern. `corsair-link-cooling`: keep locked until the protocol question FR-015 is answered.
 
 `cooling-virtual`, `corsair-link-cooling`
+
+## Byte-level check before release (2026-12-22)
+
+The group review above covered origin, licence, device tables and packaging. Before release, the packets of each candidate were also compared by hand with the upstream C++ at the pinned commit: report bytes, transport (output or feature report) and the initialisation a device needs before it shows colours. Passing module tests had not caught the errors, because several tests asserted the same wrong bytes. All of this is simulation; none of it is hardware validation.
+
+Corrected in this check: `amd-wraith-prism`, `cherry`, `coolermaster-mm712`, `corsair-peripheral`, `dark-project`, `drgb`, `gigabyte-aorus-laptop`, `hp-omen-30l`, `lego-dimensions-toypad`, `lenovo`, `lenovo-motherboard-led`, `logitech`, `nollie`, `nzxt-hue2`, `roccat-burst-pro-air`, `roccat-horde-aimo`, `roccat-kone-aimo`.
+
+On the allowlist: 72 modules (46 of group A and 26 checked later), plus `razer-chroma`, which was listed before this review and was not re-checked here.
+
+`hyperx-microphone` (with a 15 ms pause before the apply report added) and the Burst Pro in `roccat-burst-core` (#51) were checked too. `hyperx-alloy-origins-core` (#54) passed as well. `razer-keyboard` and the Static-mode mice added to `asus-aura-mouse` arrived after the review; both were checked the same way and are on the list.
+
+Held back:
+
+- `corsair-commander-core`: like upstream, it switches the Commander Core into software mode on start. The unit then no longer runs its own hardware fan curve while the module is connected. It needs a cooling review (`docs/COOLING_SAFETY.md`).
+- `msi-motherboard`: builds the 112-byte settings packet from zeros instead of the board's read-back.
+- `steelseries`: group C.
 
 ## Per module
 

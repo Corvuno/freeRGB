@@ -39,13 +39,13 @@ impl Module for CoolerMasterMm712 {
                 id.reason.unwrap_or_else(|| "unsupported".into()),
             ));
         }
-        let _ = h.send_feature(&report::init_normal());
+        let _ = h.write(&report::init_normal());
         let _ = h.read(65, 1000);
-        let _ = h.send_feature(&report::mode_status());
+        let _ = h.write(&report::mode_status());
         let _ = h.read(65, 1000);
-        let _ = h.send_feature(&report::color_status(0x02));
+        let _ = h.write(&report::color_status(0x02));
         let _ = h.read(65, 1000);
-        h.send_feature(&report::direct_init()).map_err(err)?;
+        h.write(&report::direct_init()).map_err(err)?;
         self.active = true;
         Ok(Capabilities {
             name: id.model.unwrap_or_else(|| "Cooler Master MM712".into()),
@@ -67,8 +67,7 @@ impl Module for CoolerMasterMm712 {
         if !self.active || colors.len() != 1 {
             return Err(err("invalid frame"));
         }
-        h.send_feature(&report::direct_color(colors[0]))
-            .map_err(err)?;
+        h.write(&report::direct_color(colors[0])).map_err(err)?;
         Ok(())
     }
     fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {

@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 770, blocked: 1, not-implemented: 1369.
+hardware-verified: 2, implemented: 759, blocked: 1, not-implemented: 1380.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 770, blocked: 1, not-implemented: 1369.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 770 | 0 | 403 |
+| USB HID | 1175 | 2 | 759 | 0 | 414 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -64,7 +64,7 @@ hardware-verified: 2, implemented: 770, blocked: 1, not-implemented: 1369.
 | `CorsairHydroPlatinumController` | USB HID | 13 | 0 | 13 | 0 | 0 | module:corsair-hydro-platinum |
 | `CorsairICueLinkController` | USB HID | 1 | 1 | 0 | 0 | 0 | native:icue-link |
 | `CorsairLightingNodeController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-lighting-node |
-| `CorsairPeripheralController` | USB HID | 39 | 0 | 29 | 0 | 10 | module:corsair-peripheral, module:corsair-k55-pro-xt, module:corsair-k65-mini |
+| `CorsairPeripheralController` | USB HID | 39 | 0 | 18 | 0 | 21 | module:corsair-peripheral, module:corsair-k55-pro-xt, module:corsair-k65-mini |
 | `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 0 | 0 | 37 | native:bragi |
 | `CorsairVengeanceController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
 | `CougarController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
@@ -609,24 +609,24 @@ hardware-verified: 2, implemented: 770, blocked: 1, not-implemented: 1369.
 | Corsair Ironclaw RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b5d | module:corsair-peripheral | direct colour | implemented |
 | Corsair K55 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b3d | — | — | not-implemented |
 | Corsair K55 RGB PRO XT | `CorsairPeripheralController` | USB HID | 1b1c:1ba1 | module:corsair-k55-pro-xt | direct colour | implemented |
-| Corsair K65 LUX RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b37 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K65 LUX RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b37 | — | — | not-implemented |
 | Corsair K65 Mini | `CorsairPeripheralController` | USB HID | 1b1c:1baf | module:corsair-k65-mini | direct colour | implemented |
-| Corsair K65 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b17 | module:corsair-peripheral | direct colour | implemented |
-| Corsair K65 RGB RAPIDFIRE | `CorsairPeripheralController` | USB HID | 1b1c:1b39 | module:corsair-peripheral | direct colour | implemented |
-| Corsair K68 RED | `CorsairPeripheralController` | USB HID | 1b1c:1b3f | module:corsair-peripheral | direct colour | implemented |
-| Corsair K68 RED SHADOW | `CorsairPeripheralController` | USB HID | 1b1c:1ba5 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K65 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b17 | — | — | not-implemented |
+| Corsair K65 RGB RAPIDFIRE | `CorsairPeripheralController` | USB HID | 1b1c:1b39 | — | — | not-implemented |
+| Corsair K68 RED | `CorsairPeripheralController` | USB HID | 1b1c:1b3f | — | — | not-implemented |
+| Corsair K68 RED SHADOW | `CorsairPeripheralController` | USB HID | 1b1c:1ba5 | — | — | not-implemented |
 | Corsair K68 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b4f | — | — | not-implemented |
-| Corsair K70 LUX | `CorsairPeripheralController` | USB HID | 1b1c:1b36 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K70 LUX | `CorsairPeripheralController` | USB HID | 1b1c:1b36 | — | — | not-implemented |
 | Corsair K70 LUX RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b33 | — | — | not-implemented |
-| Corsair K70 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b13 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K70 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b13 | — | — | not-implemented |
 | Corsair K70 RGB MK.2 | `CorsairPeripheralController` | USB HID | 1b1c:1b49 | — | — | not-implemented |
 | Corsair K70 RGB MK.2 Low Profile | `CorsairPeripheralController` | USB HID | 1b1c:1b55 | — | — | not-implemented |
 | Corsair K70 RGB MK.2 SE | `CorsairPeripheralController` | USB HID | 1b1c:1b6b | — | — | not-implemented |
-| Corsair K70 RGB PRO Optomechanical | `CorsairPeripheralController` | USB HID | 1b1c:1bc6 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K70 RGB PRO Optomechanical | `CorsairPeripheralController` | USB HID | 1b1c:1bc6 | — | — | not-implemented |
 | Corsair K70 RGB RAPIDFIRE | `CorsairPeripheralController` | USB HID | 1b1c:1b38 | — | — | not-implemented |
 | Corsair K95 RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b11 | — | — | not-implemented |
 | Corsair K95 RGB PLATINUM | `CorsairPeripheralController` | USB HID | 1b1c:1b2d | — | — | not-implemented |
-| Corsair K95 RGB PLATINUM SE | `CorsairPeripheralController` | USB HID | 1b1c:1b82 | module:corsair-peripheral | direct colour | implemented |
+| Corsair K95 RGB PLATINUM SE | `CorsairPeripheralController` | USB HID | 1b1c:1b82 | — | — | not-implemented |
 | Corsair M65 | `CorsairPeripheralController` | USB HID | 1b1c:1b12 | module:corsair-peripheral | direct colour | implemented |
 | Corsair M65 PRO | `CorsairPeripheralController` | USB HID | 1b1c:1b2e | module:corsair-peripheral | direct colour | implemented |
 | Corsair M65 RGB Elite | `CorsairPeripheralController` | USB HID | 1b1c:1b5a | module:corsair-peripheral | direct colour | implemented |
@@ -638,9 +638,9 @@ hardware-verified: 2, implemented: 770, blocked: 1, not-implemented: 1369.
 | Corsair Scimitar PRO RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b3e | module:corsair-peripheral | direct colour | implemented |
 | Corsair Scimitar RGB | `CorsairPeripheralController` | USB HID | 1b1c:1b1e | module:corsair-peripheral | direct colour | implemented |
 | Corsair ST100 RGB | `CorsairPeripheralController` | USB HID | 1b1c:0a34 | module:corsair-peripheral | direct colour | implemented |
-| Corsair Strafe | `CorsairPeripheralController` | USB HID | 1b1c:1b20 | module:corsair-peripheral | direct colour | implemented |
+| Corsair Strafe | `CorsairPeripheralController` | USB HID | 1b1c:1b20 | — | — | not-implemented |
 | Corsair Strafe MK.2 | `CorsairPeripheralController` | USB HID | 1b1c:1b48 | — | — | not-implemented |
-| Corsair Strafe Red | `CorsairPeripheralController` | USB HID | 1b1c:1b44 | module:corsair-peripheral | direct colour | implemented |
+| Corsair Strafe Red | `CorsairPeripheralController` | USB HID | 1b1c:1b44 | — | — | not-implemented |
 | Corsair Dark Core RGB Pro SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7e | — | — | not-implemented |
 | Corsair Dark Core RGB SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4b | — | — | not-implemented |
 | Corsair Harpoon Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b5e | — | — | not-implemented |

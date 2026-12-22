@@ -32,6 +32,7 @@ fn report_bytes_are_exact() {
     let a = report::apply();
     assert_eq!(a[1], 0x51);
     assert_eq!(a[2], 0x28);
+    assert_eq!(a[5], 0xE0);
     let colors = [Rgb { r: 1, g: 2, b: 3 }, Rgb { r: 4, g: 5, b: 6 }];
     let p = report::packet(&report::LOGO_FAN_IDS, &colors);
     assert_eq!(p[1], 0xC0);

@@ -31,7 +31,7 @@ impl Module for RoccatBurstProAir {
     fn initialize(
         &mut self,
         i: &InterfaceInfo,
-        _: &mut dyn Hid,
+        h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
         let id = table::identify(i);
         if !id.supported {
@@ -40,6 +40,7 @@ impl Module for RoccatBurstProAir {
                 id.reason.unwrap_or_else(|| "unsupported".into()),
             ));
         }
+        h.send_feature(&report::direct_mode()).map_err(err)?;
         self.active = true;
         let names = ["Scroll Wheel", "Logo", "Left button", "Right button"];
         Ok(Capabilities {

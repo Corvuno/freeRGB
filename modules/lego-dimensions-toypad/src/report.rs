@@ -4,7 +4,7 @@ pub fn activate() -> [u8; 32] {
     let mut b = [0u8; 32];
     b[1] = 0x55; // report id
     b[2] = 0x0F; // command length
-    b[3] = 0x01; // LEGO_DIMENSIONS_TOYPAD_BASE_ACTIVATE_VALUE
+    b[3] = 0xB0; // LEGO_DIMENSIONS_TOYPAD_BASE_ACTIVATE_VALUE
     b[4] = 0x01;
     // string "(c) LEGO 2014"
     let s = [

@@ -78,7 +78,7 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
     };
     let caps = m.initialize(&supported_interface(), &mut h).unwrap();
     assert_eq!(caps.layout.leds.len(), 4);
-    assert!(h.features.is_empty());
+    assert_eq!(h.features, vec![crate::report::direct_mode().to_vec()]);
     let colors = [
         Rgb { r: 1, g: 2, b: 3 },
         Rgb { r: 4, g: 5, b: 6 },
@@ -90,12 +90,12 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
         },
     ];
     m.frame(&colors, &mut h).unwrap();
-    assert_eq!(h.features.len(), 1);
+    assert_eq!(h.features.len(), 2);
     let mut arr = [Rgb::default(); 4];
     arr.copy_from_slice(&colors);
-    assert_eq!(h.features[0], crate::report::direct(&arr));
+    assert_eq!(h.features[1], crate::report::direct(&arr));
     m.shutdown(None, &mut h).unwrap();
-    assert_eq!(h.features.len(), 1);
+    assert_eq!(h.features.len(), 2);
 }
 
 #[test]

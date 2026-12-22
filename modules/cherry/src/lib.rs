@@ -13,6 +13,7 @@ pub const MODULE_ID: &str = "cherry";
 pub struct Cherry {
     leds: usize,
     active: bool,
+    custom_mode: bool,
 }
 fn err(e: impl std::fmt::Display) -> ModuleError {
     ModuleError::new(ErrorCode::Protocol, e.to_string())
@@ -39,6 +40,7 @@ impl Module for Cherry {
             // = CHERRY_MATRIX_MAP_HEIGHT (6) * CHERRY_MATRIX_MAP_WIDTH (21) = 126 LEDs.
             self.leds = 126;
             self.active = true;
+            self.custom_mode = false;
         } else {
             return Err(err("unsupported Cherry device"));
         }
@@ -65,6 +67,13 @@ impl Module for Cherry {
     fn frame(&mut self, colors: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
         if !self.active || colors.len() != self.leds {
             return Err(err("invalid Cherry frame"));
+        }
+        // upstream: DeviceUpdateMode() for "Custom": the keyboard only shows
+        // the colour data while it is in custom mode (0x08, brightest).
+        if !self.custom_mode {
+            h.write(&report::mode(0x08, 0x04, 0, false, Rgb::default()))
+                .map_err(err)?;
+            self.custom_mode = true;
         }
         for packet in report::colors(colors) {
             h.write(&packet).map_err(err)?;

@@ -48,7 +48,16 @@ pub fn headset_end() -> [u8; 4] {
 pub fn g213(zone: usize, c: Rgb) -> [u8; 20] {
     let mut p = [0; 20];
     p[0..10].copy_from_slice(&[
-        0x11, 0xff, 0x0c, 0x3a, zone as u8, 0x01, c.r, c.g, c.b, 0x02,
+        0x11,
+        0xff,
+        0x0c,
+        0x3a,
+        zone as u8 + 1,
+        0x01,
+        c.r,
+        c.g,
+        c.b,
+        0x02,
     ]);
     p
 }
@@ -93,7 +102,7 @@ pub fn g915_little(wired: bool, key: u8, c: Rgb) -> [u8; 20] {
     p[1] = if wired { 0xff } else { 1 };
     p[2] = if wired { 0x0a } else { 0x0b };
     p[3] = 0x1f;
-    p[4..8].copy_from_slice(&[key, c.r, c.g, c.b]);
+    p[4..9].copy_from_slice(&[key, c.r, c.g, c.b, 0xff]);
     p
 }
 pub fn g915_init(wired: bool) -> [[u8; 20]; 4] {

@@ -7,15 +7,15 @@ struct Fake {
     writes: Vec<Vec<u8>>,
 }
 impl Hid for Fake {
-    fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-        unreachable!()
+    fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.writes.push(b.to_vec());
+        Ok(b.len())
     }
     fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
         Ok(vec![0; 65])
     }
-    fn send_feature(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
-        self.writes.push(b.to_vec());
-        Ok(b.len())
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!("upstream uses output reports")
     }
     fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
         Ok(vec![0; 65])

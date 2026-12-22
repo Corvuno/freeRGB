@@ -27,17 +27,6 @@ pub fn supported_pid(pid: u16) -> bool {
             | 0x1b32
             | 0x1b3b
             | 0x0a34
-            | 0x1b3f
-            | 0x1ba5
-            | 0x1b13
-            | 0x1b17
-            | 0x1b37
-            | 0x1b39
-            | 0x1b36
-            | 0x1bc6
-            | 0x1b82
-            | 0x1b20
-            | 0x1b44
     )
 }
 fn kind_for(pid: u16) -> DeviceKind {

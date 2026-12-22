@@ -158,3 +158,11 @@ fn v4_frame_is_byte_exact() {
     assert_eq!(h.writes[0][79], 9);
     m.shutdown(None, &mut h).unwrap();
 }
+
+#[test]
+fn v3_sends_the_channel_counts_before_the_colours() {
+    // upstream: RGBController_DRGB.cpp case 3 sends the 0x60 0xBB header first
+    let p = crate::report::frames_v3(&[1], &[freergb_core::Rgb { r: 1, g: 2, b: 3 }]);
+    assert_eq!(&p[0][..5], &[0, 0x60, 0xbb, 0, 1]);
+    assert_eq!(&p[1][..5], &[0, 0xc8, 1, 2, 3]);
+}

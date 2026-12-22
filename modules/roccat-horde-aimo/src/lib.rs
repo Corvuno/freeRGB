@@ -74,7 +74,8 @@ impl Module for H {
         // SetColors: 24-byte feature write, then the 3-byte feature read
         h.send_feature(&report::set_colors(c)).map_err(err)?;
         let r = [0u8; 3];
-        h.get_feature(&r, 3).map_err(err)?;
+        // upstream ignores the result of this read
+        let _ = h.get_feature(&r, 3);
 
         Ok(())
     }

@@ -65,7 +65,7 @@ impl Module for DarkProject {
             return Err(err("invalid Dark Project frame"));
         }
         for packet in report::frames(colors) {
-            h.send_feature(&packet).map_err(err)?;
+            h.write(&packet).map_err(err)?;
         }
         Ok(())
     }

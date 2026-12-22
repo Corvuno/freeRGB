@@ -67,8 +67,11 @@ impl Module for LenovoMotherboardLed {
         if !self.active || colors.len() != 2 {
             return Err(err("invalid Lenovo Motherboard frame"));
         }
-        h.write(&report::direct(0x12, colors[0])).map_err(err)?;
-        h.write(&report::direct(0x11, colors[1])).map_err(err)?;
+        for (zone, color) in [(0x12, colors[0]), (0x11, colors[1])] {
+            for packet in report::direct(zone, color) {
+                h.send_feature(&packet).map_err(err)?;
+            }
+        }
         Ok(())
     }
     fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
