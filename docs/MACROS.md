@@ -30,24 +30,25 @@ Windows text/key injection uses Enigo 0.6.1 and requires daemon
 switch focus before execution. Tests never inject real input. Linux text/key
 execution is currently rejected; RGB macros work through the shared engine.
 
-## Global shortcuts (Windows)
+## Global shortcuts (Windows and Linux/X11)
 
-In Macros → Global macro shortcuts, add a binding to an existing saved macro,
-save the bindings and explicitly enable them for the current GUI session.
-Each binding uses Ctrl plus Alt and/or Shift with F6–F10. Ctrl+Shift+F11 is reserved
-for macro cancellation. Duplicate/reserved bindings and missing macro names are rejected;
-an OS registration conflict rolls back the partial registration. Debounce is 500 ms.
+In Macros → Global macro shortcuts, add a binding to an existing saved macro (or a
+cooling profile), save the bindings and enable them. Each binding uses Ctrl plus
+Alt and/or Shift with F6–F10. Ctrl+Shift+F11 is reserved for macro cancellation.
+Duplicate/reserved bindings are rejected; an OS registration conflict releases the
+partial registration and is shown as an error. Debounce is 500 ms.
 
-Bindings are saved in the per-user `hotkeys.json`; activation is never persisted.
-The GUI shows a persistent active indicator. Closing it unregisters the shortcuts;
-daemon disconnect also disables them and requires explicit reactivation. Deleting
-a bound macro disables shortcut handling when that shortcut is next encountered.
-Text/key output still requires the daemon opt-in flag. Hotkeys do not record keys.
+The background service registers and runs the shortcuts, so they work with the
+GUI closed. Bindings are saved in the per-user `hotkeys.json`; your consent is
+saved in `automation.json` and survives restarts until you switch shortcuts off.
+A shortcut whose macro or cooling profile was deleted reports an error when
+pressed. Text/key output still requires the daemon opt-in flag. Hotkeys do not
+record keys.
 
-The native manager is created on the GUI event-loop thread using global-hotkey 0.8:
-https://docs.rs/global-hotkey/0.8.0/global_hotkey/
-Backend registration and actual shortcut events require manual Windows acceptance;
-automated tests use a fake registration backend and never grab real shortcuts.
+Wayland has no way for an ordinary program to register global shortcuts; the GUI
+says so. Windows uses `RegisterHotKey`, X11 uses key grabs
+(`crates/freergb-desktop`). Real shortcut events on a physical desktop still need
+acceptance; automated tests never grab real shortcuts.
 
 ## Focused recording
 

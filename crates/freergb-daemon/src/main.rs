@@ -340,6 +340,8 @@ fn main() -> Result<()> {
         tracing::info!(added = n, "initial hardware scan");
     }
 
+    freergb_daemon::automation::spawn(engine.clone())?;
+
     let stop = Arc::new(AtomicBool::new(false));
     let render = {
         let engine = engine.clone();

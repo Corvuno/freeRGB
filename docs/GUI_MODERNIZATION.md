@@ -1,5 +1,8 @@
 # Integration status
 
+> Update: application profiles and global hotkeys now run in the daemon
+> (`automation.*`, see `LOCAL_API.md`); the GUI only edits them.
+
 > **Historisch / Historical (Stand 0.1.0-beta.8):** Der Tauri/React-Client wurde entfernt. Die einzige GUI ist die native Rust/egui-App (`crates/freergb-gui`, shadcn-Design). Verweise auf Tauri/Electron/`apps/desktop` unten beschreiben nur den damaligen Stand.
 
 The implementation from `codex/integrate-tauri-main` was integrated into local

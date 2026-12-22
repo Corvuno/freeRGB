@@ -24,9 +24,5 @@ sys-locale = "0.3"
 [build-dependencies]
 winresource = "0.1"
 
-[target.'cfg(windows)'.dependencies]
-global-hotkey = "0.8"
-active-win-pos-rs = "0.11"
-
 [lints]
 workspace = true

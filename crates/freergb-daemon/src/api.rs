@@ -1005,6 +1005,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 lock(engine).set_brightness(v as f32);
                 json!(true)
             }),
+        m if m.starts_with("automation.") => crate::automation::call(engine, m, &params),
         "profiles.list" | "profiles.save" | "profiles.load" | "profiles.delete" => {
             profile_call(engine, method, &params)
         }

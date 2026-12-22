@@ -113,6 +113,7 @@ fn optional_query(reachable: &mut bool, method: &str) -> Option<Value> {
 
 fn worker(rx: Receiver<Command>, state: Arc<Mutex<Snapshot>>, ctx: egui::Context) {
     let mut profile_revision = 0;
+    let mut service_revision = None;
     loop {
         let mut last_error = None;
         match rx.recv_timeout(POLL_INTERVAL) {
@@ -131,9 +132,7 @@ fn worker(rx: Receiver<Command>, state: Arc<Mutex<Snapshot>>, ctx: egui::Context
                         continue;
                     }
                     // GUI-side shortcut: fetch a saved custom effect and apply it.
-                    let result = if c.method == "gui.load_app_profile" {
-                        app_profiles::load_if_current(c.params)
-                    } else if c.method == "gui.export_diagnostics" {
+                    let result = if c.method == "gui.export_diagnostics" {
                         match freergb_client::call("diagnostics.export", c.params.clone()) {
                             Ok(report) => match diagnostics::save(&report) {
                                 Ok(path) => {
@@ -156,7 +155,7 @@ fn worker(rx: Receiver<Command>, state: Arc<Mutex<Snapshot>>, ctx: egui::Context
                     } else {
                         freergb_client::call(c.method, c.params)
                     };
-                    if matches!(c.method, "profiles.load" | "gui.load_app_profile")
+                    if c.method == "profiles.load"
                         && result
                             .as_ref()
                             .is_ok_and(|value| value == &Value::Bool(true))
@@ -226,7 +225,15 @@ fn worker(rx: Receiver<Command>, state: Arc<Mutex<Snapshot>>, ctx: egui::Context
             "monitoring_sensors": get("monitoring.sensors.list").unwrap_or(Value::Null),
             "marketplace": get("marketplace.status").unwrap_or(Value::Null),
             "onboarding": get("onboarding.get").unwrap_or(Value::Null),
+            "automation": get("automation.get").unwrap_or(Value::Null),
         });
+        // An application rule loaded a profile: editors must reread the effect.
+        if let Some(revision) = control["automation"]["profile_revision"].as_u64() {
+            if service_revision.is_some_and(|seen| seen != revision) {
+                profile_revision += 1;
+            }
+            service_revision = Some(revision);
+        }
         if !reachable && fetched.is_ok() {
             fetched = Err(freergb_client::ClientError::Io(std::io::Error::new(
                 std::io::ErrorKind::ConnectionAborted,
@@ -793,8 +800,6 @@ impl eframe::App for App {
             let snapshot = self.state.lock().unwrap_or_else(|e| e.into_inner());
             self.panels.observe(&snapshot);
             self.panels.poll_recording(ctx, &self.tx, &snapshot);
-            self.panels.poll_hotkeys(&self.tx, &snapshot);
-            self.app_profiles.poll(&self.tx, &snapshot);
         }
         let (
             connected,
@@ -844,11 +849,20 @@ impl eframe::App for App {
                     .inner_margin(egui::Margin::symmetric(16.0, 6.0)),
             )
             .show(ctx, |ui| {
-                if self.app_profiles.active()
-                    && ui.button("Application profiles active — pause").clicked()
+                let (app_rules_active, hotkeys_active) = {
+                    let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    (
+                        app_profiles::AppProfiles::active(&s),
+                        hotkeys::Hotkeys::active(&s),
+                    )
+                };
+                if app_rules_active
+                    && ui
+                        .button("Application profiles active — turn off")
+                        .clicked()
                 {
-                    self.app_profiles.disable();
-                    self.toasts.success("Application profiles paused");
+                    app_profiles::AppProfiles::disable(&self.tx);
+                    self.toasts.success("Application profiles turned off");
                 }
                 if warnings > 0
                     && ui
@@ -857,7 +871,7 @@ impl eframe::App for App {
                 {
                     self.panels.page = 4;
                 }
-                if self.panels.hotkeys_active() {
+                if hotkeys_active {
                     ui.colored_label(
                         theme::GOOD,
                         "Global macro shortcuts active · Ctrl+Shift+F11 cancels",
@@ -1177,7 +1191,11 @@ impl eframe::App for App {
                     .flatten()
                     .filter_map(|p| p["name"].as_str().map(str::to_owned))
                     .collect();
-                self.app_profiles.ui(ui, profiles.as_deref(), &cooling);
+                {
+                    let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    self.app_profiles
+                        .ui(ui, &s, &self.tx, profiles.as_deref(), &cooling);
+                }
                 match &profiles {
                     None => {
                         ui.label("Profiles are disabled (daemon started with --no-state).");
@@ -1210,7 +1228,7 @@ impl eframe::App for App {
                                 .clicked()
                             {
                                 self.send("profiles.load", json!({"name": sel}));
-                                self.app_profiles.disable();
+                                app_profiles::AppProfiles::disable(&self.tx);
                                 self.sync_after_generation = Some(generation);
                                 self.toasts.success("Profile loaded");
                             }

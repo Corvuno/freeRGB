@@ -142,6 +142,7 @@ pub struct Engine {
     pub keyboard: crate::keyboard::KeyboardReactive,
     pub device_macros: crate::device_macros::DeviceMacros,
     pub controls: crate::control::Controls,
+    pub automation: crate::automation::Automation,
     pub mainboard: crate::mainboard::MainboardProvider,
     /// Linux kernel hwmon fan headers (not started on other platforms).
     pub hwmon: crate::hwmon::HwmonProvider,
@@ -355,6 +356,7 @@ impl Engine {
             runtime_fallback_error: None,
             channel_bindings: Default::default(),
             keyboard: Default::default(),
+            automation: Default::default(),
             device_macros: Default::default(),
             controls: Default::default(),
             mainboard: Default::default(),
@@ -748,6 +750,8 @@ impl Engine {
                 .with_file(parent.join("cooling-assignments.json"));
             self.mainboard_rgb = std::mem::take(&mut self.mainboard_rgb)
                 .with_file(parent.join("mainboard-rgb.json"));
+            self.automation =
+                std::mem::take(&mut self.automation).with_directory(parent.to_path_buf());
         }
         let s = state::load(&path);
         self.set_effect(s.effect);

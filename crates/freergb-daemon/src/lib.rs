@@ -4,6 +4,7 @@
 //! so they can be tested without hardware or sockets.
 
 pub mod api;
+pub mod automation;
 pub mod background;
 pub mod bus_simulation;
 pub mod channel_bindings;

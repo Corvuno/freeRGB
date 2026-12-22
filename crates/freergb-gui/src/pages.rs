@@ -197,12 +197,6 @@ impl Panels {
     pub fn sensor_warnings(&self) -> usize {
         self.alerts.unacknowledged()
     }
-    pub fn poll_hotkeys(&mut self, tx: &mpsc::Sender<Command>, snapshot: &Snapshot) {
-        self.hotkeys.poll(tx, snapshot);
-    }
-    pub fn hotkeys_active(&self) -> bool {
-        self.hotkeys.active()
-    }
     pub fn poll_recording(
         &mut self,
         ctx: &egui::Context,
@@ -321,7 +315,7 @@ impl Panels {
                     crate::page_title(ui, "Macros");
                     self.recording.ui(ui,tx);
                     self.macro_device_keys.ui(ui,tx,snapshot,&self.macro_name);
-                    self.hotkeys.ui(ui,snapshot);
+                    self.hotkeys.ui(ui,snapshot,tx);
                     let running = &snapshot.control["macro_status"];
                     ui.label(format!("Running: {}", running["running"].as_str().unwrap_or("none")));
                     if !running["input_enabled"].as_bool().unwrap_or(false) { ui.label("RGB macros enabled. Text/keys require daemon --enable-input-macros (Windows)."); }

@@ -50,6 +50,8 @@ for the website.
   built-in vendor protocols.
 - `crates/freergb-daemon`: render engine, device workers, cooling runtime and the
   JSON-RPC API (`api.rs`, documented in `docs/LOCAL_API.md`).
+- `crates/freergb-desktop`: foreground application and global shortcuts (Windows, X11)
+  for the daemon's `automation.*` methods.
 - `crates/freergb-gui`: the shipped GUI and the launcher. It holds no device logic;
   every action is an RPC call through `freergb-client`.
 - `crates/freergb-gui-win32`: a second, Win32-only GUI that is not packaged. UI work

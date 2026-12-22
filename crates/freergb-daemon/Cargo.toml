@@ -31,6 +31,7 @@ required-features = ["cooling-fixture"]
 
 [dependencies]
 freergb-effect-host = { path = "../freergb-effect-host" }
+freergb-desktop = { path = "../freergb-desktop" }
 freergb-core.workspace = true
 freergb-device-api.workspace = true
 freergb-protocols.workspace = true
