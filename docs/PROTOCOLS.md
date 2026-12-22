@@ -230,3 +230,5 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
 * Packets used: 0, 1, 40, 50, 100, 1050, 1100, 1101. No packet that saves to a device.
 * Tests: hand-written byte fixtures and a simulated server. No real OpenRGB, no hardware.
 * Details and limits: [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md).
+* The server side uses the same source. It also reads 1051 and 1052, answers 150 and 200
+  with empty lists and sends 100. Tested with unit tests and openrgb-python 0.3.8.

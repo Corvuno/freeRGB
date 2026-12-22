@@ -116,6 +116,11 @@ impl OpenRgb {
         self.start();
     }
 
+    /// The port the client uses, while it is switched on.
+    pub(crate) fn port_in_use(&self) -> Option<u16> {
+        self.settings.enabled.then_some(self.settings.port)
+    }
+
     pub fn take_rescan(&self) -> bool {
         self.rescan.swap(false, Ordering::SeqCst)
     }
@@ -221,6 +226,9 @@ pub fn set(engine: &SharedEngine, params: &Value) -> Result<Value, String> {
     };
     if settings.port == 0 {
         return Err("port must be 1..65535".into());
+    }
+    if settings.enabled && engine.openrgb_server.port_in_use() == Some(settings.port) {
+        return Err("freeRGB's own OpenRGB server uses this port".into());
     }
     if settings != engine.openrgb.settings {
         engine.openrgb.save(&settings)?;

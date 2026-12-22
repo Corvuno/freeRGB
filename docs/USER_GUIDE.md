@@ -149,6 +149,9 @@ and try another USB port without a hub.
 freeRGB can also use devices through OpenRGB, which then stays open. See
 [Devices through OpenRGB](OPENRGB_CLIENT.md).
 
+Programs written for OpenRGB can control freeRGB: see
+[Programs written for OpenRGB](OPENRGB_SERVER.md).
+
 ### "Motherboard reader is starting"
 The optional motherboard reader (temperatures and fan speeds) is a separate
 helper process that needs a few seconds to load its library and driver, so the

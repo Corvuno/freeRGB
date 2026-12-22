@@ -1,6 +1,6 @@
 [package]
 name = "freergb-openrgb"
-description = "Client for the OpenRGB network SDK, written from its protocol description"
+description = "Client and server for the OpenRGB network SDK, written from its protocol description"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

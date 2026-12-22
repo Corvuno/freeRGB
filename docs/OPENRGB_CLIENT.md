@@ -9,7 +9,8 @@ or real hardware has been done yet.
 
 ## Switch it on
 
-Off by default. There is no switch in the GUI yet.
+Off by default. There is no switch in the GUI yet. For the opposite direction, see
+[OPENRGB_SERVER.md](OPENRGB_SERVER.md).
 
 1. In OpenRGB, open the SDK Server tab and start the server.
 2. Run `freergb ctl openrgb.set '{"enabled":true}'`.

@@ -198,7 +198,7 @@ fn serve(mut stream: TcpStream, state: &Mutex<State>) -> std::io::Result<()> {
             id::CONTROLLER_DATA => {
                 state.reads += 1;
                 let version = if data.is_empty() { 0 } else { int(0) };
-                state.controllers.get(index).map(|c| encode(c, version))
+                state.controllers.get(index).map(|c| c.encode(version))
             }
             id::SET_CUSTOM_MODE => {
                 state.events.push(Event::CustomMode {
@@ -247,69 +247,4 @@ fn serve(mut stream: TcpStream, state: &Mutex<State>) -> std::io::Result<()> {
             stream.write_all(&wire::packet(header.device, header.packet, &reply))?;
         }
     }
-}
-
-fn encode(c: &Controller, version: u32) -> Vec<u8> {
-    fn text(out: &mut Vec<u8>, s: &str) {
-        out.extend(((s.len() + 1) as u16).to_le_bytes());
-        out.extend(s.as_bytes());
-        out.push(0);
-    }
-    fn words(out: &mut Vec<u8>, words: &[u32]) {
-        out.extend(words.iter().flat_map(|w| w.to_le_bytes()));
-    }
-    let count = |n: usize| (n as u16).to_le_bytes();
-    let mut b = Vec::new();
-    words(&mut b, &[c.kind as u32]);
-    text(&mut b, &c.name);
-    if version >= 1 {
-        text(&mut b, &c.vendor);
-    }
-    for s in ["Simulated", &c.version, &c.serial, &c.location] {
-        text(&mut b, s);
-    }
-    b.extend(count(c.modes.len()));
-    words(&mut b, &[c.active_mode as u32]);
-    for m in &c.modes {
-        text(&mut b, &m.name);
-        words(&mut b, &[0, m.flags]);
-        words(&mut b, &vec![0; if version >= 3 { 9 } else { 6 }]);
-        words(&mut b, &[m.color_mode]);
-        b.extend(count(0));
-    }
-    b.extend(count(c.zones.len()));
-    for z in &c.zones {
-        text(&mut b, &z.name);
-        words(&mut b, &[1, z.leds, z.leds, z.leds]);
-        match &z.matrix {
-            Some(m) => {
-                b.extend(count(m.cells.len() * 4 + 8));
-                words(&mut b, &[m.height, m.width]);
-                words(&mut b, &m.cells);
-            }
-            None => b.extend(count(0)),
-        }
-        if version >= 4 {
-            b.extend(count(0));
-        }
-        if version >= 5 {
-            words(&mut b, &[0]);
-        }
-    }
-    b.extend(count(c.leds.len()));
-    for led in &c.leds {
-        text(&mut b, led);
-        words(&mut b, &[0]);
-    }
-    b.extend(count(c.colors.len()));
-    for [r, g, bl] in &c.colors {
-        b.extend([*r, *g, *bl, 0]);
-    }
-    if version >= 5 {
-        b.extend(count(0));
-        words(&mut b, &[0]);
-    }
-    let mut out = ((b.len() + 4) as u32).to_le_bytes().to_vec();
-    out.extend(b);
-    out
 }

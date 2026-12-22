@@ -366,6 +366,10 @@ fn main() -> Result<()> {
         })
         .map_err(anyhow::Error::msg)?;
     }
+    if !args.cooling_service {
+        // Listens only if switched on (openrgb.server.set); off by default.
+        freergb_daemon::openrgb_server::allow(&engine);
+    }
     if args.virtual_device {
         lock(&engine).add_device(Box::new(VirtualDevice::new(
             "Virtual Strip",

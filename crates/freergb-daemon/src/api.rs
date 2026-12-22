@@ -653,6 +653,10 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         }
         "openrgb.get" => Ok(lock(engine).openrgb.view()),
         "openrgb.set" => crate::openrgb::set(engine, &params).map_err(invalid_params),
+        "openrgb.server.get" => Ok(lock(engine).openrgb_server.view()),
+        "openrgb.server.set" => {
+            crate::openrgb_server::set(engine, &params).map_err(invalid_params)
+        }
         "onboarding.get" => Ok(lock(engine).onboarding.view()),
         "onboarding.complete" => lock(engine)
             .onboarding

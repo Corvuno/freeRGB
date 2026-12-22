@@ -12,6 +12,9 @@
 * Most crates forbid unsafe code; the updater permits a documented Windows shell
   call for explicit elevation. This is not a workspace-wide unsafe-code prohibition.
 * Local API: IPC only (named pipe without remote clients / Unix socket `0600`), no TCP port.
+* OpenRGB server (off by default): the one listening TCP port, bound to `127.0.0.1`, without a
+  password. While on, any local program or user can change the lighting, not fans or pumps; see
+  [OPENRGB_SERVER.md](OPENRGB_SERVER.md).
 * No personal data from SignalRGB logs (e.g. machine ID) is copied into the project.
 * Installing `freergbd` as a system service or autostart is a system change and requires
   the user's approval.

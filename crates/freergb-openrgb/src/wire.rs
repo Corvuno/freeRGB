@@ -16,6 +16,10 @@ pub mod id {
     pub const SET_CLIENT_NAME: u32 = 50;
     pub const DEVICE_LIST_UPDATED: u32 = 100;
     pub const UPDATE_LEDS: u32 = 1050;
+    pub const PROFILE_LIST: u32 = 150;
+    pub const PLUGIN_LIST: u32 = 200;
+    pub const UPDATE_ZONE_LEDS: u32 = 1051;
+    pub const UPDATE_SINGLE_LED: u32 = 1052;
     pub const SET_CUSTOM_MODE: u32 = 1100;
     pub const UPDATE_MODE: u32 = 1101;
 }
@@ -291,6 +295,79 @@ impl Controller {
         Ok(Zone { name, leds, matrix })
     }
 
+    /// The controller data block for protocol `version`, as a server sends it.
+    /// Fields this crate does not keep are sent empty.
+    pub fn encode(&self, version: u32) -> Vec<u8> {
+        fn text(out: &mut Vec<u8>, s: &str) {
+            // The length field has 16 bits and includes the NUL.
+            let mut end = s.len().min(usize::from(u16::MAX) - 1);
+            while !s.is_char_boundary(end) {
+                end -= 1;
+            }
+            out.extend((end as u16 + 1).to_le_bytes());
+            out.extend(&s.as_bytes()[..end]);
+            out.push(0);
+        }
+        fn words(out: &mut Vec<u8>, words: &[u32]) {
+            out.extend(words.iter().flat_map(|w| w.to_le_bytes()));
+        }
+        let count = |n: usize| (n as u16).to_le_bytes();
+        let mut b = Vec::new();
+        words(&mut b, &[self.kind as u32]);
+        text(&mut b, &self.name);
+        if version >= 1 {
+            text(&mut b, &self.vendor);
+        }
+        for s in [&self.name, &self.version, &self.serial, &self.location] {
+            text(&mut b, s);
+        }
+        b.extend(count(self.modes.len()));
+        words(&mut b, &[self.active_mode as u32]);
+        for m in &self.modes {
+            text(&mut b, &m.name);
+            words(&mut b, &[0, m.flags]);
+            words(&mut b, &vec![0; if version >= 3 { 9 } else { 6 }]);
+            words(&mut b, &[m.color_mode]);
+            b.extend(count(0));
+        }
+        b.extend(count(self.zones.len()));
+        for z in &self.zones {
+            text(&mut b, &z.name);
+            let kind = if z.matrix.is_some() { 2 } else { 1 };
+            words(&mut b, &[kind, z.leds, z.leds, z.leds]);
+            match &z.matrix {
+                Some(m) => {
+                    b.extend(count(m.cells.len() * 4 + 8));
+                    words(&mut b, &[m.height, m.width]);
+                    words(&mut b, &m.cells);
+                }
+                None => b.extend(count(0)),
+            }
+            if version >= 4 {
+                b.extend(count(0));
+            }
+            if version >= 5 {
+                words(&mut b, &[0]);
+            }
+        }
+        b.extend(count(self.leds.len()));
+        for (i, led) in self.leds.iter().enumerate() {
+            text(&mut b, led);
+            words(&mut b, &[i as u32]);
+        }
+        b.extend(count(self.colors.len()));
+        for [r, g, bl] in &self.colors {
+            b.extend([*r, *g, *bl, 0]);
+        }
+        if version >= 5 {
+            b.extend(count(0));
+            words(&mut b, &[0]);
+        }
+        let mut out = ((b.len() + 4) as u32).to_le_bytes().to_vec();
+        out.extend(b);
+        out
+    }
+
     /// Same device with the same LEDs and modes, whatever it currently shows.
     pub fn same_device(&self, other: &Self) -> bool {
         let modes = |c: &Self| -> Vec<(String, u32)> {
@@ -406,6 +483,24 @@ mod tests {
             let mut bad = good.clone();
             bad[i] = 0xff;
             let _ = Controller::parse(&bad, 5);
+        }
+    }
+
+    #[test]
+    fn encoded_blocks_parse_again_in_every_version() {
+        let original = Controller::parse(&block(5), 5).unwrap();
+        for version in 0..=VERSION {
+            let c = Controller::parse(&original.encode(version), version).unwrap();
+            assert_eq!(
+                (c.name, c.leds, c.colors),
+                (
+                    original.name.clone(),
+                    original.leds.clone(),
+                    original.colors.clone()
+                )
+            );
+            assert_eq!(c.zones, original.zones, "v{version}");
+            assert_eq!(c.modes[0].name, "Direct");
         }
     }
 
