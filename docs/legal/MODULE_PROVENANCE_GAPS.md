@@ -6,24 +6,24 @@ Heuristic scan of `modules/*/PROVENANCE.md` (line count and required fields).
 It is not a review of upstream attribution and not a legal conclusion. The
 files were not edited; filling the gaps is manual work per module (FR-010, D3).
 
-- Modules scanned: 95
-- Records shorter than 15 lines: 0
-- Records with at least one missing field: 0
+- Modules scanned: 97
+- Records shorter than 15 lines: 2
+- Records with at least one missing field: 2
 
 Fields checked: upstream file(s) named, authors or copyright holders named, changes
 described, upstream project plus URL or commit, license stated.
 
 | Module | Lines | Missing fields |
 |---|---:|---|
-| asus-aura-monitor | 19 | - |
-| roccat-kone-xp | 19 | - |
-| roccat-kone-pro-air | 20 | - |
-| roccat-kone-aimo | 21 | - |
-| roccat-kone-pro | 21 | - |
-| roccat-sense-aimo | 21 | - |
-| cooling-virtual | 22 | - |
+| cooling-virtual | 5 | upstream file, authors, changes, upstream project/commit, license |
+| corsair-link-cooling | 12 | upstream file, authors, changes, upstream project/commit, license |
+| asus-aura-monitor | 25 | - |
 | intel-arc-a770-le | 25 | - |
-| corsair-link-cooling | 29 | - |
+| roccat-kone-xp | 25 | - |
+| roccat-kone-pro-air | 26 | - |
+| roccat-kone-aimo | 27 | - |
+| roccat-kone-pro | 27 | - |
+| roccat-sense-aimo | 27 | - |
 | aoc-mousemat | 30 | - |
 | roccat-burst-core | 30 | - |
 | sayo-device | 30 | - |
@@ -58,6 +58,8 @@ described, upstream project plus URL or commit, license stated.
 | acer-nitro-hid-led | 38 | - |
 | amd-wraith-prism | 39 | - |
 | msi-laptop | 39 | - |
+| asus-aura-headset-stand | 41 | - |
+| asus-aura-mousemat | 41 | - |
 | thingm-blink | 41 | - |
 | creative-soundblaster-xg6 | 42 | - |
 | luxafor | 42 | - |
@@ -109,9 +111,4 @@ described, upstream project plus URL or commit, license stated.
 | lianli | 97 | - |
 | razer-chroma | 107 | - |
 | coolermaster | 112 | - |
-| steelseries | 271 | - |
-
-## Module directories without PROVENANCE.md
-
-- asus-aura-headset-stand
-- asus-aura-mousemat
+| steelseries | 282 | - |

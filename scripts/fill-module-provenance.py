@@ -24,6 +24,8 @@ BEGIN = "<!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 END = "<!-- END GENERATED PROVENANCE -->"
 URL = "https://gitlab.com/CalcProgrammer1/OpenRGB"
 SRC_EXT = (".cpp", ".h", ".hpp", ".c")
+# Modules written for freeRGB; they get no OpenRGB attribution block.
+ORIGINAL = {"cooling-virtual", "corsair-link-cooling"}
 ATTR = re.compile(r"copyright|\(c\)|\bauthors?\b|SPDX-License-Identifier|\bby [A-Z][a-z]+|contributors|licen[sc]e", re.I)
 
 
@@ -65,6 +67,8 @@ def family_dirs(mod_id, text, openrgb):
         names |= set(re.findall(r"Controllers/([A-Za-z0-9_+.-]+)", ptxt))
         names |= set(re.findall(r"'Controllers',\s*'([A-Za-z0-9_+.-]+)'", ptxt))
         names |= set(re.findall(r'"Controllers",\s*"([A-Za-z0-9_+.-]+)"', ptxt))
+    # "Controllers/Foo." at the end of a sentence must not become the path "Foo./".
+    names = {n.rstrip(".") for n in names}
     return sorted(n for n in names if (openrgb / "Controllers" / n).is_dir())
 
 
@@ -153,7 +157,7 @@ def main():
             index.setdefault(p.name, []).append(p)
     changed = 0
     for md in sorted((ROOT / "modules").glob("*/PROVENANCE.md")):
-        if a.module and md.parent.name != a.module:
+        if (a.module and md.parent.name != a.module) or md.parent.name in ORIGINAL:
             continue
         new = build(md.parent, openrgb, commit, index)
         old = md.read_text(encoding="utf-8", errors="replace")
