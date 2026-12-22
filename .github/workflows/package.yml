@@ -96,7 +96,8 @@ jobs:
           path: target/installer-acceptance/*
           if-no-files-found: warn
   linux:
-    runs-on: ubuntu-22.04
+    # 22.04 ships a PipeWire too old for libspa; packages need glibc 2.39+.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Linux system libraries
@@ -105,7 +106,7 @@ jobs:
           sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
             libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev libglib2.0-dev \
-            dpkg-dev libfuse2 file
+            dpkg-dev libfuse2t64 file
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
         with:
           toolchain: 1.99.1

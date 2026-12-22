@@ -1,0 +1,58 @@
+name: Release key check
+# Prints the public key that belongs to the secret FREERGB_MODULE_SIGNING_KEY and
+# fails unless this checkout trusts it everywhere: the module and effect key lists
+# and the updater, which has to accept a freshly signed dummy file. The private key
+# is never printed and nothing is published. See docs/UPDATES.md.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - crates/freergb-modules/keys/**
+      - crates/freergb-effect-host/keys/**
+      - scripts/sign-release.sh
+      - .github/workflows/release-key.yml
+permissions:
+  contents: read
+jobs:
+  public-key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - name: Build key tool
+        run: cargo build --release --locked -p freergb-module-tool
+      - name: Derive the public key
+        env:
+          SIGNING_KEY: ${{ secrets.FREERGB_MODULE_SIGNING_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Secret FREERGB_MODULE_SIGNING_KEY is not configured"; exit 1
+          fi
+          keyfile=$(umask 077 && mktemp)
+          trap 'rm -f -- "$keyfile"' EXIT
+          printf '%s' "$SIGNING_KEY" > "$keyfile"
+          unset SIGNING_KEY
+          public=$(target/release/freergb-module-tool pubkey --key "$keyfile")
+          echo "Public key: $public" | tee -a "$GITHUB_STEP_SUMMARY"
+          missing=0
+          for file in crates/freergb-modules/keys/release-keys.txt crates/freergb-effect-host/keys/release-keys.txt; do
+            if grep -qxF "$public" "$file"; then
+              echo "Trusted by $file" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$file does not trust this key"; missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Sign a dummy installer and verify it like the updater
+        env:
+          FREERGB_SIGNING_KEY: ${{ secrets.FREERGB_MODULE_SIGNING_KEY }}
+        run: |
+          mkdir "$RUNNER_TEMP/dummy"
+          echo 'not an installer' > "$RUNNER_TEMP/dummy/freeRGB-0.0.0-windows-x86_64-setup.exe"
+          scripts/sign-release.sh "$RUNNER_TEMP/dummy" 0.0.0

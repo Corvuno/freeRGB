@@ -1,13 +1,18 @@
 name: Release
 
-# Pushing a new workspace version to main is the release trigger: when no
+# Pushing a new workspace version to main is the release trigger. Other changes to
+# Cargo.toml never release anything, so a withdrawn version stays withdrawn. When no
 # published release with installer assets exists for v<version>, this builds
 # and tests via the Package workflow, (re)points the tag at the tested commit
-# and publishes the prerelease with docs/RELEASE_NOTES_<version>.md.
+# and uploads everything to a draft with docs/RELEASE_NOTES_<version>.md. The
+# draft goes public only with an installer signature the updater accepts;
+# without one the publish job fails and the draft stays (docs/UPDATES.md).
+# Run it by hand to rebuild a version whose release is missing.
 on:
   push:
     branches: [main]
     paths: ['Cargo.toml']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,8 +29,11 @@ jobs:
       needed: ${{ steps.v.outputs.needed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - id: v
         env:
+          BEFORE: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -33,13 +41,30 @@ jobs:
           version=$(python3 scripts/check-release.py >/dev/null && python3 -c 'import tomllib;print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')
           tag="v$version"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets|length' 2>/dev/null || echo 0)
-          if [ "$assets" -gt 0 ]; then echo "needed=false" >> "$GITHUB_OUTPUT"; else echo "needed=true" >> "$GITHUB_OUTPUT"; fi
-          echo "$tag: published assets=$assets"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            previous=$(git show "$BEFORE:Cargo.toml" | python3 -c 'import sys,tomllib;print(tomllib.loads(sys.stdin.read())["workspace"]["package"]["version"])')
+            if [ "$previous" = "$version" ]; then
+              echo "needed=false" >> "$GITHUB_OUTPUT"
+              echo "Version $version is unchanged; nothing to release"
+              exit 0
+            fi
+          fi
+          # A missing release is an empty result here; an API failure stops the run.
+          names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$tag\" and (.draft | not)) | .assets[].name")
+          if [ -n "$names" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "$tag is already published"
+            grep -qxF "freeRGB-$version-windows-x86_64-setup.exe.sig" <<< "$names" ||
+              echo "::warning::$tag is published without an installer signature; the updater rejects it."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is not published yet"
+          fi
 
   package:
     needs: detect
-    if: needs.detect.outputs.needed == 'true'
+    if: github.ref == 'refs/heads/main' && needs.detect.outputs.needed == 'true'
     uses: ./.github/workflows/package.yml
     permissions:
       contents: write
@@ -66,7 +91,7 @@ jobs:
         run: |
           python3 scripts/check-release.py --tag "$TAG" --artifacts dist
           cd linux-dist && sha256sum -c *.sha256
-      - name: Tag, upload and publish prerelease
+      - name: Tag and upload to a draft
         shell: bash
         run: |
           set -euo pipefail
@@ -78,20 +103,39 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "freeRGB ${TAG#v}" --notes-file "$notes" --prerelease
+            gh release edit "$TAG" --draft --title "freeRGB ${TAG#v}" --notes-file "$notes" --prerelease
+            # Keep a signature the owner added by hand; it is verified below.
+            gh release download "$TAG" --pattern '*-setup.exe.sig' --dir dist || echo 'No signature in the draft yet'
             gh release upload "$TAG" dist/* linux-dist/* --clobber
-            gh release edit "$TAG" --draft=false
           else
-            gh release create "$TAG" dist/* linux-dist/* --title "freeRGB ${TAG#v}" --notes-file "$notes" --prerelease --verify-tag
+            gh release create "$TAG" dist/* linux-dist/* --draft --title "freeRGB ${TAG#v}" --notes-file "$notes" --prerelease --verify-tag
           fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > rel.json
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - name: Build signing tool
+        run: cargo build --release --locked -p freergb-module-tool
+      - name: Sign installer and verify with the updater's pinned key
+        env:
+          FREERGB_SIGNING_KEY: ${{ secrets.FREERGB_MODULE_SIGNING_KEY }}
+        run: scripts/sign-release.sh dist "${TAG#v}"
+      - name: Verify the draft and publish it
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" dist/*.sig --clobber
+          # Drafts have no by-tag API endpoint, so read the release by id.
+          id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$RUNNER_TEMP/release.json"
           python3 - <<'PY'
-          import hashlib, json
+          import hashlib, json, os
           from pathlib import Path
           local = {p.name: p for d in ('dist', 'linux-dist') for p in Path(d).iterdir()}
-          assets = json.load(open('rel.json'))['assets']
+          assets = json.load(open(os.environ['RUNNER_TEMP'] + '/release.json'))['assets']
           assert {a['name'] for a in assets} == set(local), 'Unexpected release assets'
           for a in assets:
               assert a['digest'] == 'sha256:' + hashlib.sha256(local[a['name']].read_bytes()).hexdigest(), a['name']
           PY
-          echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh release edit "$TAG" --draft=false --prerelease
+          # The by-tag endpoint only returns published releases.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.html_url' | tee -a "$GITHUB_STEP_SUMMARY"

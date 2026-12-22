@@ -76,7 +76,7 @@ Screenshots come from the native GUI against a virtual device
 Windows installers for the beta releases are listed under
 [Releases](https://github.com/leotrax3d/freeRGB/releases). They are unsigned, so
 Windows may show a publisher or SmartScreen warning. Linux releases ship a `.deb`
-(udev rules + systemd user service) and an AppImage; Linux hardware support is untested.
+(udev rules + systemd user service) and an AppImage; Linux hardware support is untested. The packages need Ubuntu 24.04, Debian 13 or newer (glibc 2.39).
 
 See the [installation guide](docs/INSTALL.md) for dependencies, permissions and
 uninstallation, and [updates](docs/UPDATES.md) for checksum verification and upgrades.

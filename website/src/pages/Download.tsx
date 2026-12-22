@@ -35,7 +35,7 @@ const copy = {
 }
 
 // Same key as docs/UPDATES.md and crates/freergb-modules/keys/release-keys.txt.
-const RELEASE_PUBLIC_KEY = "23469f6bec07ca5df93240261eaf3015b2ca8dbe37226e201499d1a8c1823c4a"
+const RELEASE_PUBLIC_KEY = "35b989d78efd8873cb74b8d5f7ca419a94fcbec23593d1fc6c7f288e2bd3fb78"
 
 // Copied from docs/INSTALL.md, "Device permissions (udev)".
 const UDEV_COMMANDS = `sudo install -m 0644 packaging/linux/60-freergb.rules /etc/udev/rules.d/

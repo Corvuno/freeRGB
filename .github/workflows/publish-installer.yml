@@ -48,6 +48,17 @@ jobs:
           github-token: ${{ github.token }}
       - name: Verify artifacts against the exact tested source
         run: python3 scripts/check-release.py --tag "$RELEASE_TAG" --artifacts target/dist
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - name: Build signing tool
+        run: cargo build --release --locked -p freergb-module-tool
+      - name: Keep a signature the owner added to the draft
+        run: gh release download "$RELEASE_TAG" --pattern '*-setup.exe.sig' --dir target/dist || echo 'No signature in the draft yet'
+      - name: Sign installer and verify with the updater's pinned key
+        env:
+          FREERGB_SIGNING_KEY: ${{ secrets.FREERGB_MODULE_SIGNING_KEY }}
+        run: scripts/sign-release.sh target/dist "${RELEASE_TAG#v}"
       - name: Upload, verify and publish existing draft
         env:
           EXPECTED_COMMIT: ${{ steps.package.outputs.commit }}
@@ -63,14 +74,16 @@ jobs:
           assert release['isPrerelease'], 'Beta release must remain a prerelease'
           PY
           gh release upload "$RELEASE_TAG" target/dist/* --clobber
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/uploaded-assets.json"
+          # Drafts have no by-tag API endpoint, so read the release by id.
+          id=$(gh release view "$RELEASE_TAG" --json databaseId --jq .databaseId)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$RUNNER_TEMP/uploaded-assets.json"
           python3 - <<'PY'
           import hashlib, json, os
           from pathlib import Path
           local = {p.name: p for p in Path('target/dist').iterdir()}
           assets = json.load(open(os.environ['RUNNER_TEMP'] + '/uploaded-assets.json'))['assets']
-          assert {a['name'] for a in assets} == set(local), 'Unexpected release assets'
-          for asset in assets:
+          assert set(local) <= {a['name'] for a in assets}, 'Missing release assets'
+          for asset in (a for a in assets if a['name'] in local):
               data = local[asset['name']].read_bytes()
               assert asset['size'] == len(data), 'Upload size differs'
               assert asset['digest'] == 'sha256:' + hashlib.sha256(data).hexdigest(), 'Uploaded digest differs'
