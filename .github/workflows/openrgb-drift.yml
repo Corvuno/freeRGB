@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "modules/**"
+      - "crates/freergb-module-api/**"
       - "scripts/openrgb/**"
       - "docs/OPENRGB_COMPATIBILITY.md"
       - "docs/openrgb-compatibility.json"
@@ -27,6 +28,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24.19.0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+      - name: Build the hardware modules
+        run: |
+          cargo metadata --format-version 1 --no-deps --locked \
+            | jq -r '.packages[] | select(.manifest_path | contains("/modules/")) | "--package=" + .name' \
+            | xargs cargo build --locked
       - name: Fetch pinned OpenRGB
         run: |
           git init -q openrgb-pinned && cd openrgb-pinned

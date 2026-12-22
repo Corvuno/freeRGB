@@ -198,7 +198,7 @@ export const devicesPage = {
   },
   statusHelp: {
     supported: "Implemented in freeRGB. Hardware confirmation is still open for every device.",
-    blocked: "Waiting for a missing transport (for example SMBus).",
+    blocked: "Not usable yet: a transport is missing (for example SMBus) or the module still has a known defect.",
     missing: "Known from OpenRGB but not ported to freeRGB yet.",
   },
   fansTitle: "Fan controller chips",
