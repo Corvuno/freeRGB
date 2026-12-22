@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Các mô-đun phần cứng đã bị vô hiệu hóa.",
   "error.daemon.unknownMethod": "Trình nền không hỗ trợ yêu cầu này (không khớp phiên bản?).",
   "error.daemon.invalidParams": "Yêu cầu không hợp lệ",
-  "error.daemon.unreachable": "Không thể kết nối freergbd. Nó có đang chạy không?"
+  "error.daemon.unreachable": "Không thể kết nối freergbd. Nó có đang chạy không?",
+  "startup.held": "Máy tính ngừng phản hồi hai lần liên tiếp ngay sau khi freeRGB khởi động. Vì vậy freeRGB hiện không dùng phần cứng nào.",
+  "startup.allow": "Dùng lại phần cứng từ lần khởi động tiếp theo"
 }

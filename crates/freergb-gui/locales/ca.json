@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Els mòduls de maquinari estan desactivats.",
   "error.daemon.unknownMethod": "El dimoni no reconeix aquesta sol·licitud (desajust de versió?).",
   "error.daemon.invalidParams": "Sol·licitud no vàlida",
-  "error.daemon.unreachable": "No es pot contactar amb freergbd. S'està executant?"
+  "error.daemon.unreachable": "No es pot contactar amb freergbd. S'està executant?",
+  "startup.held": "L'ordinador ha deixat de respondre dues vegades seguides just després d'iniciar freeRGB. Per això freeRGB ara no utilitza cap maquinari.",
+  "startup.allow": "Torna a utilitzar el maquinari a partir del pròxim inici"
 }

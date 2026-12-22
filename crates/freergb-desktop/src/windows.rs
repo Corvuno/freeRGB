@@ -11,6 +11,14 @@ pub fn support() -> Result<(), String> {
     Ok(())
 }
 
+#[allow(unsafe_code)]
+pub fn uptime() -> Duration {
+    // SAFETY: takes no arguments and only returns a counter.
+    Duration::from_millis(unsafe {
+        windows_sys::Win32::System::SystemInformation::GetTickCount64()
+    })
+}
+
 pub fn foreground() -> Option<String> {
     let window = active_win_pos_rs::get_active_window().ok()?;
     Some(window.process_path.file_name()?.to_str()?.to_owned())

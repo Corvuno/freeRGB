@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Hardwarové moduly jsou vypnuty.",
   "error.daemon.unknownMethod": "Daemon tento požadavek nezná (nesoulad verzí?).",
   "error.daemon.invalidParams": "Neplatný požadavek.",
-  "error.daemon.unreachable": "Nelze se spojit s freergbd. Běží?"
+  "error.daemon.unreachable": "Nelze se spojit s freergbd. Běží?",
+  "startup.held": "Počítač dvakrát po sobě přestal reagovat hned po spuštění freeRGB. freeRGB proto teď nepoužívá žádný hardware.",
+  "startup.allow": "Znovu používat hardware od příštího spuštění"
 }

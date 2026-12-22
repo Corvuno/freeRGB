@@ -7,8 +7,11 @@
 use anyhow::Result;
 use clap::Parser;
 use freergb_core::LedLayout;
-use freergb_daemon::{engine::Engine, fan_guard, hardware, ipc, lock, state, SharedEngine};
+use freergb_daemon::{
+    engine::Engine, fan_guard, hardware, ipc, lock, startup_guard, state, SharedEngine,
+};
 use freergb_device_api::VirtualDevice;
+use startup_guard::StartupGuard;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -180,7 +183,23 @@ fn main() -> Result<()> {
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
-    let args = Args::parse();
+    let mut args = Args::parse();
+
+    let mut startup = StartupGuard::default();
+    if !args.no_hardware && !args.no_state && !simulated_fans_only() {
+        if let (Some(state), Some(boot)) = (state::default_path(), freergb_desktop::boot_identity())
+        {
+            startup = StartupGuard::begin(state.parent().unwrap_or(&state), &boot);
+        }
+    }
+    if startup.held() {
+        tracing::error!(
+            "the computer went down right after the last starts; starting without hardware access"
+        );
+        args.no_hardware = true;
+        args.mainboard_library = None;
+        args.plugins.clear();
+    }
 
     let mut engine = Engine::new(state::State::default().effect, args.fps);
     let effect_root = if args.no_state {
@@ -204,6 +223,7 @@ fn main() -> Result<()> {
             None
         }
     };
+    engine.startup = startup;
     engine.keyboard.capture_allowed = !args.no_hardware;
     if let Some(library) = &args.mainboard_library {
         let executable = std::env::current_exe()?;
@@ -413,6 +433,7 @@ fn main() -> Result<()> {
 
     stop.store(true, Ordering::SeqCst);
     let _ = render.join();
+    lock(&engine).startup.finish();
     lock(&engine).shutdown();
     if let Some(guard) = guard {
         guard.shutdown();
@@ -428,7 +449,8 @@ fn simulated_fans_only() -> bool {
     cfg!(feature = "cooling-fixture") && std::env::var_os("FREERGB_SIM_GPU_DIR").is_some()
 }
 
-/// Resolves on SIGTERM, which gets the same orderly shutdown as Ctrl+C.
+/// Resolves on SIGTERM or when Windows ends the session; both get the same
+/// orderly shutdown as Ctrl+C.
 async fn terminated() {
     #[cfg(unix)]
     if let Ok(mut signal) =
@@ -436,6 +458,22 @@ async fn terminated() {
     {
         signal.recv().await;
         return;
+    }
+    #[cfg(windows)]
+    {
+        use tokio::signal::windows;
+        if let (Ok(mut close), Ok(mut logoff), Ok(mut shutdown)) = (
+            windows::ctrl_close(),
+            windows::ctrl_logoff(),
+            windows::ctrl_shutdown(),
+        ) {
+            tokio::select! {
+                _ = close.recv() => {}
+                _ = logoff.recv() => {}
+                _ = shutdown.recv() => {}
+            }
+            return;
+        }
     }
     std::future::pending::<()>().await;
 }
@@ -449,12 +487,16 @@ fn render_loop(
     let period = Duration::from_secs_f64(1.0 / f64::from(lock(&engine).target_fps()));
     let mut last_scan = Instant::now();
     let mut last_resume = Instant::now();
+    let started = Instant::now();
     while !stop.load(Ordering::SeqCst) {
         let t0 = Instant::now();
         lock(&engine).tick(t0);
         if last_resume.elapsed() >= Duration::from_secs(1) {
             last_resume = Instant::now();
             lock(&engine).resume_cooling();
+            if started.elapsed() >= startup_guard::PROVEN {
+                lock(&engine).startup.finish();
+            }
         }
         if let Some(every) = rescan {
             let requested = lock(&engine)

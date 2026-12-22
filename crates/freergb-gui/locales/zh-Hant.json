@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "硬體模組已停用。",
   "error.daemon.unknownMethod": "守護程式不認識此請求（版本不相符？）。",
   "error.daemon.invalidParams": "無效的請求",
-  "error.daemon.unreachable": "無法連線到 freergbd。它正在執行嗎？"
+  "error.daemon.unreachable": "無法連線到 freergbd。它正在執行嗎？",
+  "startup.held": "freeRGB 啟動後，電腦連續兩次立即停止回應。因此 freeRGB 目前不使用任何硬體。",
+  "startup.allow": "從下次啟動起重新使用硬體"
 }

@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Moduli za maunzi zimezimwa.",
   "error.daemon.unknownMethod": "Deemoni haijui ombi hili (toleo halilingani?).",
   "error.daemon.invalidParams": "Ombi batili.",
-  "error.daemon.unreachable": "Haiwezi kufikia freergbd. Inaendeshwa?"
+  "error.daemon.unreachable": "Haiwezi kufikia freergbd. Inaendeshwa?",
+  "startup.held": "Kompyuta iliacha kujibu mara mbili mfululizo mara tu baada ya freeRGB kuanza. Kwa hiyo freeRGB haitumii maunzi yoyote kwa sasa.",
+  "startup.allow": "Tumia maunzi tena kuanzia mwanzo ujao"
 }

@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Hardverski moduli su onemogućeni.",
   "error.daemon.unknownMethod": "Demon ne prepoznaje ovaj zahtjev (neslaganje verzija?).",
   "error.daemon.invalidParams": "Nevažeći zahtjev",
-  "error.daemon.unreachable": "Nije moguće dohvatiti freergbd. Je li pokrenut?"
+  "error.daemon.unreachable": "Nije moguće dohvatiti freergbd. Je li pokrenut?",
+  "startup.held": "Računalo je dvaput zaredom prestalo reagirati odmah nakon pokretanja freeRGB-a. Zato freeRGB sada ne koristi nikakav hardver.",
+  "startup.allow": "Ponovno koristi hardver od sljedećeg pokretanja"
 }

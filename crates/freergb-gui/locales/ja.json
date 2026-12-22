@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "ハードウェアモジュールは無効です。",
   "error.daemon.unknownMethod": "デーモンはこのリクエストを認識しません（バージョンの不一致？）。",
   "error.daemon.invalidParams": "無効なリクエストです。",
-  "error.daemon.unreachable": "freergbd に接続できません。実行中ですか？"
+  "error.daemon.unreachable": "freergbd に接続できません。実行中ですか？",
+  "startup.held": "freeRGB の起動直後に、コンピューターが 2 回続けて応答しなくなりました。そのため、freeRGB は現在どのハードウェアも使用しません。",
+  "startup.allow": "次回の起動からハードウェアを再び使用する"
 }

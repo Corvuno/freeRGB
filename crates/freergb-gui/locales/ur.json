@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "ہارڈویئر موڈیولز غیر فعال ہیں۔",
   "error.daemon.unknownMethod": "ڈیمن اس درخواست کو نہیں جانتا (ورژن کی عدم مماثلت؟)۔",
   "error.daemon.invalidParams": "غلط درخواست",
-  "error.daemon.unreachable": "freergbd تک رسائی نہیں ہو سکی۔ کیا یہ چل رہا ہے؟"
+  "error.daemon.unreachable": "freergbd تک رسائی نہیں ہو سکی۔ کیا یہ چل رہا ہے؟",
+  "startup.held": "freeRGB شروع ہونے کے فوراً بعد کمپیوٹر نے لگاتار دو بار جواب دینا بند کر دیا۔ اس لیے freeRGB ابھی کوئی ہارڈویئر استعمال نہیں کرتا۔",
+  "startup.allow": "اگلے آغاز سے ہارڈویئر دوبارہ استعمال کریں"
 }

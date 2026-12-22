@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Riistvaramoodulid on keelatud.",
   "error.daemon.unknownMethod": "Deemon ei tunne seda päringut (versioonide mittevastavus?).",
   "error.daemon.invalidParams": "Vigane päring.",
-  "error.daemon.unreachable": "freergbd ei ole kättesaadav. Kas see töötab?"
+  "error.daemon.unreachable": "freergbd ei ole kättesaadav. Kas see töötab?",
+  "startup.held": "Arvuti lakkas kaks korda järjest vastamast kohe pärast freeRGB käivitumist. Seetõttu ei kasuta freeRGB praegu ühtegi riistvara.",
+  "startup.allow": "Kasuta riistvara uuesti alates järgmisest käivitusest"
 }

@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "하드웨어 모듈이 비활성화되어 있습니다.",
   "error.daemon.unknownMethod": "데몬이 이 요청을 인식하지 못합니다 (버전 불일치?).",
   "error.daemon.invalidParams": "잘못된 요청입니다.",
-  "error.daemon.unreachable": "freergbd에 연결할 수 없습니다. 실행 중인가요?"
+  "error.daemon.unreachable": "freergbd에 연결할 수 없습니다. 실행 중인가요?",
+  "startup.held": "freeRGB가 시작된 직후 컴퓨터가 두 번 연속 응답을 멈췄습니다. 그래서 freeRGB는 지금 어떤 하드웨어도 사용하지 않습니다.",
+  "startup.allow": "다음 시작부터 하드웨어 다시 사용"
 }

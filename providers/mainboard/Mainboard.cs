@@ -68,6 +68,10 @@ internal static class Mainboard
     {
         string dll = Path.Combine(library, "LibreHardwareMonitorLib.dll");
         if (!File.Exists(dll)) return Empty("missing_library", "LibreHardwareMonitor " + LhmPin.Version + " library and its runtime dependencies are required.");
+        // Every path to the hardware passes here, control workers included.
+        if (PortableComputer.Detect()) return Empty("no_supported_hardware", PortableComputer.Message);
+        if (HardwareStartGuard.Protected().Blocked) return Empty("faulted", HardwareStartGuard.BlockedMessage);
+        if (HardwareStartGuard.SettleDelay() > 0) return Empty("faulted", "Motherboard access starts shortly after Windows has finished starting.");
         // Never start/install a driver or ask for elevation from the helper.
         bool running = false;
         using (var driver = new ServiceController("PawnIO"))

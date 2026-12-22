@@ -2,10 +2,10 @@
 
 ## Autostart
 
-Setup always registers `freergb-launcher.exe --daemon-only` in
+Setup always registers `freergb-launcher.exe --daemon-only --autostart` in
 `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`: at every user's sign-in
 the freeRGB service (lighting, effects, profiles, interactive fan sessions)
-and the tray icon start without the GUI. Saved background fan curves already
+and the tray icon start without the GUI, 45 seconds after sign-in. Saved background fan curves already
 run from boot in the protected SYSTEM service, independent of sign-in. There is
 no autostart checkbox anymore (owner decision 2026-10-23).
 

@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Τα αρθρώματα υλικού είναι απενεργοποιημένα.",
   "error.daemon.unknownMethod": "Το daemon δεν αναγνωρίζει αυτό το αίτημα (ασυμφωνία έκδοσης;).",
   "error.daemon.invalidParams": "Μη έγκυρο αίτημα",
-  "error.daemon.unreachable": "Δεν είναι δυνατή η πρόσβαση στο freergbd. Εκτελείται;"
+  "error.daemon.unreachable": "Δεν είναι δυνατή η πρόσβαση στο freergbd. Εκτελείται;",
+  "startup.held": "Ο υπολογιστής σταμάτησε να αποκρίνεται δύο συνεχόμενες φορές αμέσως μετά την εκκίνηση του freeRGB. Γι' αυτό το freeRGB δεν χρησιμοποιεί τώρα κανένα υλικό.",
+  "startup.allow": "Χρήση του υλικού ξανά από την επόμενη εκκίνηση"
 }

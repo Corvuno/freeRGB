@@ -57,7 +57,8 @@ Implemented; not yet run on real hardware or through a real installation:
   progress page (`mainboard-prerequisites.iss`, `PROGRESS:` lines from
   `install-mainboard.ps1`), bundled LHM runtime, verified PawnIO download, GUI
   opens as the original user, earlier per-user installs are removed first.
-  Silent installs skip motherboard components unless `/WITHMAINBOARD`.
+  Motherboard components are opt-in (checkbox or `/WITHMAINBOARD`) and not
+  offered on laptops (`COOLING_SAFETY.md`).
 * GUI: `features/onboarding` (welcome, red safety screen, embedded device and
   extension setup, fan identification with header naming and pump marking,
   optional channel test for confirmed fans, summary); reopen and withdraw the

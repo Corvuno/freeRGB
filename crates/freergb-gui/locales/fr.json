@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Les modules matériels sont désactivés.",
   "error.daemon.unknownMethod": "Le démon ne reconnaît pas cette requête (incompatibilité de version ?).",
   "error.daemon.invalidParams": "Requête invalide.",
-  "error.daemon.unreachable": "Impossible de joindre freergbd. Est-il en cours d'exécution ?"
+  "error.daemon.unreachable": "Impossible de joindre freergbd. Est-il en cours d'exécution ?",
+  "startup.held": "L'ordinateur a cessé de répondre deux fois de suite juste après le démarrage de freeRGB. freeRGB n'utilise donc aucun matériel pour le moment.",
+  "startup.allow": "Réutiliser le matériel dès le prochain démarrage"
 }

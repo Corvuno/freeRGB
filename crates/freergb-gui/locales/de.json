@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Hardware-Module sind deaktiviert.",
   "error.daemon.unknownMethod": "Der Dienst kennt diese Anfrage nicht (Versionskonflikt?).",
   "error.daemon.invalidParams": "Ungültige Anfrage",
-  "error.daemon.unreachable": "freergbd ist nicht erreichbar. Läuft der Dienst?"
+  "error.daemon.unreachable": "freergbd ist nicht erreichbar. Läuft der Dienst?",
+  "startup.held": "Der Computer ist zweimal hintereinander direkt nach dem Start von freeRGB eingefroren. Deshalb greift freeRGB jetzt auf keine Hardware zu.",
+  "startup.allow": "Hardware ab dem nächsten Start wieder verwenden"
 }

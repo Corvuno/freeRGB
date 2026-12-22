@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "מודולי החומרה מושבתים.",
   "error.daemon.unknownMethod": "freergbd іс не מכיר בקשה זו (version mismatch?).",
   "error.daemon.invalidParams": "בקשה не תקינה.",
-  "error.daemon.unreachable": "לא ניתן достичь freergbd. האם הוא пovel?"
+  "error.daemon.unreachable": "לא ניתן достичь freergbd. האם הוא пovel?",
+  "startup.held": "המחשב הפסיק להגיב פעמיים ברציפות מיד אחרי ש-freeRGB הופעל. לכן freeRGB לא משתמש כרגע בשום חומרה.",
+  "startup.allow": "שימוש חוזר בחומרה מההפעלה הבאה"
 }

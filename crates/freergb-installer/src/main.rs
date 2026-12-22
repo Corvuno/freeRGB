@@ -230,7 +230,8 @@ impl Setup {
                 desktop: false,
                 autostart: true,
                 launch: true,
-                mainboard: cfg!(windows),
+                // A kernel driver is the user's choice, never a default.
+                mainboard: platform::mainboard_service_installed() && !platform::is_portable(),
                 silent: false,
             },
             progress: 0.0,
@@ -688,9 +689,11 @@ impl Setup {
                 ui.add_space(12.0);
                 ui.checkbox(&mut self.opts.start_menu, "Startmenü-Eintrag anlegen");
                 ui.checkbox(&mut self.opts.desktop, "Desktop-Verknüpfung anlegen");
-                if cfg!(windows) {
+                if platform::is_portable() {
+                    ui.label("Die Mainboard-Lüftersteuerung gibt es auf Laptops nicht: Die Suche nach Lüfterchips kann dort Windows einfrieren.");
+                } else if cfg!(windows) {
                     ui.checkbox(&mut self.opts.mainboard, "Mainboard-Lüfter- und Sensorunterstützung einrichten")
-                        .on_hover_text(".NET 4.8, PawnIO-Treiber und den geschützten freeRGB-Dienst installieren, falls nötig.");
+                        .on_hover_text(".NET 4.8, PawnIO-Treiber und den geschützten freeRGB-Dienst installieren, falls nötig. Der Dienst startet mit Windows und greift auf die Lüfterchips des Mainboards zu.");
                 } else {
                     ui.checkbox(
                         &mut self.opts.autostart,

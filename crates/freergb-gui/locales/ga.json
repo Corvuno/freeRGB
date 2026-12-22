@@ -1276,5 +1276,7 @@
   "error.daemon.modulesDisabled": "Tá modúil crua-earraí díchumasaithe.",
   "error.daemon.unknownMethod": "Ní aithníonn an daemon an t-iarratas seo (mí-oiriúnú leagan?).",
   "error.daemon.invalidParams": "Iarratas neamhbhailí.",
-  "error.daemon.unreachable": "Ní féidir freergbd a shroicheadh. An bhfuil sé ag rith?"
+  "error.daemon.unreachable": "Ní féidir freergbd a shroicheadh. An bhfuil sé ag rith?",
+  "startup.held": "Stop an ríomhaire ag freagairt faoi dhó as a chéile díreach tar éis do freeRGB tosú. Mar sin níl freeRGB ag úsáid aon chrua-earraí faoi láthair.",
+  "startup.allow": "Úsáid crua-earraí arís ón gcéad tosú eile"
 }

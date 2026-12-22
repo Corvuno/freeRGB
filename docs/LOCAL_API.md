@@ -62,7 +62,8 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `modules.light_test` | `{"devices":[engine ids]}` | `true`; one soft 2.4 s white pulse, then the running effect continues |
 | `openrgb.get` | – | `{settings:{version,enabled,port}, available, state:"off"\|"waiting"\|"connected", error, protocol_version, controllers:[{id,name,vendor,leds,unsupported,usb,usb_unknown,duplicate_of}], own_devices_paused}`; see [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md) |
 | `openrgb.set` | `{enabled,port?}` | the same view; saved. Off by default, loopback only |
-| `diagnostics.get` | – | `{uptime_s, ticks, target_fps, measured_fps, effect, brightness, devices, conflicts, audio, screen}` – `conflicts` lists other RGB software that is running (hardware is released meanwhile) |
+| `diagnostics.get` | – | `{uptime_s, ticks, target_fps, measured_fps, effect, brightness, devices, conflicts, hardware_held, audio, screen}` – `conflicts` lists other RGB software that is running (hardware is released meanwhile); `hardware_held` is true while hardware stays closed because the computer went down right after the last two starts |
+| `startup.allow_hardware` | – | `true`; ends `hardware_held`, hardware is opened again from the next daemon start |
 | `diagnostics.export` | – | Offline report version 1 with anonymous device/plugin indexes and fault flags; omits IDs/serials, paths, names, raw errors and user macro/profile contents. See `DIAGNOSTICS.md`. |
 | `screen.monitors` | – | `[{id, label, primary, x, y, width, height}]`, the monitors `screen_ambience` can capture |
 | `screen.get` / `screen.set` | `{monitor?, region?, ignore_black_bars?, fps?}` | capture settings; `set` replaces all of them (missing fields take the defaults: primary monitor, `{x:0,y:0,w:1,h:1}`, `true`, `30`), is saved and restarts a running capture. An unplugged monitor falls back to the primary one. Under Wayland the portal dialog may decide the monitor. |

@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "โมดูลฮาร์ดแวร์ถูกปิดใช้งาน",
   "error.daemon.unknownMethod": "เดมอนไม่รู้จักคำขอนี้ (เวอร์ชันไม่ตรงกัน?)",
   "error.daemon.invalidParams": "คำขอไม่ถูกต้อง",
-  "error.daemon.unreachable": "ไม่สามารถเข้าถึง freergbd ได้ กำลังทำงานอยู่หรือไม่?"
+  "error.daemon.unreachable": "ไม่สามารถเข้าถึง freergbd ได้ กำลังทำงานอยู่หรือไม่?",
+  "startup.held": "คอมพิวเตอร์หยุดตอบสนองสองครั้งติดต่อกันทันทีหลังจาก freeRGB เริ่มทำงาน ดังนั้นตอนนี้ freeRGB จึงไม่ใช้ฮาร์ดแวร์ใดๆ",
+  "startup.allow": "ใช้ฮาร์ดแวร์อีกครั้งตั้งแต่การเริ่มครั้งถัดไป"
 }

@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "হার্ডওয়্যার মডিউলগুলি অক্ষম করা আছে।",
   "error.daemon.unknownMethod": "ডেমন এই অনুরোধ চিনতে পারে না (সংস্করণ অমিল?)।",
   "error.daemon.invalidParams": "অবৈধ অনুরোধ।",
-  "error.daemon.unreachable": "freergbd-এ পৌঁছানো যাচ্ছে না। এটি চলছে কি?"
+  "error.daemon.unreachable": "freergbd-এ পৌঁছানো যাচ্ছে না। এটি চলছে কি?",
+  "startup.held": "freeRGB চালু হওয়ার ঠিক পরে কম্পিউটার পরপর দুইবার সাড়া দেওয়া বন্ধ করেছে। তাই freeRGB এখন কোনো হার্ডওয়্যার ব্যবহার করছে না।",
+  "startup.allow": "পরের বার চালু হলে হার্ডওয়্যার ব্যবহার করুন"
 }

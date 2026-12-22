@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Hårdvarumoduler är inaktiverade.",
   "error.daemon.unknownMethod": "Daemonen känner inte till denna begäran (versionsfel?).",
   "error.daemon.invalidParams": "Ogiltig begäran",
-  "error.daemon.unreachable": "Kan inte nå freergbd. Körs den?"
+  "error.daemon.unreachable": "Kan inte nå freergbd. Körs den?",
+  "startup.held": "Datorn slutade svara två gånger i rad direkt efter att freeRGB startade. Därför använder freeRGB ingen maskinvara just nu.",
+  "startup.allow": "Använd maskinvaran igen från nästa start"
 }

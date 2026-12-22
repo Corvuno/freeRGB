@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Modul perangkat keras dinonaktifkan.",
   "error.daemon.unknownMethod": "Daemon tidak mengenali permintaan ini (ketidakcocokan versi?).",
   "error.daemon.invalidParams": "Permintaan tidak valid",
-  "error.daemon.unreachable": "Tidak dapat menjangkau freergbd. Apakah sedang berjalan?"
+  "error.daemon.unreachable": "Tidak dapat menjangkau freergbd. Apakah sedang berjalan?",
+  "startup.held": "Komputer berhenti merespons dua kali berturut-turut tepat setelah freeRGB dimulai. Karena itu freeRGB saat ini tidak memakai perangkat keras apa pun.",
+  "startup.allow": "Pakai perangkat keras lagi mulai start berikutnya"
 }

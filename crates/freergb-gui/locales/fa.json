@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "ماژول‌های سخت‌افزاری غیرفعال‌اند.",
   "error.daemon.unknownMethod": "دیمن این درخواست را نمی‌شناسد (عدم تطابق نسخه؟).",
   "error.daemon.invalidParams": "درخواست نامعتبر.",
-  "error.daemon.unreachable": "نمی‌توان به freergbd دسترسی پیدا کرد. آیا در حال اجراست؟"
+  "error.daemon.unreachable": "نمی‌توان به freergbd دسترسی پیدا کرد. آیا در حال اجراست؟",
+  "startup.held": "رایانه دو بار پیاپی درست پس از شروع freeRGB از کار ایستاد. به همین دلیل freeRGB فعلاً از هیچ سخت‌افزاری استفاده نمی‌کند.",
+  "startup.allow": "استفاده دوباره از سخت‌افزار از شروع بعدی"
 }

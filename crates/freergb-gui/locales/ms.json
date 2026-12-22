@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Modul perkakasan dilumpuhkan.",
   "error.daemon.unknownMethod": "Daemon tidak mengenali permintaan ini (ketidakpadanan versi?).",
   "error.daemon.invalidParams": "Permintaan tidak sah",
-  "error.daemon.unreachable": "Tidak dapat mencapai freergbd. Adakah ia sedang berjalan?"
+  "error.daemon.unreachable": "Tidak dapat mencapai freergbd. Adakah ia sedang berjalan?",
+  "startup.held": "Komputer berhenti bertindak balas dua kali berturut-turut sebaik sahaja freeRGB bermula. Oleh itu freeRGB tidak menggunakan sebarang perkakasan buat masa ini.",
+  "startup.allow": "Guna perkakasan semula dari permulaan seterusnya"
 }

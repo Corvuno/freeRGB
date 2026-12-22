@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "I moduli hardware sono disabilitati.",
   "error.daemon.unknownMethod": "Il demone non riconosce questa richiesta (versione non corrispondente?).",
   "error.daemon.invalidParams": "Richiesta non valida.",
-  "error.daemon.unreachable": "Impossibile raggiungere freergbd. È in esecuzione?"
+  "error.daemon.unreachable": "Impossibile raggiungere freergbd. È in esecuzione?",
+  "startup.held": "Il computer ha smesso di rispondere due volte di seguito subito dopo l'avvio di freeRGB. Per questo freeRGB ora non usa alcun hardware.",
+  "startup.allow": "Usa di nuovo l'hardware dal prossimo avvio"
 }

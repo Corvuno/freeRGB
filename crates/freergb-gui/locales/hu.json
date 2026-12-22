@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "A hardvermodulok le vannak tiltva.",
   "error.daemon.unknownMethod": "A démon nem ismeri ezt a kérést (verzióeltérés?).",
   "error.daemon.invalidParams": "Érvénytelen kérés",
-  "error.daemon.unreachable": "A freergbd nem érhető el. Fut?"
+  "error.daemon.unreachable": "A freergbd nem érhető el. Fut?",
+  "startup.held": "A számítógép kétszer egymás után lefagyott közvetlenül a freeRGB indulása után. Ezért a freeRGB most semmilyen hardvert nem használ.",
+  "startup.allow": "Hardver használata újra a következő indítástól"
 }

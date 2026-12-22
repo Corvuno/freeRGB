@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Naka-disable ang mga hardware module.",
   "error.daemon.unknownMethod": "Hindi alam ng daemon ang kahilingang ito (hindi tugma ang bersyon?).",
   "error.daemon.invalidParams": "Hindi wastong kahilingan.",
-  "error.daemon.unreachable": "Hindi maaabot ang freergbd. Tumatakbo ba ito?"
+  "error.daemon.unreachable": "Hindi maaabot ang freergbd. Tumatakbo ba ito?",
+  "startup.held": "Dalawang beses na sunod na huminto ang computer pagkatapos magsimula ng freeRGB. Kaya hindi muna gumagamit ang freeRGB ng anumang hardware.",
+  "startup.allow": "Gamitin muli ang hardware sa susunod na pagsisimula"
 }

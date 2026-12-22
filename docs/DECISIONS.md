@@ -93,3 +93,10 @@
     rest only when the list is stable and every entry is identified. Modes that save
     automatically are never streamed. Protocol 5; version 6 follows later. Simulated
     server tests only, no hardware acceptance. See OPENRGB_CLIENT.md.
+21. **No motherboard access on portable computers, guarded starts elsewhere
+    (2026-12-22).** After a report of a laptop freezing on start, the protected
+    service refuses laptops and unknown computer types, waits after boot and
+    stops for good after one start that Windows did not survive; the daemon does
+    so after two. Motherboard support is no longer preselected in Setup, because
+    it installs a kernel driver. There is no override for laptops. See
+    COOLING_SAFETY.md, "Never freeze the computer on every start".

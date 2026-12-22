@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Maskinvaremodulene er deaktivert.",
   "error.daemon.unknownMethod": "Daemonen kjenner ikke denne forespørselen (versjonsmismatch?).",
   "error.daemon.invalidParams": "Ugyldig forespørsel.",
-  "error.daemon.unreachable": "Kan ikke nå freergbd. Kjører den?"
+  "error.daemon.unreachable": "Kan ikke nå freergbd. Kjører den?",
+  "startup.held": "Datamaskinen sluttet å svare to ganger på rad rett etter at freeRGB startet. Derfor bruker freeRGB ingen maskinvare nå.",
+  "startup.allow": "Bruk maskinvare igjen fra neste start"
 }

@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Aparatūras moduļi ir izslēgti.",
   "error.daemon.unknownMethod": "Dēmons nepazīst šo pieprasījumu (versiju nesaderība?).",
   "error.daemon.invalidParams": "Nederīgs pieprasījums",
-  "error.daemon.unreachable": "Nevar sasniegt freergbd. Vai tas darbojas?"
+  "error.daemon.unreachable": "Nevar sasniegt freergbd. Vai tas darbojas?",
+  "startup.held": "Dators divas reizes pēc kārtas pārstāja reaģēt uzreiz pēc freeRGB palaišanas. Tāpēc freeRGB pašlaik neizmanto nekādu aparatūru.",
+  "startup.allow": "Atkal izmantot aparatūru no nākamās palaišanas"
 }

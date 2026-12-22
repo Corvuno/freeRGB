@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Аппаратные модули отключены.",
   "error.daemon.unknownMethod": "Демон не распознаёт этот запрос (несовпадение версий?).",
   "error.daemon.invalidParams": "Некорректный запрос",
-  "error.daemon.unreachable": "Не удаётся подключиться к freergbd. Он запущен?"
+  "error.daemon.unreachable": "Не удаётся подключиться к freergbd. Он запущен?",
+  "startup.held": "Компьютер дважды подряд перестал отвечать сразу после запуска freeRGB. Поэтому freeRGB пока не использует никакое оборудование.",
+  "startup.allow": "Снова использовать оборудование со следующего запуска"
 }

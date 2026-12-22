@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Modulele hardware sunt dezactivate.",
   "error.daemon.unknownMethod": "Daemonul nu cunoaște această cerere (nepotrivire de versiune?).",
   "error.daemon.invalidParams": "Cerere invalidă.",
-  "error.daemon.unreachable": "Nu se poate contacta freergbd. Rulează?"
+  "error.daemon.unreachable": "Nu se poate contacta freergbd. Rulează?",
+  "startup.held": "Computerul a încetat să răspundă de două ori la rând imediat după pornirea freeRGB. De aceea freeRGB nu folosește acum niciun hardware.",
+  "startup.allow": "Folosește din nou hardware-ul de la următoarea pornire"
 }

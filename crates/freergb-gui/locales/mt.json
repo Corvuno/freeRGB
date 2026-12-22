@@ -1276,5 +1276,7 @@
   "error.daemon.modulesDisabled": "Il-moduli tal-hardware huma diżattivati.",
   "error.daemon.unknownMethod": "Id-daemon ma jafx din it-talba (nuqqas ta' qbil fil-verżjoni?).",
   "error.daemon.invalidParams": "Talba mhux valida",
-  "error.daemon.unreachable": "Ma jistax jintlaħaq freergbd. Qed jaħdem?"
+  "error.daemon.unreachable": "Ma jistax jintlaħaq freergbd. Qed jaħdem?",
+  "startup.held": "Il-kompjuter waqaf jirrispondi darbtejn wara xulxin eżatt wara li beda freeRGB. Għalhekk freeRGB bħalissa ma juża l-ebda ħardwer.",
+  "startup.allow": "Erġa' uża l-ħardwer mill-bidu li jmiss"
 }

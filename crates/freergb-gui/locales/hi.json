@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "हार्डवेयर मॉड्यूल अक्षम हैं।",
   "error.daemon.unknownMethod": "डेमन इस अनुरोध को नहीं जानता (संस्करण बेमेल?)।",
   "error.daemon.invalidParams": "अमान्य अनुरोध",
-  "error.daemon.unreachable": "freergbd तक नहीं पहुंचा जा सकता। क्या यह चल रहा है?"
+  "error.daemon.unreachable": "freergbd तक नहीं पहुंचा जा सकता। क्या यह चल रहा है?",
+  "startup.held": "freeRGB शुरू होने के ठीक बाद कंप्यूटर ने लगातार दो बार जवाब देना बंद कर दिया। इसलिए freeRGB अभी किसी हार्डवेयर का उपयोग नहीं करता।",
+  "startup.allow": "अगली शुरुआत से हार्डवेयर का फिर उपयोग करें"
 }

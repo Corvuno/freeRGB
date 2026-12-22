@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Donanım modülleri devre dışı.",
   "error.daemon.unknownMethod": "Arka plan hizmeti bu isteği tanımıyor (sürüm uyuşmazlığı?).",
   "error.daemon.invalidParams": "Geçersiz istek",
-  "error.daemon.unreachable": "freergbd'ye erişilemiyor. Çalışıyor mu?"
+  "error.daemon.unreachable": "freergbd'ye erişilemiyor. Çalışıyor mu?",
+  "startup.held": "Bilgisayar, freeRGB başladıktan hemen sonra art arda iki kez yanıt vermeyi durdurdu. Bu yüzden freeRGB şu anda hiçbir donanımı kullanmıyor.",
+  "startup.allow": "Sonraki başlatmadan itibaren donanımı yeniden kullan"
 }

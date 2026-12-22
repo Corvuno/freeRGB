@@ -253,10 +253,61 @@ internal static class BrokerTests
         var slow = cadence.Slow();
         Assert(slow.Count == 1 && slow[0].Key == "/amdcpu/0" && slow[0].Value == 1800, "Slow hardware not reported.");
     }
+    // One SMBIOS structure: type, length, handle, data, then its strings.
+    private static byte[] Firmware(params byte[] chassis)
+    {
+        var table = new List<byte> { 1, 6, 0, 0, 1, 2, (byte)'A', 0, (byte)'B', 0, 0 };
+        foreach (byte type in chassis) table.AddRange(new byte[] { 3, 6, 1, 0, 0, type, 0, 0 });
+        table.AddRange(new byte[] { 127, 4, 2, 0, 0, 0 });
+        var raw = new List<byte> { 0, 3, 4, 0 };
+        raw.AddRange(BitConverter.GetBytes(table.Count)); raw.AddRange(table);
+        return raw.ToArray();
+    }
+    private static void PortableTests()
+    {
+        var parsed = PortableComputer.Chassis(Firmware(3, 0x80 | 10));
+        Assert(parsed.Count == 2 && parsed[0] == 3 && parsed[1] == 10, "Chassis types misread.");
+        byte[] whole = Firmware(10);
+        for (int length = 0; length < whole.Length; length++)
+        {
+            var cut = new byte[length]; Array.Copy(whole, cut, length);
+            PortableComputer.Chassis(cut); // Truncated firmware data must never throw.
+        }
+        foreach (int type in new[] { 8, 9, 10, 11, 14, 30, 31, 32 })
+            Assert(PortableComputer.IsPortable(new[] { type }, 1), "Portable chassis admitted: " + type);
+        Assert(PortableComputer.IsPortable(new[] { 3 }, 2) && PortableComputer.IsPortable(new[] { 3 }, 8), "Mobile platform role admitted.");
+        Assert(PortableComputer.IsPortable(new int[0], 0) && PortableComputer.IsPortable(new[] { 2 }, 0), "Unknown computer admitted.");
+        Assert(!PortableComputer.IsPortable(new[] { 3 }, 1) && !PortableComputer.IsPortable(new int[0], 1) && !PortableComputer.IsPortable(new[] { 7 }, 0), "Desktop refused.");
+        PortableComputer.Detect();
+    }
+    private static void StartGuardTests()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "freergb-start-guard-" + Guid.NewGuid().ToString("N"));
+        Assert(!new HardwareStartGuard(directory).Begin(), "Access admitted without a durable marker.");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var survived = new HardwareStartGuard(directory);
+            Assert(survived.Begin(), "First start refused.");
+            survived.Complete();
+            Assert(new HardwareStartGuard(directory).Begin(), "Start after a clean run refused.");
+            // The machine froze: nobody called Complete.
+            Assert(!new HardwareStartGuard(directory).Begin(), "Hardware touched again after a freeze.");
+            var later = new HardwareStartGuard(directory);
+            Assert(later.Blocked && !later.Begin(), "Block did not last.");
+            later.Complete();
+            Assert(later.Blocked, "A refused run cleared the block.");
+            later.Reset();
+            Assert(later.Begin(), "Setup could not allow another attempt.");
+        }
+        finally { Directory.Delete(directory, true); }
+        Assert(HardwareStartGuard.SettleDelay(0) == 90000 && HardwareStartGuard.SettleDelay(60000) == 30000 && HardwareStartGuard.SettleDelay(90000) == 0, "Boot delay wrong.");
+        Assert(HardwareStartGuard.RetryDelay(1) == 5000 && HardwareStartGuard.RetryDelay(2) == 5000 && HardwareStartGuard.RetryDelay(3) == 10000 && HardwareStartGuard.RetryDelay(1000) == 300000, "Reader restarts are not bounded.");
+    }
     private static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--silent-worker") { Thread.Sleep(30000); return 0; }
-        CacheTests(); SilentWorkerTests(); CadenceTests(); RequestTests(); PipeTests();
+        PortableTests(); StartGuardTests(); CacheTests(); SilentWorkerTests(); CadenceTests(); RequestTests(); PipeTests();
         Reject(delegate { BrokerService.CheckInstallation(true); }, "Unprotected worker startup accepted.");
         Reject(delegate { NativeProbeJob.Claim(); }, "Unprotected hardware diagnostic admission accepted.");
         Reject(delegate { NativeControl.CreateProtected(new object(), false); }, "Unprotected native control factory accepted.");

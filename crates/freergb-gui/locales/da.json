@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Hardwaremoduler er deaktiveret.",
   "error.daemon.unknownMethod": "Dæmonen kender ikke denne anmodning (versionsmismatch?).",
   "error.daemon.invalidParams": "Ugyldig anmodning",
-  "error.daemon.unreachable": "Kan ikke nå freergbd. Kører den?"
+  "error.daemon.unreachable": "Kan ikke nå freergbd. Kører den?",
+  "startup.held": "Computeren holdt op med at svare to gange i træk lige efter, at freeRGB startede. Derfor bruger freeRGB ingen hardware lige nu.",
+  "startup.allow": "Brug hardware igen fra næste start"
 }

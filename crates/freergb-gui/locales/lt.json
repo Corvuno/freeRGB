@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Aparatūros moduliai išjungti.",
   "error.daemon.unknownMethod": "Demonas neatpažįsta šios užklausos (nesutampa versijos?).",
   "error.daemon.invalidParams": "Neteisinga užklausa",
-  "error.daemon.unreachable": "Nepavyksta pasiekti freergbd. Ar jis veikia?"
+  "error.daemon.unreachable": "Nepavyksta pasiekti freergbd. Ar jis veikia?",
+  "startup.held": "Kompiuteris du kartus iš eilės nustojo reaguoti iškart paleidus freeRGB. Todėl freeRGB dabar nenaudoja jokios aparatinės įrangos.",
+  "startup.allow": "Vėl naudoti aparatinę įrangą nuo kito paleidimo"
 }

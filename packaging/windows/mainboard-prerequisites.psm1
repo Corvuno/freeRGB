@@ -88,6 +88,21 @@ function Get-VerifiedPackage($Package, [string]$Cache) {
     return $destination
 }
 
+# Looking for fan chips on a laptop reaches its embedded controller and can freeze
+# Windows (docs/COOLING_SAFETY.md). Unknown computer types count as portable.
+function Test-PortableChassis([int[]]$ChassisTypes, [int]$PlatformRole) {
+    if ($PlatformRole -in @(2,8)) { return $true }
+    foreach ($type in $ChassisTypes) { if ($type -in @(8,9,10,11,14,30,31,32)) { return $true } }
+    return $PlatformRole -eq 0 -and @($ChassisTypes | Where-Object { $_ -gt 2 }).Count -eq 0
+}
+
+function Test-PortableComputer {
+    $chassis = @(); $role = 0
+    try { $chassis = @(Get-CimInstance Win32_SystemEnclosure | ForEach-Object { $_.ChassisTypes }) } catch { }
+    try { $role = [int](Get-CimInstance Win32_ComputerSystem).PCSystemTypeEx } catch { }
+    return Test-PortableChassis $chassis $role
+}
+
 function Get-MainboardPlan([int]$NetRelease, [bool]$PawnInstalled) {
     return [pscustomobject]@{InstallDotNet=($NetRelease -lt 528040);InstallPawnIO=(-not $PawnInstalled);InstallLibrary=$true}
 }
@@ -124,4 +139,4 @@ function Install-LhmRuntime([string]$Archive, [string]$Destination, $Manifest, [
     [IO.File]::WriteAllText((Join-Path $Destination 'SOURCES.txt'), "Unmodified upstream runtime: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v$($pin.Version)`r`nEmbedded PawnIO.Modules source: https://github.com/namazso/PawnIO.Modules/releases/tag/0.1.6`r`nRuntime dependency identities: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/v$($pin.Version)/LibreHardwareMonitorLib/LibreHardwareMonitorLib.csproj`r`n")
 }
 
-Export-ModuleMember -Function Read-MainboardPackages,Test-PackageHash,Get-VerifiedPackage,Get-MainboardPlan,Invoke-VerifiedInstaller,Install-LhmRuntime,Get-LhmPin,Write-LhmPinSource
+Export-ModuleMember -Function Read-MainboardPackages,Test-PackageHash,Get-VerifiedPackage,Get-MainboardPlan,Test-PortableChassis,Test-PortableComputer,Invoke-VerifiedInstaller,Install-LhmRuntime,Get-LhmPin,Write-LhmPinSource

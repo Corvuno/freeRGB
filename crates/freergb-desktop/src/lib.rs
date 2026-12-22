@@ -34,6 +34,23 @@ mod platform {
     }
 }
 
+/// Identifies the current boot: a UUID on Linux, the boot time in Unix seconds
+/// on Windows (it can move by a few seconds when the clock is corrected).
+pub fn boot_identity() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    return std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .ok()
+        .map(|id| id.trim().to_owned());
+    #[cfg(windows)]
+    return std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .checked_sub(platform::uptime())
+        .map(|boot| boot.as_secs().to_string());
+    #[cfg(not(any(windows, target_os = "linux")))]
+    None
+}
+
 /// Ctrl plus the given modifiers plus F1–F12.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Key {

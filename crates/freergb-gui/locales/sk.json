@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Hardvérové moduly sú zakázané.",
   "error.daemon.unknownMethod": "Démon nepozná túto požiadavku (nezhoda verzií?).",
   "error.daemon.invalidParams": "Neplatná požiadavka",
-  "error.daemon.unreachable": "Nedá sa spojiť s freergbd. Beží?"
+  "error.daemon.unreachable": "Nedá sa spojiť s freergbd. Beží?",
+  "startup.held": "Počítač dvakrát po sebe prestal reagovať hneď po spustení freeRGB. freeRGB preto teraz nepoužíva žiadny hardvér.",
+  "startup.allow": "Znova používať hardvér od ďalšieho spustenia"
 }

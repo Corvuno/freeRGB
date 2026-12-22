@@ -1281,5 +1281,7 @@
   "error.daemon.modulesDisabled": "وحدات الأجهزة معطّلة.",
   "error.daemon.unknownMethod": "الخدمة الخلفية لا تعرف هذا الطلب (عدم تطابق الإصدار؟).",
   "error.daemon.invalidParams": "طلب غير صالح",
-  "error.daemon.unreachable": "تعذّر الوصول إلى freergbd. هل يعمل؟"
+  "error.daemon.unreachable": "تعذّر الوصول إلى freergbd. هل يعمل؟",
+  "startup.held": "توقف الكمبيوتر عن الاستجابة مرتين متتاليتين بعد بدء freeRGB مباشرة. لذلك لا يستخدم freeRGB أي جهاز حاليًا.",
+  "startup.allow": "السماح باستخدام الأجهزة من البدء التالي"
 }

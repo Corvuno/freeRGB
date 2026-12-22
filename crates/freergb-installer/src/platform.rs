@@ -42,7 +42,8 @@ pub struct Options {
     /// Linux only; Windows always registers the daemon autostart.
     pub autostart: bool,
     pub launch: bool,
-    /// Windows: install motherboard fan/sensor prerequisites.
+    /// Windows: install motherboard fan/sensor prerequisites. Never on laptops;
+    /// an already installed service is updated even when this is off.
     pub mainboard: bool,
     #[cfg_attr(not(windows), allow(dead_code))]
     pub silent: bool,
@@ -166,6 +167,72 @@ fn reg_exists(key: &str, value: Option<&str>) -> bool {
     quiet(&mut cmd) == Some(0)
 }
 
+/// The protected motherboard service of an earlier installation exists.
+pub fn mainboard_service_installed() -> bool {
+    #[cfg(windows)]
+    return reg_exists(SERVICE_KEY, None);
+    #[cfg(not(windows))]
+    false
+}
+
+/// Laptop, tablet or unknown type: looking for fan chips there can freeze
+/// Windows. Same rule as `Test-PortableChassis` in `mainboard-prerequisites.psm1`,
+/// which is not on disk yet; a failed check counts as portable.
+#[cfg(windows)]
+pub fn is_portable() -> bool {
+    const SCRIPT: &str = "$c=@();$r=0;\
+        try{$c=@(Get-CimInstance Win32_SystemEnclosure|ForEach-Object{$_.ChassisTypes})}catch{};\
+        try{$r=[int](Get-CimInstance Win32_ComputerSystem).PCSystemTypeEx}catch{};\
+        if($r -in 2,8){exit 1};\
+        foreach($t in $c){if($t -in 8,9,10,11,14,30,31,32){exit 1}};\
+        if($r -eq 0 -and @($c|Where-Object{$_ -gt 2}).Count -eq 0){exit 1};exit 0";
+    static PORTABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PORTABLE.get_or_init(|| {
+        quiet(Command::new(powershell()).args(["-NoProfile", "-Command", SCRIPT])) != Some(0)
+    })
+}
+#[cfg(not(windows))]
+pub fn is_portable() -> bool {
+    false
+}
+
+/// Removes the motherboard service that earlier versions installed on laptops.
+/// If that fails it is at least kept from starting with Windows.
+#[cfg(windows)]
+fn retire_mainboard(opts: &Options) -> Notices {
+    use std::ffi::OsStr;
+    let mut args = vec![
+        OsStr::new("-InstallRoot"),
+        opts.dir.as_os_str(),
+        OsStr::new("-ConsentToRemove"),
+    ];
+    if opts.silent {
+        args.push(OsStr::new("-Silent"));
+    }
+    let _ = fs::remove_file(opts.dir.join("mainboard-provider.json"));
+    if run_script(&opts.dir.join("remove-mainboard.ps1"), &args) == Some(0) {
+        return vec!["Der Mainboard-Dienst wurde entfernt, weil er auf Laptops Windows einfrieren kann. \
+                     Den Treiber PawnIO kannst du unter Windows-Einstellungen > Apps selbst entfernen, \
+                     falls ihn kein anderes Programm braucht."
+            .into()];
+    }
+    let disabled =
+        quiet(Command::new("sc").args(["config", "freeRGBMainboard", "start=", "disabled"]))
+            == Some(0);
+    vec![if disabled {
+        "Der Mainboard-Dienst ließ sich nicht entfernen und wurde deshalb abgeschaltet. \
+         Er startet nicht mehr mit Windows."
+    } else {
+        "Der Mainboard-Dienst ließ sich weder entfernen noch abschalten. Bitte freeRGB deinstallieren: \
+         Der Dienst kann auf Laptops Windows einfrieren."
+    }
+    .into()]
+}
+#[cfg(not(windows))]
+fn retire_mainboard(_opts: &Options) -> Notices {
+    Vec::new()
+}
+
 fn temp_dir() -> io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("freergb-setup-{}", std::process::id()));
     fs::create_dir_all(&dir)?;
@@ -257,7 +324,12 @@ fn install_inner(
     }
     fs::write(opts.dir.join(MANIFEST), manifest)?;
 
-    let notices = if opts.mainboard {
+    // An installed service is always brought up to date, so that no version
+    // without the start guard stays behind.
+    let installed = mainboard_service_installed();
+    let notices = if installed && is_portable() {
+        retire_mainboard(opts)
+    } else if (opts.mainboard || installed) && !is_portable() {
         mainboard(opts, tmp, report)
     } else {
         Vec::new()
@@ -517,7 +589,7 @@ fn integrate(opts: &Options) -> io::Result<Vec<PathBuf>> {
         ]));
     }
     // The daemon autostart always stays registered (lighting after login).
-    let run = format!("\"{}\" --daemon-only", launcher.display());
+    let run = format!("\"{}\" --daemon-only --autostart", launcher.display());
     if quiet(Command::new("reg").args([
         "add", RUN_KEY, "/v", "freeRGB", "/t", "REG_SZ", "/d", &run, "/f",
     ])) != Some(0)

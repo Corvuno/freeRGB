@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "హార్డ్‌వేర్ మాడ్యూళ్లు నిలిపివేయబడ్డాయి.",
   "error.daemon.unknownMethod": "డీమన్‌కు ఈ అభ్యర్థన తెలియదు (వెర్షన్ అసంగతి?).",
   "error.daemon.invalidParams": "చెల్లని అభ్యర్థన",
-  "error.daemon.unreachable": "freergbd ను చేరుకోలేకపోతున్నాము. అది నడుస్తోందా?"
+  "error.daemon.unreachable": "freergbd ను చేరుకోలేకపోతున్నాము. అది నడుస్తోందా?",
+  "startup.held": "freeRGB ప్రారంభమైన వెంటనే కంప్యూటర్ వరుసగా రెండుసార్లు స్పందించడం ఆపివేసింది. అందువల్ల freeRGB ప్రస్తుతం ఏ హార్డ్‌వేర్‌నూ ఉపయోగించదు.",
+  "startup.allow": "తదుపరి ప్రారంభం నుండి హార్డ్‌వేర్‌ను మళ్లీ ఉపయోగించు"
 }

@@ -1266,5 +1266,7 @@
   "error.daemon.modulesDisabled": "Los módulos de hardware están deshabilitados.",
   "error.daemon.unknownMethod": "El daemon no reconoce esta solicitud (¿desajuste de versión?).",
   "error.daemon.invalidParams": "Solicitud inválida.",
-  "error.daemon.unreachable": "No se puede conectar con freergbd. ¿Está en ejecución?"
+  "error.daemon.unreachable": "No se puede conectar con freergbd. ¿Está en ejecución?",
+  "startup.held": "El equipo dejó de responder dos veces seguidas justo después de iniciar freeRGB. Por eso freeRGB no usa ningún hardware por ahora.",
+  "startup.allow": "Volver a usar el hardware desde el próximo inicio"
 }

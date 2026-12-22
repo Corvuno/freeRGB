@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Moduły sprzętowe są wyłączone.",
   "error.daemon.unknownMethod": "Demon nie obsługuje tego żądania (niezgodność wersji?).",
   "error.daemon.invalidParams": "Nieprawidłowe żądanie",
-  "error.daemon.unreachable": "Nie można połączyć się z freergbd. Czy jest uruchomiony?"
+  "error.daemon.unreachable": "Nie można połączyć się z freergbd. Czy jest uruchomiony?",
+  "startup.held": "Komputer dwa razy z rzędu przestał odpowiadać zaraz po uruchomieniu freeRGB. Dlatego freeRGB nie używa teraz żadnego sprzętu.",
+  "startup.allow": "Używaj sprzętu ponownie od następnego uruchomienia"
 }

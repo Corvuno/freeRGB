@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Хардуерните модули са деактивирани.",
   "error.daemon.unknownMethod": "Демонът не разпознава тази заявка (несъответствие на версията?).",
   "error.daemon.invalidParams": "Невалидна заявка",
-  "error.daemon.unreachable": "Не може да се достигне freergbd. Работи ли?"
+  "error.daemon.unreachable": "Не може да се достигне freergbd. Работи ли?",
+  "startup.held": "Компютърът спря да отговаря два пъти поред веднага след стартирането на freeRGB. Затова freeRGB сега не използва никакъв хардуер.",
+  "startup.allow": "Разреши хардуера от следващото стартиране"
 }

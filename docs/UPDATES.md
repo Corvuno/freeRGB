@@ -9,9 +9,10 @@ signature passes the updater's own check against its pinned key.
 
 Setup installs machine-wide under Program Files and requests UAC elevation.
 Shortcuts launch the GUI or the virtual demo; login startup
-runs the background components. Interactive setup prepares motherboard dependencies
-and the protected service. Silent setup skips that preparation unless the exact
-`/WITHMAINBOARD` argument is present. Dependency downloads require pinned hashes
+runs the background components. Setup prepares motherboard dependencies and the
+protected service only when selected, with the exact `/WITHMAINBOARD` argument, or
+to update a service that is already installed. It never does so on laptops.
+Dependency downloads require pinned hashes
 and Windows publisher verification. Fan control retains separate consent and
 channel-identification gates; installing prerequisites does not certify hardware.
 

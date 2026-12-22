@@ -1271,5 +1271,7 @@
   "error.daemon.modulesDisabled": "Strojni moduli so onemogočeni.",
   "error.daemon.unknownMethod": "Ozadnji program ne pozna te zahteve (neujemanje različic?).",
   "error.daemon.invalidParams": "Neveljavna zahteva.",
-  "error.daemon.unreachable": "Ni mogoče doseči freergbd. Ali deluje?"
+  "error.daemon.unreachable": "Ni mogoče doseči freergbd. Ali deluje?",
+  "startup.held": "Računalnik se je dvakrát zapored nehal odzivati takoj po zagonu freeRGB. Zato freeRGB zdaj ne uporablja nobene strojne opreme.",
+  "startup.allow": "Znova uporabi strojno opremo od naslednjega zagona"
 }

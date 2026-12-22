@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Laitteistomoduulit on poistettu käytöstä.",
   "error.daemon.unknownMethod": "Taustapalvelu ei tunnista tätä pyyntöä (versioepäsuhta?).",
   "error.daemon.invalidParams": "Virheellinen pyyntö",
-  "error.daemon.unreachable": "freergbd ei ole tavoitettavissa. Onko se käynnissä?"
+  "error.daemon.unreachable": "freergbd ei ole tavoitettavissa. Onko se käynnissä?",
+  "startup.held": "Tietokone lakkasi vastaamasta kahdesti peräkkäin heti freeRGB:n käynnistyttyä. Siksi freeRGB ei nyt käytä mitään laitteita.",
+  "startup.allow": "Käytä laitteita taas seuraavasta käynnistyksestä alkaen"
 }

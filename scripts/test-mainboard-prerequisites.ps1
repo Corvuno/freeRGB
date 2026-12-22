@@ -11,6 +11,11 @@ foreach ($net in @(0,461808,528040,534296)) {
         Require $plan.InstallLibrary 'Runtime deployment must be planned.'
     }
 }
+foreach ($type in @(8,9,10,11,14,30,31,32)) { Require (Test-PortableChassis @($type) 1) "Portable chassis $type admitted." }
+Require ((Test-PortableChassis @(3) 2) -and (Test-PortableChassis @(3) 8)) 'Mobile platform role admitted.'
+Require ((Test-PortableChassis @() 0) -and (Test-PortableChassis @(2) 0)) 'Unknown computer admitted.'
+Require (-not (Test-PortableChassis @(3) 1) -and -not (Test-PortableChassis @() 1) -and -not (Test-PortableChassis @(7) 0)) 'Desktop refused.'
+$null = Test-PortableComputer
 $root = [IO.Path]::GetFullPath("$PSScriptRoot/../target/prerequisite-tests")
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $bootstrap = (Resolve-Path "$PSScriptRoot/../packaging/windows/install-mainboard.ps1").Path

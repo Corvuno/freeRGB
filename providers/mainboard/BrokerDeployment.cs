@@ -303,6 +303,8 @@ internal static class BrokerDeployment
                 version = 1, owner_sid = sid, protocol_version = 1, helper_sha256 = BrokerBuild.HelperSha256
             }));
             SetNewFileOwners(staged); ValidateTree(staged);
+            // Running Setup again is the user's explicit request for another attempt.
+            HardwareStartGuard.Protected().Reset();
             BrokerTransaction.Apply(BrokerTransport.DirectoryPath, staged, backup, registration);
             if (Directory.Exists(backup))
             {
@@ -337,6 +339,7 @@ internal static class BrokerDeployment
         }
         else { registration.ValidateOwner(); registration.Stop(); registration.Remove(); }
         if (Directory.Exists(BrokerTransport.DirectoryPath)) DeleteProtectedTree(BrokerTransport.DirectoryPath);
+        HardwareStartGuard.Protected().Reset();
     }
     private static void Report(string action, string status, string message)
     {

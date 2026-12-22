@@ -106,7 +106,7 @@ try {
     }
     Assert-True (Test-Path -LiteralPath "$group/freeRGB.lnk") 'Start Menu should default on.'
     Assert-True (-not (Test-Path -LiteralPath $desktop)) 'Desktop should default off.'
-    Assert-True ((Get-Startup) -eq ('"' + (Join-Path $app 'freergb-launcher.exe') + '" --daemon-only')) 'Autostart should start only the daemon and quote spaces.'
+    Assert-True ((Get-Startup) -eq ('"' + (Join-Path $app 'freergb-launcher.exe') + '" --daemon-only --autostart')) 'Autostart should start only the daemon and quote spaces.'
     Assert-True (Test-Path -LiteralPath "$app/freergb-gui.exe") 'Native GUI executable missing.'
     Assert-True (-not (Test-Path -LiteralPath "$app/freergb-desktop.exe")) 'Retired Tauri GUI must not be installed.'
     foreach ($file in @('install-mainboard.ps1','remove-mainboard.ps1','stop-installed-tray.ps1','mainboard-prerequisites.psm1','mainboard-packages.json')) {
@@ -124,7 +124,7 @@ try {
     $daemon = $null
     Assert-True (-not (Test-Path -LiteralPath "$group/freeRGB.lnk")) 'Deselected Start Menu shortcut remains.'
     Assert-True (Test-Path -LiteralPath $desktop) 'Selected desktop shortcut missing.'
-    Assert-True ((Get-Startup) -eq ('"' + (Join-Path $app 'freergb-launcher.exe') + '" --daemon-only')) 'Service autostart must always stay registered.'
+    Assert-True ((Get-Startup) -eq ('"' + (Join-Path $app 'freergb-launcher.exe') + '" --daemon-only --autostart')) 'Service autostart must always stay registered.'
     $daemon = Start-Virtual $BinDir
     Install-Test 'upgrade-other-copy-running' 'startmenu'
     Assert-True (-not $daemon.HasExited) 'Setup stopped a daemon from another checkout.'

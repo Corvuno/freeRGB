@@ -11,9 +11,10 @@ internal sealed class BrokerCache
     private string snapshot;
     private long sampled;
     internal static long Now { get { return Stopwatch.GetTimestamp(); } }
-    internal static string Failure(string message)
+    internal static string Failure(string message) { return Reply("faulted", message); }
+    internal static string Reply(string status, string message)
     {
-        return new JavaScriptSerializer().Serialize(new { version = 1, status = "faulted", message = message, hardware = new object[0] });
+        return new JavaScriptSerializer().Serialize(new { version = 1, status = status, message = message, hardware = new object[0] });
     }
     private static Dictionary<string, object> Parse(string text)
     {

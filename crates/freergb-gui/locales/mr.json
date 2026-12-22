@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "हार्डवेअर मॉड्यूल्स अक्षम आहेत.",
   "error.daemon.unknownMethod": "डीमनला ही विनंती माहीत नाही (आवृत्ती जुळत नाही?).",
   "error.daemon.invalidParams": "अवैध विनंती",
-  "error.daemon.unreachable": "freergbd शी संपर्क होत नाही. ते चालू आहे का?"
+  "error.daemon.unreachable": "freergbd शी संपर्क होत नाही. ते चालू आहे का?",
+  "startup.held": "freeRGB सुरू झाल्यानंतर लगेच संगणकाने सलग दोनदा प्रतिसाद देणे थांबवले. म्हणून freeRGB सध्या कोणतेही हार्डवेअर वापरत नाही.",
+  "startup.allow": "पुढील सुरुवातीपासून हार्डवेअर पुन्हा वापरा"
 }

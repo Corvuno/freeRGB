@@ -20,6 +20,9 @@ $result = @{version=1;status='failed';restart_required=$false;message='Installat
 # Machine-readable progress for the Setup progress page: PROGRESS:<percent>:<text>
 function Step([int]$Percent, [string]$Text) { Write-Host ("PROGRESS:{0}:{1}" -f $Percent,$Text); [Console]::Out.Flush() }
 try {
+    if (-not $DownloadOnly -and (Test-PortableComputer)) {
+        throw 'Motherboard support is not available on laptops, tablets and computers of unknown type: looking for fan chips there can freeze Windows. No driver was installed. Lighting is not affected.'
+    }
     Step 5 'Checking installed components'
     Write-Host 'freeRGB: optionale Mainboard-Komponenten werden geprüft und vorbereitet.'
     $netRelease = 0

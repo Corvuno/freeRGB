@@ -1261,5 +1261,7 @@
   "error.daemon.modulesDisabled": "Hardwaremodules zijn uitgeschakeld.",
   "error.daemon.unknownMethod": "De daemon kent dit verzoek niet (versiegeschil?).",
   "error.daemon.invalidParams": "Ongeldig verzoek",
-  "error.daemon.unreachable": "Kan freergbd niet bereiken. Draait het?"
+  "error.daemon.unreachable": "Kan freergbd niet bereiken. Draait het?",
+  "startup.held": "De computer reageerde twee keer achter elkaar niet meer direct nadat freeRGB was gestart. Daarom gebruikt freeRGB nu geen hardware.",
+  "startup.allow": "Hardware weer gebruiken vanaf de volgende start"
 }

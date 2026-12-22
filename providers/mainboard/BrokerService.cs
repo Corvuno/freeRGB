@@ -23,6 +23,10 @@ internal sealed class BrokerService : ServiceBase
     private Thread readerThread, pipeThread;
     private NativeProbeJob pendingProbe;
     private NativeControlBroker controlBroker;
+    // Hardware access starts only once this is set, for the reader and saved curves alike.
+    private readonly ManualResetEvent hardwareAllowed = new ManualResetEvent(false);
+    private readonly HardwareStartGuard startGuard = HardwareStartGuard.Protected();
+    private volatile bool readerAnswered;
 #if BROKER_INSTALLER
     private BackgroundCooling background;
     private readonly object backgroundGate = new object();
@@ -51,14 +55,14 @@ internal sealed class BrokerService : ServiceBase
             MainboardMaintenance.Drain(
                 delegate { lock (backgroundGate) { if (background != null) { background.Dispose(); background = null; } } },
                 delegate { return MainboardMaintenance.Service(controlBroker); },
-                StartBackground);
+                delegate { if (hardwareAllowed.WaitOne(0)) StartBackground(); });
 #else
             MainboardMaintenance.Service(controlBroker);
 #endif
             return;
         }
 #if BROKER_INSTALLER
-        if (command == 130) { StartBackground(); return; }
+        if (command == 130) { if (hardwareAllowed.WaitOne(0)) StartBackground(); return; }
 #endif
         if (command != 128) throw new InvalidOperationException("Unsupported service command.");
         lock (gate)
@@ -142,7 +146,7 @@ internal sealed class BrokerService : ServiceBase
 #if BROKER_INSTALLER
         // Saved curves run from boot without a GUI; each worker reserves its own
         // journal entry, so orphans from a previous crash block until recovered.
-        new Thread(delegate() { if (!stop.WaitOne(5000)) StartBackground(); }) { IsBackground = true, Name = "freeRGB background cooling start" }.Start();
+        new Thread(delegate() { if (WaitHandle.WaitAny(new WaitHandle[] { stop, hardwareAllowed }) == 1 && !stop.WaitOne(5000)) StartBackground(); }) { IsBackground = true, Name = "freeRGB background cooling start" }.Start();
 #endif
         readerThread = new Thread(ReadHardware) { IsBackground = true, Name = "freeRGB motherboard reader supervisor" };
         pipeThread = new Thread(Serve) { IsBackground = true, Name = "freeRGB motherboard snapshot server" };
@@ -163,9 +167,38 @@ internal sealed class BrokerService : ServiceBase
         catch (Exception) { kill(null); throw; }
     }
 
-    private void ReadHardware()
-
+    // Waits out the boot phase, then records the attempt on disk. Returns false
+    // when the service must not touch the hardware in this run.
+    private bool AdmitHardware()
     {
+        string refusal = null;
+#if !BROKER_FIXTURE_CLIENT_AUTH
+        if (PortableComputer.Detect()) refusal = BrokerCache.Reply("no_supported_hardware", PortableComputer.Message);
+#endif
+        if (refusal == null)
+        {
+            if (stop.WaitOne(HardwareStartGuard.SettleDelay())) return false;
+            if (startGuard.Begin()) { hardwareAllowed.Set(); return true; }
+            refusal = BrokerCache.Failure(HardwareStartGuard.BlockedMessage);
+        }
+        do
+        {
+            cache.Store(refusal, BrokerCache.Now);
+            lock (gate)
+                if (pendingProbe != null)
+                {
+                    pendingProbe.Complete(BrokerCache.Failure("Motherboard access is switched off; diagnostic was not dispatched."));
+                    pendingProbe = null;
+                }
+        } while (!stop.WaitOne(2000));
+        return false;
+    }
+
+    private void ReadHardware()
+    {
+        if (!AdmitHardware()) return;
+        var running = Stopwatch.StartNew();
+        int failures = 0;
         while (!stop.WaitOne(0))
         {
             try
@@ -200,6 +233,9 @@ internal sealed class BrokerService : ServiceBase
                             }
 #endif
                             first = false;
+                            readerAnswered = true;
+                            failures = 0;
+                            if (running.ElapsedMilliseconds >= HardwareStartGuard.ProvenMs) startGuard.Complete();
                             NativeProbeJob probe;
                             lock (gate) { probe=pendingProbe; pendingProbe=null; }
                             if (probe != null)
@@ -235,7 +271,9 @@ internal sealed class BrokerService : ServiceBase
                 if (error is OutOfMemoryException) throw;
                 cache.Store(BrokerCache.Failure("Isolated motherboard reader failed (" + error.GetType().Name + ")."), BrokerCache.Now);
             }
-            if (stop.WaitOne(5000)) return; // Bound crash/restart frequency.
+            if (running.ElapsedMilliseconds >= HardwareStartGuard.ProvenMs) startGuard.Complete();
+            // Every restart probes the hardware again, so repeated failures back off.
+            if (stop.WaitOne(HardwareStartGuard.RetryDelay(++failures))) return;
         }
     }
 
@@ -268,8 +306,13 @@ internal sealed class BrokerService : ServiceBase
         }
     }
 
+    // An orderly end proves the machine still worked, unless the very first
+    // hardware access never came back.
+    private void FinishStart() { if (readerAnswered) startGuard.Complete(); }
+    protected override void OnShutdown() { FinishStart(); }
     protected override void OnStop()
     {
+        FinishStart();
         // Close admission first. Let a bounded in-flight diagnostic finish its
         // verified return/journal clear instead of killing it mid-reservation.
         RequestAdditionalTime(45000);
@@ -314,7 +357,7 @@ internal sealed class BrokerService : ServiceBase
 #else
         if (args.Length != 0) return 2;
 #endif
-        using (var service = new BrokerService { ServiceName = Name, CanStop = true, AutoLog = true }) ServiceBase.Run(service);
+        using (var service = new BrokerService { ServiceName = Name, CanStop = true, CanShutdown = true, AutoLog = true }) ServiceBase.Run(service);
         return 0;
     }
 }
