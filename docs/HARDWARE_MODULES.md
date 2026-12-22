@@ -430,8 +430,28 @@ builds Windows and Linux x86_64 packages, the source archive (and checks that
 it builds standalone and that the OpenRGB table regenerates identically), adds
 the module to the existing catalog, signs and verifies it. Tags
 `module-<id>-v<version>` only produce artifacts. A manual run with
-`publish: true` uploads to the `modules` release, created as a **draft**; it
-becomes visible to freeRGB only after a person publishes it.
+`publish: true` (from `main` only) uploads to the `modules` release, created as
+a **draft**; it becomes visible to freeRGB only after a person publishes it.
+Pull requests that change the pipeline rehearse all steps with a throwaway key.
+
+First publication, step by step:
+
+1. Check that the secret `FREERGB_MODULE_SIGNING_KEY` exists (Settings → Secrets
+   and variables → Actions). `freergb-module-tool pubkey --key <file>` must print
+   the key in `release-keys.txt`. If the private key is lost, create a new one,
+   replace the public key and ship a new application version: installed versions
+   only trust the key compiled into them.
+2. Actions → Hardware modules → Run workflow on `main`, module `razer-chroma`,
+   `publish` enabled.
+3. Review the draft release `modules`: `catalog.json`, `catalog.json.sig`, one
+   Windows, one Linux and one source archive.
+4. Publish the draft. Keep "Set as a pre-release" on, so that it never becomes
+   the latest release that the stable updater reads.
+
+Later runs continue the published catalog: other modules stay, the sequence
+rises, and a module version that is already published is refused, so raise the
+version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
+updates the published release directly, without another draft.
 
 Local equivalent:
 

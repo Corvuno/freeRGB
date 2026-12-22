@@ -2,7 +2,16 @@ name: Hardware modules
 # Builds, packages, source-archives and signs downloadable hardware modules.
 # See docs/HARDWARE_MODULES.md. Nothing is published unless a person starts the
 # workflow manually with `publish: true`; tag pushes only produce artifacts.
+# Pull requests that change the pipeline rehearse it with a throwaway key.
 on:
+  pull_request:
+    paths:
+      - .github/workflows/modules.yml
+      - packaging/modules/**
+      - scripts/module-catalog.sh
+      - scripts/freeze-module-source.py
+      - modules/razer-chroma/**
+      - crates/freergb-module-tool/**
   push:
     tags: ['module-*-v*']
   workflow_dispatch:
@@ -18,6 +27,11 @@ on:
 
 permissions:
   contents: read
+
+# Catalog updates read, extend and replace one release: never run two at once.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('modules-{0}', github.ref) || 'modules-release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   MODULE: ${{ inputs.module || 'razer-chroma' }}
@@ -98,6 +112,7 @@ jobs:
           cd ..
           if [ "$MODULE" = "razer-chroma" ]; then
             node scripts/openrgb/port-razer-devices.mjs openrgb "$OPENRGB_COMMIT"
+            cargo fmt --package freergb-module-razer-chroma
             git diff --exit-code -- modules/razer-chroma/src/devices_table.rs
           elif [ "$MODULE" = "redragon-mouse" ]; then
             node scripts/openrgb/port-redragon-devices.mjs openrgb "$OPENRGB_COMMIT"
@@ -282,7 +297,33 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  rehearsal:
+    if: github.event_name == 'pull_request'
+    needs: [build, source]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Build tool
+        run: cargo build --release --locked -p freergb-module-tool
+      - name: Sign and verify with a throwaway key, then continue that catalog
+        run: |
+          set -euo pipefail
+          cp -r dist next
+          pub=$(target/release/freergb-module-tool keygen --out "$RUNNER_TEMP/throwaway.key")
+          scripts/module-catalog.sh "$MODULE" dist "$RUNNER_TEMP/throwaway.key" "$pub"
+          scripts/module-catalog.sh "$MODULE" next "$RUNNER_TEMP/throwaway.key" "$pub" dist
+          test "$(jq .sequence next/catalog.json)" = 2
+
   catalog:
+    if: github.event_name != 'pull_request'
     needs: [build, source]
     runs-on: ubuntu-latest
     permissions:
@@ -311,21 +352,33 @@ jobs:
           if [ -z "$SIGNING_KEY" ]; then
             echo "::error::Secret FREERGB_MODULE_SIGNING_KEY is not configured (see docs/HARDWARE_MODULES.md)"; exit 1
           fi
-          tool=target/release/freergb-module-tool
-          # Continue the existing catalog so other modules and the sequence stay.
-          gh release download modules --pattern catalog.json --dir dist 2>/dev/null || echo "starting a new catalog"
+          # Continue the existing release so other modules and the sequence stay.
+          # Only a missing release may start a new catalog; any other error stops.
+          previous=()
+          if state=$(gh release view modules --json isDraft --jq .isDraft 2> "$RUNNER_TEMP/view.err"); then
+            mkdir "$RUNNER_TEMP/previous"
+            gh release download modules --pattern 'catalog.json*' --dir "$RUNNER_TEMP/previous"
+            while IFS= read -r name; do
+              gh release download modules --pattern "$name" --dir "$RUNNER_TEMP/previous"
+            done < <(jq -r '.modules[] | (.artifacts[], .source) | .url' "$RUNNER_TEMP/previous/catalog.json")
+            if [ "$state" = false ]; then
+              # Published packages are immutable: users may be downloading them.
+              for p in dist/*.zip; do
+                if [ -e "$RUNNER_TEMP/previous/${p##*/}" ]; then
+                  echo "::error::${p##*/} is already published; raise the version in modules/$MODULE/Cargo.toml"; exit 1
+                fi
+              done
+            fi
+            previous=("$RUNNER_TEMP/previous")
+          elif grep -qi 'release not found' "$RUNNER_TEMP/view.err"; then
+            echo "starting a new catalog"
+          else
+            cat "$RUNNER_TEMP/view.err"; exit 1
+          fi
           umask 077 && printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/module.key"
-          packages=(); for p in dist/freergb-module-$MODULE-*-x86_64-*.zip; do packages+=(--package "$p"); done
-          FREERGB_CATALOG_DATE=$(date -u +%F) $tool add --catalog dist/catalog.json --name "$(jq -r .name modules/$MODULE/module-info.json)" \
-            "${packages[@]}" --source-package dist/freergb-module-$MODULE-*-source.zip \
-            --origin-project "$(jq -r .origin.project modules/$MODULE/module-info.json)" \
-            --origin-url "$(jq -r .origin.url modules/$MODULE/module-info.json)" \
-            --origin-commit "$(jq -r .origin.commit modules/$MODULE/module-info.json)" \
-            $(jq -r '.vendors[] | "--vendor " + .' modules/$MODULE/module-info.json)
-          $tool sign --key "$RUNNER_TEMP/module.key" --catalog dist/catalog.json
-          rm -f "$RUNNER_TEMP/module.key"
+          trap 'rm -f "$RUNNER_TEMP/module.key"' EXIT
           pub=$(grep -Ev '^\s*(#|$)' crates/freergb-modules/keys/release-keys.txt | head -n1)
-          $tool verify --pubkey "$pub" --dir dist
+          scripts/module-catalog.sh "$MODULE" dist "$RUNNER_TEMP/module.key" "$pub" "${previous[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-release
@@ -335,6 +388,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view modules >/dev/null 2>&1 || gh release create modules --draft --title "Hardware modules" \
-            --notes "Signed hardware module catalog and packages. Licenses and sources: see each module's source archive."
-          gh release upload modules dist/catalog.json dist/catalog.json.sig dist/freergb-module-*.zip --clobber
+          set -euo pipefail
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Publish only from main"; exit 1
+          fi
+          # Prerelease: "modules" must never become the repository's latest
+          # release, which the stable in-app updater reads.
+          gh release view modules >/dev/null 2>&1 || gh release create modules --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Hardware modules" \
+            --notes "Signed hardware module catalog and packages, downloaded by freeRGB itself. Licenses and sources: see each module's source archive."
+          # Packages first; the catalog is the commit point.
+          gh release upload modules dist/freergb-module-*.zip --clobber
+          gh release upload modules dist/catalog.json.sig dist/catalog.json --clobber
