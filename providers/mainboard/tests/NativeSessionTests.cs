@@ -196,8 +196,74 @@ internal static class NativeSessionTests
             Assert((string)session.View()["state"] == "emergency" && port.Owned,"Transport silently restored/released after emergency.");
         }
     }
+    // A read timeout must be reported even when .NET has no free I/O thread:
+    // every one of them is blocked here, as on a stalled computer.
+    private static void TimeoutWithoutIoThreads()
+    {
+        int workers, io, minWorkers, minIo;
+        ThreadPool.GetMaxThreads(out workers,out io); ThreadPool.GetMinThreads(out minWorkers,out minIo);
+        int limit = Math.Max(minIo,Environment.ProcessorCount);
+        var user = WindowsIdentity.GetCurrent().User;
+        var pipes = new List<IDisposable>();
+        var release = new ManualResetEvent(false);
+        var blocked = new CountdownEvent(limit);
+        Assert(ThreadPool.SetMaxThreads(workers,limit),"Fixture could not limit the I/O threads.");
+        try
+        {
+            var servers = new List<NamedPipeServerStream>(); var clients = new List<NamedPipeClientStream>();
+            for (int i = 0; i <= limit; i++) // The last pair is the one under test.
+            {
+                string name = "freergb-native-starved-fixture-"+Guid.NewGuid().ToString("N");
+                var server = BrokerTransport.CreateServer(name,user); pipes.Add(server); servers.Add(server);
+                var client = BrokerTransport.Connect(name); pipes.Add(client); clients.Add(client);
+                server.WaitForConnection();
+            }
+            for (int i = 0; i < limit; i++)
+                clients[i].BeginRead(new byte[1],0,1,delegate { blocked.Signal(); release.WaitOne(); },null);
+            for (int i = 0; i < limit; i++) BrokerTransport.Write(servers[i],new byte[] { 6 });
+            Assert(blocked.Wait(20000),"Fixture did not block every I/O thread.");
+            bool timedOut = false;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try { BrokerTransport.ReadRecord(clients[limit],100,64); } catch (TimeoutException) { timedOut = true; }
+            Assert(timedOut && clock.ElapsedMilliseconds < 1000,"Blocked I/O threads delayed a pipe timeout.");
+            // The cancelled read is really gone: it must not swallow the next record.
+            BrokerTransport.Write(servers[limit],Encoding.ASCII.GetBytes("next\n"));
+            Assert(BrokerTransport.ReadRecord(clients[limit],2000,64) == "next","A timed-out read consumed later data.");
+        }
+        finally
+        {
+            release.Set();
+            foreach (var pipe in pipes) pipe.Dispose();
+            ThreadPool.SetMaxThreads(workers,io);
+        }
+    }
+    // A client that connects and leaves at once must not end the pipe server.
+    private static void ClientLeavesEarly()
+    {
+        string name = "freergb-native-early-fixture-"+Guid.NewGuid().ToString("N");
+        using (var server = BrokerTransport.CreateServer(name,WindowsIdentity.GetCurrent().User))
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var accepting = Task.Run(delegate { server.WaitForConnection(); });
+                NamedPipeClientStream client = null;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (client == null && !accepting.IsFaulted && clock.ElapsedMilliseconds < 3000)
+                {
+                    try { client = BrokerTransport.Connect(name); } // Busy until the server waits again.
+                    catch (System.ComponentModel.Win32Exception error) { if (error.NativeErrorCode != 231) throw; Thread.Sleep(10); }
+                }
+                Assert(client != null,"A client that left early ended the pipe server.");
+                using (client) accepting.Wait(3000);
+                BrokerTransport.ServeClient(server,delegate { return "{}"; },new object());
+            }
+        }
+    }
     internal static void Run()
     {
+        TimeoutWithoutIoThreads();
+        ClientLeavesEarly();
+        Console.WriteLine("PASS: pipe timeout with every I/O thread blocked, pipe server survives early leavers. Synthetic only.");
         SlowStartup(2000); SlowStartup(4000); SlowStartup(-1);
         Console.WriteLine("PASS: 2/4-second initialization receipts, bounded missing greeting, single acquisition and explicit return. Synthetic only.");
         Policy(); Pipe(false,false); Pipe(true,false); Pipe(false,true);

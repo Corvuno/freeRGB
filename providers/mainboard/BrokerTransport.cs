@@ -44,6 +44,12 @@ internal static class BrokerTransport
     private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CancelIoEx(SafePipeHandle handle, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool ReadFile(SafePipeHandle handle, IntPtr buffer, int count, IntPtr transferred, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool WriteFile(SafePipeHandle handle, IntPtr buffer, int count, IntPtr transferred, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetOverlappedResult(SafePipeHandle handle, IntPtr overlapped, out int transferred, bool wait);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr OpenSCManager(string machine, string database, uint access);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -162,19 +168,77 @@ internal static class BrokerTransport
         finally { CloseServiceHandle(manager); }
     }
 
-    private static void AwaitIo(Task operation, Stream stream, int timeout)
+    // Bounded read or write. Returns the byte count; zero from a read means the
+    // peer has gone. Throws TimeoutException only after the I/O has really ended.
+    private static int Transfer(Stream stream, bool write, byte[] buffer, int count, int timeout)
     {
-        if (timeout > 0 && operation.Wait(timeout)) return;
         var pipe = stream as PipeStream;
-        if (pipe != null)
+        if (pipe != null) return TransferPipe(pipe.SafePipeHandle, write, buffer, count, timeout);
+        // Redirected worker output and test streams have no overlapped handle.
+        Task operation = write ? stream.WriteAsync(buffer, 0, count) : stream.ReadAsync(buffer, 0, count);
+        if (timeout <= 0 || !operation.Wait(timeout)) throw new TimeoutException("Broker I/O timed out.");
+        return write ? count : ((Task<int>)operation).Result;
+    }
+
+    // Waits on the kernel's own completion event. PipeStream.ReadAsync reports a
+    // cancellation only after a thread-pool callback has thrown and handled an
+    // exception. On a busy or cold computer that took more than the one second
+    // allowed here, although Windows had long ended the I/O.
+    private static int TransferPipe(SafePipeHandle handle, bool write, byte[] buffer, int count, int timeout)
+    {
+        var done = new ManualResetEvent(false);
+        IntPtr data = IntPtr.Zero, overlapped = IntPtr.Zero;
+        bool pending = false;
+        try
         {
-            CancelIoEx(pipe.SafePipeHandle, IntPtr.Zero);
-            bool completed;
-            try { completed = operation.Wait(1000); }
-            catch (AggregateException) { completed = true; }
-            if (!completed) throw new InvalidOperationException("Pipe I/O cancellation failed; stop the broker.");
+            data = Marshal.AllocHGlobal(Math.Max(count, 1));
+            if (write) Marshal.Copy(buffer, 0, data, count);
+            overlapped = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(NativeOverlapped)));
+            // The low bit keeps this completion away from the .NET completion port
+            // the handle is bound to; .NET does not know this OVERLAPPED.
+            var state = new NativeOverlapped { EventHandle = new IntPtr(done.SafeWaitHandle.DangerousGetHandle().ToInt64() | 1) };
+            Marshal.StructureToPtr(state, overlapped, false);
+            bool started = write ? WriteFile(handle, data, count, IntPtr.Zero, overlapped) : ReadFile(handle, data, count, IntPtr.Zero, overlapped);
+            if (!started)
+            {
+                int error = Marshal.GetLastWin32Error();
+                if (error != 997) return Ended(write, error); // ERROR_IO_PENDING
+                pending = true;
+                if (!done.WaitOne(Math.Max(timeout, 0)))
+                {
+                    // A closed handle has already cancelled its I/O.
+                    try { CancelIoEx(handle, overlapped); } catch (ObjectDisposedException) { }
+                    if (!done.WaitOne(1000)) throw new InvalidOperationException("Pipe I/O cancellation failed; stop the broker.");
+                    pending = false;
+                    throw new TimeoutException("Broker I/O timed out.");
+                }
+                pending = false;
+            }
+            int transferred;
+            if (!GetOverlappedResult(handle, overlapped, out transferred, false)) return Ended(write, Marshal.GetLastWin32Error());
+            if (write && transferred != count) throw new IOException("Incomplete pipe write.");
+            if (!write) Marshal.Copy(data, buffer, 0, transferred);
+            return transferred;
         }
-        throw new TimeoutException("Broker I/O timed out.");
+        finally
+        {
+            // Windows may still write to this memory after a failed cancellation,
+            // so leaking it is the only safe choice then.
+            if (pending) GC.SuppressFinalize(done.SafeWaitHandle);
+            else
+            {
+                Marshal.FreeHGlobal(overlapped);
+                Marshal.FreeHGlobal(data);
+                done.Dispose();
+            }
+        }
+    }
+
+    private static int Ended(bool write, int error)
+    {
+        // BROKEN_PIPE, NO_DATA, PIPE_NOT_CONNECTED: the peer has gone.
+        if (!write && (error == 109 || error == 232 || error == 233)) return 0;
+        throw new IOException("Pipe I/O failed.", new Win32Exception(error));
     }
 
     /// <summary>Hard limit for one client exchange (request, reply, acknowledgment).</summary>
@@ -216,15 +280,13 @@ internal static class BrokerTransport
 
     internal static void Write(Stream stream, byte[] bytes)
     {
-        AwaitIo(stream.WriteAsync(bytes, 0, bytes.Length), stream, 2000);
+        Transfer(stream, true, bytes, bytes.Length, 2000);
     }
 
     internal static bool ReadAcknowledgment(Stream stream)
     {
         byte[] ack = new byte[1];
-        var read = stream.ReadAsync(ack, 0, 1);
-        AwaitIo(read, stream, 2000);
-        return read.Result == 1 && ack[0] == 6;
+        return Transfer(stream, false, ack, 1, 2000) == 1 && ack[0] == 6;
     }
 
     internal static NamedPipeServerStream CreateServer(string name, SecurityIdentifier user)
@@ -294,10 +356,8 @@ internal static class BrokerTransport
         for (int i = 0; i < expected.Length; i++)
         {
             byte[] value = new byte[1];
-            var read = stream.ReadAsync(value, 0, 1);
             int remaining = 2000 - checked((int)clock.ElapsedMilliseconds);
-            AwaitIo(read, stream, remaining);
-            if (read.Result != 1 || value[0] != expected[i]) return false;
+            if (Transfer(stream, false, value, 1, remaining) != 1 || value[0] != expected[i]) return false;
         }
         return true;
     }
@@ -318,9 +378,7 @@ internal static class BrokerTransport
             {
                 int remaining = timeout - checked((int)clock.ElapsedMilliseconds);
                 if (remaining <= 0) throw new TimeoutException("Broker reply timed out.");
-                var read = stream.ReadAsync(buffer, 0, Math.Min(buffer.Length, limit - (int)bytes.Length));
-                AwaitIo(read, stream, remaining);
-                int count = read.Result;
+                int count = Transfer(stream, false, buffer, Math.Min(buffer.Length, limit - (int)bytes.Length), remaining);
                 if (count == 0) throw new EndOfStreamException();
                 int newline = Array.IndexOf(buffer, (byte)10, 0, count);
                 if (newline >= 0)
