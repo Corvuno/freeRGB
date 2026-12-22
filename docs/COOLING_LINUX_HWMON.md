@@ -57,10 +57,15 @@ Without it, headers are listed read-only.
   Nothing is written until you assign a header.
 * **Capture and journal.** Before the first write freeRGB records the original
   `pwmN_enable` (BIOS automatic mode) and `pwmN` value in
-  `hwmon-control-journal.json`. A daemon that crashed or was killed restores
-  them on its next start.
+  `hwmon-control-journal.json`. When the daemon crashes, is killed or hangs, the
+  separate guard process restores them within about 5 seconds
+  ([COOLING_SAFETY.md](COOLING_SAFETY.md#emergency-fan-guard)); the next start
+  restores them again.
+* **No guard, no control.** A header is only taken while the guard answers. If
+  it stays away for 5 s, headers return to firmware (`state: "unguarded"`) and
+  resume with the next guard.
 * **Return to firmware** on release, "Return all headers to BIOS", pause, normal
-  daemon shutdown (SIGINT/`daemon.shutdown`) and every fault.
+  daemon shutdown (SIGINT/SIGTERM/`daemon.shutdown`) and every fault.
 * **Limits.** Fans keep a 40% minimum. Headers marked as pump stay at 100%.
   0% (fan stop) and pump reduction need the global unrestricted switch
   (`cooling.support.settings`, same switch as on Windows) plus "Allow fan stop".
@@ -85,7 +90,7 @@ header moves (watch the RPM) before you rely on a curve.
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `cooling.hwmon.get` | – | `started`, `board`, `paused`, `unrestricted`, `floor_percent`, `chips[]` (temps, fans, pwms with `channel_id`, `writable`, `paired_fan`), `assignments[]`, `status[]` |
+| `cooling.hwmon.get` | – | `started`, `board`, `paused`, `guard` (`ready`, `starting`, `lost`), `unrestricted`, `floor_percent`, `chips[]` (temps, fans, pwms with `channel_id`, `writable`, `paired_fan`), `assignments[]`, `status[]` |
 | `cooling.hwmon.set` | `{channel_id, mode:"manual", percent}` or `{channel_id, mode:"curve", curve, sensor_id}`, optional `pump`, `allow_stop` | `true`; needs the setup wizard's safety acknowledgement |
 | `cooling.hwmon.release` | `{channel_id}` or `{}` for all | `{released}` |
 

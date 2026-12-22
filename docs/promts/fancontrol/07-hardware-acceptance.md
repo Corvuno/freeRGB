@@ -166,6 +166,10 @@ Source review: `docs/legal/FAN_CONTROL_DEFAULTS.md`.
   refusal of reduction before separate confirmation, and forbidden fan-stop
   shaping. Use mocks for reduction/unlock checks until owner authorizes each
   physical step; never reduce the identified AIO pump in this session plan.
+- **FC-guard (owner hardware, open):** with one hwmon header and one GPU fan at a
+  safe manual duty, `kill -9` and `kill -STOP` the daemon (Windows: end or suspend
+  the process without `--fan-guard`). Record the time until BIOS/driver control
+  is back; expected at most 5 s. Only simulated so far.
 - **FC-return (owner hardware):** record stop, revoke, crash/restart, suspend,
   driver failure and power-loss behavior separately for Windows tiers, hwmon,
   GPU and plugins. Confirm actual firmware/driver return, retained unresolved

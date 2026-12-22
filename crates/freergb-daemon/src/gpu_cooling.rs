@@ -8,8 +8,9 @@
 //!
 //! Invariants, mirroring the motherboard providers:
 //! * a fan id is journaled durably (fsync + atomic rename) *before* the first
-//!   write, so a crashed daemon hands every journaled fan back to driver auto
-//!   on its next start; no journal (no state dir, I/O error) means no control;
+//!   write; the guard process (`fan_guard.rs`) hands journaled fans back to
+//!   driver auto when the daemon crashes or hangs, and the next start does so
+//!   again; no journal (no state dir, I/O error) means no control;
 //! * an entry leaves the journal only after a successful release: failed
 //!   returns, unknown fans and unreadable journals stay unresolved and block
 //!   new acquisition of that fan until recovery is proven;
@@ -18,10 +19,12 @@
 //! * duty never goes below the fan's floor (40% or the driver minimum);
 //! * a missing/stale/fail-safe composite output means 100%.
 use crate::composite_feed::CompositeFeed;
+use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 const FAN_FLOOR: f32 = freergb_control::fan_support::SAFE_FAN_FLOOR as f32;
@@ -68,8 +71,9 @@ pub enum GpuMode {
     },
 }
 
+/// `deny_unknown_fields` does not work together with `flatten` (it rejects
+/// `mode` itself); unknown fields are refused by `GpuMode`.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct GpuAssignment {
     pub fan_id: String,
     #[serde(flatten)]
@@ -102,7 +106,20 @@ struct Journal {
     fans: Vec<String>,
 }
 
+pub(crate) fn journal_file(state_dir: &std::path::Path) -> PathBuf {
+    state_dir.join("gpu-control-journal.json")
+}
+
+/// Journal content for the guard process, which never modifies the file.
+pub(crate) fn parse_journal(bytes: &[u8]) -> Option<Vec<String>> {
+    serde_json::from_slice::<Journal>(bytes)
+        .ok()
+        .map(|j| j.fans)
+}
+
 struct Active {
+    /// Returned to driver auto because no guard process was available.
+    unguarded: bool,
     backend: usize,
     assignment: GpuAssignment,
     applied: Option<f32>,
@@ -125,6 +142,9 @@ pub struct GpuCooling {
     paused: bool,
     started: bool,
     epoch: Option<Instant>,
+    /// Independent guard process; `None` only without a daemon (tests).
+    guard: Option<Arc<GuardLink>>,
+    last_tick: Option<Instant>,
 }
 
 impl GpuCooling {
@@ -135,9 +155,18 @@ impl GpuCooling {
         gpu
     }
 
+    /// From now on fans are only taken while this guard answers.
+    pub fn set_guard(&mut self, guard: Arc<GuardLink>) {
+        self.guard = Some(guard);
+    }
+
     /// Production backends available on this platform (none fail hard).
     pub fn platform_backends() -> Vec<Box<dyn GpuBackend>> {
         let mut out: Vec<Box<dyn GpuBackend>> = Vec::new();
+        #[cfg(feature = "cooling-fixture")]
+        if let Some(dir) = std::env::var_os("FREERGB_SIM_GPU_DIR") {
+            return vec![Box::new(file_simulated::FileGpu(dir.into()))];
+        }
         match nvml::Nvml::load() {
             Ok(nvml) => out.push(Box::new(nvml)),
             Err(error) => tracing::debug!(%error, "NVML not available; no NVIDIA fan control"),
@@ -152,9 +181,7 @@ impl GpuCooling {
     }
 
     fn journal_path(&self) -> Option<PathBuf> {
-        self.state_dir
-            .as_ref()
-            .map(|d| d.join("gpu-control-journal.json"))
+        self.state_dir.as_deref().map(journal_file)
     }
 
     /// Persists active + unresolved fans. An empty set removes the file.
@@ -303,6 +330,9 @@ impl GpuCooling {
             if self.active.len() >= MAX_ASSIGNMENTS {
                 return Err("too many GPU fan assignments".into());
             }
+            if self.guard.as_ref().is_some_and(|g| !g.ready()) {
+                return Err("The fan guard process is not running; retry in a few seconds".into());
+            }
             if self.unresolved.contains(&fan.id) {
                 self.retry_unresolved();
                 self.write_journal()?;
@@ -315,6 +345,7 @@ impl GpuCooling {
             self.active.insert(
                 fan.id.clone(),
                 Active {
+                    unguarded: false,
                     backend,
                     assignment: assignment.clone(),
                     applied: None,
@@ -398,6 +429,46 @@ impl GpuCooling {
     /// One control step (called every second). A failed write releases that
     /// fan to driver auto and records a fault.
     pub fn tick(&mut self, feed: &CompositeFeed, now: Instant) {
+        let Some(guard) = self.guard.clone() else {
+            return self.control_step(feed, now, false);
+        };
+        // Before the first write: the guard stops returning fans we take back.
+        guard.beat(Source::Gpu);
+        // Not `now`: it may predate a long wait for the engine lock.
+        let gap = self
+            .last_tick
+            .replace(Instant::now())
+            .is_some_and(|at| at.elapsed() >= RETAKE_GAP);
+        if guard.lost() {
+            self.return_unguarded();
+        } else {
+            self.control_step(feed, now, gap);
+        }
+        guard.beat(Source::Gpu);
+    }
+
+    /// Without a guard nobody could return the fans after a hang, so they go
+    /// back to driver auto now. Assignments resume with the next guard.
+    fn return_unguarded(&mut self) {
+        if self.paused {
+            return;
+        }
+        for (id, active) in &mut self.active {
+            if active.unguarded {
+                continue;
+            }
+            match self.backends[active.backend].release(id) {
+                Ok(()) => {
+                    active.unguarded = true;
+                    active.applied = None;
+                }
+                Err(error) => tracing::error!(fan = %id, %error, "unguarded GPU fan not released"),
+            }
+        }
+    }
+
+    /// `retake`: the guard may have returned the fans since the last step.
+    fn control_step(&mut self, feed: &CompositeFeed, now: Instant, retake: bool) {
         if self.paused {
             return;
         }
@@ -420,7 +491,13 @@ impl GpuCooling {
                 GpuMode::Composite { output } => feed.duty(output, now),
             }
             .clamp(floor, 100.0);
-            match backend.set_duty(&id, target) {
+            let retaken = if retake || active.unguarded {
+                backend.take_control(&id)
+            } else {
+                Ok(())
+            };
+            active.unguarded = false;
+            match retaken.and_then(|()| backend.set_duty(&id, target)) {
                 Ok(()) => active.applied = Some(target),
                 Err(error) => {
                     let released = backend.release(&id);
@@ -451,6 +528,7 @@ impl GpuCooling {
                     "floor_percent": self.floor(&f.id),
                     "assignment": active.map(|a| &a.assignment),
                     "applied_percent": active.and_then(|a| a.applied),
+                    "unguarded": active.is_some_and(|a| a.unguarded),
                     "interlock": active.and_then(|a| a.interlocked),
                     "fault": self.faults.get(&f.id),
                 })
@@ -459,6 +537,7 @@ impl GpuCooling {
         json!({
             "started": self.started,
             "paused": self.paused,
+            "guard": self.guard.as_ref().map(|g| g.status()),
             "backends": self.backends.iter().map(|b| b.name()).collect::<Vec<_>>(),
             "fans": fans,
         })
@@ -567,6 +646,59 @@ pub mod simulated {
         }
         fn temperature_c(&mut self, id: &str) -> Option<f32> {
             self.with(id, |f| f.temp_c.ok_or_else(String::new)).ok()
+        }
+    }
+}
+
+/// GPU fans in a directory, shared by real processes in the guard tests. A file
+/// `fanN` holds `auto` or `manual <percent>`; while `block` exists a duty write
+/// hangs like a stuck driver call.
+#[cfg(feature = "cooling-fixture")]
+mod file_simulated {
+    use super::{GpuBackend, GpuFan};
+    use std::path::PathBuf;
+
+    pub struct FileGpu(pub PathBuf);
+
+    impl FileGpu {
+        fn write(&self, id: &str, value: &str) -> Result<(), String> {
+            let name = id.strip_prefix("sim:").ok_or("unknown fan")?;
+            std::fs::write(self.0.join(name), value).map_err(|e| e.to_string())
+        }
+    }
+
+    impl GpuBackend for FileGpu {
+        fn name(&self) -> &'static str {
+            "simulated"
+        }
+        fn discover(&mut self) -> Vec<GpuFan> {
+            (0..2)
+                .map(|index| GpuFan {
+                    id: format!("sim:fan{index}"),
+                    vendor: "simulated",
+                    gpu_name: "Simulated GPU".into(),
+                    index,
+                    duty_percent: None,
+                    controllable: true,
+                    reason: None,
+                    min_percent: 30.0,
+                })
+                .collect()
+        }
+        fn take_control(&mut self, id: &str) -> Result<(), String> {
+            self.write(id, "manual 100")
+        }
+        fn set_duty(&mut self, id: &str, percent: f32) -> Result<(), String> {
+            while self.0.join("block").exists() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            self.write(id, &format!("manual {percent}"))
+        }
+        fn release(&mut self, id: &str) -> Result<(), String> {
+            self.write(id, "auto")
+        }
+        fn temperature_c(&mut self, _id: &str) -> Option<f32> {
+            Some(45.0)
         }
     }
 }
@@ -689,6 +821,16 @@ mod tests {
     }
 
     #[test]
+    fn assignments_parse_as_documented_and_refuse_unknown_fields() {
+        let parse = |v: Value| serde_json::from_value::<GpuAssignment>(v);
+        let value = json!({"fan_id": "sim:gpu0/fan0", "mode": "manual", "percent": 60.0});
+        assert_eq!(parse(value).unwrap(), manual(60.0));
+        assert!(parse(json!({"fan_id": "a", "mode": "composite", "output": "gpu"})).is_ok());
+        assert!(parse(json!({"fan_id": "a", "mode": "manual", "percent": 60.0, "x": 1})).is_err());
+        assert!(parse(json!({"mode": "manual", "percent": 60.0})).is_err());
+    }
+
+    #[test]
     fn take_set_and_release_return_to_driver_auto() {
         let sim = SimulatedGpu::with_fans(&["sim:gpu0/fan0"]);
         let state = dir("release");
@@ -805,6 +947,32 @@ mod tests {
         );
         assert!(!state.join("gpu-control-journal.json").exists());
         drop(gpu);
+    }
+
+    #[test]
+    fn fans_are_only_controlled_while_a_guard_answers() {
+        use std::time::Duration;
+        let sim = SimulatedGpu::with_fans(&["sim:gpu0/fan0"]);
+        let mut gpu = controller(&sim, &dir("guard"));
+        let guard = GuardLink::fake(false);
+        gpu.set_guard(guard.clone());
+        assert!(gpu.assign(manual(60.0)).unwrap_err().contains("guard"));
+        assert!(!sim.fan("sim:gpu0/fan0").manual);
+        guard.set_fake(true, Duration::ZERO);
+        gpu.assign(manual(60.0)).unwrap();
+        assert_eq!(duty_after_tick(&mut gpu, &sim, Instant::now()), 60.0);
+        guard.set_fake(false, crate::fan_guard::LOST_AFTER);
+        gpu.tick(&CompositeFeed::default(), Instant::now());
+        assert!(!sim.fan("sim:gpu0/fan0").manual);
+        assert_eq!(gpu.view()["fans"][0]["unguarded"], true);
+        guard.set_fake(true, Duration::ZERO);
+        assert_eq!(duty_after_tick(&mut gpu, &sim, Instant::now()), 60.0);
+        assert!(sim.fan("sim:gpu0/fan0").manual);
+        // The guard returned the fan while this loop was hung.
+        sim.clone().release("sim:gpu0/fan0").unwrap();
+        gpu.last_tick = Instant::now().checked_sub(RETAKE_GAP);
+        assert_eq!(duty_after_tick(&mut gpu, &sim, Instant::now()), 60.0);
+        assert!(gpu.view()["fans"][0]["fault"].is_null());
     }
 
     fn duty_after_tick(gpu: &mut GpuCooling, sim: &SimulatedGpu, at: Instant) -> f32 {

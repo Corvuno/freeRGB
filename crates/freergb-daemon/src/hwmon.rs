@@ -9,7 +9,8 @@
 //! invariants:
 //!
 //! * the original `pwmN_enable`/`pwmN` are captured before the first write and
-//!   journaled to disk, so a crashed daemon restores them on its next start;
+//!   journaled to disk; the guard process (`fan_guard.rs`) restores them when
+//!   the daemon crashes or hangs, and the next start does so again;
 //! * release, daemon shutdown and every fault restore the captured firmware mode;
 //! * fans keep a 40% floor unless the global unrestricted switch allows fan stop;
 //! * missing/stale temperature input or the curve's critical temperature drive
@@ -17,6 +18,7 @@
 //! * readback after each write; if the driver/BIOS takes the header back
 //!   (`pwmN_enable` no longer manual) we re-assert once, then fault and restore;
 //! * a stalled tachometer (0 RPM while commanded >= 40%) faults the channel.
+use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
 use crate::mainboard::{BoardIdentity, Channel, ProviderSummary, SensorEntry};
 use freergb_control::{CurveController, FanCurve};
 use freergb_device_api::SensorReading;
@@ -350,6 +352,9 @@ struct Shared {
     error: Option<String>,
     /// Headers whose return to firmware is not proven; they stay journaled.
     unresolved: Vec<Original>,
+    /// Independent guard process; `None` only without a daemon (tests).
+    guard: Option<Arc<GuardLink>>,
+    last_tick: Option<Instant>,
 }
 
 pub struct HwmonProvider {
@@ -407,6 +412,8 @@ impl HwmonProvider {
                 paused: false,
                 error: None,
                 unresolved: Vec::new(),
+                guard: None,
+                last_tick: None,
             })),
             stop: Arc::new((Mutex::new(false), Condvar::new())),
             worker: None,
@@ -415,9 +422,11 @@ impl HwmonProvider {
     }
 
     fn journal_path(&self) -> Option<PathBuf> {
-        self.state_dir
-            .as_ref()
-            .map(|d| d.join("hwmon-control-journal.json"))
+        self.state_dir.as_deref().map(journal_file)
+    }
+    /// From now on fans are only taken while this guard answers.
+    pub fn set_guard(&self, guard: Arc<GuardLink>) {
+        lock(&self.shared).guard = Some(guard);
     }
     fn config_path(&self) -> Option<PathBuf> {
         self.state_dir
@@ -548,6 +557,9 @@ impl HwmonProvider {
         }
         if shared.active.len() >= MAX_ASSIGNMENTS {
             return Err("too many controlled hwmon channels".into());
+        }
+        if shared.guard.as_ref().is_some_and(|g| !g.ready()) {
+            return Err("The fan guard process is not running; retry in a few seconds".into());
         }
         let chip = shared
             .chips
@@ -847,6 +859,7 @@ impl HwmonProvider {
             "started": self.started,
             "board": self.board,
             "paused": shared.paused,
+            "guard": shared.guard.as_ref().map(|g| g.status()),
             "unrestricted": shared.unrestricted,
             "floor_percent": FAN_FLOOR,
             "chips": shared.chips.iter().map(|c| json!({
@@ -934,6 +947,57 @@ fn fault(shared: &mut Shared, id: &str, message: String) {
 /// One control step for every active channel. Returns whether the active set
 /// changed (journal must be rewritten).
 fn tick(shared: &mut Shared) -> bool {
+    let Some(guard) = shared.guard.clone() else {
+        return control_step(shared);
+    };
+    // Before the first write: the guard stops returning fans we take back.
+    guard.beat(Source::Hwmon);
+    let gap = shared
+        .last_tick
+        .replace(Instant::now())
+        .is_some_and(|at| at.elapsed() >= RETAKE_GAP);
+    if gap {
+        // The guard may have returned the headers during our hang. That is no
+        // firmware takeback, so the single re-assert is available again.
+        for active in shared.active.values_mut() {
+            active.reasserted = false;
+        }
+    }
+    let changed = if guard.lost() {
+        return_unguarded(shared);
+        false
+    } else {
+        control_step(shared)
+    };
+    guard.beat(Source::Hwmon);
+    changed
+}
+
+/// Without a guard nobody could return the headers after a hang, so they go
+/// back to firmware now. Assignments stay and resume with the next guard.
+fn return_unguarded(shared: &mut Shared) {
+    if shared.paused {
+        return;
+    }
+    for (id, active) in &mut shared.active {
+        active.reasserted = false;
+        let message = match emergency_return(&active.original, true) {
+            Ok(()) => "fan guard process unavailable; returned to firmware control".to_owned(),
+            Err(e) => format!("fan guard process unavailable; firmware restore failed: {e}"),
+        };
+        shared.status.insert(
+            id.clone(),
+            ChannelStatus {
+                channel_id: id.clone(),
+                state: "unguarded",
+                message: Some(message),
+                ..Default::default()
+            },
+        );
+    }
+}
+
+fn control_step(shared: &mut Shared) -> bool {
     if shared.paused {
         return false;
     }
@@ -1125,6 +1189,50 @@ fn write_journal(path: Option<&Path>, shared: &Shared) -> Result<(), String> {
     })
 }
 
+pub(crate) fn journal_file(state_dir: &Path) -> PathBuf {
+    state_dir.join("hwmon-control-journal.json")
+}
+
+/// Only sysfs pwm attributes are ever written from the journal.
+fn journal_path_allowed(original: &Original) -> bool {
+    original.pwm_path.starts_with("/sys/")
+        || cfg!(test)
+        || std::env::var_os("FREERGB_HWMON_ROOT").is_some()
+}
+
+/// Journal content for the guard process, which never modifies the file.
+pub(crate) fn parse_journal(bytes: &[u8]) -> Option<Vec<Original>> {
+    let mut originals = serde_json::from_slice::<Vec<Original>>(bytes)
+        .ok()
+        .filter(|o| o.len() <= 4 * MAX_ASSIGNMENTS)?;
+    originals.retain(journal_path_allowed);
+    Some(originals)
+}
+
+/// Returns one header and proves it by reading the mode back. A header already
+/// in its firmware mode is not touched. If the return fails while the header is
+/// still manual, it is driven at 100% instead of keeping an unattended duty.
+pub(crate) fn emergency_return(original: &Original, first: bool) -> Result<(), String> {
+    let enable = enable_path(&original.pwm_path);
+    let returned = || read_i64(&enable) == Some(original.enable);
+    if returned() {
+        return Ok(());
+    }
+    // Repeated attempts skip the captured duty: it would undo the 100% below.
+    let result = if first {
+        restore(original)
+    } else {
+        write_attr(&enable, original.enable)
+    };
+    if returned() {
+        return Ok(());
+    }
+    let _ = write_attr(&original.pwm_path, 255);
+    Err(result
+        .err()
+        .unwrap_or_else(|| format!("{}: mode not restored", enable.display())))
+}
+
 /// Restores headers a previous (crashed) daemon left in manual mode. Headers
 /// that cannot be restored stay journaled and are returned as unresolved. An
 /// unreadable journal is kept as `.corrupt` and blocks the provider.
@@ -1148,11 +1256,7 @@ fn recover_journal(path: &Path) -> Result<Vec<Original>, String> {
     };
     let mut unresolved = Vec::new();
     for original in originals {
-        // Only sysfs pwm attributes are ever written from the journal.
-        let valid = original.pwm_path.starts_with("/sys/")
-            || cfg!(test)
-            || std::env::var_os("FREERGB_HWMON_ROOT").is_some();
-        if !valid {
+        if !journal_path_allowed(&original) {
             unresolved.push(original);
             continue;
         }
@@ -1689,6 +1793,60 @@ mod tests {
             }
             assert!(lock(&p.shared).active.is_empty(), "{}", d.driver);
             assert_eq!(f.read("pwm1"), "153", "{}", d.driver);
+        }
+    }
+
+    #[test]
+    fn headers_are_only_controlled_while_a_guard_answers() {
+        let f = Fixture::new("guard");
+        let mut p = f.provider();
+        let guard = GuardLink::fake(false);
+        p.set_guard(guard.clone());
+        p.start(true, true).unwrap();
+        assert!(p.assign(manual_70(&p)).unwrap_err().contains("guard"));
+        assert_eq!(f.read("pwm1_enable"), "5", "never touched");
+        guard.set_fake(true, Duration::ZERO);
+        p.assign(manual_70(&p)).unwrap();
+        assert_eq!(f.read("pwm1_enable"), "1");
+        // A short restart of the guard keeps control, a lasting loss does not.
+        guard.set_fake(false, Duration::ZERO);
+        tick(&mut lock(&p.shared));
+        assert_eq!(f.read("pwm1_enable"), "1");
+        guard.set_fake(false, crate::fan_guard::LOST_AFTER);
+        tick(&mut lock(&p.shared));
+        assert_eq!(f.read("pwm1_enable"), "5");
+        assert_eq!(p.view()["status"][0]["state"], "unguarded");
+        assert_eq!(p.view()["assignments"].as_array().unwrap().len(), 1);
+        guard.set_fake(true, Duration::ZERO);
+        {
+            let mut shared = lock(&p.shared);
+            shared.chips = scan(&p.root);
+            tick(&mut shared);
+        }
+        assert_eq!(f.read("pwm1_enable"), "1", "resumes with the next guard");
+    }
+
+    #[test]
+    fn emergency_return_is_proven_and_falls_back_to_full_speed() {
+        let f = Fixture::new("emergency");
+        let original = Original {
+            pwm_path: f.root.join("class/hwmon0/pwm1"),
+            enable: 5,
+            raw: 128,
+        };
+        f.set("pwm1", "90");
+        emergency_return(&original, true).unwrap();
+        assert_eq!(f.read("pwm1"), "90", "already automatic: nothing written");
+        f.set("pwm1_enable", "1");
+        emergency_return(&original, true).unwrap();
+        assert_eq!(f.read("pwm1_enable"), "5");
+        // The mode attribute refuses reads and writes.
+        let enable = f.root.join("class/hwmon0/pwm1_enable");
+        std::fs::remove_file(&enable).unwrap();
+        std::fs::create_dir(&enable).unwrap();
+        for first in [true, false] {
+            assert!(emergency_return(&original, first).is_err());
+            assert_eq!(f.read("pwm1"), "255");
         }
     }
 

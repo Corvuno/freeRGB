@@ -7,7 +7,7 @@
 use anyhow::Result;
 use clap::Parser;
 use freergb_core::LedLayout;
-use freergb_daemon::{engine::Engine, hardware, ipc, lock, state, SharedEngine};
+use freergb_daemon::{engine::Engine, fan_guard, hardware, ipc, lock, state, SharedEngine};
 use freergb_device_api::VirtualDevice;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -169,6 +169,12 @@ fn main() -> Result<()> {
     {
         return freergb_effect_host::process::serve().map_err(Into::into);
     }
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == fan_guard::GUARD_ARG)
+    {
+        return fan_guard::serve(std::env::args_os().skip(2)).map_err(Into::into);
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -222,6 +228,23 @@ fn main() -> Result<()> {
             engine = engine.with_state_file(path);
         }
     }
+    // Independent process that returns fans if this one crashes or hangs. Fan
+    // control needs the durable journal, so without state there is nothing to do.
+    let guard = (!args.no_hardware && !args.no_state)
+        .then(state::default_path)
+        .flatten()
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+        .map(|dir| {
+            let mut sources = vec![fan_guard::Source::Gpu];
+            if cfg!(target_os = "linux") && !args.no_hwmon {
+                sources.push(fan_guard::Source::Hwmon);
+            }
+            let guard = fan_guard::GuardLink::start(dir, &sources);
+            if !guard.wait_ready(Duration::from_secs(5)) {
+                tracing::error!("fan guard not ready; fans stay under firmware control");
+            }
+            guard
+        });
     if !args.no_hardware {
         // GPU fans: discovery is read-only; a fan is written only after
         // cooling.gpu.set. Journaled fans from a crash return to driver auto.
@@ -233,6 +256,9 @@ fn main() -> Result<()> {
             freergb_daemon::gpu_cooling::GpuCooling::platform_backends(),
             state_dir,
         );
+        if let Some(guard) = &guard {
+            engine.gpu.set_guard(guard.clone());
+        }
         engine.gpu.start();
     }
     #[cfg(windows)]
@@ -254,6 +280,9 @@ fn main() -> Result<()> {
             .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
         engine.hwmon =
             freergb_daemon::hwmon::HwmonProvider::new(root, "/sys/class/dmi/id".into(), state_dir);
+        if let Some(guard) = &guard {
+            engine.hwmon.set_guard(guard.clone());
+        }
         engine
             .hwmon
             .set_unrestricted(engine.fan_support.config.unrestricted_enabled);
@@ -343,7 +372,8 @@ fn main() -> Result<()> {
         enable_link_hub: args.enable_link_hub,
         user_devices: Arc::new(user_devices),
     };
-    if !args.no_hardware {
+    let scan_devices = !args.no_hardware && !simulated_fans_only();
+    if scan_devices {
         let n = hardware::scan(&engine, &scan_opts);
         tracing::info!(added = n, "initial hardware scan");
     }
@@ -354,7 +384,7 @@ fn main() -> Result<()> {
     let render = {
         let engine = engine.clone();
         let stop = stop.clone();
-        let rescan = (!args.no_hardware).then(|| Duration::from_secs(args.rescan_secs.max(1)));
+        let rescan = scan_devices.then(|| Duration::from_secs(args.rescan_secs.max(1)));
         std::thread::Builder::new()
             .name("render".into())
             .spawn(move || render_loop(engine, stop, rescan, scan_opts))?
@@ -373,15 +403,37 @@ fn main() -> Result<()> {
             }
             _ = shutdown.notified() => { tracing::info!("shutdown requested via API"); Ok(()) },
             _ = tokio::signal::ctrl_c() => { tracing::info!("Ctrl+C"); Ok(()) },
+            _ = terminated() => { tracing::info!("SIGTERM"); Ok(()) },
         }
     });
 
     stop.store(true, Ordering::SeqCst);
     let _ = render.join();
     lock(&engine).shutdown();
+    if let Some(guard) = guard {
+        guard.shutdown();
+    }
     tracing::info!("devices released, bye");
     api_result?;
     Ok(())
+}
+
+/// Guard process tests need the real fan paths, but must never open the RGB
+/// devices of the machine they run on.
+fn simulated_fans_only() -> bool {
+    cfg!(feature = "cooling-fixture") && std::env::var_os("FREERGB_SIM_GPU_DIR").is_some()
+}
+
+/// Resolves on SIGTERM, which gets the same orderly shutdown as Ctrl+C.
+async fn terminated() {
+    #[cfg(unix)]
+    if let Ok(mut signal) =
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+    {
+        signal.recv().await;
+        return;
+    }
+    std::future::pending::<()>().await;
 }
 
 fn render_loop(

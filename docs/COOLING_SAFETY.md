@@ -19,7 +19,8 @@ backend call does not prove physical fan speed or cooling capacity.
 | Normal requested fan floors are 40 % (or a higher backend minimum); pump protection requests 100 %; unrestricted settings can bypass protection | Linux hwmon, GPU, Windows motherboard | `hwmon.rs` `manual_assignment_enforces_floor_and_release_restores_firmware`, `refuses_headers_owned_by_another_tool_and_pumps_stay_full`; `NativeSessionTests.cs` (pump reduction rejected) | Correct header-to-fan mapping or actual speed; GPU pump identification |
 | Release, pause, normal shutdown and faults attempt to restore the recorded firmware mode | Linux hwmon | `hwmon.rs` `manual_assignment_enforces_floor_and_release_restores_firmware`, `firmware_takeback_and_stall_fault_return_to_firmware`, `every_driver_restores_its_own_enable_semantics` | Successful restoration when sysfs writes fail; sensor loss requests full duty rather than firmware return |
 | Release, pause, shutdown and write faults attempt driver automatic mode | GPU (NVML, ADLX) | `gpu_cooling.rs` `take_set_and_release_return_to_driver_auto`, `write_fault_releases_and_records`, `shutdown_and_pause_release_and_crash_journal_recovers` | Successful return when the driver fails; sensor loss requests full duty rather than driver automatic mode |
-| After a daemon crash or kill, recovery attempts journaled channels when freeRGB **next starts**; failed returns remain journaled | Linux hwmon, GPU | `hwmon.rs` `drop_restores_and_saved_assignments_resume_after_crash_recovery`; `gpu_cooling.rs` `shutdown_and_pause_release_and_crash_journal_recovers` | Successful return for missing devices or failed writes; any recovery while freeRGB stays stopped, or after OS crash, kernel crash or power loss |
+| When the daemon crashes, is killed, freezes or blocks in a driver call, an independent guard process attempts to return every journaled fan, designed for at most 5 s | Linux hwmon, GPU | `fan_guard.rs`; `tests/fan_guard_process.rs` (real processes, simulated fans: kill, abort, SIGSTOP, blocked sensor and driver calls, lost guard) | Any physical fan or vendor driver; a call that blocks for every process; both processes killed together; OS or kernel crash and power loss |
+| After a daemon crash or kill, recovery attempts journaled channels again when freeRGB **next starts**; failed returns remain journaled | Linux hwmon, GPU | `hwmon.rs` `drop_restores_and_saved_assignments_resume_after_crash_recovery`; `gpu_cooling.rs` `shutdown_and_pause_release_and_crash_journal_recovers` | Successful return for missing devices or failed writes; any recovery after OS crash, kernel crash or power loss while freeRGB stays stopped |
 | Missing or stale temperature, or the critical temperature, requests 100 % | Linux hwmon and GPU curves; Windows native telemetry guard | `docs/COOLING_LINUX_HWMON.md`; `gpu_cooling.rs` header (`fail-safe composite output means 100 %`); `NativeSessionTests.cs` (emergency latches 100 %) | A working sensor; that 100 % is actually applied by the hardware |
 | On a fault a **verified** Windows channel attempts 100 % and keeps its reservation; it does **not** return to firmware until an authenticated supervisor resolves it | Windows motherboard, verified tier | `NativeSessionTests.cs` (transport does not silently release after emergency), `NativeTierTests.cs` (verified fault behaviour) | Firmware return for this tier |
 | On a fault a lower-tier Windows channel attempts a return to the firmware mode captured in its worker context | Windows motherboard, lower tiers | `NativeTierTests.cs` (tiered lease expiry ends ownership; failed return keeps intent) | A verified readback on every chip; any recovery after process, OS or power failure |
@@ -27,12 +28,37 @@ backend call does not prove physical fan speed or cooling capacity.
 | Manual acquisition requires a durable journal; failed restoration remains unresolved and blocks reacquisition | Linux hwmon, GPU | `hwmon.rs` `unavailable_journal_blocks_first_write`, `failed_restore_stays_journaled_until_proven`, `unreadable_journal_blocks_provider_and_is_kept`; `legal_audit_gpu_recovery.rs` | Successful recovery despite inaccessible hardware; control without a state directory |
 | Lease policy and guard process fall back to a **synthetic** 100 % request | Test fixture only | `cooling_guard_process` test (see below) | Any real fan; production emergency system |
 
-Not promised without proof: recovery after a crash or kill of the process,
-service, kernel or machine; recovery while the daemon stays stopped; recovery
+Not promised without proof: recovery on physical hardware after a crash or
+kill of the process or service; any recovery after a kernel or machine crash; recovery
 when a driver, firmware or the hardware ignores or reverses commands; any
 guarantee that a fan reaches a given speed. The Windows broker and Linux hwmon
 paths have not been hardware-accepted on most boards (see
 `docs/promts/fancontrol/07-hardware-acceptance.md`).
+
+## Emergency fan guard
+
+`freergbd` starts itself a second time as `freergbd --fan-guard` whenever it may
+control Linux hwmon or GPU fans (not with `--no-hardware` or `--no-state`). The
+guard is needed in every mode, not only with `--cooling-service`.
+
+* The hwmon loop and the GPU loop each count heartbeats, sent over a pipe every
+  250 ms. A closed pipe means the daemon is gone: the guard acts at once. A
+  counter that stands still for 2.8 s means that loop hangs: the guard returns
+  only that loop's fans and keeps them returned until the loop runs again.
+* It reads what to return from the recovery journals and never writes them.
+  Headers are returned in parallel and proven by reading `pwmN_enable` back; a
+  header that stays manual is driven at 100 %. GPU returns have no readback.
+* A recovered loop takes its fans back. If the guard dies or stops answering,
+  the daemon replaces it. Without a guard no new fan is taken, and after 5 s the
+  daemon returns all fans itself.
+* The guard ignores SIGINT, SIGTERM and SIGHUP and ends after the daemon.
+* On AMD GPUs under Windows the guard restores the driver's default curve, not a
+  custom curve set before freeRGB took over.
+
+Not covered: Windows motherboard channels (own worker leases), cooling plugins
+and the iCUE LINK hub. Real drivers have not been tested with the guard.
+
+`cargo test -p freergb-daemon --features cooling-fixture --test fan_guard_process --locked`
 
 ## Unsafe code
 

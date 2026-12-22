@@ -1830,6 +1830,9 @@ impl Engine {
         self.device_macros.disable();
         self.keyboard.stop();
         self.hwmon.shutdown();
+        if let Err(error) = self.gpu.release(None) {
+            tracing::warn!(%error, "GPU fans not released on shutdown");
+        }
         for w in &self.workers {
             w.stop.store(true, Ordering::SeqCst);
             w.slot.1.notify_one();

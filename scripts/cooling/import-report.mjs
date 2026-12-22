@@ -15,7 +15,7 @@ const RESULTS = ["works", "partly", "fails"];
 /** Validates a report and returns evidence entries (throws on bad input). */
 export function entries(report, { issue, result }, matrix) {
   if (report?.report_format !== "freergb-fan-report/1") throw new Error("not a freergb-fan-report/1 payload");
-  if (!/^https:\/\/github\.com\/leotrax3d\/FreeRGB\/issues\/\d+$/.test(issue ?? "")) throw new Error("--issue must be a FreeRGB GitHub issue URL");
+  if (!/^https:\/\/github\.com\/leotrax3d\/freeRGB\/issues\/\d+$/i.test(issue ?? "")) throw new Error("--issue must be a FreeRGB GitHub issue URL");
   if (!RESULTS.includes(result)) throw new Error(`--result must be one of ${RESULTS.join(", ")}`);
   const text = (v, field) => {
     if (typeof v !== "string" || !v.trim() || v.length > 96 || /[\\/@:]|[\u0000-\u001f]/.test(v)) throw new Error(`${field} is missing or not redacted`);
