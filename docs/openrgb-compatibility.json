@@ -2306,7 +2306,7 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:18d9",
-   "implementation": "module:asus-aura-usb",
+   "implementation": "module:asus-aura-headset-stand",
    "status": "implemented",
    "functions": "direct colour",
    "evidence": "simulated tests"
@@ -2317,7 +2317,7 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:18c5",
-   "implementation": "module:asus-aura-usb",
+   "implementation": "module:asus-aura-headset-stand",
    "status": "implemented",
    "functions": "direct colour",
    "evidence": "simulated tests"
@@ -2328,7 +2328,7 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:1994",
-   "implementation": "module:asus-aura-usb",
+   "implementation": "module:asus-aura-headset-stand",
    "status": "implemented",
    "functions": "direct colour",
    "evidence": "simulated tests"

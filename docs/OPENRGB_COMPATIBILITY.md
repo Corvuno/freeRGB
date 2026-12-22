@@ -44,7 +44,7 @@ hardware-verified: 2, implemented: 1084, blocked: 1, not-implemented: 1055.
 | `ASRockSMBusController` | SMBus/I2C, I2C/PCI (GPU) | 8 | 0 | 0 | 0 | 8 | — |
 | `AsusAuraCoreController` | USB HID | 5 | 0 | 5 | 0 | 0 | module:asus-aura-core |
 | `AsusAuraGPUController` | I2C/PCI (GPU) | 74 | 0 | 0 | 0 | 74 | — |
-| `AsusAuraUSBController` | USB HID | 101 | 0 | 101 | 0 | 0 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor |
+| `AsusAuraUSBController` | USB HID | 101 | 0 | 101 | 0 | 0 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor, module:asus-aura-headset-stand |
 | `AsusLegacyUSBController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:asus-legacy-usb |
 | `AsusMonitorController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:asus-monitor |
 | `AsusTUFLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -438,9 +438,9 @@ hardware-verified: 2, implemented: 1084, blocked: 1, not-implemented: 1055.
 | ASUS ROG Strix XG27AQM | `AsusAuraUSBController` | USB HID | 0b05:19bb | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix XG27W | `AsusAuraUSBController` | USB HID | 0b05:1933 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix XG32VC | `AsusAuraUSBController` | USB HID | 0b05:1968 | module:asus-aura-monitor | direct colour | implemented |
-| ASUS ROG Throne | `AsusAuraUSBController` | USB HID | 0b05:18d9 | module:asus-aura-usb | direct colour | implemented |
-| ASUS ROG Throne QI | `AsusAuraUSBController` | USB HID | 0b05:18c5 | module:asus-aura-usb | direct colour | implemented |
-| ASUS ROG Throne QI GUNDAM | `AsusAuraUSBController` | USB HID | 0b05:1994 | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Throne | `AsusAuraUSBController` | USB HID | 0b05:18d9 | module:asus-aura-headset-stand | direct colour | implemented |
+| ASUS ROG Throne QI | `AsusAuraUSBController` | USB HID | 0b05:18c5 | module:asus-aura-headset-stand | direct colour | implemented |
+| ASUS ROG Throne QI GUNDAM | `AsusAuraUSBController` | USB HID | 0b05:1994 | module:asus-aura-headset-stand | direct colour | implemented |
 | ASUS TUF Gaming K1 | `AsusAuraUSBController` | USB HID | 0b05:1945 | module:asus-aura-usb | direct colour | implemented |
 | ASUS TUF Gaming K3 | `AsusAuraUSBController` | USB HID | 0b05:194b | module:asus-aura-usb | direct colour | implemented |
 | ASUS TUF Gaming K3 GEN II | `AsusAuraUSBController` | USB HID | 0b05:1b30 | module:asus-aura-usb | direct colour | implemented |
