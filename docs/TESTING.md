@@ -557,7 +557,9 @@ failed in `test-installer.ps1` (`upgrade-options-off`, setup exit 5): the
 upgrade's `stop-installed-daemon` returned when the pipe closed while
 `freergbd.exe` was still exiting, so Restart Manager could not close it and the
 silent setup aborted. `freergb stop-installed-daemon` now also waits (max 15 s)
-until the installed daemon image is no longer locked.
+until the installed daemon image is no longer locked. Without write access to
+the image (standard user, issue #5) the lock cannot be tested; the command then
+checks the process list and never reports a stopped daemon as running.
 
 ## Read-only module identity probes
 

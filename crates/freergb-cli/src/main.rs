@@ -704,26 +704,102 @@ fn bragi(cmd: BragiCmd, pid: u16, pipelined: bool) -> Result<()> {
 
 /// Waits until `executable` is no longer running. Windows denies write
 /// access to the image of a running process, so a successful write-open
-/// (nothing is written) means the process has exited. Elsewhere a stopped
-/// pipe is sufficient.
+/// (nothing is written) means the process has exited. Without write
+/// permission the open always fails and says nothing about the process; the
+/// process list decides then. Elsewhere a stopped pipe is sufficient.
 fn wait_until_unlocked(executable: &std::path::Path, limit: Duration) -> Result<()> {
     if !cfg!(windows) || !executable.exists() {
         return Ok(());
     }
+    wait_until_stopped(
+        executable,
+        limit,
+        || {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(executable)
+                .map(drop)
+        },
+        || image_is_listed(executable),
+    )
+}
+
+/// Polls `open_for_write` until it proves that `executable` has exited. Only
+/// a sharing violation counts as "still running". When access is denied,
+/// `is_listed` tells whether a process with that image name exists.
+fn wait_until_stopped(
+    executable: &std::path::Path,
+    limit: Duration,
+    mut open_for_write: impl FnMut() -> std::io::Result<()>,
+    mut is_listed: impl FnMut() -> std::io::Result<bool>,
+) -> Result<()> {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
     let deadline = Instant::now() + limit;
     loop {
-        if std::fs::OpenOptions::new()
-            .write(true)
-            .open(executable)
-            .is_ok()
-        {
+        let error = match open_for_write() {
+            Ok(()) => return Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => error,
+        };
+        let denied = error.kind() == std::io::ErrorKind::PermissionDenied;
+        if denied && matches!(is_listed(), Ok(false)) {
             return Ok(());
         }
         if Instant::now() >= deadline {
-            bail!("daemon is still running; close freeRGB before continuing setup");
+            if error.raw_os_error() == Some(ERROR_SHARING_VIOLATION) {
+                bail!("daemon is still running; close freeRGB before continuing setup");
+            }
+            let hint = if denied {
+                "; close freeRGB or retry with write access to the installation directory"
+            } else {
+                ""
+            };
+            bail!(
+                "cannot confirm that the daemon has stopped: opening {} for writing failed: {error}{hint}",
+                executable.display()
+            );
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// Whether any process, of any user, has the image name of `executable`.
+/// `tasklist` does not report paths, so a copy running from another directory
+/// also counts.
+#[cfg(windows)]
+fn image_is_listed(executable: &std::path::Path) -> std::io::Result<bool> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let tasklist = std::path::Path::new(&root).join("System32\\tasklist.exe");
+    let out = std::process::Command::new(tasklist)
+        .args(["/FO", "CSV", "/NH"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()?;
+    let name = executable.file_name().unwrap_or_default().to_string_lossy();
+    if !out.status.success() {
+        return Err(std::io::Error::other("tasklist failed"));
+    }
+    tasklist_contains(&String::from_utf8_lossy(&out.stdout), &name)
+        .ok_or_else(|| std::io::Error::other("tasklist returned no processes"))
+}
+
+#[cfg(not(windows))]
+fn image_is_listed(_executable: &std::path::Path) -> std::io::Result<bool> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// Looks for `name` in `tasklist /FO CSV /NH` output. `None` when the output
+/// lists no process at all and therefore proves nothing.
+#[cfg(any(windows, test))]
+fn tasklist_contains(output: &str, name: &str) -> Option<bool> {
+    let mut names = output
+        .lines()
+        .filter_map(|line| line.strip_prefix('"')?.split_once('"'))
+        .map(|(name, _)| name)
+        .peekable();
+    names.peek()?;
+    Some(names.any(|listed| listed.eq_ignore_ascii_case(name)))
 }
 
 #[cfg(test)]
@@ -749,7 +825,80 @@ mod stop_tests {
         // This test binary is running, so its image is locked.
         let me = std::env::current_exe().unwrap();
         let started = Instant::now();
-        assert!(wait_until_unlocked(&me, Duration::from_millis(300)).is_err());
+        let error = wait_until_unlocked(&me, Duration::from_millis(300)).unwrap_err();
+        assert!(error.to_string().contains("still running"), "{error}");
         assert!(started.elapsed() >= Duration::from_millis(300));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_read_only_image_that_is_not_running_is_not_reported_as_running() {
+        // Read-only stands in for a directory the user may not write to: both
+        // fail the write-open with "access denied" (issue #5).
+        let dir = std::env::temp_dir().join(format!("freergb-readonly-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("freergb-stop-test-image.exe");
+        std::fs::write(&file, b"not running").unwrap();
+        let writable = std::fs::metadata(&file).unwrap().permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        std::fs::set_permissions(&file, read_only).unwrap();
+        let result = wait_until_unlocked(&file, Duration::from_millis(300));
+        std::fs::set_permissions(&file, writable).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        result.unwrap();
+    }
+
+    fn stop_result(
+        open_error: impl Fn() -> std::io::Error,
+        listed: impl Fn() -> std::io::Result<bool>,
+    ) -> Result<()> {
+        wait_until_stopped(
+            std::path::Path::new("freergbd.exe"),
+            Duration::ZERO,
+            || Err(open_error()),
+            listed,
+        )
+    }
+
+    fn access_denied() -> std::io::Error {
+        std::io::ErrorKind::PermissionDenied.into()
+    }
+
+    #[test]
+    fn denied_access_without_a_process_means_stopped() {
+        stop_result(access_denied, || Ok(false)).unwrap();
+    }
+
+    #[test]
+    fn denied_access_is_reported_as_such_when_the_state_is_unknown() {
+        for listed in [Some(true), None] {
+            let error = stop_result(access_denied, || {
+                listed.ok_or_else(|| std::io::Error::other("no process list"))
+            })
+            .unwrap_err()
+            .to_string();
+            assert!(error.contains("cannot confirm"), "{error}");
+            assert!(!error.contains("still running"), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_sharing_violation_means_still_running() {
+        let error = stop_result(
+            || std::io::Error::from_raw_os_error(32),
+            || panic!("the process list is not needed"),
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("still running"), "{error}");
+    }
+
+    #[test]
+    fn tasklist_output_is_matched_by_image_name() {
+        let out = "\"System\",\"4\",\"Services\",\"0\",\"10 K\"\r\n\
+                   \"FreeRGBd.exe\",\"5000\",\"Console\",\"1\",\"21 K\"\r\n";
+        assert_eq!(tasklist_contains(out, "freergbd.exe"), Some(true));
+        assert_eq!(tasklist_contains(out, "freergb.exe"), Some(false));
+        assert_eq!(tasklist_contains("ERROR: failed\r\n", "x.exe"), None);
     }
 }
