@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex};
 #[derive(Debug, Clone, Default)]
 pub struct FrameLog {
     inner: Arc<Mutex<FrameLogInner>>,
+    /// Frames kept at most; 0 means [`FrameLog::CAPACITY`].
+    limit: usize,
 }
 
 #[derive(Debug, Default)]
@@ -24,7 +26,12 @@ impl FrameLog {
 
     fn push(&self, f: Frame) {
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if g.frames.len() == Self::CAPACITY {
+        let limit = if self.limit == 0 {
+            Self::CAPACITY
+        } else {
+            self.limit
+        };
+        if g.frames.len() >= limit {
             g.frames.pop_front();
         }
         g.frames.push_back(f);
@@ -91,6 +98,13 @@ impl VirtualDevice {
         self
     }
 
+    /// Keeps only the newest frame. For measurements, where the recorded
+    /// history of a test device would count as memory use.
+    pub fn without_history(mut self) -> Self {
+        self.log.limit = 1;
+        self
+    }
+
     pub fn frame_log(&self) -> FrameLog {
         self.log.clone()
     }
@@ -146,6 +160,17 @@ impl RgbDevice for VirtualDevice {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_history_keeps_the_newest_frame_and_the_total() {
+        let mut d = VirtualDevice::new("Bench", LedLayout::strip(1)).without_history();
+        d.connect().unwrap();
+        d.push_frame(&Frame::solid(1, Rgb::RED)).unwrap();
+        d.push_frame(&Frame::solid(1, Rgb::BLACK)).unwrap();
+        let log = d.frame_log();
+        assert_eq!(log.snapshot(), vec![Frame::solid(1, Rgb::BLACK)]);
+        assert_eq!(log.total(), 2);
+    }
 
     #[derive(Clone, Default)]
     struct SharedBuf(Arc<Mutex<Vec<u8>>>);
