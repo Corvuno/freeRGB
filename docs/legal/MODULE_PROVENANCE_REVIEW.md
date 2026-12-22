@@ -70,9 +70,7 @@ The group review above covered origin, licence, device tables and packaging. Bef
 
 Corrected in this check: `amd-wraith-prism`, `cherry`, `coolermaster-mm712`, `corsair-peripheral`, `dark-project`, `drgb`, `gigabyte-aorus-laptop`, `hp-omen-30l`, `lego-dimensions-toypad`, `lenovo`, `lenovo-motherboard-led`, `logitech`, `nollie`, `nzxt-hue2`, `roccat-burst-pro-air`, `roccat-horde-aimo`, `roccat-kone-aimo`.
 
-On the allowlist: 72 modules (46 of group A and 26 checked later), plus `razer-chroma`, which was listed before this review and was not re-checked here.
-
-`hyperx-microphone` (with a 15 ms pause before the apply report added) and the Burst Pro in `roccat-burst-core` (#51) were checked too. `hyperx-alloy-origins-core` (#54) passed as well. `razer-keyboard` and the Static-mode mice added to `asus-aura-mouse` arrived after the review; both were checked the same way and are on the list.
+Also checked and on the allowlist: `asus-aura-mouse` with its Static-mode mice, `hyperx-microphone` (a 15 ms pause before the apply report was added), `hyperx-alloy-origins-core`, the Burst Pro in `roccat-burst-core`, `razer-keyboard` and `razer-chroma`. For the two Razer modules the whole device and detector tables were compared with upstream by script (201 devices, 205 detector rows, no difference), and the report layout, checksum, frame, brightness and custom-mode packets by hand. The current list is `packaging/modules/release-allowlist.txt`.
 
 Held back:
 
