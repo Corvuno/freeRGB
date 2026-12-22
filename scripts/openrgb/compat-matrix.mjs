@@ -106,6 +106,14 @@ const rows = [...seen.values()].sort((a, b) => a.family.localeCompare(b.family) 
 const modules = Object.entries(await moduleAcceptance(root, binDir, rows.flatMap((d, key) => d.probes.map((i) => ({ key, interface: i })))));
 rows.forEach((d) => delete d.probes);
 
+// Mistakes in a module, as opposed to protocols that are simply not ported.
+const problems = [];
+for (const [name, m] of modules) {
+  if (!m.serves) problems.push(`${name}: does not answer the module protocol (main.rs must call sdk::run)`);
+  const accepted = new Set([...m.accepted].map((key) => rows[key].ids));
+  for (const ids of m.listed) if (rows.some((d) => d.ids === ids) && !accepted.has(ids)) problems.push(`${name}: lists ${ids} but refuses every interface OpenRGB uses for it`);
+}
+
 const familyOverride = (fam) => overrides.families?.[fam];
 for (const [key, d] of rows.entries()) {
   const ov = overrides.devices?.[d.ids] ?? null;
@@ -176,3 +184,9 @@ ${famTable}
 ${devTable}
 `);
 console.log(`${rows.length} entries, ${families.length} families`, totals);
+
+// Set in CI for the pinned commit; a newer upstream may rename or drop rows.
+if (process.env.MATRIX_STRICT && problems.length) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}

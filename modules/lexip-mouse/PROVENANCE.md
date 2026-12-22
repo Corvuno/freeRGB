@@ -12,6 +12,11 @@ Upstream: OpenRGB, https://gitlab.com/CalcProgrammer1/OpenRGB, commit `bbc77470a
 
 Changes: Direct mode only; serial reads omitted. Test status: simulated only.
 
+## Fixes after the port
+
+- Detector identifiers corrected to the upstream `REGISTER_HID_DETECTOR_IPU` order
+  (interface 0, usage page `0x0001`, usage 2).
+
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
 ## Upstream attribution (generated)

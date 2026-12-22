@@ -1482,9 +1482,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1891",
    "implementation": "module:asus-aura-mousemat",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Balteus Qi",
@@ -1493,9 +1493,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1890",
    "implementation": "module:asus-aura-mousemat",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Chakram (Wired)",
@@ -1537,9 +1537,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a1a",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Chakram X USB",
@@ -1548,9 +1548,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a18",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Claymore",
@@ -1702,9 +1702,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a72",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Wireless AimPoint USB",
@@ -1713,9 +1713,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a70",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius III Wireless Bluetooth",
@@ -1768,9 +1768,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a68",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris Wireless AimPoint USB",
@@ -1779,9 +1779,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a66",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Keris Wireless Bluetooth",
@@ -1812,9 +1812,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:19b9",
    "implementation": "module:asus-aura-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Pugio",
@@ -1900,9 +1900,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1979",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Spatha X Dock",
@@ -1911,9 +1911,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1979",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Spatha X USB",
@@ -1922,9 +1922,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1977",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Evolve",
@@ -2076,9 +2076,9 @@
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a88",
    "implementation": "module:asus-aura-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix LC",
@@ -2252,9 +2252,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1919",
    "implementation": "module:asus-aura-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix XG27AQ",
@@ -2296,9 +2296,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1968",
    "implementation": "module:asus-aura-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Throne",
@@ -2307,9 +2307,9 @@
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:18d9",
    "implementation": "module:asus-aura-headset-stand",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Throne QI",
@@ -2318,9 +2318,9 @@
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:18c5",
    "implementation": "module:asus-aura-headset-stand",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Throne QI GUNDAM",
@@ -2329,9 +2329,9 @@
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0b05:1994",
    "implementation": "module:asus-aura-headset-stand",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K1",
@@ -2438,10 +2438,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "195d:2047",
-   "implementation": "module:asus-legacy-usb",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:asus-legacy-usb: ASUS legacy detector is inventoried but its complete keyboard/mouse protocol is not ported"
   },
   {
    "name": "ASUS ROG Strix Claw",
@@ -2449,10 +2449,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "195d:1016",
-   "implementation": "module:asus-legacy-usb",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:asus-legacy-usb: ASUS legacy detector is inventoried but its complete keyboard/mouse protocol is not ported"
   },
   {
    "name": "ASUS Sagaris GK1100",
@@ -2460,10 +2460,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1835",
-   "implementation": "module:asus-legacy-usb",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:asus-legacy-usb: ASUS legacy detector is inventoried but its complete keyboard/mouse protocol is not ported"
   },
   {
    "name": "Asus ROG Aura Monitor Light Bar",
@@ -2472,9 +2472,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1ac8",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG STRIX XG27ACDNG",
@@ -2483,9 +2483,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1bc9",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG STRIX XG27AQDMG",
@@ -2494,9 +2494,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1ba3",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG STRIX XG27UCG",
@@ -2505,9 +2505,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1bb4",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG SWIFT PG32UCDM",
@@ -2516,9 +2516,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1b2b",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG SWIFT PG32UCDMR",
@@ -2527,9 +2527,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1c9b",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG SWIFT PG32UCDP",
@@ -2538,9 +2538,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1bca",
    "implementation": "module:asus-monitor",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Laptop",
@@ -5023,10 +5023,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "24f0:2037",
-   "implementation": "module:das-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
   },
   {
    "name": "Das Keyboard Q5 RGB",
@@ -5034,10 +5034,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "24f0:2020",
-   "implementation": "module:das-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
   },
   {
    "name": "Das Keyboard Q5S RGB",
@@ -5045,10 +5045,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "24f0:209a",
-   "implementation": "module:das-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
   },
   {
    "name": "DDP",
@@ -12317,9 +12317,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "30fa:1030",
    "implementation": "module:instant-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Anko KM43243952 USB Gaming Mouse",
@@ -12328,9 +12328,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "30fa:1440",
    "implementation": "module:instant-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Anko KM43277483 USB Gaming Mouse",
@@ -12339,9 +12339,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "30fa:1540",
    "implementation": "module:instant-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "AntEsports GM600 USB Gaming Mouse",
@@ -12350,9 +12350,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "30fa:1040",
    "implementation": "module:instant-mouse",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Intel Arc A770 Limited Edition",
@@ -12768,9 +12768,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "04d8:fd0a",
    "implementation": "module:lexip-mouse",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "LG 27GN950-B Monitor",
@@ -15033,10 +15033,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1601",
-   "implementation": "module:msi-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
   },
   {
    "name": "MSI Mystic Light MS_1562",
@@ -15044,10 +15044,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1562",
-   "implementation": "module:msi-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
   },
   {
    "name": "MSI Mystic Light MS_1563",
@@ -15055,10 +15055,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1563",
-   "implementation": "module:msi-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
   },
   {
    "name": "MSI Mystic Light MS_1564",
@@ -15066,10 +15066,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1564",
-   "implementation": "module:msi-keyboard",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
   },
   {
    "name": "MSI GE68HX Keyboard",
@@ -15077,10 +15077,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:113a",
-   "implementation": "module:msi-laptop",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
   },
   {
    "name": "MSI GE68HX Lightbar",
@@ -15088,10 +15088,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:114b",
-   "implementation": "module:msi-laptop",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
   },
   {
    "name": "MSI Laptop Keyboard",
@@ -15099,10 +15099,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1038:1122",
-   "implementation": "module:msi-laptop",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
   },
   {
    "name": "MSI Laptop Lightbar",
@@ -15110,10 +15110,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1161",
-   "implementation": "module:msi-laptop",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
   },
   {
    "name": "MSI Monitor (Gaming Controller)",
@@ -15122,9 +15122,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1462:3fa4",
    "implementation": "module:msi-monitor72",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light Common",
@@ -15133,9 +15133,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0db0:0076",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_1720",
@@ -15144,9 +15144,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1720",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_3EA4",
@@ -15155,9 +15155,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:3ea4",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_4459",
@@ -15166,9 +15166,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:4459",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B10",
@@ -15177,9 +15177,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b10",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B12",
@@ -15188,9 +15188,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b12",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B16",
@@ -15199,9 +15199,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b16",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B17",
@@ -15210,9 +15210,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b17",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B18",
@@ -15221,9 +15221,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b18",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B50",
@@ -15232,9 +15232,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b50",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B85",
@@ -15243,9 +15243,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b85",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B92",
@@ -15254,9 +15254,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b92",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B93",
@@ -15265,9 +15265,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b93",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B94",
@@ -15276,9 +15276,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b94",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7B96",
@@ -15287,9 +15287,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b96",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C02",
@@ -15298,9 +15298,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c02",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C34",
@@ -15309,9 +15309,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c34",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C35",
@@ -15320,9 +15320,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c35",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C36",
@@ -15331,9 +15331,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c36",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C37",
@@ -15342,9 +15342,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c37",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C42",
@@ -15353,9 +15353,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c42",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C56",
@@ -15364,9 +15364,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c56",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C59",
@@ -15375,9 +15375,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c59",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C60",
@@ -15386,9 +15386,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c60",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C67",
@@ -15397,9 +15397,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c67",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C70",
@@ -15408,9 +15408,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c70",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C71",
@@ -15419,9 +15419,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c71",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C73",
@@ -15430,9 +15430,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c73",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C75",
@@ -15441,9 +15441,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c75",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C76",
@@ -15452,9 +15452,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c76",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C77",
@@ -15463,9 +15463,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c77",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C79",
@@ -15474,9 +15474,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c79",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C80",
@@ -15485,9 +15485,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c80",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C81",
@@ -15496,9 +15496,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c81",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C82",
@@ -15507,9 +15507,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c82",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C83",
@@ -15518,9 +15518,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c83",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C84",
@@ -15529,9 +15529,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c84",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C85",
@@ -15540,9 +15540,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c85",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C86",
@@ -15551,9 +15551,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c86",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C87",
@@ -15562,9 +15562,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c87",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C88",
@@ -15573,9 +15573,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c88",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C89",
@@ -15584,9 +15584,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c89",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C90",
@@ -15595,9 +15595,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c90",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C91",
@@ -15606,9 +15606,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c91",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C92",
@@ -15617,9 +15617,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c92",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C94",
@@ -15628,9 +15628,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c94",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C95",
@@ -15639,9 +15639,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c95",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C96",
@@ -15650,9 +15650,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c96",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C98",
@@ -15661,9 +15661,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c98",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7C99",
@@ -15672,9 +15672,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c99",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D03",
@@ -15683,9 +15683,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d03",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D04",
@@ -15694,9 +15694,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d04",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D06",
@@ -15705,9 +15705,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d06",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D07",
@@ -15716,9 +15716,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d07",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D08",
@@ -15727,9 +15727,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d08",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D09",
@@ -15738,9 +15738,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d09",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D13",
@@ -15749,9 +15749,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d13",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D14",
@@ -15760,9 +15760,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d14",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D15",
@@ -15771,9 +15771,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d15",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D17",
@@ -15782,9 +15782,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d17",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D18",
@@ -15793,9 +15793,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d18",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D19",
@@ -15804,9 +15804,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d19",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D20",
@@ -15815,9 +15815,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d20",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D25",
@@ -15826,9 +15826,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d25",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D27",
@@ -15837,9 +15837,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d27",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D28",
@@ -15848,9 +15848,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d28",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D29",
@@ -15859,9 +15859,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d29",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D30",
@@ -15870,9 +15870,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d30",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D31",
@@ -15881,9 +15881,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d31",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D32",
@@ -15892,9 +15892,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d32",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D33",
@@ -15903,9 +15903,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d33",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D36",
@@ -15914,9 +15914,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d36",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D37",
@@ -15925,9 +15925,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d37",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D38",
@@ -15936,9 +15936,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d38",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D40",
@@ -15947,9 +15947,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d40",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D41",
@@ -15958,9 +15958,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d41",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D42",
@@ -15969,9 +15969,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d42",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D43",
@@ -15980,9 +15980,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d43",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D46",
@@ -15991,9 +15991,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d46",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D50",
@@ -16002,9 +16002,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d50",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D51",
@@ -16013,9 +16013,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d51",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D52",
@@ -16024,9 +16024,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d52",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D53",
@@ -16035,9 +16035,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d53",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D54",
@@ -16046,9 +16046,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d54",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D59",
@@ -16057,9 +16057,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d59",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D67",
@@ -16068,9 +16068,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d67",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D69",
@@ -16079,9 +16079,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d69",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D70",
@@ -16090,9 +16090,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d70",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D73",
@@ -16101,9 +16101,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d73",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D74",
@@ -16112,9 +16112,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d74",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D75",
@@ -16123,9 +16123,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d75",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D76",
@@ -16134,9 +16134,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d76",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D77",
@@ -16145,9 +16145,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d77",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D78",
@@ -16156,9 +16156,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d78",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D86",
@@ -16167,9 +16167,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d86",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D88",
@@ -16178,9 +16178,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d88",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D89",
@@ -16189,9 +16189,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d89",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D90",
@@ -16200,9 +16200,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d90",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D91",
@@ -16211,9 +16211,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d91",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D93",
@@ -16222,9 +16222,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d93",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D96",
@@ -16233,9 +16233,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d96",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D97",
@@ -16244,9 +16244,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d97",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D98",
@@ -16255,9 +16255,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d98",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7D99",
@@ -16266,9 +16266,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d99",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E01",
@@ -16277,9 +16277,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e01",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E03",
@@ -16288,9 +16288,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e03",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E06",
@@ -16299,9 +16299,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e06",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E07",
@@ -16310,9 +16310,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e07",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E09",
@@ -16321,9 +16321,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e09",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E10",
@@ -16332,9 +16332,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e10",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E20",
@@ -16343,9 +16343,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e20",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E30",
@@ -16354,9 +16354,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e30",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E32",
@@ -16365,9 +16365,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e32",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E34",
@@ -16376,9 +16376,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e34",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E59",
@@ -16387,9 +16387,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e59",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E66",
@@ -16398,9 +16398,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e66",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E70",
@@ -16409,9 +16409,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e70",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E76",
@@ -16420,9 +16420,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e76",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E80",
@@ -16431,9 +16431,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e80",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E81",
@@ -16442,9 +16442,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e81",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_7E86",
@@ -16453,9 +16453,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e86",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_905D",
@@ -16464,9 +16464,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:905d",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_B926",
@@ -16475,9 +16475,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:b926",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light X870",
@@ -16486,9 +16486,9 @@
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0db0:0076",
    "implementation": "module:msi-motherboard",
-   "status": "blocked:detector-mismatch",
-   "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Optix controller",
@@ -16750,9 +16750,9 @@
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1e71:1714",
    "implementation": "module:nzxt-hue1",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "NZXT B650E Motherboard",
@@ -20578,9 +20578,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:3a34",
    "implementation": "module:roccat-elo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Horde Aimo",
@@ -20589,9 +20589,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:303e",
    "implementation": "module:roccat-horde-aimo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone Aimo",
@@ -20600,9 +20600,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2e27",
    "implementation": "module:roccat-kone-aimo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone Aimo 16K",
@@ -20611,9 +20611,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2e2c",
    "implementation": "module:roccat-kone-aimo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone Pro",
@@ -20622,9 +20622,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2c88",
    "implementation": "module:roccat-kone-pro",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone Pro Air",
@@ -20633,9 +20633,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2c8e",
    "implementation": "module:roccat-kone-pro-air",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone Pro Air (Wired)",
@@ -20644,9 +20644,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2c92",
    "implementation": "module:roccat-kone-pro-air",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kone XP",
@@ -20655,9 +20655,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:2c8b",
    "implementation": "module:roccat-kone-xp",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Kova",
@@ -20710,9 +20710,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:343a",
    "implementation": "module:roccat-sense-aimo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Sense Aimo XXL",
@@ -20721,9 +20721,9 @@
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1e7d:343b",
    "implementation": "module:roccat-sense-aimo",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Vulcan 100 Aimo",
@@ -21446,10 +21446,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0ce6",
-   "implementation": "module:sony-gamepad",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
   },
   {
    "name": "Sony DualSense Edge",
@@ -21457,10 +21457,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0df2",
-   "implementation": "module:sony-gamepad",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
   },
   {
    "name": "Sony DualShock 4",
@@ -21468,10 +21468,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:05c4",
-   "implementation": "module:sony-gamepad",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
   },
   {
    "name": "Sony DualShock 4",
@@ -21479,10 +21479,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:09cc",
-   "implementation": "module:sony-gamepad",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
   },
   {
    "name": "Sony DualShock 4",
@@ -21490,10 +21490,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0ba0",
-   "implementation": "module:sony-gamepad",
-   "status": "blocked:module-not-started",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
   },
   {
    "name": "SRGBMods LED Controller v1",
@@ -23009,9 +23009,9 @@
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "10f5:503a",
    "implementation": "module:turtle-beach-kp7",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Valkyrie VK99",
@@ -23284,9 +23284,9 @@
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1c57:7ed0",
    "implementation": "module:zalman-z-sync",
-   "status": "blocked:module-not-started",
-   "functions": "",
-   "evidence": "module executable has no protocol loop"
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ZET Blade Optical",

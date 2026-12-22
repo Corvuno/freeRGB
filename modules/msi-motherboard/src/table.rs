@@ -7,16 +7,13 @@ pub struct Detector {
     pub name: &'static str,
     pub vid: u16,
     pub pid: u16,
-    pub interface: i32,
     pub usage_page: u16,
+    pub usage: u16,
 }
 
 pub fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
     DETECTORS.iter().find(|d| {
-        d.vid == i.vid
-            && d.pid == i.pid
-            && d.interface == i.interface
-            && d.usage_page == i.usage_page
+        d.vid == i.vid && d.pid == i.pid && d.usage_page == i.usage_page && d.usage == i.usage
     })
 }
 

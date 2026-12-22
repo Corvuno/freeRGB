@@ -26,6 +26,6 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
 
 pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
     DETECTORS.iter().find(|d| {
-        d.vid == i.vid && d.pid == i.pid && i32::from(d.usage_page) == i32::from(i.usage_page)
+        d.vid == i.vid && d.pid == i.pid && d.usage_page == i.usage_page && d.usage == i.usage
     })
 }

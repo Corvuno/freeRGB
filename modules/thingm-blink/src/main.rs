@@ -4,7 +4,7 @@ fn main() {
     if std::env::args().any(|a| a == "--list-devices") {
         println!(
             "{}",
-            serde_json::json!([{"name":"ThingM blink(1) mk2","vid":VID,"pid":PID,"interface":null,"usage_page":USAGE_PAGE,"usage":USAGE,"kind":"lighting_controller","leds":2}])
+            serde_json::json!([{"name":"ThingM blink(1) mk2","vid":VID,"pid":PID,"interface":null,"usage_page":USAGE_PAGE,"usage":USAGE,"kind":"lighting_controller"}])
         );
         return;
     }

@@ -30,8 +30,8 @@ fn frame_is_byte_exact() {
         vid: 0x04D8,
         pid: 0xFD0A,
         interface: 0,
-        usage_page: 2,
-        usage: 0x0001,
+        usage_page: 0x0001,
+        usage: 2,
         product: None,
     };
     let caps = m.initialize(&i, &mut h).unwrap();

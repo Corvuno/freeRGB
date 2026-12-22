@@ -10,8 +10,9 @@ const text = fs.readFileSync(source, 'utf8');
 const vid = { MSI_USB_VID: 0x1462, MSI_USB_VID_COMMON: 0x0db0 };
 const pid = { MSI_USB_PID_COMMON: 0x0076 };
 const number = (s, constants) => constants[s.trim()] ?? Number.parseInt(s.trim(), 16);
+// REGISTER_HID_DETECTOR_PU(name, func, vid, pid, usage_page, usage): any interface.
 const detectors = [...text.matchAll(/REGISTER_HID_DETECTOR_PU\(\s*"([^"]+)"\s*,[^,]+,\s*([^,]+),\s*([^,]+)\s*,\s*(0x[0-9a-fA-F]+)\s*,\s*(0x[0-9a-fA-F]+)/g)]
-  .map((m) => ({ name: m[1], vid: vid[m[2].trim()], pid: number(m[3], pid), interface: Number.parseInt(m[4], 16), usage: Number.parseInt(m[5], 16), variant: Number.parseInt(m[6], 16) }))
+  .map((m) => ({ name: m[1], vid: vid[m[2].trim()], pid: number(m[3], pid), usagePage: Number.parseInt(m[4], 16), usage: Number.parseInt(m[5], 16) }))
   .filter((d) => d.vid !== undefined);
 if (detectors.length === 0) throw new Error(`no MSI detectors found in ${source}`);
 const lines = [
@@ -20,7 +21,7 @@ const lines = [
   'use crate::table::Detector;',
   '',
   'pub const DETECTORS: &[Detector] = &[',
-  ...detectors.map((d) => `    Detector { name: ${JSON.stringify(d.name)}, vid: 0x${d.vid.toString(16).padStart(4, '0')}, pid: 0x${d.pid.toString(16).padStart(4, '0')}, interface: ${d.interface}, usage_page: 0x${d.usage.toString(16).padStart(4, '0')} },`),
+  ...detectors.map((d) => `    Detector { name: ${JSON.stringify(d.name)}, vid: 0x${d.vid.toString(16).padStart(4, '0')}, pid: 0x${d.pid.toString(16).padStart(4, '0')}, usage_page: 0x${d.usagePage.toString(16).padStart(4, '0')}, usage: 0x${d.usage.toString(16).padStart(4, '0')} },`),
   '];',
   '',
 ];

@@ -4,7 +4,7 @@ fn main() {
     if std::env::args().any(|a| a == "--list-devices") {
         println!(
             "{}",
-            serde_json::json!([{"name":"Luxafor Flag","vid":VID,"pid":PID,"kind":"accessory","interface":null,"usage_page":null,"leds":6}])
+            serde_json::json!([{"name":"Luxafor Flag","vid":VID,"pid":PID,"kind":"accessory","interface":null,"usage_page":null}])
         );
         return;
     }

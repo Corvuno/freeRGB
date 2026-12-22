@@ -25,5 +25,8 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
 }
 
 pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
-    DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid)
+    // upstream: REGISTER_HID_DETECTOR_I, interface 0 only
+    DETECTORS
+        .iter()
+        .find(|d| d.vid == i.vid && d.pid == i.pid && i.interface == 0)
 }

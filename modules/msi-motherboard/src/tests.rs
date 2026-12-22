@@ -7,8 +7,8 @@ fn iface(pid: u16) -> InterfaceInfo {
     InterfaceInfo {
         vid: 0x1462,
         pid,
-        interface: 1,
-        usage_page: 0,
+        interface: 0,
+        usage_page: 0x0001,
         usage: 0,
         product: None,
     }
@@ -61,14 +61,14 @@ fn first_detector() -> InterfaceInfo {
 #[test]
 fn inventory_is_complete() {
     // upstream: MSIMotherboardControllerDetect.cpp registers one 0x52-probe
-    // handler for every MSI board PID (interface 1, usage page 0)
+    // handler for every MSI board PID (any interface, usage page 1, usage 0)
     assert!(crate::devices_table::DETECTORS.len() > 120);
 }
 
 #[test]
 fn unsupported_interface_is_not_identified() {
     let mut i = first_detector();
-    i.interface = 2;
+    i.usage_page = 0;
     let r = crate::table::identify(&i);
     assert!(!r.supported);
 }
@@ -218,4 +218,16 @@ fn layouts_are_valid() {
         assert!(!led.name.is_empty());
         assert!(seen.insert(led.pos));
     }
+}
+
+#[test]
+fn matches_usage_page_and_usage_on_any_interface() {
+    // upstream: REGISTER_HID_DETECTOR_PU(..., 0x0001, 0x00)
+    let mut i = first_detector();
+    for interface in [-1, 0, 2] {
+        i.interface = interface;
+        assert!(crate::table::identify(&i).supported);
+    }
+    i.usage = 1;
+    assert!(!crate::table::identify(&i).supported);
 }

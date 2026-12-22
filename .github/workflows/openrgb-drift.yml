@@ -43,6 +43,8 @@ jobs:
           git remote add origin https://gitlab.com/CalcProgrammer1/OpenRGB.git
           git fetch -q --depth 1 origin "$OPENRGB_COMMIT" && git checkout -q FETCH_HEAD
       - name: Committed matrix matches the pinned commit
+        env:
+          MATRIX_STRICT: "1"
         run: |
           node scripts/openrgb/compat-matrix.mjs openrgb-pinned "$OPENRGB_COMMIT"
           git diff --exit-code -- docs/OPENRGB_COMPATIBILITY.md docs/openrgb-compatibility.json

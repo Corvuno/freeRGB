@@ -1,9 +1,36 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+use freergb_module_api::InterfaceInfo;
+use freergb_module_asus_aura_mousemat::devices_table::DETECTORS;
+use freergb_module_asus_aura_mousemat::table;
+
 fn main() {
     if std::env::args().any(|a| a == "--list-devices") {
-        println!(
-            "{}",
-            serde_json::json!({"module":freergb_module_asus_aura_mousemat::MODULE_ID,"devices":freergb_module_asus_aura_mousemat::devices_table::DETECTORS.iter().map(|d|serde_json::json!({"name":d.name,"vid":format!("{:04x}",d.vid),"pid":format!("{:04x}",d.pid)})).collect::<Vec<_>>()})
-        );
+        // Only rows the module accepts: the release workflow copies this list
+        // into the module catalog.
+        let devices: Vec<_> = DETECTORS
+            .iter()
+            .filter_map(|d| {
+                let id = table::identify(&InterfaceInfo {
+                    vid: d.vid,
+                    pid: d.pid,
+                    interface: 0,
+                    usage_page: d.usage_page,
+                    usage: d.usage,
+                    product: None,
+                });
+                let kind = id.kind.filter(|_| id.supported)?;
+                Some(serde_json::json!({
+                    "name": d.name,
+                    "kind": kind,
+                    "vid": d.vid,
+                    "pid": d.pid,
+                    "usage_page": d.usage_page,
+                    "usage": d.usage,
+                }))
+            })
+            .collect();
+        println!("{}", serde_json::Value::Array(devices));
+        return;
     }
+    freergb_module_api::sdk::run(freergb_module_asus_aura_mousemat::M::default());
 }

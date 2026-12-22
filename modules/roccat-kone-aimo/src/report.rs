@@ -11,7 +11,7 @@ pub const LED_COUNT: usize = 11;
 /// zones carry multiple colours; the channel indices they map to in the
 /// upstream 46-byte buffer are 0 (wheel), 1..=4 (left strip), 5..=8
 /// (right strip), 9 (lower left), 10 (lower right).
-pub const ZONE_LED_OFFSETS: [(usize, usize); 5] = [(0, 1), (1, 4), (1, 4), (9, 1), (10, 1)];
+pub const ZONE_LED_OFFSETS: [(usize, usize); 5] = [(0, 1), (1, 4), (5, 4), (9, 1), (10, 1)];
 
 /// Upstream `SendInit`: 6-byte feature report `[0E 06 01 01 00 FF]`.
 pub fn init() -> Vec<u8> {

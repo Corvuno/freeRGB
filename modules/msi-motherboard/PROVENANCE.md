@@ -64,6 +64,12 @@ Simuliert geprüft, nicht auf Hardware bestätigt. Byte-exakt: 112-Byte-Direct-
 Paket (alle 12 Zone-Blöcke), LED-Zone-Remap, Firmware-Requests; Fake-Gerät
 Sequenz initialize -> frame -> shutdown mit Probe-/Firmware-/Settings-Replays.
 
+## Fixes after the port
+
+- Detector identifiers: OpenRGB registers these rows with `REGISTER_HID_DETECTOR_PU`
+  (usage page `0x0001`, usage `0x00`, any interface). Earlier builds read the two
+  values as interface and usage page, so no board matched.
+
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
 ## Upstream attribution (generated)

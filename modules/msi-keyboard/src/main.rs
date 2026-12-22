@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 fn main() {
     if std::env::args().any(|a| a == "--list-devices") {
-        println!(
-            "{}",
-            serde_json::json!({"module":freergb_module_msi_keyboard::MODULE_ID,"devices":freergb_module_msi_keyboard::devices_table::DETECTORS.iter().map(|d|serde_json::json!({"name":d.name,"vid":format!("{:04x}",d.vid),"pid":format!("{:04x}",d.pid)})).collect::<Vec<_>>()})
-        );
+        // No protocol path is ported, so no device is offered to the catalog.
+        // The module still answers `identify` with the reason.
+        println!("[]");
+        return;
     }
+    freergb_module_api::sdk::run(freergb_module_msi_keyboard::A);
 }

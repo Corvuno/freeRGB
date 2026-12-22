@@ -22,6 +22,14 @@ const run = (path, args, input) => new Promise((resolve, reject) => {
   child.stdin.end(input);
 });
 
+// `module-tool pack` reads --list-devices as a list of catalog device matches
+// and rejects anything else, so a module printing another shape cannot be released.
+const MATCH_KEYS = new Set(["name", "kind", "vid", "pid", "interface", "usage_page", "usage"]);
+const checkList = (name, list) => {
+  const ok = Array.isArray(list) && list.every((d) => typeof d.name === "string" && typeof d.kind === "string" && Number.isInteger(d.vid) && Number.isInteger(d.pid) && Object.keys(d).every((k) => MATCH_KEYS.has(k)));
+  if (!ok) throw new Error(`${name}: --list-devices does not print a list of catalog device matches`);
+};
+
 // probes: [{ key, interface }]. Returns, per module id:
 //   serves    the executable answers `hello`
 //   accepted  keys the module supports
@@ -51,8 +59,9 @@ export async function moduleAcceptance(root, binDir, probes) {
         }
         for (const key of entry.accepted) entry.rejected.delete(key);
       }
-      const list = JSON.parse((await run(path, ["--list-devices"], "")) || "[]");
-      for (const d of list.devices ?? list) entry.listed.add(`${hex(d.vid)}:${hex(d.pid)}`);
+      const list = JSON.parse((await run(path, ["--list-devices"], "")) || "null");
+      checkList(name, list);
+      for (const d of list) entry.listed.add(`${hex(d.vid)}:${hex(d.pid)}`);
       result[name] = entry;
     }
   };

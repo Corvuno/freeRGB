@@ -40,9 +40,14 @@ impl Module for M {
     ) -> Result<Capabilities, ModuleError> {
         table::device(i).ok_or_else(|| err("unsupported ASUS Aura headset stand"))?;
         self.active = true;
-        let leds: Vec<Led> = (0..19)
+        let leds: Vec<Led> = (0..18)
             .map(|n| Led {
-                name: format!("Backlight LED {}", n + 1),
+                // upstream: SetupZones, 17 underglow LEDs and one logo LED
+                name: if n < 17 {
+                    format!("Underglow LED {n}")
+                } else {
+                    "Logo LED".into()
+                },
                 pos: (n as u16, 0),
             })
             .collect();
@@ -52,21 +57,27 @@ impl Module for M {
                 .unwrap_or_else(|| "ASUS Aura Headset Stand".into()),
             kind: DeviceKind::HeadsetStand,
             layout: LedLayout {
-                width: 19,
+                width: 18,
                 height: 1,
                 leds,
             },
             firmware: None,
             restore: Restore::LastFrame,
-            zones: vec![freergb_module_api::Zone {
-                name: "Backlight".into(),
-                leds: 19,
-            }],
+            zones: vec![
+                freergb_module_api::Zone {
+                    name: "Underglow".into(),
+                    leds: 17,
+                },
+                freergb_module_api::Zone {
+                    name: "Logo".into(),
+                    leds: 1,
+                },
+            ],
         })
     }
 
     fn frame(&mut self, c: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
-        if !self.active || c.len() != 19 {
+        if !self.active || c.len() != 18 {
             return Err(err("invalid ASUS Aura headset stand frame"));
         }
         for p in report::frame(c) {

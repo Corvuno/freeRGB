@@ -45,12 +45,12 @@ impl Hid for Fake {
 }
 
 #[test]
-fn frame_writes_19_leds_with_two_reports() {
+fn frame_writes_18_leds_with_two_reports() {
     let mut m = crate::M::default();
     let mut h = Fake::default();
     let caps = m.initialize(&info_for(0x18d9), &mut h).unwrap();
-    assert_eq!(caps.layout.leds.len(), 19);
-    let mut colors = vec![Rgb { r: 0, g: 0, b: 0 }; 19];
+    assert_eq!(caps.layout.leds.len(), 18);
+    let mut colors = vec![Rgb { r: 0, g: 0, b: 0 }; 18];
     colors[0] = Rgb { r: 1, g: 2, b: 3 };
     colors[15] = Rgb { r: 4, g: 5, b: 6 };
     m.frame(&colors, &mut h).unwrap();
@@ -72,8 +72,8 @@ fn layouts_are_valid() {
     for led in &caps.layout.leds {
         assert!(!led.name.is_empty());
     }
-    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 19], &mut h).is_ok());
-    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 18], &mut h).is_err());
+    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 18], &mut h).is_ok());
+    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 17], &mut h).is_err());
 }
 
 #[test]

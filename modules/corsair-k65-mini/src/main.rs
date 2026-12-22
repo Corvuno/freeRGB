@@ -3,7 +3,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--list-devices") {
         println!(
             "{}",
-            serde_json::json!([{"name":"Corsair K65 Mini","vid":0x1B1Cu16,"pid":0x1BAFu16,"kind":"keyboard","leds":64}])
+            serde_json::json!([{"name":"Corsair K65 Mini","vid":0x1B1Cu16,"pid":0x1BAFu16,"kind":"keyboard"}])
         );
         return;
     }
