@@ -87,6 +87,9 @@ and upstream drives both from one controller. The keyboard module (0.1.1) now se
 which the module no longer claims. K100 keyboards are no longer probed for the light
 endpoint.
 
+`sony-gamepad` (PR #83): the DualShock 4 and DualSense reports match upstream; it is on the
+list after its device list, which was still empty, was filled.
+
 The current list is `packaging/modules/release-allowlist.txt`.
 
 Held back:

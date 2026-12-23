@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Sony DualShock 4 light bar, ported from OpenRGB `SonyDS4Controller` at
-//! bbc77470a7cba56af60989e54ba910d5ac66a3ac. DualSense stays unsupported.
+//! Sony DualShock 4 and DualSense light bars, ported from OpenRGB
+//! `SonyGamepadController` at bbc77470a7cba56af60989e54ba910d5ac66a3ac.
 pub mod devices_table;
 pub mod table;
 
