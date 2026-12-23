@@ -56,6 +56,10 @@ fn verify_signature(update: &Update) -> Result<(), String> {
 }
 
 const MAX_INSTALLER: u64 = 256 * 1024 * 1024;
+/// One application release or the list of version tags, far below this today.
+const MAX_METADATA: u64 = 4 * 1024 * 1024;
+/// Newer tags without a public release that are skipped before giving up.
+const MAX_CANDIDATES: usize = 20;
 
 fn temporary_installer(destination: &Path) -> Result<(PathBuf, std::fs::File), String> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -89,6 +93,11 @@ pub struct Update {
     pub signature: Vec<u8>,
     #[serde(default)]
     pub signature_asset_id: u64,
+}
+#[derive(Deserialize)]
+struct TagRef {
+    #[serde(rename = "ref")]
+    name: String,
 }
 #[derive(Deserialize)]
 struct Release {
@@ -138,14 +147,18 @@ fn release_version(release: &Release) -> Result<semver::Version, semver::Error> 
     )
 }
 
-fn eligible(release: &Release, version: &semver::Version, current: &semver::Version) -> bool {
-    !release.draft
-        && version > current
-        && !(release.prerelease && version.pre.is_empty())
+fn in_channel(version: &semver::Version, current: &semver::Version) -> bool {
+    version > current
         && (version.pre.is_empty()
             || (!current.pre.is_empty()
                 && version.pre.as_str().split('.').next()
                     == current.pre.as_str().split('.').next()))
+}
+
+fn eligible(release: &Release, version: &semver::Version, current: &semver::Version) -> bool {
+    !release.draft
+        && in_channel(version, current)
+        && !(release.prerelease && version.pre.is_empty())
 }
 
 fn select_release(release: Release, current: &str) -> Result<Option<Update>, String> {
@@ -187,59 +200,79 @@ fn select_release(release: Release, current: &str) -> Result<Option<Update>, Str
     }))
 }
 
-fn parse_release_list(text: &str, current: &str) -> Result<Option<Update>, String> {
-    let releases: Vec<Release> = serde_json::from_str(text).map_err(|e| e.to_string())?;
-    let current_version = semver::Version::parse(current).map_err(|e| e.to_string())?;
-    let newest = releases
+/// Tags of possible updates, newest first. Rolling module/effect releases do not
+/// use application SemVer tags.
+fn candidate_tags(refs: &str, current: &str) -> Result<Vec<String>, String> {
+    let refs: Vec<TagRef> = serde_json::from_str(refs).map_err(|e| e.to_string())?;
+    let current = semver::Version::parse(current).map_err(|e| e.to_string())?;
+    let mut tags: Vec<(semver::Version, String)> = refs
         .into_iter()
-        .filter_map(|release| {
-            // Rolling module/effect releases do not use application SemVer tags.
-            let version = release_version(&release).ok()?;
-            eligible(&release, &version, &current_version).then_some((version, release))
+        .filter_map(|entry| {
+            let tag = entry.name.strip_prefix("refs/tags/")?;
+            let version = semver::Version::parse(tag.strip_prefix('v')?).ok()?;
+            in_channel(&version, &current).then(|| (version, tag.to_owned()))
         })
-        .max_by(|a, b| a.0.cmp(&b.0));
-    newest.map_or(Ok(None), |(_, release)| select_release(release, current))
+        .collect();
+    tags.sort_by(|a, b| b.0.cmp(&a.0));
+    Ok(tags.into_iter().map(|(_, tag)| tag).collect())
 }
-pub fn check() -> Result<Option<Update>, String> {
-    if !cfg!(windows) {
-        return Err("automatic installer updates currently support Windows only".into());
+
+/// The newest tag with a public release decides. `fetch` returns `None` for a tag
+/// without one (withdrawn, or still a draft); any other failure ends the search.
+fn newest_update(
+    tags: &[String],
+    current: &str,
+    mut fetch: impl FnMut(&str) -> Result<Option<String>, String>,
+) -> Result<Option<Update>, String> {
+    for tag in tags.iter().take(MAX_CANDIDATES) {
+        let Some(text) = fetch(tag)? else { continue };
+        if let Some(update) = parse_release(&text, current)? {
+            return Ok(Some(update));
+        }
     }
-    let client = client()?;
-    let current = env!("CARGO_PKG_VERSION");
-    let beta = !semver::Version::parse(current)
-        .map_err(|e| e.to_string())?
-        .pre
-        .is_empty();
-    let endpoint = if beta {
-        "releases?per_page=100"
-    } else {
-        "releases/latest"
-    };
+    Ok(None)
+}
+
+/// Bounded GitHub API answer; `None` when it does not exist or is not public.
+fn metadata(client: &Client, path: &str) -> Result<Option<String>, String> {
     let response = request(
-        &client,
-        format!("{API}/{endpoint}"),
+        client,
+        format!("{API}/{path}"),
         "application/vnd.github+json",
     )
     .timeout(Duration::from_secs(15))
     .send()
     .map_err(|e| e.to_string())?;
     if response.status() == reqwest::StatusCode::NOT_FOUND {
-        return Err("No accessible release: no application release is published, or this account lacks read access.".into());
+        return Ok(None);
     }
     let response = response.error_for_status().map_err(|e| e.to_string())?;
     let mut text = String::new();
     response
-        .take(1024 * 1024 + 1)
+        .take(MAX_METADATA + 1)
         .read_to_string(&mut text)
         .map_err(|e| e.to_string())?;
-    if text.len() > 1024 * 1024 {
+    if text.len() as u64 > MAX_METADATA {
         return Err("release metadata exceeds limit".into());
     }
-    let mut update = if beta {
-        parse_release_list(&text, current)?
-    } else {
-        parse_release(&text, current)?
-    };
+    Ok(Some(text))
+}
+
+pub fn check() -> Result<Option<Update>, String> {
+    if !cfg!(windows) {
+        return Err("automatic installer updates currently support Windows only".into());
+    }
+    let client = client()?;
+    let current = env!("CARGO_PKG_VERSION");
+    // Not the release list: it repeats every file of the rolling `modules`
+    // release, so its size grows with each published module.
+    let refs = metadata(&client, "git/matching-refs/tags/v")?.ok_or(
+        "No accessible release: the repository is missing, or this account lacks read access.",
+    )?;
+    let tags = candidate_tags(&refs, current)?;
+    let mut update = newest_update(&tags, current, |tag| {
+        metadata(&client, &format!("releases/tags/{tag}"))
+    })?;
     if let Some(update) = &mut update {
         fetch_signature(update)?;
         verify_signature(update)?;
@@ -547,36 +580,45 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    fn refs(tags: &[&str]) -> String {
+        let refs: Vec<_> = tags
+            .iter()
+            .map(|tag| serde_json::json!({"ref": format!("refs/tags/{tag}")}))
+            .collect();
+        serde_json::Value::from(refs).to_string()
+    }
+    /// Searches like `check`, with `releases` as the published ones.
+    fn search(
+        tags: &[&str],
+        releases: &[serde_json::Value],
+        current: &str,
+    ) -> Result<Option<Update>, String> {
+        let tags = candidate_tags(&refs(tags), current)?;
+        newest_update(&tags, current, |tag| {
+            Ok(releases
+                .iter()
+                .find(|release| release["tag_name"] == tag)
+                .map(|release| release.to_string()))
+        })
+    }
+
     #[test]
     fn beta_updates_stay_in_channel_allow_stable_promotion_and_use_semver_order() {
-        let mut draft = release("0.1.0-beta.20");
-        draft["draft"] = true.into();
-        let mut rolling = release("0.1.0");
-        rolling["tag_name"] = "modules".into();
-        let list = serde_json::json!([
-            release("0.1.0-beta.3"),
-            release("0.1.0-rc.1"),
-            draft,
-            rolling,
-            release("0.1.0-beta.10")
-        ]);
+        let tags = [
+            "v0.1.0-beta.3",
+            "v0.1.0-rc.1",
+            "v0.1.0-beta.10",
+            "v0.1.0-beta.1",
+            "vulkan-test",
+        ];
         assert_eq!(
-            parse_release_list(&list.to_string(), "0.1.0-beta.2")
-                .unwrap()
-                .unwrap()
-                .version,
-            "0.1.0-beta.10"
+            candidate_tags(&refs(&tags), "0.1.0-beta.2").unwrap(),
+            ["v0.1.0-beta.10", "v0.1.0-beta.3"]
         );
-        assert!(parse_release_list(&list.to_string(), "0.1.0")
-            .unwrap()
-            .is_none());
-        let promoted = serde_json::json!([release("0.1.0-beta.99"), release("0.1.0")]);
+        assert!(candidate_tags(&refs(&tags), "0.1.0").unwrap().is_empty());
         assert_eq!(
-            parse_release_list(&promoted.to_string(), "0.1.0-beta.2")
-                .unwrap()
-                .unwrap()
-                .version,
-            "0.1.0"
+            candidate_tags(&refs(&["v0.1.0-beta.99", "v0.1.0"]), "0.1.0-beta.2").unwrap(),
+            ["v0.1.0", "v0.1.0-beta.99"]
         );
         assert!(
             parse_release(&release("0.1.0-alpha.9").to_string(), "0.1.0-beta.2")
@@ -591,11 +633,29 @@ mod tests {
     }
 
     #[test]
+    fn withdrawn_and_draft_versions_are_skipped() {
+        let tags = ["v0.1.0-beta.3", "v0.1.0-beta.4", "v0.1.0-beta.5"];
+        let mut draft = release("0.1.0-beta.5");
+        draft["draft"] = true.into();
+        let found = search(&tags, &[release("0.1.0-beta.3"), draft], "0.1.0-beta.2");
+        assert_eq!(found.unwrap().unwrap().version, "0.1.0-beta.3");
+        assert!(search(&tags, &[], "0.1.0-beta.2").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_failed_request_is_not_taken_for_a_withdrawn_version() {
+        let tags = candidate_tags(&refs(&["v0.1.0-beta.3"]), "0.1.0-beta.2").unwrap();
+        let failed = newest_update(&tags, "0.1.0-beta.2", |_| Err("offline".into()));
+        assert_eq!(failed.unwrap_err(), "offline");
+    }
+
+    #[test]
     fn newer_unverifiable_release_is_not_silently_replaced_with_an_older_candidate() {
         let mut broken = release("0.1.0-beta.4");
         broken["assets"][0]["digest"] = serde_json::Value::Null;
-        assert!(parse_release_list(
-            &serde_json::json!([release("0.1.0-beta.3"), broken]).to_string(),
+        assert!(search(
+            &["v0.1.0-beta.3", "v0.1.0-beta.4"],
+            &[release("0.1.0-beta.3"), broken],
             "0.1.0-beta.2"
         )
         .is_err());

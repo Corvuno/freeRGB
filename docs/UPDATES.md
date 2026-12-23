@@ -25,9 +25,13 @@ uninstallation. See `INSTALL.md` for lifecycle tests and `MAINBOARD_INSTALLATION
 for protected-service behavior.
 
 The GUI and the installer use `freergb-update` and the fixed `leotrax3d/freeRGB` GitHub repository.
-Stable builds use the latest stable release. Prerelease builds examine up to 100
-releases, accept only the same prerelease channel or promotion to stable, and
-select by SemVer. Drafts, rolling/non-version tags, other prerelease channels and
+They read the `v…` version tags and then the release of the newest one that fits; a
+newer tag without a public release is skipped. The number of files in the `modules`
+release therefore does not matter. Versions up to `0.1.0-beta.9` read the list of all
+releases instead and stop finding updates once it exceeds 1 MiB, so the `modules`
+release must stay small while they are in use (`docs/HARDWARE_MODULES.md`).
+Stable builds accept only stable versions, prerelease builds the same prerelease
+channel or promotion to stable. The highest SemVer version wins. Drafts, rolling/non-version tags, other prerelease channels and
 downgrades are excluded. A newer eligible release with invalid asset metadata
 fails closed rather than silently falling back. The exact versioned Windows
 installer and GitHub asset SHA-256 digest are required. A detached signature asset

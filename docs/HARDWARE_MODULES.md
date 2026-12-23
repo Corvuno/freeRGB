@@ -457,6 +457,11 @@ rises, and a published module version is never replaced (`all` skips it, a singl
 id stops with an error), so raise the version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
 updates the published release directly, without another draft.
 
+Uploads stop at 450 files in the release. freeRGB up to `0.1.0-beta.9` no longer finds
+app updates once the list of all releases exceeds 1 MiB (about 570 module files, fewer
+with every app release). Remove packages that the catalog no longer names first. The
+limit can go when those versions are no longer in use.
+
 Local equivalent:
 
 ```bash
