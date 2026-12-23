@@ -2188,6 +2188,7 @@ dependencies = [
  "freergb-protocols",
  "freergb-screen",
  "serde_json",
+ "tokio",
  "tracing",
  "tracing-subscriber",
  "winresource",
