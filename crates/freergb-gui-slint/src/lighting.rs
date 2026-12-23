@@ -369,7 +369,13 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
                 .collect();
             g.set_saved(ModelRc::new(VecModel::from(names)));
         }
-        "marketplace" => show_installed(ctx, state, value),
+        "marketplace" => {
+            show_installed(ctx, state, value);
+            // The status may arrive after the effect; its settings come from here.
+            if matches!(state.borrow().spec, EffectSpec::Marketplace { .. }) {
+                show_spec(ctx, state);
+            }
+        }
         _ => {}
     }
 }
@@ -456,12 +462,6 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
         _ => String::new(),
     };
     let effects = installed_effects(status);
-    // The status may arrive after the effect, so the panel title is set here too.
-    if let Some((_, name, _)) = effects.iter().find(|(id, ..)| *id == active) {
-        ctx.ui()
-            .global::<Lighting>()
-            .set_current_label((*name).into());
-    }
     let tiles: Vec<EffectTile> = effects
         .into_iter()
         .map(|(id, name, preview)| EffectTile {
