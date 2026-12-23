@@ -30,7 +30,6 @@ DEVICES = [
     device("demo:keyboard", "K70 CORE", "Corsair", "Keyboard", 104, 0.02, 0.45, 0.42, 0.5),
     device("demo:mouse", "Viper Mini", "Razer", "Mouse", 3, 0.48, 0.5, 0.08, 0.35),
     device("demo:fans", "iCUE LINK Hub", "Corsair", "FanHub", 60, 0.6, 0.05, 0.38, 0.35),
-    device("demo:ram", "Vengeance RGB", "Corsair", "Memory", 16, 0.62, 0.5, 0.1, 0.45),
     device("demo:strip", "ARGB header", "ASUS", "LightingController", 42, 0.02, 0.05, 0.54, 0.2),
 ]
 BY_ID = {d["info"]["id"]: d for d in DEVICES}

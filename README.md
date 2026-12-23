@@ -3,7 +3,8 @@
 </p>
  
 <p align="center">
-  Beta software for RGB control on Windows and Linux. Built with Rust and egui.
+  RGB lighting, fan control and monitoring for Windows and Linux.<br>
+  One open-source app, written in Rust. No account, no vendor software.
 </p>
 
 <p align="center">
@@ -15,182 +16,142 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/leotrax3d/freeRGB/releases">Downloads</a> ·
-  <a href="#gallery">Gallery</a> ·
+  <a href="https://github.com/leotrax3d/freeRGB/releases"><b>Download</b></a> ·
   <a href="docs/INSTALL.md">Installation</a> ·
-  <a href="https://github.com/leotrax3d/freeRGB/issues">Issues</a>
+  <a href="#device-support">Devices</a> ·
+  <a href="#safety">Safety</a> ·
+  <a href="https://github.com/leotrax3d/freeRGB/issues">Report a problem</a>
 </p>
 
-> Public beta, mostly untested on real hardware. Only a few devices have been
-> verified on physical hardware (see [Device support](#device-support)). Most
-> supported devices are covered by simulated tests only. Fan and pump control can
-> overheat or damage a PC if it is set up wrongly. Read the [safety notes](#safety)
-> before you enable it.
+> [!WARNING]
+> **freeRGB is a beta and is for testing only so far. Use it at your own risk.**
+> Most of it has never run on real hardware. Fan and pump control can overheat or
+> damage a PC if set up wrongly, and one earlier beta froze a laptop after sign-in.
+> Read [Safety](#safety) before you install.
 
-## Features
+[![Lighting page of freeRGB](docs/screenshots/lighting.png)](docs/screenshots/lighting.png)
 
-- Lighting: 11 built-in effects, audio-reactive lighting, screen ambience and a custom layer editor.
-- Layout: arrange devices on a shared effect canvas with per-device brightness.
-- Profiles and macros: save lighting configurations and automate effects, delays and repeats.
-- Monitoring: temperature/RPM history, warning rules and diagnostic exports.
-- Effects and integrations: sandboxed Rust effect packages, device plugins and a local JSON-RPC API.
-
-The background engine keeps running when the GUI closes. Lighting needs no cloud
-account or vendor application. Windows capture and input features do not yet
-have full Linux parity.
-
-## Gallery
-
-[![Lighting](docs/screenshots/lighting.png)](docs/screenshots/lighting.png)
-
-| Layout | Effect marketplace |
+| Devices | Cooling |
 | --- | --- |
-| [![Layout](docs/screenshots/layout.png)](docs/screenshots/layout.png) | [![Effect marketplace](docs/screenshots/marketplace.png)](docs/screenshots/marketplace.png) |
-
-| Monitoring | Cooling |
-| --- | --- |
-| [![Monitoring](docs/screenshots/monitoring.png)](docs/screenshots/monitoring.png) | [![Cooling](docs/screenshots/cooling.png)](docs/screenshots/cooling.png) |
+| [![Devices](docs/screenshots/devices.png)](docs/screenshots/devices.png) | [![Cooling](docs/screenshots/cooling.png)](docs/screenshots/cooling.png) |
 
 <details>
-<summary>Profiles, macros, devices and settings</summary>
+<summary>More screenshots</summary>
 
-| Profiles | Macros |
+| Layout | Monitoring |
 | --- | --- |
-| [![Profiles](docs/screenshots/profiles.png)](docs/screenshots/profiles.png) | [![Macros](docs/screenshots/macros.png)](docs/screenshots/macros.png) |
+| [![Layout](docs/screenshots/layout.png)](docs/screenshots/layout.png) | [![Monitoring](docs/screenshots/monitoring.png)](docs/screenshots/monitoring.png) |
 
-| Devices | Settings |
+| Marketplace | Profiles |
 | --- | --- |
-| [![Devices](docs/screenshots/devices.png)](docs/screenshots/devices.png) | [![Settings](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+| [![Marketplace](docs/screenshots/marketplace.png)](docs/screenshots/marketplace.png) | [![Profiles](docs/screenshots/profiles.png)](docs/screenshots/profiles.png) |
 
-| Mainboard RGB headers | Lighting (German) |
+| Macros | Settings |
 | --- | --- |
-| [![Headers](docs/screenshots/headers.png)](docs/screenshots/headers.png) | [![Lighting in German](docs/screenshots/lighting-de.png)](docs/screenshots/lighting-de.png) |
-
-Screenshots come from the native GUI against a virtual device
-(`scripts/capture-native-screenshots.sh`); the UI currently ships a dark theme only.
+| [![Macros](docs/screenshots/macros.png)](docs/screenshots/macros.png) | [![Settings](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
 </details>
 
-## Installation
+<sub>Screenshots show the real app with simulated devices, fans and sensor readings.</sub>
 
-Windows installers for the beta releases are listed under
-[Releases](https://github.com/leotrax3d/freeRGB/releases). They are unsigned, so
-Windows may show a publisher or SmartScreen warning. Linux releases ship a `.deb`
-(udev rules + systemd user service) and an AppImage; Linux hardware support is untested. The packages need Ubuntu 24.04, Debian 13 or newer (glibc 2.39).
+## What it does
 
-See the [installation guide](docs/INSTALL.md) for dependencies, permissions and
-uninstallation, and [updates](docs/UPDATES.md) for checksum verification and upgrades.
+- **Lighting:** 31 effects that work offline, including ones that react to sound,
+  the screen or temperatures. A different effect per device or zone, a layer editor
+  and a shared canvas for arranging your devices.
+- **Cooling:** fan curves, GPU temperatures and import of
+  [FanControl](docs/LOCAL_API.md#fancontrol-import) settings.
+- **Network lights:** [WLED, LIFX, Yeelight, E1.31 and DDP](docs/NETWORK_LEDS.md).
+- **Automation:** profiles, macros, application rules and global shortcuts.
+- **Monitoring:** temperature and RPM history with warnings.
+- **Works with OpenRGB:** can [drive devices through a running OpenRGB](docs/OPENRGB_CLIENT.md)
+  and [accept programs written for it](docs/OPENRGB_SERVER.md). Both are off by default.
 
-### Build from source
+The interface speaks 50 languages (most translated by machine). The service keeps running when the window is closed. Windows and Linux do not have
+full parity yet; global shortcuts and application rules need X11 on Linux.
 
-Requires [Rust](https://rustup.rs/). The tested toolchain is pinned
-to Rust 1.99.1. Install the
-[platform dependencies](docs/INSTALL.md) first. Windows requires MSVC and Visual Studio C++ Build Tools.
+**Memory use:** about 11 MiB for the background service and 44 MiB for the window
+(software renderer). Measured on a Linux virtual machine with one virtual device;
+not measured on Windows or with a graphics card
+([performance](docs/PERFORMANCE.md)).
 
-```bash
-git clone https://github.com/leotrax3d/freeRGB.git
-cd FreeRGB
-cargo build --workspace --release --locked
-```
+## Install
 
-On Windows, launch after the build:
+Get the installer (Windows) or the `.deb` / AppImage (Linux, Ubuntu 24.04,
+Debian 13 or newer) from [Releases](https://github.com/leotrax3d/freeRGB/releases).
 
-```powershell
-./target/release/freergb-launcher.exe
-```
+- **Coming from beta.5 to beta.8?** Install beta.9 once by hand over the old version.
+  Your profiles are kept; automatic updates work again afterwards.
+- The Windows installer is not signed yet, so SmartScreen may warn you.
 
-For Linux builds, udev rules and the systemd user service, see
-[INSTALL.md](docs/INSTALL.md). Use launcher flag `--daemon-only` for background
-operation.
-
-### Try without hardware
-
-To test the app with the real engine and a virtual device, start:
-
-```bash
-cargo run --release --locked -p freergb-daemon --bin freergbd -- --no-hardware --no-state --virtual-device
-```
-
-Then run `cargo run --release --locked -p freergb-gui-slint`.
+Details: [installation](docs/INSTALL.md) · [updates and checksums](docs/UPDATES.md).
 
 ## Device support
 
-| Device or integration | Status | Scope |
-| --- | --- | --- |
-| Corsair K70 CORE RGB (`1b1c:1bfd`) | Validated | Per-key RGB; ISO/ANSI mapping |
-| Corsair iCUE LINK System Hub (`1b1c:0c3f`) | Experimental, opt-in | Selected RX/LX fan, Titan RX AIO head and LCD-ring lighting; RPM watchdog |
-| Motherboard RGB: ASUS Aura USB, Gigabyte RGB Fusion 2 USB, ASRock Polychrome USB | Supported, auto-detected | Per-header ARGB LED counts/names in the GUI; mock-tested only, see [Motherboard RGB](docs/MAINBOARD_RGB.md#hardware-validation) |
-| Motherboard fan control (Windows) | Supported with mainboard components | Up to 16 live channels, curves/fixed speed, stop all, resume after restart; watchdog and floor policies depend on backend and unrestricted settings; fault handling depends on the support tier (a verified channel may hold 100% and keep its reservation, lower tiers attempt firmware return), see [cooling safety](docs/COOLING_SAFETY.md) |
-| Motherboard fan control (Linux) | Supported via kernel hwmon (nct6775, it87, nct6683, f71882fg, …) | All headers the kernel exposes; fixed speed or curves on any hwmon temperature; 40% floor in normal mode, firmware-return attempts on release/pause/shutdown/fault and restart recovery after a crash; synthetic tests only, see [Linux fans](docs/COOLING_LINUX_HWMON.md) |
-| Other identified devices | Discovery only | Detection does not imply control support |
+| Status | What it means |
+| --- | --- |
+| **Tested on real hardware** | Corsair K70 CORE RGB, and selected Corsair iCUE LINK parts (experimental, opt-in) |
+| **Built in, simulated tests only** | Mainboard RGB headers (ASUS, Gigabyte, ASRock), mainboard fans, network lights |
+| **Hardware modules, not downloadable yet** | Hundreds of further USB devices, simulated tests only |
+| **Only through OpenRGB** | RAM and graphics card lighting |
 
-The [OpenRGB compatibility matrix](docs/OPENRGB_COMPATIBILITY.md) lists every
-OpenRGB device family and its status in freeRGB (hardware-verified, implemented
-with simulated tests, blocked or not implemented). "Implemented" does not mean
-tested on the real device.
-
-AIO LCD display content and DDR5 RGB control are not supported.
-The LINK hub requires daemon flag `--enable-link-hub`.
-See [Devices](docs/DEVICES.md), [Protocols](docs/PROTOCOLS.md) and
-[Motherboard support](docs/MAINBOARD_SUPPORT.md) for exact models and limitations.
+The [compatibility matrix](docs/OPENRGB_COMPATIBILITY.md) lists every OpenRGB
+device and its state in freeRGB: 795 of 2142 entries are implemented so far,
+mostly as modules. "Implemented" does not mean tested on the real device.
+AIO display content is not supported. Exact models and limits:
+[devices](docs/DEVICES.md) · [mainboards](docs/MAINBOARD_SUPPORT.md).
 
 ## Safety
 
-- Close competing RGB controllers before accessing physical devices.
-- Cooling requires separate consent and channel identification. Read
-  [cooling safety](docs/COOLING_SAFETY.md) before enabling it.
-- Unsupported devices have no write adapter. No firmware or flash writes.
-- Device-process plugins run trusted native code; unlike effect packages, they are not sandboxed.
-- freeRGB is provided as is, without warranty (see the licence texts). You use it,
-  and enable fan control in particular, at your own risk.
-- Draft disclaimer texts (EN/DE, not yet reviewed by a lawyer): [safety and liability texts](docs/legal/SAFETY_LIABILITY_TEXTS.md).
+- **Testing only, at your own risk.** freeRGB comes without any warranty (see the
+  licences).
+- **Fan control** needs separate consent and channel identification. Read
+  [cooling safety](docs/COOLING_SAFETY.md) first.
+- **Freeze on one laptop:** the cause is not proven. freeRGB now does less at startup
+  and keeps away from laptop mainboards, but this is untested on real hardware. See the
+  [beta.9 notes](docs/RELEASE_NOTES_0.1.0-beta.9.md#protection-against-freezes-at-startup).
+- Close other RGB software before using physical devices.
+- Unknown devices are never written to. No firmware or flash writes.
+- Device plugins run native code and are not sandboxed; effect packages are.
 
-The control API uses a local named pipe or Unix socket. See
-[Security](docs/SECURITY.md) for access and trust boundaries, and the
-[beta audit](docs/BETA_READINESS_AUDIT.md) for validation results and open release gates.
+More: [security](docs/SECURITY.md) · [privacy](docs/PRIVACY.md) (draft) ·
+[safety and liability texts](docs/legal/SAFETY_LIABILITY_TEXTS.md) (draft, not
+reviewed by a lawyer). freeRGB works offline by default.
 
-## Privacy
+## Build from source
 
-freeRGB works offline by default and needs no account. Online effect ratings and
-reports are optional and off by default. Downloads of effects, hardware modules
-and updates come from GitHub. [docs/PRIVACY.md](docs/PRIVACY.md) has the details;
-it is a draft that has not been legally reviewed.
+Needs [Rust](https://rustup.rs/) (version pinned in `rust-toolchain.toml`) and the
+[platform dependencies](docs/INSTALL.md).
 
-## Documentation
+```bash
+git clone https://github.com/leotrax3d/freeRGB.git
+cd freeRGB
+cargo build --workspace --release --locked
+```
 
-| Topic | Links |
-| --- | --- |
-| Setup | [Installation](docs/INSTALL.md) · [Updates](docs/UPDATES.md) |
-| Effects and automation | [Marketplace](docs/EFFECT_MARKETPLACE.md) · [Macros](docs/MACROS.md) · [Application profiles](docs/APPLICATION_PROFILES.md) |
-| Sensors and cooling | [Monitoring](docs/MONITORING.md) · [Custom sensors](docs/CUSTOM_SENSORS.md) · [Cooling safety](docs/COOLING_SAFETY.md) |
-| Development | [Architecture](docs/ARCHITECTURE.md) · [Local API](docs/LOCAL_API.md) · [Plugins](docs/PLUGIN_SYSTEM.md) · [Testing](docs/TESTING.md) |
+To try it without touching any hardware, run these in two terminals:
+
+```bash
+cargo run --release --locked -p freergb-daemon --bin freergbd -- --no-hardware --no-state --virtual-device
+cargo run --release --locked -p freergb-gui-slint
+```
 
 ## Contributing
 
-[Report bugs](https://github.com/leotrax3d/freeRGB/issues) with the version, platform,
-device IDs, reproduction steps and redacted diagnostics. Device-support contributions
-need protocol evidence and simulator tests. To port another OpenRGB device family,
-start with the [porting guide](docs/OPENRGB_PORTING.md).
+[Bug reports](https://github.com/leotrax3d/freeRGB/issues) help most right now,
+especially from real hardware: include version, system, device IDs and steps.
+Code for a new device needs protocol evidence and simulator tests; see the
+[porting guide](docs/OPENRGB_PORTING.md).
 
-```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-```
-
-
-<details>
-<summary>Roadmap</summary>
+Developer docs: [architecture](docs/ARCHITECTURE.md) · [local API](docs/LOCAL_API.md) ·
+[plugins](docs/PLUGIN_SYSTEM.md) · [testing](docs/TESTING.md) ·
+[delivery status](docs/STATUS.md)
 
 <!-- progress:start -->
 **Delivery checklist: 51.2% complete — 21 of 41 milestones; 20 remaining.**
 
 [View completed and remaining work](docs/STATUS.md). Automatically calculated from the delivery checklist; milestones are equally weighted, not an estimate of effort or release readiness.
 <!-- progress:end -->
-
-[Product plan](docs/PRODUCT_PLAN.md) · [Integration checklist](docs/INTEGRATION_CHECKLIST.md)
-
-</details>
 
 ## License
 
