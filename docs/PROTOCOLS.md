@@ -241,3 +241,11 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
   itself (<https://tsp.esta.org>) could not be opened while writing this.
 * WLED: <https://kno.wled.ge/interfaces/json-api/> (`/json/info`).
 * Tests: hand-written byte fixtures and loopback receivers. No controller, no hardware.
+
+## Logitech G502 X PLUS (module `logitech-hidpp20`)
+
+* Source: OpenRGB `LogitechHIDPP20Controller`, see `modules/logitech-hidpp20/PROVENANCE.md`.
+* HID++ 2.0 long reports (`0x11`, 20 bytes) to receiver 046d:c547 or mouse 046d:c095. Features:
+  `0x8071` (lighting control and power), `0x8081` (colour per LED), `0x1D4B` (reconnect event).
+  The host/onboard switch (`0x8100`) is left alone, so DPI stays with the mouse or G HUB.
+* Shutdown returns the lighting to the mouse. Tests: simulated only, no hardware.

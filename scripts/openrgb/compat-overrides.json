@@ -4,7 +4,8 @@
     "1b1c:0c3f": { "implementation": "native:icue-link", "status": "hardware-verified", "functions": "direct colour (fans, pump, LCD ring), RPM telemetry", "evidence": "DEVICES.md iCUE LINK log" },
     "0b05:19af": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "MAINBOARD_RGB.md, mock tests" },
     "26ce:01a2": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
-    "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" }
+    "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
+    "046d:c547": { "implementation": null, "status": "not-implemented", "functions": null, "evidence": "shared receiver; module:logitech-hidpp20 accepts only the G502 X PLUS behind it, not the G915" }
   },
   "families": {
     "LuxaforController": { "implementation": "module:luxafor", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests" },
