@@ -144,6 +144,16 @@ cargo run --release --locked -p freergb-daemon --bin freergbd -- --no-hardware -
 cargo run --release --locked -p freergb-gui-slint
 ```
 
+## Star History
+
+<a href="https://www.star-history.com/?repos=leotrax3d%2Ffreergb&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=leotrax3d/freergb&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=leotrax3d/freergb&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=leotrax3d/freergb&type=date&legend=top-left" />
+ </picture>
+</a>
+
 ## Contributing
 
 [Bug reports](https://github.com/leotrax3d/freeRGB/issues) help most right now,
@@ -155,11 +165,6 @@ Developer docs: [architecture](docs/ARCHITECTURE.md) · [local API](docs/LOCAL_A
 [plugins](docs/PLUGIN_SYSTEM.md) · [testing](docs/TESTING.md) ·
 [delivery status](docs/STATUS.md)
 
-<!-- progress:start -->
-**Delivery checklist: 51.2% complete — 21 of 41 milestones; 20 remaining.**
-
-[View completed and remaining work](docs/STATUS.md). Automatically calculated from the delivery checklist; milestones are equally weighted, not an estimate of effort or release readiness.
-<!-- progress:end -->
 
 ## License
 
