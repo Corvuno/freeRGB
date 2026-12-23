@@ -8,6 +8,7 @@
 //! This session is not yet connected to `identify()`: the device is not claimed as
 //! supported. Its bytes are checked only by the simulation tests below.
 
+use crate::matrix_layouts::{MatrixLayout, K70_LAYOUTS};
 use crate::protocol::{self, Packet, ADDR_LIGHTING_HW, LIGHT_CTRL1, LIGHT_CTRL2, WRITE_WIRED_ID};
 use freergb_module_api::sdk::Hid;
 use freergb_module_api::{ErrorCode, ModuleError};
@@ -118,11 +119,23 @@ pub fn leds_for_pid(pid: u32) -> Option<usize> {
                 .find(|k| u32::from(k.pid) == pid)
                 .map(|k| k.leds)
         })
+        .or_else(|| {
+            let pid = u16::try_from(pid).ok()?;
+            matrix_layout(pid).map(|l| l.led_values.len())
+        })
+}
+
+/// The ANSI layout of a K70 matrix keyboard. The module has no layout setting
+/// yet, so ANSI is the default, as in OpenRGB.
+pub fn matrix_layout(pid: u16) -> Option<&'static MatrixLayout> {
+    K70_LAYOUTS
+        .iter()
+        .find(|l| l.pid == pid && l.layout == "ANSI")
 }
 
 /// True for a PID in the linear keyboard table (software colour path).
 pub fn is_keyboard_pid(pid: u16) -> bool {
-    LINEAR_KEYBOARDS.iter().any(|k| k.pid == pid)
+    LINEAR_KEYBOARDS.iter().any(|k| k.pid == pid) || matrix_layout(pid).is_some()
 }
 
 /// The light endpoint probe from the upstream constructor: start a transaction on
@@ -185,12 +198,53 @@ pub fn frame(
     if colors.len() != spec.leds {
         return Err(proto("colour count does not match the device's LEDs"));
     }
+    frame_hardware(h, write_cmd, light_ctrl, colors)
+}
+
+/// Hardware-mode frame for a buffer of `colors.len()` slots: colour blocks on
+/// endpoint 1, triplets on endpoint 2 (`SetLedsDirectColourBlocks` and
+/// `SetLedsDirectTriplets` in `CorsairPeripheralV2HWController`).
+fn frame_hardware(
+    h: &mut dyn Hid,
+    write_cmd: u8,
+    light_ctrl: u8,
+    colors: &[[u8; 3]],
+) -> Result<(), ModuleError> {
     let data = match light_ctrl {
         LIGHT_CTRL1 => protocol::colour_blocks(colors),
         LIGHT_CTRL2 => protocol::triplets(colors),
         _ => return Err(proto("unknown light control endpoint")),
     };
     send_frame(h, &protocol::set_leds(write_cmd, light_ctrl, &data))
+}
+
+/// Places one colour per matrix LED at its buffer index (`SetLedsDirect` in
+/// the hardware and software controllers). Slots without a key stay black.
+pub fn matrix_buffer(
+    layout: &MatrixLayout,
+    colors: &[[u8; 3]],
+) -> Result<Vec<[u8; 3]>, ModuleError> {
+    if colors.len() != layout.led_values.len() {
+        return Err(proto("colour count does not match the device's LEDs"));
+    }
+    let mut buffer = vec![[0u8; 3]; layout.buffer_len];
+    for (&value, &color) in layout.led_values.iter().zip(colors) {
+        buffer[value as usize] = color;
+    }
+    Ok(buffer)
+}
+
+/// Matrix keyboard frame on the hardware path: the whole buffer is sent, so the
+/// device receives `buffer_len` colours, not the key count.
+pub fn frame_matrix(
+    h: &mut dyn Hid,
+    layout: &MatrixLayout,
+    write_cmd: u8,
+    light_ctrl: u8,
+    colors: &[[u8; 3]],
+) -> Result<(), ModuleError> {
+    let buffer = matrix_buffer(layout, colors)?;
+    frame_hardware(h, write_cmd, light_ctrl, &buffer)
 }
 
 #[cfg(test)]
@@ -547,5 +601,44 @@ mod pacing_tests {
         let mut h = Log::default();
         restore_hardware_mode(&mut h, protocol::WRITE_WIRED_ID).unwrap();
         assert_eq!(&h.writes[0][..6], &[0, 8, 0x01, 0x03, 0, 0x01]);
+    }
+}
+
+#[cfg(test)]
+mod matrix_tests {
+    use super::*;
+
+    fn k70_ansi() -> &'static MatrixLayout {
+        matrix_layout(0x1B73).expect("K70 TKL ANSI layout")
+    }
+
+    #[test]
+    fn k70_ansi_has_97_leds_and_is_a_keyboard() {
+        assert_eq!(k70_ansi().led_values.len(), 97);
+        assert_eq!(leds_for_pid(0x1B73), Some(97));
+        assert!(is_keyboard_pid(0x1B73));
+    }
+
+    #[test]
+    fn colours_land_on_their_key_slots_and_the_rest_stay_black() {
+        let layout = k70_ansi();
+        let colors: Vec<[u8; 3]> = (0..97).map(|i| [i as u8 + 1, 0, 0]).collect();
+        let buffer = matrix_buffer(layout, &colors).unwrap();
+        assert_eq!(buffer.len(), layout.buffer_len);
+        for (i, &value) in layout.led_values.iter().enumerate() {
+            assert_eq!(buffer[value as usize], colors[i]);
+        }
+        let used: std::collections::BTreeSet<u16> = layout.led_values.iter().copied().collect();
+        for (slot, px) in buffer.iter().enumerate() {
+            if !used.contains(&(slot as u16)) {
+                assert_eq!(*px, [0, 0, 0], "slot {slot}");
+            }
+        }
+    }
+
+    #[test]
+    fn matrix_frame_rejects_wrong_colour_count() {
+        let layout = k70_ansi();
+        assert!(matrix_buffer(layout, &[[0, 0, 0]; 5]).is_err());
     }
 }

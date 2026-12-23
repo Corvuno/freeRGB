@@ -35,7 +35,8 @@ fn info_for(row: usize) -> InterfaceInfo {
 fn is_claimed_mouse(row: usize) -> bool {
     let d = &crate::devices_table::DETECTORS[row];
     (d.handler == "DetectCorsairV2HardwareControllers"
-        && crate::session::MICE.iter().any(|m| m.pid == d.pid))
+        && (crate::session::MICE.iter().any(|m| m.pid == d.pid)
+            || crate::session::matrix_layout(d.pid).is_some()))
         || (d.handler == "DetectCorsairV2SoftwareControllers"
             && crate::session::is_keyboard_pid(d.pid))
 }
@@ -60,10 +61,31 @@ fn only_the_eight_simulated_mice_are_claimed() {
             assert!(id.reason.is_some());
         }
     }
-    assert_eq!(
-        claimed,
-        crate::session::MICE.len() + crate::session::LINEAR_KEYBOARDS.len()
-    );
+    let expected = crate::session::MICE.len()
+        + crate::session::LINEAR_KEYBOARDS.len()
+        + crate::devices_table::DETECTORS
+            .iter()
+            .filter(|d| crate::session::matrix_layout(d.pid).is_some())
+            .count();
+    assert_eq!(claimed, expected);
+}
+
+#[test]
+fn every_k70_pid_has_a_claimed_hardware_detector_row() {
+    // 0x2B01 has key tables but no detector row in OpenRGB's device table,
+    // so nothing can claim it yet.
+    for pid in [0x1B73u16, 0x1BC4, 0x1BB3, 0x1BB9] {
+        let rows = (0..crate::devices_table::DETECTORS.len())
+            .filter(|r| crate::devices_table::DETECTORS[*r].pid == pid)
+            .collect::<Vec<_>>();
+        assert!(!rows.is_empty(), "{pid:04X} has no detector row");
+        for r in rows {
+            assert!(
+                crate::table::identify(&info_for(r)).supported,
+                "{pid:04X} row {r}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -164,4 +186,56 @@ fn keepalive_resends_the_last_keyboard_frame_at_thirty_seconds() {
     assert_eq!(h.0.borrow().len(), after_frame);
     m.tick(&mut h).unwrap();
     assert_eq!(h.0.borrow().len(), after_frame + 3); // start, block, stop
+}
+
+#[test]
+fn k70_keepalive_resends_the_same_mapped_frame_as_the_first_frame() {
+    use freergb_core::Rgb;
+    use freergb_module_api::sdk::Module;
+    use std::cell::RefCell;
+    struct Rec(RefCell<Vec<Vec<u8>>>);
+    impl Hid for Rec {
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.borrow_mut().push(r.to_vec());
+            Ok(r.len())
+        }
+        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+            Err(ModuleError::new(
+                freergb_module_api::ErrorCode::Protocol,
+                "no reply",
+            ))
+        }
+        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+            panic!("unused")
+        }
+        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+            panic!("unused")
+        }
+    }
+    // K70 TKL on the hardware endpoint 2 (triplets), 97 key colours.
+    let mut m = crate::CorsairPeripheralV2 {
+        active: Some(crate::Active {
+            pid: 0x1B73,
+            leds: 97,
+            is_keyboard: true,
+            write_cmd: 8,
+            light_ctrl: 34,
+            last_frame: None,
+            ticks_since_frame: 0,
+        }),
+    };
+    let colors = vec![Rgb { r: 9, g: 8, b: 7 }; 97];
+    let mut h = Rec(RefCell::new(vec![]));
+    m.frame(&colors, &mut h).unwrap();
+    let first: Vec<Vec<u8>> = h.0.borrow().clone();
+    for _ in 0..6 {
+        m.tick(&mut h).unwrap();
+    }
+    let all = h.0.borrow().clone();
+    assert_eq!(all.len(), first.len() * 2);
+    assert_eq!(
+        &all[first.len()..],
+        &first[..],
+        "keepalive must match the mapped frame"
+    );
 }

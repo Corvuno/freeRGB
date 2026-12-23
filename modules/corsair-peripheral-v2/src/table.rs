@@ -26,6 +26,10 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
     // software mode, colour framing and the keepalive tick.
     let kind = d.and_then(|x| {
         if x.handler == "DetectCorsairV2HardwareControllers"
+            && crate::session::matrix_layout(x.pid).is_some()
+        {
+            Some(DeviceKind::Keyboard)
+        } else if x.handler == "DetectCorsairV2HardwareControllers"
             && crate::session::MICE.iter().any(|m| m.pid == x.pid)
         {
             Some(DeviceKind::Mouse)

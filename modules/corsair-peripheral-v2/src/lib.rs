@@ -7,6 +7,7 @@
 //! simulated only. Matrix keyboards, headsets, receivers and the rest of the
 //! family are not claimed.
 pub mod devices_table;
+pub mod matrix_layouts;
 pub mod protocol;
 pub mod session;
 pub mod table;
@@ -134,7 +135,9 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
             .as_mut()
             .ok_or_else(|| err("Corsair V2 module is not initialized"))?;
         let rgb: Vec<[u8; 3]> = colors.iter().map(|c| [c.r, c.g, c.b]).collect();
-        if a.is_keyboard {
+        if let Some(layout) = session::matrix_layout(a.pid) {
+            session::frame_matrix(h, layout, a.write_cmd, a.light_ctrl, &rgb)?;
+        } else if a.is_keyboard {
             session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &rgb)?;
         } else {
             let spec = session::MICE
@@ -167,7 +170,12 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         a.ticks_since_frame += 1;
         if let Some(last) = a.last_frame.clone() {
             if session::keepalive_due(a.ticks_since_frame * TICK_MS) {
-                session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &last)?;
+                match session::matrix_layout(a.pid) {
+                    Some(layout) => {
+                        session::frame_matrix(h, layout, a.write_cmd, a.light_ctrl, &last)?
+                    }
+                    None => session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &last)?,
+                }
                 a.ticks_since_frame = 0;
             }
         }
