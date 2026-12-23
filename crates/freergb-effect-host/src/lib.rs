@@ -1,3 +1,4 @@
+pub mod inputs;
 pub mod lifecycle;
 pub mod marketplace;
 pub mod process;

@@ -7,7 +7,7 @@
 
 use freergb_core::{Canvas, Frame, LedLayout, Orientation, Region, Rgb};
 use freergb_effect_host::runtime::Fault;
-use freergb_effects::{Effect, EffectSpec};
+use freergb_effects::{Effect, EffectContext, EffectSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -264,10 +264,28 @@ fn zone_of(led: &str) -> &str {
     }
 }
 
+/// Captures an effect reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Needs {
+    pub audio: bool,
+    pub screen: bool,
+}
+
+impl Needs {
+    pub fn and(self, other: Self) -> Self {
+        Self {
+            audio: self.audio || other.audio,
+            screen: self.screen || other.screen,
+        }
+    }
+}
+
 /// One running effect, shared by every device and zone that selected it.
 pub struct Running {
     pub spec: EffectSpec,
-    pub effect: Box<dyn Effect>,
+    effect: Box<dyn Effect>,
+    needs: Needs,
+    connected: bool,
     /// Set at the first frame.
     start: Option<Instant>,
     canvas: Canvas,
@@ -275,14 +293,40 @@ pub struct Running {
 }
 
 impl Running {
-    pub fn new(spec: EffectSpec, effect: Box<dyn Effect>, fault: Fault, canvas: Canvas) -> Self {
+    pub fn new(
+        spec: EffectSpec,
+        effect: Box<dyn Effect>,
+        needs: Needs,
+        fault: Fault,
+        canvas: Canvas,
+    ) -> Self {
         Self {
             spec,
             effect,
+            needs,
+            connected: false,
             start: None,
             canvas,
             fault,
         }
+    }
+
+    /// A stopped effect no longer needs anything.
+    pub fn needs(&self) -> Needs {
+        if self.error().is_some() {
+            Needs::default()
+        } else {
+            self.needs
+        }
+    }
+
+    pub fn connected(&self) -> bool {
+        self.connected
+    }
+
+    pub fn connect(&mut self, ctx: &EffectContext) {
+        self.effect.connect(ctx);
+        self.connected = true;
     }
 
     pub fn error(&self) -> Option<String> {

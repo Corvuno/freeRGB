@@ -1,5 +1,7 @@
 //! One interpreter per activated effect, reused across frames. No WASI or host
-//! imports: guests cannot access files, devices, the network or capture inputs.
+//! imports: guests cannot access files, devices or the network. API 2 guests find
+//! the inputs they declared in their own memory, see [`crate::inputs`].
+use crate::inputs::{Contract, Inputs, Permission};
 use freergb_core::{Canvas, Rgb};
 use freergb_effects::Effect;
 use std::sync::{Arc, Mutex};
@@ -16,11 +18,22 @@ pub struct WasmEffect {
     store: Store<StoreLimits>,
     memory: Memory,
     render: TypedFunc<(f64, i32, i32), i32>,
+    /// Checked guest address per permitted input.
+    inputs: Vec<(Permission, usize)>,
     fault: Fault,
 }
 
 impl WasmEffect {
+    /// Loads an API 1 guest.
     pub fn load(bytes: &[u8], parameters: &[f64], fault: Fault) -> Result<Self, String> {
+        Self::load_with(bytes, parameters, &Contract::default(), fault)
+    }
+    pub fn load_with(
+        bytes: &[u8],
+        parameters: &[f64],
+        contract: &Contract,
+        fault: Fault,
+    ) -> Result<Self, String> {
         if bytes.len() > MAX_WASM
             || parameters.len() > 16
             || parameters.iter().any(|p| !p.is_finite())
@@ -32,9 +45,7 @@ impl WasmEffect {
         let engine = Engine::new(&config);
         let module = Module::new(&engine, bytes).map_err(|e| e.to_string())?;
         if module.imports().next().is_some() {
-            return Err(
-                "Effect imports are forbidden in API v1 (no WASI or capture access)".into(),
-            );
+            return Err("Effect imports are forbidden (no WASI or host functions)".into());
         }
         let limits = StoreLimitsBuilder::new()
             .memory_size(8 * 1024 * 1024)
@@ -64,10 +75,37 @@ impl WasmEffect {
         let render = instance
             .get_typed_func::<(f64, i32, i32), i32>(&store, "render")
             .map_err(|e| e.to_string())?;
+        let mut inputs = Vec::new();
+        if contract.api >= 2 {
+            for permission in Permission::ALL {
+                let export = permission.export();
+                let permitted = contract.permissions.contains(&permission);
+                if instance.get_export(&store, export).is_some() != permitted {
+                    return Err(format!(
+                        "Effect export {export} and permission {} must be declared together",
+                        permission.name()
+                    ));
+                }
+                if !permitted {
+                    continue;
+                }
+                let address = instance
+                    .get_typed_func::<(), i32>(&store, export)
+                    .and_then(|f| f.call(&mut store, ()))
+                    .map_err(|e| e.to_string())?;
+                let start = usize::try_from(address).map_err(|_| "Negative input pointer")?;
+                start
+                    .checked_add(permission.bytes())
+                    .filter(|end| *end <= memory.data(&store).len())
+                    .ok_or("Input buffer outside guest memory")?;
+                inputs.push((permission, start));
+            }
+        }
         Ok(Self {
             store,
             memory,
             render,
+            inputs,
             fault,
         })
     }
@@ -76,7 +114,17 @@ impl WasmEffect {
         Arc::new(Mutex::new(None))
     }
 
-    pub(crate) fn frame(&mut self, t: Duration, canvas: &mut Canvas) -> Result<(), String> {
+    pub fn frame(
+        &mut self,
+        t: Duration,
+        canvas: &mut Canvas,
+        inputs: &Inputs,
+    ) -> Result<(), String> {
+        for (permission, start) in &self.inputs {
+            self.memory
+                .write(&mut self.store, *start, &inputs.encode(*permission)?)
+                .map_err(|e| e.to_string())?;
+        }
         // A shared 128x64 effect surface keeps work independent of LED count.
         let w = canvas.width().min(128);
         let h = canvas.height().min(64);
@@ -116,7 +164,7 @@ impl Effect for WasmEffect {
             canvas.fill(Rgb::BLACK);
             return;
         }
-        if let Err(error) = self.frame(t, canvas) {
+        if let Err(error) = self.frame(t, canvas, &Inputs::default()) {
             *self.fault.lock().unwrap_or_else(|e| e.into_inner()) = Some(error);
             canvas.fill(Rgb::BLACK);
         }

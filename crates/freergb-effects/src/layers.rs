@@ -141,6 +141,12 @@ impl Effect for Layered {
         "Custom"
     }
 
+    fn connect(&mut self, ctx: &EffectContext) {
+        for (effect, _) in &mut self.layers {
+            effect.connect(ctx);
+        }
+    }
+
     fn render(&mut self, t: Duration, canvas: &mut Canvas) {
         canvas.fill(Rgb::BLACK);
         let (w, h) = (canvas.width(), canvas.height());

@@ -197,6 +197,67 @@ fn reload_during_render_rejects_bad_candidates_and_rolls_back_later_trap() {
     assert!(fault.lock().unwrap().is_none());
 }
 #[test]
+fn shared_inputs_reach_the_guest_and_an_edit_cannot_add_permissions() {
+    let _serial = PROCESS_TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let f = Fixture::new();
+    let metadata = f.root.join("store/packages/aurora/1.0.0.json");
+    let declare = |permissions: &[&str]| {
+        let mut entry: freergb_effect_host::marketplace::Entry =
+            serde_json::from_slice(&std::fs::read(&metadata).unwrap()).unwrap();
+        entry.api = 2;
+        entry.permissions = permissions.iter().map(|p| (*p).to_owned()).collect();
+        std::fs::write(&metadata, serde_json::to_vec(&entry).unwrap()).unwrap();
+    };
+    // Pixel 0 = first three bytes after the screen header.
+    let guest = |extra: &str| {
+        wat::parse_str(format!(
+            r#"(module (memory (export "memory") 1)
+                (func (export "set_param") (param i32 f64))
+                (func (export "screen_input") (result i32) i32.const 1024) {extra}
+                (func (export "render") (param f64 i32 i32) (result i32) i32.const 1028))"#
+        ))
+        .unwrap()
+    };
+    f.replace(&guest(""));
+    declare(&["screen"]);
+    let (mut effect, fault) = f.effect();
+    let mut canvas = Canvas::new(1, 1);
+    effect.render(Duration::ZERO, &mut canvas);
+    assert_eq!(canvas.get(0, 0), Some(Rgb::BLACK), "no capture yet");
+    let screen = std::sync::Arc::new(std::sync::Mutex::new(freergb_core::ScreenFrame {
+        width: 1,
+        height: 1,
+        pixels: vec![Rgb::new(10, 20, 30)],
+    }));
+    effect.connect(&freergb_effects::EffectContext {
+        screen: Some(screen.clone()),
+        ..Default::default()
+    });
+    effect.render(Duration::ZERO, &mut canvas);
+    assert_eq!(canvas.get(0, 0), Some(Rgb::new(10, 20, 30)));
+    screen.lock().unwrap().pixels[0] = Rgb::WHITE;
+    effect.render(Duration::ZERO, &mut canvas);
+    assert_eq!(canvas.get(0, 0), Some(Rgb::WHITE));
+
+    f.replace(&guest(
+        r#"(func (export "audio_input") (result i32) i32.const 0)"#,
+    ));
+    declare(&["screen", "audio"]);
+    until(|| {
+        effect.render(Duration::ZERO, &mut canvas);
+        f.manager
+            .view()
+            .error
+            .is_some_and(|e| e.contains("permissions changed"))
+    });
+    assert_eq!(
+        canvas.get(0, 0),
+        Some(Rgb::WHITE),
+        "old guest keeps running"
+    );
+    assert!(fault.lock().unwrap().is_none());
+}
+#[test]
 fn disable_is_persistent_and_uninstall_faults_live_selection() {
     let _serial = PROCESS_TEST.lock().unwrap_or_else(|e| e.into_inner());
     let f = Fixture::new();

@@ -13,11 +13,15 @@ pub type AudioHandle = Arc<Mutex<AudioFeatures>>;
 /// Shared, continuously updated downscaled screen picture.
 pub type ScreenHandle = Arc<Mutex<freergb_core::ScreenFrame>>;
 
+/// Shared temperatures, updated about once per second.
+pub type TemperatureHandle = Arc<Mutex<freergb_core::Temperatures>>;
+
 /// Inputs an effect may use besides time.
 #[derive(Clone, Default)]
 pub struct EffectContext {
     pub audio: Option<AudioHandle>,
     pub screen: Option<ScreenHandle>,
+    pub temperatures: Option<TemperatureHandle>,
 }
 
 impl EffectContext {
@@ -43,6 +47,10 @@ impl Effect for AudioPulse {
         "Audio Pulse"
     }
 
+    fn connect(&mut self, ctx: &EffectContext) {
+        self.ctx = ctx.clone();
+    }
+
     fn render(&mut self, _t: Duration, canvas: &mut Canvas) {
         let level = self.ctx.audio().level.clamp(0.0, 1.0);
         let k = level.powf(1.0 / self.sensitivity.clamp(0.2, 5.0));
@@ -62,6 +70,10 @@ pub struct AudioSpectrum {
 impl Effect for AudioSpectrum {
     fn name(&self) -> &str {
         "Audio Spectrum"
+    }
+
+    fn connect(&mut self, ctx: &EffectContext) {
+        self.ctx = ctx.clone();
     }
 
     fn render(&mut self, _t: Duration, canvas: &mut Canvas) {
@@ -87,7 +99,7 @@ mod tests {
     fn ctx(level: f32, bands: [f32; BANDS]) -> EffectContext {
         EffectContext {
             audio: Some(Arc::new(Mutex::new(AudioFeatures { level, bands }))),
-            screen: None,
+            ..Default::default()
         }
     }
 
@@ -103,7 +115,7 @@ mod tests {
         p.render(Duration::ZERO, &mut c);
         assert_eq!(c.get(0, 0), Some(Rgb::BLACK), "no audio handle = silence");
 
-        p.ctx = ctx(1.0, [0.0; BANDS]);
+        p.connect(&ctx(1.0, [0.0; BANDS]));
         p.render(Duration::ZERO, &mut c);
         assert_eq!(c.get(3, 3), Some(Rgb::WHITE));
 

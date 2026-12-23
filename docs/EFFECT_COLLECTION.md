@@ -1,8 +1,7 @@
 # Lokale Sammlung: 25 WASM-Effekte
 
-Die Sammlung liegt ausschließlich im Entwicklungskatalog `effects/development/catalog.json`.
-Der offizielle Katalog, die drei eingebetteten Beispiele und der Veröffentlichungsworkflow
-bleiben auf ihrem bisherigen Umfang. Alle neuen Pakete tragen Version `1.0.0`, Publisher
+Die Sammlung liegt im Entwicklungskatalog `effects/development/catalog.json` und im
+eingebetteten Katalog. Alle ihre Pakete tragen Version `1.0.0`, Publisher
 `freeRGB Team` (`leotrax3d`), API 1 und `permissions: []`. Die Artefaktnamen sind lokale
 Release-Asset-Namen; es werden keine Download-URLs oder Veröffentlichungen angelegt.
 
@@ -71,8 +70,9 @@ npm ci  # Nur falls die Abhängigkeiten fehlen
 npm run tauri -- dev
 ```
 
-Im **Marketplace** „Check for updates“ wählen. Der lokale Katalog enthält 28 Einträge:
-drei bisherige Beispiele plus 25 neue Effekte. Effekt installieren und „Open in Lighting“
+Im **Marketplace** „Check for updates“ wählen. Der lokale Katalog enthält 31 Einträge:
+drei Beispiele, diese 25 Effekte und drei Effekte mit Ton, Bild und Temperaturen
+(API 2, siehe EFFECT_PLUGINS.md). Effekt installieren und „Open in Lighting“
 wählen. Die Regler erscheinen im **Lighting-Tab**; dort Parameter verändern und anwenden.
 Zur Deinstallation zuerst einen anderen Effekt aktivieren. Die farbigen Karten sind
 statische Vorschaufarben, keine simulierte WASM-Ausgabe. Der Entwicklungsmodus verwendet

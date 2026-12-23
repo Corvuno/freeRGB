@@ -12,7 +12,9 @@ fn main() {
         std::env::temp_dir().join(format!("freergb-effect-benchmark-{}", std::process::id()));
     let manager = Manager::new(root.clone()).expect("store");
     for entry in manager.view().catalog {
-        manager.install(&entry.id).expect("start installation");
+        manager
+            .install_with(&entry.id, &entry.permissions)
+            .expect("start installation");
         while manager.busy() {
             std::thread::sleep(Duration::from_millis(5));
         }

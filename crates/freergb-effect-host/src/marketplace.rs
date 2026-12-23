@@ -1,7 +1,10 @@
 //! Official-only catalog, bounded GitHub downloads and immutable local packages.
 //! Network jobs never hold the daemon's render mutex. TLS authenticates the
 //! official repository; size/SHA-256 bind each module to its catalog entry.
-use crate::runtime::{Fault, MAX_WASM};
+use crate::{
+    inputs::{Contract, Permission},
+    runtime::{Fault, MAX_WASM},
+};
 use freergb_modules::{
     catalog::Artifact,
     source::{Fetcher, Progress, Source},
@@ -98,7 +101,7 @@ pub struct Entry {
     /// Two RGB hex colours for a static preview, never executable UI content.
     pub preview: [String; 2],
     pub parameters: Vec<Parameter>,
-    /// API v1 supports no sensitive inputs; unknown permissions fail closed.
+    /// Inputs the effect reads (API 2 only); unknown permissions fail closed.
     pub permissions: Vec<String>,
     pub artifact: Artifact,
 }
@@ -124,8 +127,7 @@ impl Entry {
             || self.publisher.name.len() > 80
             || !safe(&self.id)
             || !safe(&self.version)
-            || self.api != 1
-            || !self.permissions.is_empty()
+            || self.contract().is_err()
             || self.name.is_empty()
             || self.name.len() > 80
             || self.description.len() > 1000
@@ -170,6 +172,12 @@ impl Entry {
             }
         }
         Ok(())
+    }
+    pub fn contract(&self) -> Result<Contract> {
+        Ok(Contract {
+            api: self.api,
+            permissions: Permission::parse(self.api, &self.permissions)?,
+        })
     }
     pub fn values(&self, parameters: &BTreeMap<String, f64>) -> Result<Vec<f64>> {
         if parameters
@@ -361,8 +369,23 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
         "reaktionsdiffusion" => Some(include_bytes!(
             "../../../effects/packages/reaktionsdiffusion-1.0.0.wasm"
         )),
+        "klangbild" => Some(include_bytes!(
+            "../../../effects/packages/klangbild-1.0.0.wasm"
+        )),
+        "bildfluss" => Some(include_bytes!(
+            "../../../effects/packages/bildfluss-1.0.0.wasm"
+        )),
+        "temperaturlicht" => Some(include_bytes!(
+            "../../../effects/packages/temperaturlicht-1.0.0.wasm"
+        )),
         _ => None,
     }
+}
+/// A checked installation, ready to start.
+pub(crate) struct Package {
+    pub bytes: Vec<u8>,
+    pub values: Vec<f64>,
+    pub contract: Contract,
 }
 impl Manager {
     pub fn new(root: PathBuf) -> Result<Arc<Self>> {
@@ -769,6 +792,12 @@ impl Manager {
         Ok(())
     }
     pub fn install(self: &Arc<Self>, id: &str) -> Result<()> {
+        self.install_with(id, &[])
+    }
+    /// Installs an effect. `accepted` lists the permissions the user was shown;
+    /// a permission that is neither in it nor held by the installed version
+    /// refuses the installation, so no client can skip the question.
+    pub fn install_with(self: &Arc<Self>, id: &str, accepted: &[String]) -> Result<()> {
         let entry = self
             .lock()
             .catalog
@@ -777,6 +806,24 @@ impl Manager {
             .find(|e| e.id == id)
             .cloned()
             .ok_or("Effect is not in the official catalog")?;
+        let held = self
+            .lock()
+            .installed
+            .get(id)
+            .map(|e| e.permissions.clone())
+            .unwrap_or_default();
+        let missing: Vec<_> = entry
+            .permissions
+            .iter()
+            .filter(|p| !accepted.contains(p) && !held.contains(p))
+            .map(String::as_str)
+            .collect();
+        if !missing.is_empty() {
+            return Err(format!(
+                "Confirm the permissions of this effect first: {}",
+                missing.join(", ")
+            ));
+        }
         self.begin("install", Some(id.into()), entry.artifact.size)?;
         let manager = self.clone();
         if let Err(e) = std::thread::Builder::new()
@@ -846,7 +893,12 @@ impl Manager {
             job.stage = "validating".into();
         }
         let host = crate::process::HostCommand::sibling().map_err(|e| e.to_string())?;
-        crate::process::ProcessEffect::load(&host, &bytes, &entry.values(&BTreeMap::new())?)?;
+        crate::process::ProcessEffect::load_with(
+            &host,
+            &bytes,
+            &entry.values(&BTreeMap::new())?,
+            entry.contract()?,
+        )?;
         {
             let mut state = self.lock();
             if self.cancel.load(Ordering::SeqCst) {
@@ -945,12 +997,30 @@ impl Manager {
     ) -> Result<crate::lifecycle::ManagedEffect> {
         crate::lifecycle::ManagedEffect::load(self.clone(), id, version, parameters, fault)
     }
+    /// Inputs an installed effect may read; empty when it cannot be used.
+    pub fn permissions(&self, id: &str, version: &str) -> Vec<Permission> {
+        self.stored(id, version)
+            .and_then(|(_, entry)| entry.contract())
+            .map(|contract| contract.permissions)
+            .unwrap_or_default()
+    }
     pub(crate) fn package(
         &self,
         id: &str,
         version: &str,
         parameters: &BTreeMap<String, f64>,
-    ) -> Result<(Vec<u8>, Vec<f64>)> {
+    ) -> Result<Package> {
+        let (dir, entry) = self.stored(id, version)?;
+        let bytes = read(&dir.join(format!("{version}.wasm")), MAX_WASM)?;
+        verified(&entry, &bytes)?;
+        Ok(Package {
+            bytes,
+            values: entry.values(parameters)?,
+            contract: entry.contract()?,
+        })
+    }
+    /// Authenticated metadata of an enabled installation and its directory.
+    fn stored(&self, id: &str, version: &str) -> Result<(PathBuf, Entry)> {
         if !safe(id) || !safe(version) {
             return Err("Invalid effect reference".into());
         }
@@ -979,9 +1049,7 @@ impl Manager {
                 return Err("Stored package is not signed".into());
             }
         }
-        let bytes = read(&dir.join(format!("{version}.wasm")), MAX_WASM)?;
-        verified(&entry, &bytes)?;
-        Ok((bytes, entry.values(parameters)?))
+        Ok((dir, entry))
     }
     pub(crate) fn reload_error(&self, error: String) {
         self.lock().error = Some(error);

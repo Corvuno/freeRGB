@@ -26,6 +26,35 @@ fn list(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], Vec::as_slice)
 }
 
+/// What the effect may read while it is active, or nothing.
+fn reads(package: &Value) -> String {
+    let names: Vec<String> = list(&package["permissions"])
+        .iter()
+        .filter_map(Value::as_str)
+        .map(|name| match name {
+            "audio" => t("market.reads.audio"),
+            "screen" => t("market.reads.screen"),
+            "sensors" => t("market.reads.sensors"),
+            other => other.to_owned(),
+        })
+        .collect();
+    if names.is_empty() {
+        String::new()
+    } else {
+        format!("{} {}", t("market.reads"), names.join(", "))
+    }
+}
+
+/// `marketplace.install` parameters. They repeat the permissions the card shows;
+/// the daemon refuses the installation otherwise.
+fn installation(status: &Value, id: &str) -> Value {
+    let package = list(&status["packages"]["catalog"])
+        .iter()
+        .find(|p| p["id"] == id);
+    let permissions = package.map_or(&[][..], |p| list(&p["permissions"]));
+    json!({ "id": id, "permissions": permissions })
+}
+
 /// Catalog entries plus installed packages the catalog no longer lists.
 fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
     let packages = &status["packages"];
@@ -104,6 +133,7 @@ fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
                 } else {
                     "".into()
                 },
+                reads: reads(package).into(),
                 working,
                 cancellable: working && job["action"] == "install" && !committing,
                 progress,
@@ -198,7 +228,10 @@ pub fn init(ctx: &Ctx) {
     let c = ctx.clone();
     g.on_refresh(move || c.act("marketplace.refresh", Value::Null, ""));
     let c = ctx.clone();
-    g.on_install(move |id| c.act("marketplace.install", json!({ "id": id.as_str() }), ""));
+    g.on_install(move |id| {
+        let params = installation(&c.slice("marketplace"), &id);
+        c.act("marketplace.install", params, "");
+    });
     let c = ctx.clone();
     g.on_cancel(move || c.act("marketplace.cancel", Value::Null, ""));
     let c = ctx.clone();
@@ -295,6 +328,23 @@ mod tests {
         assert_eq!(ids(&cards(&status, "", Filter::Updates)), ["aurora"]);
         assert_eq!(ids(&cards(&status, " COMET ", Filter::All)), ["comet"]);
         assert!(cards(&Value::Null, "", Filter::All).is_empty());
+    }
+
+    #[test]
+    fn cards_show_what_an_effect_reads_and_installing_repeats_it() {
+        let mut status = status();
+        let nothing = json!({"id": "comet", "permissions": []});
+        assert_eq!(installation(&status, "comet"), nothing);
+        assert_eq!(cards(&status, "comet", Filter::All)[0].reads, "");
+        status["packages"]["catalog"][1]["permissions"] = json!(["audio", "sensors"]);
+        assert_eq!(
+            installation(&status, "comet"),
+            json!({"id": "comet", "permissions": ["audio", "sensors"]})
+        );
+        let card = &cards(&status, "comet", Filter::All)[0];
+        for key in ["market.reads.audio", "market.reads.sensors"] {
+            assert!(card.reads.contains(&t(key)), "{key}");
+        }
     }
 
     #[test]

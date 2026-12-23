@@ -479,7 +479,16 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 Some(manager) => {
                     let result = if method == "marketplace.refresh" { manager.refresh() }
                         else if method == "marketplace.cancel" {manager.cancel_install()}
-                        else { params["id"].as_str().ok_or("Effect id required".to_owned()).and_then(|id| manager.install(id)) };
+                        else {
+                            let accepted = match &params["permissions"] {
+                                Value::Null => Ok(Vec::new()),
+                                list => serde_json::from_value::<Vec<String>>(list.clone()).map_err(|_| "permissions must be a list of names".to_owned()),
+                            };
+                            accepted.and_then(|accepted| {
+                                let id = params["id"].as_str().ok_or("Effect id required")?;
+                                manager.install_with(id, &accepted)
+                            })
+                        };
                     result.map(|()| json!(true)).map_err(|e| (-32000,e))
                 }
                 None => Err((-32003,"Marketplace is unavailable".into())),

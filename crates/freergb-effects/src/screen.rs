@@ -17,6 +17,10 @@ impl Effect for ScreenAmbience {
         "Screen Ambience"
     }
 
+    fn connect(&mut self, ctx: &EffectContext) {
+        self.ctx = ctx.clone();
+    }
+
     fn render(&mut self, _t: Duration, canvas: &mut Canvas) {
         let frame: ScreenFrame = self
             .ctx
@@ -51,8 +55,8 @@ mod tests {
             pixels: vec![Rgb::new(200, 100, 100), Rgb::BLUE],
         };
         let ctx = EffectContext {
-            audio: None,
             screen: Some(Arc::new(Mutex::new(frame))),
+            ..Default::default()
         };
         let mut e = ScreenAmbience {
             saturation: 1.0,

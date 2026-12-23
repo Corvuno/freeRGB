@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix='freergb-effects-') as tmp:
         # No GUI and no refresh are involved in restoring the selected program.
         start();assert call('effects.get')==selected
         assert call('marketplace.status')['runtime_error'] is None
-        catalog['sequence']=2;catalog['effects'][0]['version']='1.1.0'
+        catalog['sequence']+=1;catalog['effects'][0]['version']='1.1.0'
         (release/'catalog.json').write_text(json.dumps(catalog))
         call('marketplace.refresh');complete()
         call('marketplace.install',{'id':'aurora'});status=complete()

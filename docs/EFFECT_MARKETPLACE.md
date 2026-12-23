@@ -53,14 +53,12 @@ and reload. Compiled examples are trusted as application assets. See
 [EFFECT_PLUGINS.md](EFFECT_PLUGINS.md#installation-and-trust) for signing format
 and migration behavior. Hardware-module signature requirements remain unchanged.
 
-API v1 requires `permissions: []` and rejects unknown permissions and API
-versions. Guests have no WASI or other imports, so there is no direct filesystem,
-network, device, audio, screen, system-information or input access. Future host
-APIs must add explicitly versioned, permission-checked snapshots of daemon-owned
-inputs rather than exposing OS APIs to guests. A future API can extend this
-boundary for audio features, screen samples, sensors and events; these inputs
-are not implemented for downloadable effects yet. Existing native audio/screen
-effects continue to work as before.
+API v1 requires `permissions: []`. API v2 allows `audio`, `screen` and `sensors`, each
+a small snapshot that the daemon copies into the guest; see
+[EFFECT_PLUGINS.md](EFFECT_PLUGINS.md#inputs-api-2). Unknown permissions and API
+versions are rejected. Guests have no WASI or other imports, so there is no direct
+filesystem, network, device, system-information or input access. The GUI lists the
+permissions above the install button.
 
 Limits: 512 KiB per program, 8 MiB guest linear memory, one memory/table, 1,024
 table entries, 16 finite numeric parameters, 256 KiB/128 entries per catalog and
@@ -94,18 +92,19 @@ The additional 25 effects use the existing startup-only directory source. See
 [EFFECT_COLLECTION.md](EFFECT_COLLECTION.md) for the complete list, controls,
 local build/run instructions and limits. Directory-source managers disable the
 community client, so local installs and ratings cannot change live Appwrite data.
-The official bundled catalog and publishing workflow retain the original examples.
+The bundled catalog contains the same effects.
 
 ## Shipped examples and publication
 
-`effects/catalog.json` and `effects/packages/` contain three real compiled Rust
-effects: **Aurora**, **Comet**, and **Prism**, with speed and intensity controls.
-They are bundled so the first install works offline before an official effects
+`effects/catalog.json` and `effects/packages/` contain 31 real compiled Rust
+effects: three examples (**Aurora**, **Comet**, **Prism**), the collection of 25 and
+three effects with inputs. They are bundled so the first install works offline before an official effects
 release exists. They still pass the same hash, schema, sandbox and persistence
 checks as downloaded packages; they are not GUI simulations. Previews are static
 colour suggestions, clearly labelled in the GUI.
 
-Rebuild the bundled examples from the repository root:
+Build missing packages from the repository root. Versions that the catalog already
+lists stay untouched, because released packages are immutable:
 
 ```bash
 rustup target add wasm32-unknown-unknown

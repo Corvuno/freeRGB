@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sequence": 2,
+  "sequence": 3,
   "effects": [
     {
       "id": "aurora",
@@ -128,7 +128,7 @@
     {
       "id": "polarlicht",
       "name": "Polarlicht",
-      "description": "Mehrschichtige weich wandernde Farbb\u00e4nder.",
+      "description": "Mehrschichtige weich wandernde Farbbänder.",
       "category": "Ambient",
       "preview": [
         "#20efad",
@@ -153,7 +153,7 @@
         },
         {
           "key": "layers",
-          "label": "B\u00e4nder",
+          "label": "Bänder",
           "min": 2,
           "max": 6,
           "default": 4,
@@ -193,7 +193,7 @@
     {
       "id": "feuer",
       "name": "Feuer",
-      "description": "Flackernde Flammen \u00fcber einer Glutzone.",
+      "description": "Flackernde Flammen über einer Glutzone.",
       "category": "Nature",
       "preview": [
         "#ff3200",
@@ -258,7 +258,7 @@
     {
       "id": "gewitter",
       "name": "Gewitter",
-      "description": "Unregelm\u00e4\u00dfige Blitze mit Nachleuchten \u00fcber dunklem Hintergrund.",
+      "description": "Unregelmäßige Blitze mit Nachleuchten über dunklem Hintergrund.",
       "category": "Nature",
       "preview": [
         "#162545",
@@ -283,7 +283,7 @@
         },
         {
           "key": "frequency",
-          "label": "Blitzh\u00e4ufigkeit",
+          "label": "Blitzhäufigkeit",
           "min": 0.2,
           "max": 2,
           "default": 0.7,
@@ -388,7 +388,7 @@
     {
       "id": "sternenhimmel",
       "name": "Sternenhimmel",
-      "description": "Sterne mit unabh\u00e4ngiger Helligkeit und Lebensdauer.",
+      "description": "Sterne mit unabhängiger Helligkeit und Lebensdauer.",
       "category": "Ambient",
       "preview": [
         "#090b30",
@@ -494,7 +494,7 @@
         },
         {
           "key": "length",
-          "label": "Schweifl\u00e4nge",
+          "label": "Schweiflänge",
           "min": 0.1,
           "max": 0.8,
           "default": 0.35,
@@ -526,7 +526,7 @@
     {
       "id": "ozean",
       "name": "Ozean",
-      "description": "\u00dcberlagerte Tiefenwellen mit hellen Schaumkronen.",
+      "description": "Überlagerte Tiefenwellen mit hellen Schaumkronen.",
       "category": "Nature",
       "preview": [
         "#023566",
@@ -567,7 +567,7 @@
         },
         {
           "key": "scale",
-          "label": "Wellengr\u00f6\u00dfe",
+          "label": "Wellengröße",
           "min": 1,
           "max": 6,
           "default": 3,
@@ -591,7 +591,7 @@
     {
       "id": "lava",
       "name": "Lava",
-      "description": "Langsam flie\u00dfende verschmelzende hei\u00dfe Farbfl\u00e4chen.",
+      "description": "Langsam fließende verschmelzende heiße Farbflächen.",
       "category": "Nature",
       "preview": [
         "#8c071b",
@@ -616,7 +616,7 @@
         },
         {
           "key": "size",
-          "label": "Fl\u00e4chengr\u00f6\u00dfe",
+          "label": "Flächengröße",
           "min": 0.2,
           "max": 1,
           "default": 0.6,
@@ -713,7 +713,7 @@
     {
       "id": "galaxie",
       "name": "Galaxie",
-      "description": "Rotierende Spiralarme mit unabh\u00e4ngig funkelnden Sternen.",
+      "description": "Rotierende Spiralarme mit unabhängig funkelnden Sternen.",
       "category": "Space",
       "preview": [
         "#9036de",
@@ -778,7 +778,7 @@
     {
       "id": "schwarzes-loch",
       "name": "Schwarzes Loch",
-      "description": "Spiralf\u00f6rmiger Sog um einen dunklen Kern mit Au\u00dfenring.",
+      "description": "Spiralförmiger Sog um einen dunklen Kern mit Außenring.",
       "category": "Space",
       "preview": [
         "#100421",
@@ -843,7 +843,7 @@
     {
       "id": "konfetti",
       "name": "Konfetti",
-      "description": "Bunte Partikel mit unabh\u00e4ngigen Geburtszeiten und Verblassen.",
+      "description": "Bunte Partikel mit unabhängigen Geburtszeiten und Verblassen.",
       "category": "Particles",
       "preview": [
         "#ed388d",
@@ -907,7 +907,7 @@
     },
     {
       "id": "gluehwuermchen",
-      "name": "Gl\u00fchw\u00fcrmchen",
+      "name": "Glühwürmchen",
       "description": "Langsam wandernde pulsierende Lichtpunkte.",
       "category": "Particles",
       "preview": [
@@ -941,7 +941,7 @@
         },
         {
           "key": "size",
-          "label": "Leuchtgr\u00f6\u00dfe",
+          "label": "Leuchtgröße",
           "min": 0.1,
           "max": 0.8,
           "default": 0.35,
@@ -972,8 +972,8 @@
     },
     {
       "id": "neonroehren",
-      "name": "Neonr\u00f6hren",
-      "description": "Segmentierte R\u00f6hren mit zeitversetztem Startflackern.",
+      "name": "Neonröhren",
+      "description": "Segmentierte Röhren mit zeitversetztem Startflackern.",
       "category": "Urban",
       "preview": [
         "#fd328c",
@@ -1038,7 +1038,7 @@
     {
       "id": "cyberpunk",
       "name": "Cyberpunk",
-      "description": "Harte Farbfl\u00e4chen mit Lauflichtern und seltenen St\u00f6rungen.",
+      "description": "Harte Farbflächen mit Lauflichtern und seltenen Störungen.",
       "category": "Urban",
       "preview": [
         "#ff16a0",
@@ -1063,7 +1063,7 @@
         },
         {
           "key": "glitch",
-          "label": "St\u00f6ranteil",
+          "label": "Störanteil",
           "min": 0,
           "max": 0.5,
           "default": 0.15,
@@ -1103,7 +1103,7 @@
     {
       "id": "matrixregen",
       "name": "Matrixregen",
-      "description": "Fallende Lichtspuren mit wechselnder L\u00e4nge.",
+      "description": "Fallende Lichtspuren mit wechselnder Länge.",
       "category": "Urban",
       "preview": [
         "#003c17",
@@ -1128,7 +1128,7 @@
         },
         {
           "key": "length",
-          "label": "Spurl\u00e4nge",
+          "label": "Spurlänge",
           "min": 0.1,
           "max": 0.8,
           "default": 0.4,
@@ -1266,7 +1266,7 @@
         },
         {
           "key": "sharpness",
-          "label": "Pulssch\u00e4rfe",
+          "label": "Pulsschärfe",
           "min": 1,
           "max": 6,
           "default": 3,
@@ -1493,7 +1493,7 @@
     {
       "id": "schachbrett",
       "name": "Schachbrett",
-      "description": "Wandernde wechselnde Felder mit \u00dcberblendung.",
+      "description": "Wandernde wechselnde Felder mit Überblendung.",
       "category": "Geometry",
       "preview": [
         "#713ad4",
@@ -1526,7 +1526,7 @@
         },
         {
           "key": "blend",
-          "label": "\u00dcberblendung",
+          "label": "Überblendung",
           "min": 0.02,
           "max": 0.5,
           "default": 0.2,
@@ -1558,7 +1558,7 @@
     {
       "id": "farbfluss",
       "name": "Farbfluss",
-      "description": "Mehrere Palettenfarben flie\u00dfen entlang einer w\u00e4hlbaren Richtung.",
+      "description": "Mehrere Palettenfarben fließen entlang einer wählbaren Richtung.",
       "category": "Colour",
       "preview": [
         "#ff4675",
@@ -1623,7 +1623,7 @@
     {
       "id": "feuerwerk",
       "name": "Feuerwerk",
-      "description": "Aufsteigende Raketen zerfallen in ausgl\u00fchende Funken.",
+      "description": "Aufsteigende Raketen zerfallen in ausglühende Funken.",
       "category": "Particles",
       "preview": [
         "#ff943d",
@@ -1656,7 +1656,7 @@
         },
         {
           "key": "size",
-          "label": "Explosionsgr\u00f6\u00dfe",
+          "label": "Explosionsgröße",
           "min": 0.2,
           "max": 1,
           "default": 0.65,
@@ -1748,6 +1748,183 @@
         "url": "reaktionsdiffusion-1.0.0.wasm",
         "size": 9065,
         "sha256": "bfdecf63316ce16243ce21edccf1385011bcb8aeb6422555a33efa7ddfefa433"
+      }
+    },
+    {
+      "id": "klangbild",
+      "name": "Klangbild",
+      "description": "Balken folgen der Musik, der Bass lässt den Hintergrund leuchten.",
+      "category": "Reaktiv",
+      "preview": [
+        "#ff2d78",
+        "#3fd0ff"
+      ],
+      "permissions": [
+        "audio"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "sensitivity",
+          "label": "Empfindlichkeit",
+          "min": 0.5,
+          "max": 4,
+          "default": 1.5,
+          "step": 0.1
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 1,
+          "default": 0.92,
+          "step": 0.01
+        },
+        {
+          "key": "glow",
+          "label": "Bassleuchten",
+          "min": 0,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.01
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "klangbild-1.0.0.wasm",
+        "size": 5231,
+        "sha256": "31875969ca35db444d78ab304a800f57f8153d1cebe9ceb19b26e672a0c08668"
+      }
+    },
+    {
+      "id": "bildfluss",
+      "name": "Bildfluss",
+      "description": "Weiche Farben des Bildschirms mit langsam wanderndem Licht.",
+      "category": "Reaktiv",
+      "preview": [
+        "#ffb347",
+        "#3a6bff"
+      ],
+      "permissions": [
+        "screen"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "saturation",
+          "label": "Sättigung",
+          "min": 0,
+          "max": 2,
+          "default": 1.3,
+          "step": 0.05
+        },
+        {
+          "key": "softness",
+          "label": "Weichheit",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.01
+        },
+        {
+          "key": "motion",
+          "label": "Bewegung",
+          "min": 0,
+          "max": 1,
+          "default": 0.3,
+          "step": 0.01
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "bildfluss-1.0.0.wasm",
+        "size": 5453,
+        "sha256": "976fcfe8b98fdda12ae49babf782af2e1e32311755c8bf52eac763a742a0f71a"
+      }
+    },
+    {
+      "id": "temperaturlicht",
+      "name": "Temperaturlicht",
+      "description": "Blau bei kühler, rot bei heißer Hardware. Quelle: 0 Prozessor, 1 Grafikkarte, 2 Kühlflüssigkeit, 3 Laufwerke.",
+      "category": "Reaktiv",
+      "preview": [
+        "#2f7bff",
+        "#ff3b2f"
+      ],
+      "permissions": [
+        "sensors"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "source",
+          "label": "Quelle (0 bis 3)",
+          "min": 0,
+          "max": 3,
+          "default": 0,
+          "step": 1
+        },
+        {
+          "key": "cold",
+          "label": "Kühl ab (°C)",
+          "min": 20,
+          "max": 60,
+          "default": 35,
+          "step": 1
+        },
+        {
+          "key": "hot",
+          "label": "Heiß ab (°C)",
+          "min": 61,
+          "max": 100,
+          "default": 80,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "temperaturlicht-1.0.0.wasm",
+        "size": 5046,
+        "sha256": "0e6d5b6b953388f8e91a88b39b1d2d275058b542a29340b60d6c08e02d3dfb82"
       }
     }
   ]

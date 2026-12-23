@@ -1,5 +1,8 @@
 //! Trusted interpreter child. The untrusted WASM has no imports or OS access.
-use crate::runtime::WasmEffect;
+use crate::{
+    inputs::{Contract, Inputs},
+    runtime::WasmEffect,
+};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use freergb_core::{Canvas, Rgb};
 use serde::{Deserialize, Serialize};
@@ -64,11 +67,15 @@ enum Operation {
     Load {
         wasm: String,
         parameters: Vec<f64>,
+        #[serde(default)]
+        contract: Contract,
     },
     Render {
         seconds: f64,
         width: usize,
         height: usize,
+        #[serde(default)]
+        inputs: Inputs,
     },
 }
 #[derive(Serialize, Deserialize)]
@@ -87,7 +94,12 @@ struct ProcessClient {
     id: u64,
 }
 impl ProcessClient {
-    pub fn load(host: &HostCommand, bytes: &[u8], parameters: &[f64]) -> Result<Self, String> {
+    fn load(
+        host: &HostCommand,
+        bytes: &[u8],
+        parameters: &[f64],
+        contract: Contract,
+    ) -> Result<Self, String> {
         if bytes.len() > crate::runtime::MAX_WASM
             || parameters.len() > 16
             || parameters.iter().any(|p| !p.is_finite())
@@ -124,6 +136,7 @@ impl ProcessClient {
             Operation::Load {
                 wasm: STANDARD.encode(bytes),
                 parameters: parameters.to_vec(),
+                contract,
             },
             Duration::from_secs(3),
         )?;
@@ -137,6 +150,7 @@ impl ProcessClient {
         effect.render(
             Duration::ZERO,
             &mut Canvas::new(128, 64),
+            Inputs::default(),
             Duration::from_secs(3),
         )?;
         Ok(effect)
@@ -181,13 +195,14 @@ impl ProcessClient {
             })
             .map_err(|e| e.to_string())
     }
-    pub fn frame(&mut self, time: Duration, canvas: &mut Canvas) -> Result<(), String> {
-        self.render(time, canvas, Duration::from_millis(250))
+    fn frame(&mut self, time: Duration, canvas: &mut Canvas, inputs: Inputs) -> Result<(), String> {
+        self.render(time, canvas, inputs, Duration::from_millis(250))
     }
     fn render(
         &mut self,
         time: Duration,
         canvas: &mut Canvas,
+        inputs: Inputs,
         deadline: Duration,
     ) -> Result<(), String> {
         let (w, h) = (canvas.width().min(128), canvas.height().min(64));
@@ -196,6 +211,7 @@ impl ProcessClient {
                 seconds: time.as_secs_f64(),
                 width: w,
                 height: h,
+                inputs,
             },
             deadline,
         )?;
@@ -246,18 +262,28 @@ pub fn serve() -> io::Result<()> {
         last_id = request.id;
         let result = (|| -> Result<String, String> {
             match request.command {
-                Operation::Load { wasm, parameters } => {
+                Operation::Load {
+                    wasm,
+                    parameters,
+                    contract,
+                } => {
                     if effect.is_some() {
                         return Err("Effect already initialized".into());
                     }
                     let bytes = STANDARD.decode(wasm).map_err(|e| e.to_string())?;
-                    effect = Some(WasmEffect::load(&bytes, &parameters, WasmEffect::fault())?);
+                    effect = Some(WasmEffect::load_with(
+                        &bytes,
+                        &parameters,
+                        &contract,
+                        WasmEffect::fault(),
+                    )?);
                     Ok(String::new())
                 }
                 Operation::Render {
                     seconds,
                     width,
                     height,
+                    inputs,
                 } => {
                     if !seconds.is_finite()
                         || seconds < 0.0
@@ -269,7 +295,7 @@ pub fn serve() -> io::Result<()> {
                     let time = Duration::try_from_secs_f64(seconds).map_err(|e| e.to_string())?;
                     let effect = effect.as_mut().ok_or("Effect not initialized")?;
                     let mut canvas = Canvas::new(width, height);
-                    effect.frame(time, &mut canvas)?;
+                    effect.frame(time, &mut canvas, &inputs)?;
                     let mut bytes = Vec::with_capacity(width * height * 3);
                     for y in 0..height {
                         for x in 0..width {
@@ -300,20 +326,29 @@ pub fn serve() -> io::Result<()> {
 }
 // Keep runtime creation, block_on and destruction off async IPC threads.
 type FrameReply = std::sync::mpsc::SyncSender<Result<Canvas, String>>;
-type FrameRequest = (Duration, usize, usize, FrameReply);
+type FrameRequest = (Duration, usize, usize, Inputs, FrameReply);
 pub struct ProcessEffect {
     frames: Option<std::sync::mpsc::SyncSender<FrameRequest>>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 impl ProcessEffect {
+    /// Starts a child for an API 1 guest.
     pub fn load(host: &HostCommand, bytes: &[u8], parameters: &[f64]) -> Result<Self, String> {
+        Self::load_with(host, bytes, parameters, Contract::default())
+    }
+    pub fn load_with(
+        host: &HostCommand,
+        bytes: &[u8],
+        parameters: &[f64],
+        contract: Contract,
+    ) -> Result<Self, String> {
         let (frames, requests) = std::sync::mpsc::sync_channel::<FrameRequest>(1);
         let (ready, initialized) = std::sync::mpsc::sync_channel(1);
         let (host, bytes, parameters) = (host.clone(), bytes.to_vec(), parameters.to_vec());
         let thread = std::thread::Builder::new()
             .name("effect-process".into())
             .spawn(move || {
-                let mut client = match ProcessClient::load(&host, &bytes, &parameters) {
+                let mut client = match ProcessClient::load(&host, &bytes, &parameters, contract) {
                     Ok(client) => {
                         let _ = ready.send(Ok(()));
                         client
@@ -323,9 +358,9 @@ impl ProcessEffect {
                         return;
                     }
                 };
-                while let Ok((time, width, height, reply)) = requests.recv() {
+                while let Ok((time, width, height, inputs, reply)) = requests.recv() {
                     let mut canvas = Canvas::new(width, height);
-                    let result = client.frame(time, &mut canvas).map(|()| canvas);
+                    let result = client.frame(time, &mut canvas, inputs).map(|()| canvas);
                     let failed = result.is_err();
                     let _ = reply.send(result);
                     if failed {
@@ -342,6 +377,14 @@ impl ProcessEffect {
         Ok(effect)
     }
     pub fn frame(&mut self, time: Duration, canvas: &mut Canvas) -> Result<(), String> {
+        self.frame_with(time, canvas, Inputs::default())
+    }
+    pub fn frame_with(
+        &mut self,
+        time: Duration,
+        canvas: &mut Canvas,
+        inputs: Inputs,
+    ) -> Result<(), String> {
         let (reply, result) = std::sync::mpsc::sync_channel(1);
         self.frames
             .as_ref()
@@ -350,6 +393,7 @@ impl ProcessEffect {
                 time,
                 canvas.width().min(128),
                 canvas.height().min(64),
+                inputs,
                 reply,
             ))
             .map_err(|_| "Effect host exited")?;

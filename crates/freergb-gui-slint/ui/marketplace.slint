@@ -15,6 +15,7 @@ export struct EffectCard {
     active: bool,
     update: bool,
     update-text: string,
+    reads: string,
     working: bool,
     cancellable: bool,
     progress: float,
@@ -116,7 +117,15 @@ component Tile inherits Card {
                 }
             }
             Muted { text: root.data.description; wrap: word-wrap; overflow: elide; height: 52px; vertical-alignment: top; }
-            Muted { text: root.data.author; font-size: Theme.text-xs; overflow: elide; height: 16px; }
+            // An update that also reads something needs the space below for that.
+            Muted {
+                property <bool> updating: root.data.update && root.data.reads != "";
+                text: self.updating ? root.data.update-text : root.data.author;
+                color: self.updating ? Theme.warning : Theme.muted-foreground;
+                font-size: Theme.text-xs;
+                overflow: elide;
+                height: 16px;
+            }
             Rectangle {
                 height: 30px;
                 if root.data.working: VerticalLayout {
@@ -125,7 +134,8 @@ component Tile inherits Card {
                     Muted { text: root.data.progress-text; font-size: Theme.text-xs; }
                     Progress { value: root.data.progress; }
                 }
-                if !root.data.working && root.data.update: Muted { width: parent.width; height: parent.height; text: root.data.update-text; color: Theme.warning; overflow: elide; }
+                if !root.data.working && root.data.reads != "": Muted { width: parent.width; height: parent.height; text: root.data.reads; font-size: Theme.text-xs; wrap: word-wrap; vertical-alignment: center; }
+                if !root.data.working && root.data.update && root.data.reads == "": Muted { width: parent.width; height: parent.height; text: root.data.update-text; color: Theme.warning; overflow: elide; }
             }
             HorizontalLayout {
                 spacing: 8px;

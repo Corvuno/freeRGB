@@ -117,3 +117,11 @@
 24. **Network LED strips (2026-12-22).** E1.31, DDP and WLED are built in, written from
     the protocol descriptions. Only local unicast IP addresses the user entered; no
     discovery or multicast. Local test receivers only, no hardware acceptance.
+25. **Inputs for downloadable effects (2026-12-22).** Effect API 2 adds sound,
+    screen and temperature snapshots without host functions: the guest exports one
+    buffer per permission and the host fills it before each frame, so the rule "no
+    imports" stays. Package metadata and exports must name the same inputs. The
+    daemon refuses an installation until the client repeats the permissions, and a
+    live reload cannot add any. Guests get band energies, a 64 x 36 picture and the
+    hottest value per kind of hardware, never recordings, full screenshots or device
+    names. API 1 packages are unchanged. See EFFECT_PLUGINS.md.

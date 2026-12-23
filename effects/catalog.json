@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sequence": 1,
+  "sequence": 2,
   "effects": [
     {
       "id": "aurora",
@@ -1748,6 +1748,183 @@
         "url": "reaktionsdiffusion-1.0.0.wasm",
         "size": 9065,
         "sha256": "bfdecf63316ce16243ce21edccf1385011bcb8aeb6422555a33efa7ddfefa433"
+      }
+    },
+    {
+      "id": "klangbild",
+      "name": "Klangbild",
+      "description": "Balken folgen der Musik, der Bass lässt den Hintergrund leuchten.",
+      "category": "Reaktiv",
+      "preview": [
+        "#ff2d78",
+        "#3fd0ff"
+      ],
+      "permissions": [
+        "audio"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "sensitivity",
+          "label": "Empfindlichkeit",
+          "min": 0.5,
+          "max": 4,
+          "default": 1.5,
+          "step": 0.1
+        },
+        {
+          "key": "hue",
+          "label": "Farbton",
+          "min": 0,
+          "max": 1,
+          "default": 0.92,
+          "step": 0.01
+        },
+        {
+          "key": "glow",
+          "label": "Bassleuchten",
+          "min": 0,
+          "max": 1,
+          "default": 0.6,
+          "step": 0.01
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "klangbild-1.0.0.wasm",
+        "size": 5231,
+        "sha256": "31875969ca35db444d78ab304a800f57f8153d1cebe9ceb19b26e672a0c08668"
+      }
+    },
+    {
+      "id": "bildfluss",
+      "name": "Bildfluss",
+      "description": "Weiche Farben des Bildschirms mit langsam wanderndem Licht.",
+      "category": "Reaktiv",
+      "preview": [
+        "#ffb347",
+        "#3a6bff"
+      ],
+      "permissions": [
+        "screen"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "saturation",
+          "label": "Sättigung",
+          "min": 0,
+          "max": 2,
+          "default": 1.3,
+          "step": 0.05
+        },
+        {
+          "key": "softness",
+          "label": "Weichheit",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.01
+        },
+        {
+          "key": "motion",
+          "label": "Bewegung",
+          "min": 0,
+          "max": 1,
+          "default": 0.3,
+          "step": 0.01
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "bildfluss-1.0.0.wasm",
+        "size": 5453,
+        "sha256": "976fcfe8b98fdda12ae49babf782af2e1e32311755c8bf52eac763a742a0f71a"
+      }
+    },
+    {
+      "id": "temperaturlicht",
+      "name": "Temperaturlicht",
+      "description": "Blau bei kühler, rot bei heißer Hardware. Quelle: 0 Prozessor, 1 Grafikkarte, 2 Kühlflüssigkeit, 3 Laufwerke.",
+      "category": "Reaktiv",
+      "preview": [
+        "#2f7bff",
+        "#ff3b2f"
+      ],
+      "permissions": [
+        "sensors"
+      ],
+      "parameters": [
+        {
+          "key": "brightness",
+          "label": "Helligkeit",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "source",
+          "label": "Quelle (0 bis 3)",
+          "min": 0,
+          "max": 3,
+          "default": 0,
+          "step": 1
+        },
+        {
+          "key": "cold",
+          "label": "Kühl ab (°C)",
+          "min": 20,
+          "max": 60,
+          "default": 35,
+          "step": 1
+        },
+        {
+          "key": "hot",
+          "label": "Heiß ab (°C)",
+          "min": 61,
+          "max": 100,
+          "default": 80,
+          "step": 1
+        }
+      ],
+      "version": "1.0.0",
+      "api": 2,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "temperaturlicht-1.0.0.wasm",
+        "size": 5046,
+        "sha256": "0e6d5b6b953388f8e91a88b39b1d2d275058b542a29340b60d6c08e02d3dfb82"
       }
     }
   ]

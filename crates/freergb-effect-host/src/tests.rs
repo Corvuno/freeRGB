@@ -1,4 +1,5 @@
 use crate::{
+    inputs::{Contract, Inputs, Permission},
     marketplace::{Catalog, Manager},
     runtime::WasmEffect,
 };
@@ -37,7 +38,7 @@ fn module(body: &str) -> Vec<u8> {
 fn all_rust_examples_render_animate_and_configure() {
     let m = Manager::new(directory()).unwrap();
     for e in m.view().catalog {
-        m.install(&e.id).unwrap();
+        m.install_with(&e.id, &e.permissions).unwrap();
         wait(&m);
         assert!(m.view().error.is_none(), "{:?}", m.view().error);
         let fault = WasmEffect::fault();
@@ -120,8 +121,88 @@ fn catalog_rejects_traversal_remote_urls_permissions_and_unknown_api() {
     c.effects[0].permissions.push("audio".into());
     assert!(c.effects[0].validate().is_err());
     c.effects[0].permissions.clear();
-    c.effects[0].api = 2;
+    c.effects[0].api = 3;
     assert!(c.effects[0].validate().is_err());
+    c.effects[0].api = 2;
+    c.effects[0].permissions.push("audio".into());
+    assert!(c.effects[0].validate().is_ok());
+    c.effects[0].permissions.push("keyboard".into());
+    assert!(c.effects[0].validate().is_err());
+}
+/// Copies the first input bytes into the first pixel.
+fn input_module(export: &str, address: i32) -> Vec<u8> {
+    wat::parse_str(format!(
+        r#"(module (memory (export "memory") 1)
+            (func (export "set_param") (param i32 f64))
+            (func (export "{export}") (result i32) i32.const {address})
+            (func (export "render") (param f64 i32 i32) (result i32)
+                i32.const 0 i32.const {address} i32.load i32.store i32.const 0))"#
+    ))
+    .unwrap()
+}
+#[test]
+fn input_exports_must_match_the_declared_permissions() {
+    let load = |bytes: &[u8], api, permissions: &[Permission]| {
+        WasmEffect::load_with(
+            bytes,
+            &[],
+            &Contract {
+                api,
+                permissions: permissions.to_vec(),
+            },
+            WasmEffect::fault(),
+        )
+    };
+    for permission in Permission::ALL {
+        let bytes = input_module(permission.export(), 1024);
+        assert!(load(&bytes, 2, &[permission]).is_ok());
+        assert!(load(&bytes, 2, &[]).is_err(), "undeclared input");
+        assert!(load(&module("i32.const 0"), 2, &[permission]).is_err());
+        for address in [-1, 65536 - permission.bytes() as i32 + 1, i32::MAX] {
+            let bytes = input_module(permission.export(), address);
+            assert!(load(&bytes, 2, &[permission]).is_err(), "at {address}");
+        }
+    }
+}
+#[test]
+fn api_1_guests_never_receive_inputs() {
+    let inputs = Inputs {
+        temperatures: Some(freergb_core::Temperatures {
+            cpu: Some(60.0),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let bytes = input_module("sensor_input", 1024);
+    let mut canvas = Canvas::new(1, 1);
+    let mut old = WasmEffect::load(&bytes, &[], WasmEffect::fault()).unwrap();
+    old.frame(Duration::ZERO, &mut canvas, &inputs).unwrap();
+    assert_eq!(canvas.get(0, 0), Some(Rgb::BLACK));
+    let contract = Contract {
+        api: 2,
+        permissions: vec![Permission::Sensors],
+    };
+    let mut new = WasmEffect::load_with(&bytes, &[], &contract, WasmEffect::fault()).unwrap();
+    new.frame(Duration::ZERO, &mut canvas, &inputs).unwrap();
+    let [r, g, b, _] = 60f32.to_le_bytes();
+    assert_eq!(canvas.get(0, 0), Some(Rgb::new(r, g, b)));
+}
+#[test]
+fn installation_needs_the_permissions_the_user_was_shown() {
+    let m = Manager::new(directory()).unwrap();
+    assert!(m.install("klangbild").unwrap_err().contains("audio"));
+    assert!(m.install_with("klangbild", &["screen".into()]).is_err());
+    assert!(m.view().installed.is_empty() && !m.busy());
+    m.install_with("klangbild", &["audio".into()]).unwrap();
+    wait(&m);
+    assert_eq!(m.permissions("klangbild", "1.0.0"), [Permission::Audio]);
+    // Repairing an installation asks for nothing new.
+    m.install("klangbild").unwrap();
+    wait(&m);
+    assert!(m.view().error.is_none());
+    m.uninstall("klangbild").unwrap();
+    assert!(m.permissions("klangbild", "1.0.0").is_empty());
+    assert!(m.install("klangbild").is_err());
 }
 #[test]
 fn downloaded_install_update_restart_tamper_and_uninstall() {
@@ -166,7 +247,7 @@ fn downloaded_install_update_restart_tamper_and_uninstall() {
             WasmEffect::fault()
         )
         .is_err());
-    catalog.sequence = 2;
+    catalog.sequence += 1;
     catalog.effects[0].version = "1.1.0".into();
     std::fs::write(
         release.join("catalog.json"),

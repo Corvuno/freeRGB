@@ -148,6 +148,71 @@ fn install_activate_persist_restore_offline_and_uninstall() {
     let _ = std::fs::remove_dir_all(root);
 }
 #[test]
+fn inputs_need_consent_and_captures_end_with_their_effect() {
+    use freergb_core::LedLayout;
+    use freergb_device_api::VirtualDevice;
+    let _process_test = marketplace_process_test();
+    let root =
+        std::env::temp_dir().join(format!("freergb-marketplace-inputs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let manager = Manager::new(root.join("packages")).unwrap();
+    let mut engine = Engine::new(EffectSpec::default_for("solid").unwrap(), 30);
+    engine.marketplace = Some(manager.clone());
+    engine.add_device(Box::new(VirtualDevice::new("strip", LedLayout::strip(8))));
+    let engine = Arc::new(Mutex::new(engine));
+    let refused = call(&engine, "marketplace.install", json!({"id":"klangbild"}));
+    assert!(refused["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("audio"));
+    assert!(call(
+        &engine,
+        "marketplace.install",
+        json!({"id":"klangbild","permissions":"audio"})
+    )["error"]
+        .is_object());
+    for entry in manager.view().catalog.iter().filter(|e| e.api == 2) {
+        success(
+            &engine,
+            "marketplace.install",
+            json!({"id":entry.id,"permissions":entry.permissions}),
+        );
+        wait_for_marketplace(&manager);
+    }
+    let package =
+        |id: &str| json!({"type":"marketplace","id":id,"version":"1.0.0","parameters":{}});
+    // Whether this machine has sound or not, the state is reported while active.
+    let audio = || {
+        lock(&engine).tick(Instant::now());
+        assert_eq!(lock(&engine).runtime_error(), None);
+        success(&engine, "diagnostics.get", json!({}))["audio"].is_string()
+    };
+    assert!(!audio());
+    success(&engine, "effects.set", package("klangbild"));
+    assert!(audio(), "main effect");
+    success(&engine, "effects.set", package("temperaturlicht"));
+    assert!(!audio(), "another input needs no sound");
+    let on_device = |effect: Value| {
+        success(
+            &engine,
+            "device_effects.set",
+            json!({"id":"virtual:strip","effect":effect}),
+        )
+    };
+    on_device(package("klangbild"));
+    assert!(audio(), "device effect");
+    on_device(Value::Null);
+    assert!(!audio());
+    // An effect that stops by itself must not leave the capture running.
+    success(&engine, "effects.set", package("klangbild"));
+    assert!(audio());
+    success(&engine, "marketplace.disable", json!({"id":"klangbild"}));
+    lock(&engine).tick(Instant::now());
+    assert!(success(&engine, "diagnostics.get", json!({}))["audio"].is_null());
+    drop(engine);
+    let _ = std::fs::remove_dir_all(root);
+}
+#[test]
 fn a_device_can_run_a_package_beside_a_built_in_main_effect() {
     use freergb_core::LedLayout;
     use freergb_device_api::VirtualDevice;
@@ -237,7 +302,11 @@ fn development_collection_installs_and_configures_through_lighting_api() {
     wait_for_marketplace(&manager);
     assert!(!manager.view().ratings.configured);
     for package in manager.view().catalog.into_iter().skip(3) {
-        success(&engine, "marketplace.install", json!({"id": package.id}));
+        success(
+            &engine,
+            "marketplace.install",
+            json!({"id": package.id, "permissions": package.permissions}),
+        );
         wait_for_marketplace(&manager);
         for maximum in [false, true] {
             let parameters: serde_json::Map<String, Value> = package

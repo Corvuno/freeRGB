@@ -1,0 +1,143 @@
+[
+  {
+    "id": "klangbild",
+    "name": "Klangbild",
+    "description": "Balken folgen der Musik, der Bass lässt den Hintergrund leuchten.",
+    "category": "Reaktiv",
+    "preview": [
+      "#ff2d78",
+      "#3fd0ff"
+    ],
+    "permissions": [
+      "audio"
+    ],
+    "parameters": [
+      {
+        "key": "brightness",
+        "label": "Helligkeit",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "step": 0.01
+      },
+      {
+        "key": "sensitivity",
+        "label": "Empfindlichkeit",
+        "min": 0.5,
+        "max": 4,
+        "default": 1.5,
+        "step": 0.1
+      },
+      {
+        "key": "hue",
+        "label": "Farbton",
+        "min": 0,
+        "max": 1,
+        "default": 0.92,
+        "step": 0.01
+      },
+      {
+        "key": "glow",
+        "label": "Bassleuchten",
+        "min": 0,
+        "max": 1,
+        "default": 0.6,
+        "step": 0.01
+      }
+    ]
+  },
+  {
+    "id": "bildfluss",
+    "name": "Bildfluss",
+    "description": "Weiche Farben des Bildschirms mit langsam wanderndem Licht.",
+    "category": "Reaktiv",
+    "preview": [
+      "#ffb347",
+      "#3a6bff"
+    ],
+    "permissions": [
+      "screen"
+    ],
+    "parameters": [
+      {
+        "key": "brightness",
+        "label": "Helligkeit",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "step": 0.01
+      },
+      {
+        "key": "saturation",
+        "label": "Sättigung",
+        "min": 0,
+        "max": 2,
+        "default": 1.3,
+        "step": 0.05
+      },
+      {
+        "key": "softness",
+        "label": "Weichheit",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "step": 0.01
+      },
+      {
+        "key": "motion",
+        "label": "Bewegung",
+        "min": 0,
+        "max": 1,
+        "default": 0.3,
+        "step": 0.01
+      }
+    ]
+  },
+  {
+    "id": "temperaturlicht",
+    "name": "Temperaturlicht",
+    "description": "Blau bei kühler, rot bei heißer Hardware. Quelle: 0 Prozessor, 1 Grafikkarte, 2 Kühlflüssigkeit, 3 Laufwerke.",
+    "category": "Reaktiv",
+    "preview": [
+      "#2f7bff",
+      "#ff3b2f"
+    ],
+    "permissions": [
+      "sensors"
+    ],
+    "parameters": [
+      {
+        "key": "brightness",
+        "label": "Helligkeit",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "step": 0.01
+      },
+      {
+        "key": "source",
+        "label": "Quelle (0 bis 3)",
+        "min": 0,
+        "max": 3,
+        "default": 0,
+        "step": 1
+      },
+      {
+        "key": "cold",
+        "label": "Kühl ab (°C)",
+        "min": 20,
+        "max": 60,
+        "default": 35,
+        "step": 1
+      },
+      {
+        "key": "hot",
+        "label": "Heiß ab (°C)",
+        "min": 61,
+        "max": 100,
+        "default": 80,
+        "step": 1
+      }
+    ]
+  }
+]

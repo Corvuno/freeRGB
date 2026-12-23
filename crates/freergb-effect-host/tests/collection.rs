@@ -49,9 +49,9 @@ fn development_install_is_offline_and_has_no_community_client() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(m.view().error.is_none(), "{:?}", m.view().error);
-    assert_eq!(m.view().catalog.len(), 28);
+    assert_eq!(m.view().catalog.len(), 31);
     for e in m.view().catalog {
-        m.install(&e.id).unwrap();
+        m.install_with(&e.id, &e.permissions).unwrap();
         let deadline = Instant::now() + Duration::from_secs(30);
         while m.busy() {
             assert!(Instant::now() < deadline);
@@ -61,7 +61,7 @@ fn development_install_is_offline_and_has_no_community_client() {
         m.load(&e.id, &e.version, &BTreeMap::new(), WasmEffect::fault())
             .unwrap();
     }
-    assert_eq!(m.view().installed.len(), 28);
+    assert_eq!(m.view().installed.len(), 31);
     assert!(!m.view().ratings.configured);
     assert!(m.view().ratings.error.is_none());
     drop(m);
@@ -69,7 +69,7 @@ fn development_install_is_offline_and_has_no_community_client() {
 }
 #[test]
 fn collection_frames_layouts_limits_and_parameter_endpoints() {
-    for e in catalog().effects.iter().skip(3) {
+    for e in catalog().effects.iter().skip(3).filter(|e| e.api == 1) {
         eprintln!("Checking {}", e.id);
         let b = bytes(&e.id);
         let params: Vec<_> = e.parameters.iter().map(|p| p.default).collect();
@@ -131,7 +131,7 @@ fn collection_frames_layouts_limits_and_parameter_endpoints() {
 }
 #[test]
 fn output_is_seeded_and_independent_of_frame_schedule() {
-    for e in catalog().effects.iter().skip(3) {
+    for e in catalog().effects.iter().skip(3).filter(|e| e.api == 1) {
         let b = bytes(&e.id);
         let params: Vec<_> = e.parameters.iter().map(|p| p.default).collect();
         let expected = frame(&b, &params, 3.875, 16, 8);
@@ -156,7 +156,7 @@ fn output_is_seeded_and_independent_of_frame_schedule() {
 
 #[test]
 fn single_led_and_short_strips_animate_and_brightness_zero_is_black() {
-    for e in catalog().effects.iter().skip(3) {
+    for e in catalog().effects.iter().skip(3).filter(|e| e.api == 1) {
         let b = bytes(&e.id);
         let ps: Vec<_> = e.parameters.iter().map(|p| p.default).collect();
         for (w, h) in [(1, 1), (2, 1), (1, 2)] {
@@ -187,7 +187,7 @@ fn guest_abi_rejects_invalid_dimensions_and_time_without_imports_or_memory_growt
     let mut config = Config::default();
     config.consume_fuel(true);
     let engine = Engine::new(&config);
-    for e in catalog().effects.iter().skip(3) {
+    for e in catalog().effects.iter().skip(3).filter(|e| e.api == 1) {
         let module = Module::new(&engine, bytes(&e.id).as_slice()).unwrap();
         assert!(module.imports().next().is_none());
         let mut store = Store::new(&engine, ());

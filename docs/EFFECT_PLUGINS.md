@@ -1,12 +1,44 @@
 # Effect plugins
 
-Effect packages use API 1: a `wasm32-unknown-unknown` module exports `memory`,
+Every effect package is a `wasm32-unknown-unknown` module that exports `memory`,
 `set_param(i32, f64)` and `render(f64, i32, i32) -> i32`. Render returns the byte
 offset of packed RGB pixels. Parameter order is the catalog order; up to 16
 finite values are accepted. The surface is at most 128 by 64 and is sampled onto
 the daemon canvas. Existing package metadata and saved effect selections remain
-compatible. Unknown API versions, imports (including WASI), start functions,
+compatible. API 1 packages stop here; API 2 adds [inputs](#inputs-api-2). Unknown API versions, imports (including WASI), start functions,
 invalid frame pointers and out-of-range parameters fail closed.
+
+## Inputs (API 2)
+
+An effect with `"api": 2` can declare `permissions`. For each one it exports a
+function without parameters that returns the address of a buffer in its own memory.
+The host asks for the address once, at start, and fills the buffer before every
+frame. The guest has no imports in API 2 either. All numbers are little endian.
+
+| Permission | Export | Buffer |
+|---|---|---|
+| `audio` | `audio_input() -> i32` | 10 `f32`: available (0 or 1), loudness, eight bands from about 40 Hz to 16 kHz; all 0 to 1 |
+| `screen` | `screen_input() -> i32` | 6916 bytes: available (0 or 1), width (up to 64), height (up to 36), unused, then `width * height` RGB pixels in rows |
+| `sensors` | `sensor_input() -> i32` | 4 `f32` in °C: hottest processor, graphics card, coolant and drive; NaN without a reading |
+
+- Permissions and exports must match. An undeclared input export, a declared one that
+  is missing, an unknown or repeated permission and a permission in API 1 are refused.
+- Effects get the features above, never a recording, a full-size picture, or the names
+  of sensors and devices.
+- Installing needs the user's consent: `marketplace.install` is refused until the
+  client sends back the permissions it showed. Updates ask only for new ones.
+- Sound and screen are captured only while a running effect needs them, also when an
+  effect stops because of a fault. Temperatures are refreshed about once per second.
+- An input can be missing at any time (no sound device, capture refused, no sensor).
+  Effects should then show something calm, as the examples do. The first frame, during
+  installation and start, always runs without inputs.
+- Live reload keeps the granted permissions. A changed list is refused until the effect
+  is selected again.
+- freeRGB up to 0.1.0-beta.8 knows only API 1 and rejects a whole catalog that contains
+  an API 2 entry. Consider this before publishing the online catalog.
+
+`effects/inputs/effect.rs` has one example per input: **Klangbild** (sound),
+**Bildfluss** (screen) and **Temperaturlicht** (temperatures).
 
 ## Isolation and protocol
 
@@ -18,7 +50,8 @@ visible console. The native interpreter is trusted code running with the same
 OS identity as the daemon; this is a WASM sandbox in a separate process, not an
 AppContainer/seccomp boundary against a compromised interpreter.
 
-The guest has no host imports, filesystem, network, hardware or capture access.
+The guest has no host imports, filesystem, network or hardware access, and sees only
+the inputs it declared.
 The interpreter limits packages to 512 KiB, memory to 8 MiB, one memory/table,
 1024 table elements and two million fuel units per frame. Compilation and first
 frame run in the child, including during installation. JSON-line IPC has API 1,

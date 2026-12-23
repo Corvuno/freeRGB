@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Build import-free Rust WASM effects and size/SHA-256-bound catalogs.
 
-The default build preserves the three bundled examples. --collection builds the
-25 additional effects into effects/development for the local directory transport.
+Every build contains the three examples, the 25 effects of the collection and the
+three effects with inputs (API 2). The default writes the bundled catalog in
+effects/; --collection writes effects/development for the local directory transport.
+Released versions are immutable, so an effect that the output catalog already lists
+in this version is kept as it is. Pass a new --version after changing its source;
+--rebuild replaces unreleased packages while developing them.
 No upload, publishing, network access or Appwrite calls are performed here.
 """
 import argparse
@@ -49,9 +53,11 @@ def main():
     parser.add_argument('--sequence', type=int)
     parser.add_argument('--out-dir', type=Path)
     parser.add_argument('--collection', action='store_true',
-                        help='Build the 25 local effects alongside the examples')
+                        help='Write the development catalog instead of the bundled one')
+    parser.add_argument('--rebuild', nargs='+', default=[], metavar='ID',
+                        help='Compile these effects again even if this version exists')
     args = parser.parse_args()
-    sequence = args.sequence if args.sequence is not None else (2 if args.collection else 1)
+    sequence = args.sequence if args.sequence is not None else (3 if args.collection else 2)
     output = args.out_dir or (ROOT / 'effects/development' if args.collection else ROOT / 'effects')
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', args.version) or sequence < 1:
         parser.error('Use numeric major.minor.patch and a positive catalog sequence')
@@ -70,22 +76,33 @@ def main():
                             dict(key='speed', label='Speed', min=0.0, max=3.0, default=1.0, step=0.05),
                             dict(key='brightness', label='Intensity', min=0.0, max=1.0, default=1.0, step=0.01),
                         ]) for ident, name, description, category, preview in examples]
-    if args.collection:
-        collection = json.loads((ROOT / 'effects/collection.json').read_text(encoding='utf-8'))
-        if len(collection) != 25:
-            raise ValueError('Expected exactly 25 development effects')
-        definitions += collection
+    groups = [('examples', 1, definitions)]
+    for group, api in (('collection', 1), ('inputs', 2)):
+        text = (ROOT / f'effects/{group}.json').read_text(encoding='utf-8')
+        groups.append((group, api, json.loads(text)))
+    released = {}
+    if (output / 'catalog.json').exists():
+        for entry in json.loads((output / 'catalog.json').read_text(encoding='utf-8'))['effects']:
+            released[entry['id'], entry['version']] = entry
     entries = []
-    for index, definition in enumerate(definitions):
-        ident = definition['id']
-        source = ROOT / ('effects/examples/effect.rs' if index < 3 else 'effects/collection/effect.rs')
-        artifact = compile_guest(source, ident, packages / f'{ident}-{args.version}.wasm', index >= 3)
-        entries.append(dict(definition, version=args.version, api=1,
-                            publisher=dict(id='leotrax3d', name='freeRGB Team'),
-                            permissions=[], artifact=artifact))
+    for group, api, definitions in groups:
+        for definition in definitions:
+            ident = definition['id']
+            kept = released.get((ident, args.version))
+            if kept and ident not in args.rebuild:
+                data = (packages / kept['artifact']['url']).read_bytes()
+                if hashlib.sha256(data).hexdigest() != kept['artifact']['sha256']:
+                    raise ValueError(f'{ident} {args.version} does not match the catalog')
+                entries.append(kept)
+                continue
+            artifact = compile_guest(ROOT / f'effects/{group}/effect.rs', ident,
+                                     packages / f'{ident}-{args.version}.wasm', group != 'examples')
+            entries.append(dict(definition, permissions=definition.get('permissions', []), version=args.version, api=api,
+                                publisher=dict(id='leotrax3d', name='freeRGB Team'),
+                                artifact=artifact))
     # Write the catalog only after every compilation succeeded.
     (output / 'catalog.json').write_text(
-        json.dumps(dict(schema=1, sequence=sequence, effects=entries), indent=2) + '\n',
+        json.dumps(dict(schema=1, sequence=sequence, effects=entries), indent=2, ensure_ascii=False) + '\n',
         encoding='utf-8')
     print(f'Built {len(entries)} Rust WebAssembly effects in {output}')
 

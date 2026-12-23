@@ -11,7 +11,7 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("target/effect-previews"));
     std::fs::create_dir_all(&out).unwrap();
-    for entry in catalog.effects.iter().skip(3) {
+    for entry in catalog.effects.iter().skip(3).filter(|e| e.api == 1) {
         let bytes = std::fs::read(root.join(&entry.artifact.url)).unwrap();
         let params: Vec<_> = entry.parameters.iter().map(|p| p.default).collect();
         let fault = WasmEffect::fault();

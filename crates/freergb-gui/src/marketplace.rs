@@ -230,6 +230,7 @@ impl Marketplace {
                                     )]),
                                 );
                             }
+                            permissions(ui, pkg);
                             ui.horizontal_wrapped(|ui| {
                                 if !ready
                                     && ui
@@ -239,7 +240,12 @@ impl Marketplace {
                                         )
                                         .clicked()
                                 {
-                                    send(tx, "marketplace.install", json!({"id": id}));
+                                    // The card lists them right above this button.
+                                    send(
+                                        tx,
+                                        "marketplace.install",
+                                        json!({"id": id, "permissions": pkg["permissions"]}),
+                                    );
                                 }
                                 if let Some(target) = inst {
                                     if ui
@@ -279,6 +285,29 @@ impl Marketplace {
                 ui.add_space(12.0);
             }
         });
+    }
+}
+
+/// What the effect may read, or nothing for effects without inputs.
+fn permissions(ui: &mut egui::Ui, pkg: &Value) {
+    let names: Vec<String> = pkg["permissions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|name| match name {
+            "audio" => t("market.reads.audio"),
+            "screen" => t("market.reads.screen"),
+            "sensors" => t("market.reads.sensors"),
+            other => other.to_owned(),
+        })
+        .collect();
+    if !names.is_empty() {
+        ui.label(
+            egui::RichText::new(format!("{} {}", t("market.reads"), names.join(", ")))
+                .size(12.0)
+                .color(theme::WARN),
+        );
     }
 }
 

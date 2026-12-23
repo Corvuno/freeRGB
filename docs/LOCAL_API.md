@@ -787,6 +787,12 @@ uninstalling an active package restores the previous effect at the next frame. `
 accepts `{ "type": "marketplace", "id": "aurora", "version": "1.0.0",
 "parameters": { "speed": 1, "brightness": 0.8 } }`. This reference is saved in
 normal state/profiles and resolved from verified installed packages on restart.
+Effects that read sound, the screen or temperatures list this in `permissions`
+(`audio`, `screen`, `sensors`). Show it to the user and send it back:
+`marketplace.install { "id": "klangbild", "permissions": ["audio"] }`. Without it
+the daemon refuses, naming what is missing. An update asks only for permissions
+that the installed version does not have.
+
 See [the marketplace API and security contract](EFFECT_MARKETPLACE.md) for job
 completion, ABI, installation, permissions and error behavior.
 

@@ -95,8 +95,42 @@ impl Drop for AudioInput {
     }
 }
 
+/// Keeps COM alive for `cpal` until the process ends.
+///
+/// `cpal` stores one WASAPI device enumerator for the whole process, but shuts
+/// COM down again when the thread that created it ends. If that were a capture
+/// thread, the next capture would use an enumerator whose library may already be
+/// unloaded, which is an access violation. So a thread that never ends creates it.
+#[cfg(windows)]
+fn keep_audio_system_loaded() -> Result<(), CaptureError> {
+    static LOADED: Mutex<bool> = Mutex::new(false);
+    let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+    if *loaded {
+        return Ok(());
+    }
+    let (ready_tx, ready_rx) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("audio-system".into())
+        .spawn(move || {
+            // Creates the enumerator, also when there is no output device.
+            drop(cpal::default_host().default_output_device());
+            let _ = ready_tx.send(());
+            loop {
+                std::thread::park();
+            }
+        })
+        .map_err(|e| CaptureError::Backend(e.to_string()))?;
+    ready_rx
+        .recv()
+        .map_err(|_| CaptureError::Backend("audio system did not start".into()))?;
+    *loaded = true;
+    Ok(())
+}
+
 #[cfg(not(target_os = "linux"))]
 fn pick_device() -> Result<cpal::Device, CaptureError> {
+    #[cfg(windows)]
+    keep_audio_system_loaded()?;
     let host = cpal::default_host();
     // On WASAPI an input stream on an *output* device is a loopback capture.
     #[cfg(windows)]
@@ -224,3 +258,20 @@ fn run(
 
 #[cfg(target_os = "linux")]
 use crate::linux::run;
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    /// Every capture runs on a new thread. The second one used to crash the
+    /// process, with or without an output device.
+    #[test]
+    fn capture_can_start_again_after_its_thread_ended() {
+        for _ in 0..5 {
+            match AudioInput::start_system_audio() {
+                Ok(input) => drop(input),
+                Err(error) => eprintln!("no capture on this computer: {error}"),
+            }
+        }
+    }
+}

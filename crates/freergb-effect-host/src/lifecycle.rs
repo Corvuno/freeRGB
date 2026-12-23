@@ -1,11 +1,12 @@
 //! Poll verified package files off the render thread; commit at frame boundaries.
 use crate::{
+    inputs::{Contract, Inputs},
     marketplace::Manager,
     process::{HostCommand, ProcessEffect},
     runtime::Fault,
 };
 use freergb_core::Canvas;
-use freergb_effects::Effect;
+use freergb_effects::{Effect, EffectContext};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
@@ -21,6 +22,8 @@ pub struct ManagedEffect {
     candidates: mpsc::Receiver<Result<ProcessEffect, String>>,
     stop: mpsc::Sender<()>,
     fault: Fault,
+    contract: Contract,
+    context: EffectContext,
 }
 impl ManagedEffect {
     pub fn load(
@@ -48,16 +51,18 @@ impl ManagedEffect {
         fault: Fault,
         host: HostCommand,
     ) -> Result<Self, String> {
-        let (bytes, values) = manager.package(id, version, parameters)?;
-        let current = ProcessEffect::load(&host, &bytes, &values)?;
+        let package = manager.package(id, version, parameters)?;
+        let (bytes, contract) = (package.bytes, package.contract);
+        let current = ProcessEffect::load_with(&host, &bytes, &package.values, contract.clone())?;
         let mut fingerprint = Sha256::digest(&bytes);
         let (sender, candidates) = mpsc::sync_channel(1);
         let (stop, stopping) = mpsc::channel();
-        let (monitor, monitor_id, version, parameters) = (
+        let (monitor, monitor_id, version, parameters, granted) = (
             manager.clone(),
             id.to_owned(),
             version.to_owned(),
             parameters.clone(),
+            contract.clone(),
         );
         std::thread::Builder::new()
             .name("effect-reload".into())
@@ -69,15 +74,28 @@ impl ManagedEffect {
                     if !monitor.enabled(&monitor_id) {
                         break;
                     }
-                    let candidate = monitor.package(&monitor_id, &version, &parameters).map(
-                        |(bytes, values)| {
-                            let next = Sha256::digest(&bytes);
-                            if next == fingerprint {
-                                return None;
-                            }
-                            Some((next, ProcessEffect::load(&host, &bytes, &values)))
-                        },
-                    );
+                    let candidate =
+                        monitor
+                            .package(&monitor_id, &version, &parameters)
+                            .map(|package| {
+                                let next = Sha256::digest(&package.bytes);
+                                if next == fingerprint {
+                                    return None;
+                                }
+                                // A live edit must not widen what the user agreed to.
+                                let result = if package.contract == granted {
+                                    ProcessEffect::load_with(
+                                        &host,
+                                        &package.bytes,
+                                        &package.values,
+                                        package.contract,
+                                    )
+                                } else {
+                                    Err("Effect permissions changed; select the effect again"
+                                        .into())
+                                };
+                                Some((next, result))
+                            });
                     let (next, result) = match candidate {
                         Ok(None) => continue,
                         Ok(Some((next, result))) => (Some(next), result),
@@ -104,12 +122,17 @@ impl ManagedEffect {
             candidates,
             stop,
             fault,
+            contract,
+            context: EffectContext::default(),
         })
     }
 }
 impl Effect for ManagedEffect {
     fn name(&self) -> &str {
         "Marketplace"
+    }
+    fn connect(&mut self, context: &EffectContext) {
+        self.context = context.clone();
     }
     fn render(&mut self, time: Duration, canvas: &mut Canvas) {
         let result = if !self.manager.enabled(&self.id) {
@@ -125,11 +148,12 @@ impl Effect for ManagedEffect {
                         .reload_error(format!("Effect reload rejected: {error}")),
                 }
             }
-            match self.current.frame(time, canvas) {
+            let inputs = Inputs::collect(&self.context, &self.contract.permissions);
+            match self.current.frame_with(time, canvas, inputs.clone()) {
                 Ok(()) => Ok(()),
                 Err(error) => {
                     if let Some(mut previous) = self.previous.take() {
-                        match previous.frame(time, canvas) {
+                        match previous.frame_with(time, canvas, inputs) {
                             Ok(()) => {
                                 self.current = previous;
                                 self.manager
