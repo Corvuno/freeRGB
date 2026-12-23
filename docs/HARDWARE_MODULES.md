@@ -429,7 +429,7 @@ Release: the **Hardware modules** workflow (`.github/workflows/modules.yml`)
 builds Windows and Linux x86_64 packages, the source archive (and checks that
 it builds standalone and that the OpenRGB table regenerates identically), adds
 the modules to the existing catalog, signs and verifies it. The input `module` is
-one id or `all` (default: every id on `packaging/modules/release-allowlist.txt`);
+one or more ids separated by spaces, or `all` (default: every id on `packaging/modules/release-allowlist.txt`);
 the steps are in `scripts/release-modules.sh`. The standalone workspace manifest is
 derived from `modules/razer-chroma/source-workspace.toml`, and every module must
 ship the full GPL text as `COPYING`. Tags
@@ -453,16 +453,22 @@ First publication, step by step:
    the latest release that the stable updater reads.
 
 Later runs continue the published catalog: other modules stay, the sequence
-rises, and a published module version is never replaced (`all` skips it, a single
+rises, and a published module version is never replaced (`all` skips it, a named
 id stops with an error), so raise the version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
 updates the published release directly, without another draft. Modules that left the
 allowlist leave the catalog. `scripts/publish-modules.sh` uploads the new packages first
 and then exchanges the catalog by renaming, so apps always get a matching pair or keep
 their cached catalog.
 
+Windows packages link the C runtime statically (`.cargo/config.toml`), because a clean
+Windows has no `VCRUNTIME140.dll`; `scripts/check-windows-imports.py` checks every package.
+A `RUSTFLAGS` variable would override that setting. Source archives contain the file, too.
+
 Uploads stop at 450 files in the release. freeRGB up to `0.1.0-beta.9` no longer finds
 app updates once the list of all releases exceeds 1 MiB (about 570 module files, fewer
-with every app release). Remove packages that the catalog no longer names first. The
+with every app release). Each run first removes packages that the live catalog no longer
+names, so replaced packages stay available until the run after. When too many modules
+change at once for the limit, publish a part by naming the ids, then run `all`. The
 limit can go when those versions are no longer in use.
 
 Local equivalent:

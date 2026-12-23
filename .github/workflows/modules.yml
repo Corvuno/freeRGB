@@ -12,6 +12,8 @@ on:
       - scripts/publish-modules.sh
       - scripts/test-publish-modules.py
       - scripts/freeze-module-source.py
+      - scripts/check-windows-imports.py
+      - .cargo/config.toml
       - modules/razer-chroma/**
       - crates/freergb-module-tool/**
   push:
@@ -19,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: Module id, or "all" for every module on the release allowlist
+        description: Module ids separated by spaces, or "all" for every module on the release allowlist
         default: all
         required: true
       publish:
@@ -60,7 +62,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -82,6 +84,13 @@ jobs:
       - name: Pack
         shell: bash
         run: scripts/release-modules.sh pack ${{ matrix.target }} dist $MODULES
+      - name: Packed programs start on a Windows without the Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in dist/*.zip; do python -m zipfile -e "$p" "$RUNNER_TEMP/packed/$(basename "$p" .zip)"; done
+          python scripts/check-windows-imports.py "$RUNNER_TEMP/packed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-${{ matrix.target }}
@@ -99,7 +108,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -139,7 +148,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -177,7 +186,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:

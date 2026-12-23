@@ -3,7 +3,7 @@
 # .github/workflows/modules.yml. Nothing here uploads anything.
 # See docs/HARDWARE_MODULES.md ("Build, sign and release").
 #
-#   select  <all|module-id>                     allowlisted ids, one per line
+#   select  <all|module-id...>                  allowlisted ids, one per line
 #   tables  <openrgb-checkout> <commit> <id>... generated tables are up to date
 #   pack    <target> <out-dir> <id>...          packages from target/release
 #   source  <out-dir> <id>...                   source archives, each built alone
@@ -28,11 +28,13 @@ workspace_manifest() {
 info() { jq -r "$2" "modules/$1/module-info.json" | tr -d '\r'; }
 
 select_modules() {
-  local ids
+  local ids id
   ids=$(tr -d '\r' < "$allowlist" | grep -Ev '^\s*(#|$)')
   if [ "$1" = all ]; then echo "$ids"; return; fi
-  grep -qxF -- "$1" <<< "$ids" || die "$1 is not on $allowlist"
-  echo "$1"
+  for id in "$@"; do
+    grep -qxF -- "$id" <<< "$ids" || die "$id is not on $allowlist"
+    echo "$id"
+  done
 }
 
 check_tables() {
@@ -82,7 +84,7 @@ source_archives() {
   for id in "$@"; do
     archive=$out/freergb-module-$id-$(version "$id")-source.zip
     local paths=(--path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json
-      --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
+      --path .cargo/config.toml --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
       --path "modules/$id" --path scripts/openrgb)
     # razer-keyboard builds on the tables and reports of razer-chroma.
     if [ "$id" = razer-keyboard ]; then paths+=(--path modules/razer-chroma); fi

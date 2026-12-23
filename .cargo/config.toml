@@ -1,0 +1,5 @@
+# A clean Windows 10 or 11 has no Visual C++ runtime (VCRUNTIME140.dll), so
+# every Windows program and module links it statically.
+# scripts/check-windows-imports.py (PR 111) fails the package build otherwise.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
