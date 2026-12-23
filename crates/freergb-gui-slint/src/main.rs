@@ -35,7 +35,7 @@ mod ui {
 use i18n::{t, tf};
 use serde_json::Value;
 use slint::ComponentHandle;
-use ui::{AppWindow, Shell, Tr};
+use ui::{AppWindow, ColorCode, Shell, Tr};
 
 fn main() -> std::process::ExitCode {
     startup::run(open)
@@ -45,6 +45,10 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let tr = ui.global::<Tr>();
     tr.on_lookup(|key, _| t(&key).into());
+    let code = ui.global::<ColorCode>();
+    code.on_text(|color| headers::hex(color).into());
+    code.on_valid(|text| lighting::parse_hex(&text).is_some());
+    code.on_parse(|text| lighting::parse_hex(&text).unwrap_or_default());
     tr.on_lookup_named(|key, name, _| tf(&key, &[("name", &name)]).into());
 
     let ctx = ctx::Ctx::new(&ui);
@@ -67,6 +71,11 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     let shell = ui.global::<Shell>();
     let c = ctx.clone();
     shell.on_allow_hardware(move || c.act("startup.allow_hardware", serde_json::Value::Null, ""));
+    let c = ctx.clone();
+    shell.on_close_banner(move || {
+        CLOSED.with_borrow_mut(|closed| *closed = background(&c.slice("diagnostics")));
+        shell_state(&c, "diagnostics", &Value::Null);
+    });
     let pages = ctx.clone();
     shell.on_page_changed(move |page| pages.set_page(page));
     // `--page N` opens a page directly (used for screenshots and shortcuts).
@@ -79,6 +88,18 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     ui.run()
 }
 
+thread_local! {
+    /// The background programs whose hint was closed.
+    static CLOSED: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// Names of other lighting programs that run beside freeRGB.
+fn background(diagnostics: &Value) -> String {
+    let names = diagnostics["background_software"].as_array();
+    let names = names.into_iter().flatten().filter_map(Value::as_str);
+    names.collect::<Vec<_>>().join(", ")
+}
+
 /// The warning banner above every page.
 fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
     if !matches!(slice, "connection" | "diagnostics") {
@@ -89,6 +110,7 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
     let connected = ctx.slice("connection")["connected"] == true;
     let diagnostics = ctx.slice("diagnostics");
     shell.set_offline(!connected);
+    shell.set_banner_hint(false);
     if !connected {
         shell.set_hardware_held(false);
         shell.set_banner("".into());
@@ -108,7 +130,15 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
         .collect();
     shell.set_banner(
         match conflicts.as_slice() {
-            [] => String::new(),
+            [] => {
+                let names = background(&diagnostics);
+                if names.is_empty() || CLOSED.with_borrow(|closed| *closed == names) {
+                    String::new()
+                } else {
+                    shell.set_banner_hint(true);
+                    tf("shell.also_running", &[("names", &names)])
+                }
+            }
             names if names.contains(&"Paused by you") => t("shell.paused"),
             [name] => tf("shell.conflict_one", &[("names", name)]),
             names => tf("shell.conflict_other", &[("names", &names.join(", "))]),

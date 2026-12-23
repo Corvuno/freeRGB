@@ -120,6 +120,8 @@ pub struct Diagnostics {
     pub screen: Option<String>,
     /// Other RGB software currently running; hardware is left alone meanwhile.
     pub conflicts: Vec<&'static str>,
+    /// Programs that may also write to lights while freeRGB keeps working.
+    pub background_software: Vec<&'static str>,
     /// Hardware stays closed because the computer froze on earlier starts.
     pub hardware_held: bool,
     pub uptime_s: f64,
@@ -264,6 +266,7 @@ pub struct Engine {
     profiles_dir: Option<PathBuf>,
     retry_interval: Duration,
     conflicts: Vec<&'static str>,
+    pub background_software: Vec<&'static str>,
     lighting_paused: bool,
     /// System-audio capture, running only while an audio effect is active.
     audio: Option<freergb_audio::AudioInput>,
@@ -519,6 +522,7 @@ impl Engine {
             profiles_dir: None,
             retry_interval: RETRY_INTERVAL,
             conflicts: Vec::new(),
+            background_software: Vec::new(),
             lighting_paused: false,
             audio: None,
             audio_error: None,
@@ -2567,6 +2571,7 @@ impl Engine {
                 _ => None,
             },
             conflicts: self.conflicts.clone(),
+            background_software: self.background_software.clone(),
             hardware_held: self.startup.held(),
             uptime_s: self.started.elapsed().as_secs_f64(),
             ticks: self.ticks,

@@ -1,6 +1,6 @@
 // Controls in the shadcn/ui look. Each one is keyboard operable, shows a focus
 // ring and exposes its role and value to screen readers.
-import { Theme } from "theme.slint";
+import { Tr, Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 
 export component Icon inherits Image {
@@ -797,7 +797,14 @@ export component EmptyState inherits Rectangle {
     }
 }
 
-// Colour swatch that opens a picker: saturation/brightness area, hue, presets.
+// Colours as text like #4400b9; the app fills these in.
+export global ColorCode {
+    pure callback text(color) -> string;
+    pure callback valid(string) -> bool;
+    pure callback parse(string) -> color;
+}
+
+// Colour swatch that opens a picker: saturation/brightness area, hue, code, presets.
 export component ColorField inherits Rectangle {
     in property <string> label;
     in property <color> value;
@@ -805,12 +812,26 @@ export component ColorField inherits Rectangle {
     property <float> hue;
     property <float> sat;
     property <float> val;
+    property <string> code;
     function load() {
         hue = value.to-hsv().hue;
         sat = value.to-hsv().saturation;
         val = value.to-hsv().value;
+        code = ColorCode.text(value);
     }
-    function emit() { changed(hsv(hue, sat, val)); }
+    function emit() {
+        code = ColorCode.text(hsv(hue, sat, val));
+        changed(hsv(hue, sat, val));
+    }
+    // Typed codes are used as they are, without a detour through hue.
+    function typed(text: string) {
+        if (ColorCode.valid(text)) {
+            hue = ColorCode.parse(text).to-hsv().hue;
+            sat = ColorCode.parse(text).to-hsv().saturation;
+            val = ColorCode.parse(text).to-hsv().value;
+            changed(ColorCode.parse(text));
+        }
+    }
     height: 36px;
     vertical-stretch: 0;
     accessible-role: button;
@@ -847,7 +868,7 @@ export component ColorField inherits Rectangle {
         x: root.width - self.width;
         y: root.height + 4px;
         width: 236px;
-        height: 246px;
+        height: 294px;
         Rectangle {
             background: Theme.popover;
             border-radius: Theme.radius-card;
@@ -903,7 +924,20 @@ export component ColorField inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 8px;
-                    for preset in [#ff0000, #ff7a00, #ffd000, #00d060, #009bde, #7a3cff, #ff2d92, #ffffff]: Rectangle {
+                    Txt { text: Tr.t("color.hex"); font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
+                    Input {
+                        property <string> code: root.code;
+                        width: 104px;
+                        label: Tr.t("color.hex");
+                        init => { self.text = self.code; }
+                        changed code => { self.text = self.code; }
+                        edited(v) => { root.typed(v); }
+                    }
+                }
+                // LEDs show any admixture far more than a screen does, so these are pure.
+                HorizontalLayout {
+                    spacing: 7px;
+                    for preset in [#ff0000, #ff5000, #ffb400, #00ff00, #00ffff, #0000ff, #5500ff, #ff0080, #ffffff]: Rectangle {
                         height: 20px;
                         border-radius: 5px;
                         background: preset;

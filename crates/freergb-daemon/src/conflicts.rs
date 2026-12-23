@@ -33,6 +33,33 @@ const MAINBOARD_VENDORS: &[(&str, &str)] = &[
     ("polychromergb.exe", "ASRock Polychrome RGB"),
 ];
 
+/// Background programs that may write to lights as well. freeRGB keeps working
+/// beside them and only names them, in case the colours are wrong.
+const BACKGROUND: &[(&str, &str)] = &[
+    ("armouryswagent.exe", "ASUS Armoury Crate"),
+    ("armourysocketserver.exe", "ASUS Armoury Crate"),
+    ("armouryhtmldebugserver.exe", "ASUS Armoury Crate"),
+    ("artemis.exe", "Artemis"),
+    ("artemis.ui.windows.exe", "Artemis"),
+    ("artemis.dynamiclighting.exe", "Artemis"),
+    ("signalrgbservice.exe", "SignalRGB (service)"),
+];
+
+/// Background lighting programs among `processes`, sorted and de-duplicated.
+pub fn background_in(processes: &[String]) -> Vec<&'static str> {
+    let mut found = lookup(BACKGROUND, processes.iter().map(String::as_str));
+    // One ASUS lighting part per kind of device, e.g. Aac3572MbHal_x86.exe.
+    let is_part = |name: &String| {
+        let name = name.trim().to_lowercase();
+        name.starts_with("aac") && name.contains("hal")
+    };
+    if processes.iter().any(is_part) {
+        found.push("ASUS Aura");
+        found.sort_unstable();
+    }
+    found
+}
+
 /// Motherboard vendor lighting products among `processes`, sorted and de-duplicated.
 pub fn mainboard_vendors_in<'a>(processes: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
     lookup(MAINBOARD_VENDORS, processes)
@@ -77,14 +104,18 @@ pub fn parse_tasklist_csv(out: &str) -> Vec<String> {
         .collect()
 }
 
-/// Currently running conflicting products. Errors listing processes are
-/// logged and treated as "no conflicts" so the daemon stays usable.
-pub fn running() -> Vec<&'static str> {
+/// Currently running conflicting products, and background programs that may
+/// also write to lights. Errors listing processes are logged and treated as
+/// "none" so the daemon stays usable.
+pub fn running() -> (Vec<&'static str>, Vec<&'static str>) {
     match process_names() {
-        Ok(names) => find_in(names.iter().map(String::as_str)),
+        Ok(names) => (
+            find_in(names.iter().map(String::as_str)),
+            background_in(&names),
+        ),
         Err(e) => {
             tracing::debug!(error = %e, "could not list processes");
-            Vec::new()
+            Default::default()
         }
     }
 }
@@ -136,6 +167,24 @@ mod tests {
             find_in(names.iter().map(String::as_str)),
             vec!["Corsair iCUE", "SignalRGB"]
         );
+        assert_eq!(background_in(&names), ["SignalRGB (service)"]);
+    }
+
+    #[test]
+    fn background_lighting_programs_are_named_but_no_conflict() {
+        let names = [
+            "Aac3572MbHal_x86.exe",
+            "ArmourySwAgent.exe",
+            "Artemis.DynamicLighting.exe",
+            "AsusFanControlService.exe",
+        ]
+        .map(String::from);
+        assert_eq!(
+            background_in(&names),
+            ["ASUS Armoury Crate", "ASUS Aura", "Artemis"]
+        );
+        assert!(find_in(names.iter().map(String::as_str)).is_empty());
+        assert!(mainboard_vendors_in(names.iter().map(String::as_str)).is_empty());
     }
 
     #[test]

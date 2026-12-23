@@ -38,6 +38,9 @@ pub struct Header {
     /// Colour byte order of the attached strip.
     #[serde(default, skip_serializing_if = "is_default")]
     pub order: ColorOrder,
+    /// Share of each channel that is sent, for LEDs that show one too strongly.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub balance: Balance,
     /// What the header shows once freeRGB releases it (ASUS Aura only).
     #[serde(default, skip_serializing_if = "is_default")]
     pub fallback: Fallback,
@@ -45,6 +48,40 @@ pub struct Header {
     /// has a place of its own on the canvas; LEDs behind the last one stay dark.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>,
+}
+
+/// Percent of red, green and blue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Balance {
+    pub red: u8,
+    pub green: u8,
+    pub blue: u8,
+}
+
+impl Default for Balance {
+    fn default() -> Self {
+        Self {
+            red: 100,
+            green: 100,
+            blue: 100,
+        }
+    }
+}
+
+impl Balance {
+    fn is_valid(self) -> bool {
+        [self.red, self.green, self.blue].iter().all(|v| *v <= 100)
+    }
+    fn apply(self, color: freergb_core::Rgb) -> freergb_core::Rgb {
+        let part =
+            |value: u8, percent: u8| ((u16::from(value) * u16::from(percent) + 50) / 100) as u8;
+        freergb_core::Rgb::new(
+            part(color.r, self.red),
+            part(color.g, self.green),
+            part(color.b, self.blue),
+        )
+    }
 }
 
 /// A fan, pump, strip or graphics card on a header.
@@ -310,13 +347,14 @@ pub fn key(vid: u16, pid: u16) -> String {
 
 impl Settings {
     /// Whether the controllers have to be opened again to go from `self` to
-    /// `next`. The parts of a header only decide which colour each LED gets.
+    /// `next`. Parts and balance only decide which colour each LED gets.
     pub fn rewires(&self, next: &Settings) -> bool {
         let wiring = |settings: &Settings| {
             let mut settings = settings.clone();
             for header in settings.controllers.values_mut().flatten() {
                 header.region = None;
                 header.parts.clear();
+                header.balance = Balance::default();
             }
             settings
         };
@@ -348,6 +386,9 @@ impl Settings {
                 }
                 if header.leds > MAX_LEDS {
                     return Err(format!("ARGB LED counts must be 0..={MAX_LEDS}"));
+                }
+                if !header.balance.is_valid() {
+                    return Err("Colour balance must be 0..=100 percent".into());
                 }
                 validate_parts(header)?;
                 if let Some(name) = &header.name {
@@ -635,6 +676,7 @@ impl MainboardRgb {
                         *color = c;
                     }
                 }
+                *color = header.balance.apply(*color);
                 if self
                     .test
                     .as_ref()
@@ -837,6 +879,48 @@ mod tests {
             ..Default::default()
         });
         assert!(s.validate().is_err());
+    }
+
+    #[test]
+    fn balance_scales_only_its_header_and_needs_no_reopening() {
+        let with = |balance| {
+            let header = Header {
+                leds: 1,
+                balance,
+                ..Header::default()
+            };
+            Settings {
+                enabled: true,
+                controllers: [(
+                    key(0x0b05, 0x19af),
+                    vec![
+                        Header {
+                            leds: 1,
+                            ..Header::default()
+                        },
+                        header,
+                    ],
+                )]
+                .into(),
+            }
+        };
+        let half = Balance {
+            red: 70,
+            green: 50,
+            blue: 100,
+        };
+        assert!(!with(Balance::default()).rewires(&with(half)));
+        assert!(with(half).validate().is_ok());
+        assert!(with(Balance { red: 101, ..half }).validate().is_err());
+        let stored = serde_json::to_string(&with(Balance::default())).unwrap();
+        assert!(
+            !stored.contains("balance"),
+            "older versions refuse unknown fields"
+        );
+        assert_eq!(
+            half.apply(freergb_core::Rgb::new(100, 200, 218)),
+            freergb_core::Rgb::new(70, 100, 218)
+        );
     }
 
     #[test]

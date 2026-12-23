@@ -392,6 +392,21 @@ pub fn installed_spec(status: &Value, id: &str) -> Option<EffectSpec> {
 }
 
 /// A `#rrggbb` preview colour of a package.
+/// A typed code like `#4400b9`, with or without the `#`.
+pub fn parse_hex(text: &str) -> Option<slint::Color> {
+    let text = text.trim();
+    let digits = text.strip_prefix('#').unwrap_or(text);
+    if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let v = u32::from_str_radix(digits, 16).ok()?;
+    Some(slint::Color::from_rgb_u8(
+        (v >> 16) as u8,
+        (v >> 8) as u8,
+        v as u8,
+    ))
+}
+
 pub fn hex_color(hex: Option<&str>) -> slint::Color {
     let v = hex
         .and_then(|h| u32::from_str_radix(h.strip_prefix('#')?, 16).ok())
@@ -640,12 +655,17 @@ fn show_target(ctx: &Ctx, state: &Shared) {
     g.set_own(own);
     g.set_flow(span == Span::Canvas);
     let connected = |id: &&String| s.sources.iter().any(|d| d.id == **id);
-    let exceptions = s.owns.keys().filter(connected).count();
-    g.set_exceptions(if exceptions == 0 {
+    let exceptions: Vec<_> = s.owns.keys().filter(connected).collect();
+    g.set_exceptions(if exceptions.is_empty() {
         "".into()
     } else {
-        let count = exceptions.to_string();
-        tf("lighting.target.exceptions", &[("count", &count)]).into()
+        // Names say more than a number.
+        let name = |id: &&String| {
+            let device = s.sources.iter().find(|d| d.id == ***id);
+            device.map_or_else(String::new, |d| d.name.to_string())
+        };
+        let names = exceptions.iter().map(name).collect::<Vec<_>>().join(", ");
+        tf("lighting.target.exceptions", &[("count", &names)]).into()
     });
     let devices = ctx.slice("devices");
     let error = devices
@@ -1365,6 +1385,16 @@ pub(crate) mod tests_status {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn typed_colour_codes_are_taken_when_complete() {
+        let code = parse_hex(" #4400B9 ").unwrap();
+        assert_eq!((code.red(), code.green(), code.blue()), (0x44, 0, 0xb9));
+        assert_eq!(parse_hex("4400b9"), Some(code));
+        for text in ["", "#4400b", "#4400b90", "#44g0b9", "+400b9"] {
+            assert_eq!(parse_hex(text), None, "{text}");
+        }
+    }
 
     #[test]
     fn installed_effects_use_the_declared_parameter_keys() {

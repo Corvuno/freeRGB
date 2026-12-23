@@ -402,7 +402,7 @@ fn fraction_text(typed: Option<&String>, field: usize, value: f64) -> String {
     }
 }
 
-fn hex(color: slint::Color) -> String {
+pub fn hex(color: slint::Color) -> String {
     format!(
         "#{:02x}{:02x}{:02x}",
         color.red(),
@@ -541,6 +541,10 @@ pub fn init(ctx: &Ctx) {
         }
     });
     let (c, p) = (ctx.clone(), page.clone());
+    g.on_set_balance(move |key, i, channel, percent| {
+        set_balance(&c, &p, &key, i as usize, channel as usize, percent)
+    });
+    let (c, p) = (ctx.clone(), page.clone());
     g.on_set_fallback(move |key, i, mode| {
         let value = ["spectrum", "off", "#ffffff"]
             .get(mode as usize)
@@ -661,6 +665,42 @@ fn max_leds(ctx: &Ctx) -> u64 {
     ctx.slice("mainboard_rgb")["max_leds"]
         .as_u64()
         .unwrap_or(512)
+}
+
+const CHANNELS: [&str; 3] = ["red", "green", "blue"];
+
+/// Percent of red, green and blue that the header gets.
+fn balance(header: &Value) -> [f32; 3] {
+    CHANNELS.map(|c| header["balance"][c].as_f64().unwrap_or(100.0) as f32)
+}
+
+fn change_balance(settings: &mut Value, key: &str, index: usize, channel: usize, percent: f32) {
+    let header = header_mut(settings, key, index);
+    let mut values = balance(&Value::Object(header.clone()));
+    values[channel] = percent.round().clamp(0.0, 100.0);
+    if values == [100.0; 3] {
+        header.remove("balance");
+    } else {
+        let [red, green, blue] = values.map(|v| v as u8);
+        header.insert(
+            "balance".into(),
+            json!({ "red": red, "green": green, "blue": blue }),
+        );
+    }
+}
+
+/// Goes to the lights at once: the right value is found by looking at them.
+/// Other changes that wait for Save stay as they are.
+fn set_balance(ctx: &Ctx, page: &Page, key: &str, index: usize, channel: usize, percent: f32) {
+    let mut settings = ctx.slice("mainboard_rgb")["settings"].clone();
+    if channel >= CHANNELS.len() || !settings.is_object() {
+        return;
+    }
+    change_balance(&mut settings, key, index, channel, percent);
+    if let Some(draft) = &mut page.state.borrow_mut().draft {
+        change_balance(draft, key, index, channel, percent);
+    }
+    ctx.act("mainboard_rgb.save", json!({ "settings": settings }), "");
 }
 
 /// Applies one change to the draft and redraws.
@@ -790,6 +830,9 @@ fn show(ctx: &Ctx, page: &Page) {
                             .iter()
                             .position(|o| header["order"] == *o)
                             .unwrap_or(0) as i32,
+                        red: balance(header)[0],
+                        green: balance(header)[1],
+                        blue: balance(header)[2],
                         has_fallback: c.key.starts_with("0b05:"),
                         fallback: match header["fallback"]["mode"].as_str() {
                             Some("off") => 1,
@@ -879,6 +922,21 @@ fn update(model: &VecModel<ControllerRow>, next: Vec<(ControllerRow, Vec<RgbHead
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_neutral_balance_is_not_stored() {
+        let mut settings = json!({"controllers": {"0b05:19af": [{"leds": 34}]}});
+        let before = settings.clone();
+        change_balance(&mut settings, "0b05:19af", 0, 1, 49.6);
+        let header = &settings["controllers"]["0b05:19af"][0];
+        assert_eq!(
+            header["balance"],
+            json!({"red": 100, "green": 50, "blue": 100})
+        );
+        assert_eq!(balance(header), [100.0, 50.0, 100.0]);
+        change_balance(&mut settings, "0b05:19af", 0, 1, 100.0);
+        assert_eq!(settings, before);
+    }
 
     #[test]
     fn lists_detected_and_saved_controllers() {

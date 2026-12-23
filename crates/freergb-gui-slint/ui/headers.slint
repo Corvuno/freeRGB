@@ -1,14 +1,14 @@
 // Devices → RGB headers: motherboard ARGB/RGB header setup.
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, SliderField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
 
 export struct HeaderPart { name: string, ring: bool, leds: string, can-light: bool }
 export struct RgbHeaderRow {
     // LEDs in use, empty for none, and what they belong to in wiring order.
     used: string, parts: [HeaderPart],
     title: string, placeholder: string, name: string, kind: int, locked: bool, leds: string,
-    order: int, has-fallback: bool, fallback: int, color: color,
+    order: int, red: float, green: float, blue: float, has-fallback: bool, fallback: int, color: color,
     x: string, y: string, w: string, h: string,
     report: string, open: bool, can-test: bool,
 }
@@ -27,6 +27,8 @@ export global Headers {
     callback set-type(string, int, int);
     callback set-leds(string, int, string);
     callback set-order(string, int, int);
+    // Percent of 0 red, 1 green or 2 blue; takes effect without Save.
+    callback set-balance(string, int, int, float);
     callback set-fallback(string, int, int);
     callback set-color(string, int, color);
     callback set-region(string, int, int, string);
@@ -63,6 +65,19 @@ component Caption inherits VerticalLayout {
     alignment: start;
     Muted { text: root.text; font-size: Theme.text-xs; overflow: elide; }
     @children
+}
+
+// Percent of one colour channel.
+component Share inherits SliderField {
+    in property <float> percent;
+    callback set(float);
+    horizontal-stretch: 1;
+    maximum: 100;
+    step: 5;
+    value-text: Math.round(self.value) + " %";
+    init => { self.value = self.percent; }
+    changed percent => { self.value = self.percent; }
+    released(v) => { self.set(v); }
 }
 
 component PartLine inherits HorizontalLayout {
@@ -219,6 +234,15 @@ component HeaderBlock inherits VerticalLayout {
                         value: root.data.color;
                         changed(c) => { Headers.set-color(root.key, root.index, c); }
                     }
+                }
+            }
+            Caption {
+                text: Tr.t("mainboardRgb.balance");
+                HorizontalLayout {
+                    spacing: 16px;
+                    Share { label: Tr.t("color.preset.red"); percent: root.data.red; set(v) => { Headers.set-balance(root.key, root.index, 0, v); } }
+                    Share { label: Tr.t("color.preset.green"); percent: root.data.green; set(v) => { Headers.set-balance(root.key, root.index, 1, v); } }
+                    Share { label: Tr.t("color.preset.blue"); percent: root.data.blue; set(v) => { Headers.set-balance(root.key, root.index, 2, v); } }
                 }
             }
             if !root.has-parts: Caption {

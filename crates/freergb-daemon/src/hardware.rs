@@ -44,7 +44,7 @@ fn refresh_paused(paused: bool, conflicts: &mut Vec<&'static str>) {
 /// Adds newly attached supported devices to the engine. Returns how many
 /// were added.
 pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
-    let mut conflicts = crate::conflicts::running();
+    let (mut conflicts, background) = crate::conflicts::running();
     if lock(engine).lighting_paused() {
         conflicts.push(crate::engine::PAUSED_BY_USER);
     }
@@ -60,6 +60,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     crate::network::sync(engine, others);
     {
         let mut e = lock(engine);
+        if e.background_software != background {
+            tracing::info!(?background, "other lighting programs in the background");
+            e.background_software = background;
+        }
         refresh_paused(e.lighting_paused(), &mut conflicts);
         if e.conflicts() != conflicts.as_slice() {
             if conflicts.is_empty() {
