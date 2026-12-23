@@ -27,8 +27,8 @@ Changes from upstream:
   does the same for one keyboard (`KEEP_ONBOARD_MODE`); for this mouse it is untested.
 - The two preparation effects are sent with persist byte 0 (upstream: 1, "committed to
   NVM"), so nothing is stored in the mouse. Whether they work that way is untested.
-- When another program such as G HUB sets the lighting, it is taken back at most once a
-  second; after five times in a row the other program keeps it for 30 seconds.
+- When another program such as G HUB paints over the lighting, the colours are repeated
+  with the next frame and once a second, without a new take-over sequence.
 
 Test status: simulated only; not confirmed on hardware.
 

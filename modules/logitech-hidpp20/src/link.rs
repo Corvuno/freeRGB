@@ -59,8 +59,10 @@ pub struct Events {
     pub activity: Option<bool>,
     /// The wireless link came back; the mouse has forgotten our settings.
     pub reconnected: bool,
-    /// Another program, such as G HUB, has just set the lighting.
-    pub overwritten: bool,
+    /// Another program, such as G HUB, may have painted over our colours.
+    pub overpainted: bool,
+    /// It has set an effect, which can hide the colours of single LEDs.
+    pub effect_set: bool,
 }
 
 #[derive(Default, Debug)]
@@ -120,14 +122,14 @@ impl Link {
             0 => {}
             // The mouse's answers to other programs reach us too. Power commands
             // are left out: taking over on those would keep the mouse awake.
-            _ => {
-                let effect =
-                    r[2] == self.rgb && (function == 0x10 || (function == 0x50 && r[4] == 1));
-                let led = r[2] == self.per_led && function != 0;
-                if (self.rgb != 0 && effect) || (self.per_led != 0 && led) {
-                    self.events.overwritten = true;
-                }
+            _ if self.rgb != 0 && r[2] == self.rgb => {
+                self.events.effect_set |= function == 0x10;
+                self.events.overpainted |= matches!(function, 0x10 | 0x50);
             }
+            _ if self.per_led != 0 && r[2] == self.per_led => {
+                self.events.overpainted |= function != 0;
+            }
+            _ => {}
         }
         Ok(Report::Other)
     }

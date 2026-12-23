@@ -28,10 +28,9 @@ const FEATURE_WIRELESS_STATUS: u16 = 0x1D4B;
 const FEATURE_RGB_EFFECTS: u16 = 0x8071;
 const FEATURE_PER_LED: u16 = 0x8081;
 
-/// After this many ticks in a row in which another program set the lighting,
-/// leave it alone for a while instead of flickering between the two.
-const CONTEST_LIMIT: u32 = 5;
-const YIELD_TICKS: u32 = 30;
+/// Frames between two attempts to end another program's effect. Our colours are
+/// repeated at once; this only keeps two programs from answering each other.
+const EFFECT_PAUSE: u32 = 10;
 
 /// `g502x_led_names` and `g502x_map`: LED name and place on a 7 x 3 grid.
 const LEDS: [(&str, u16, u16); 8] = [
@@ -61,10 +60,11 @@ struct Mouse {
     sleep_ticks: Option<u64>,
     /// We hold the lighting; false before the first frame and after a lost link.
     claimed: bool,
-    /// Ticks in a row in which another program set the lighting.
-    contested: u32,
-    /// Ticks left before we try to take the lighting back.
-    yielding: u32,
+    /// Another program also sets this mouse's lighting.
+    shared: bool,
+    /// Its effect has to be ended before our colours can show.
+    effect_set: bool,
+    effect_pause: u32,
     power: Power,
     wanted: Option<Vec<Rgb>>,
     sent: Option<Vec<Rgb>>,
@@ -227,8 +227,9 @@ impl Mouse {
             card,
             sleep_ticks,
             claimed: false,
-            contested: 0,
-            yielding: 0,
+            shared: false,
+            effect_set: false,
+            effect_pause: 0,
             power: Power::Active,
             wanted: None,
             sent: None,
@@ -268,33 +269,37 @@ impl Mouse {
         }
         if let Some([a, b]) = self.card {
             let first = [0xFF, 2, 0, 0, 0, 0, 0, 0, a, b];
-            let second = [0xFF, self.effects];
-            if !(self.rgb(h, 0x10, &first, FRAME)? && self.rgb(h, 0x10, &second, FRAME)?) {
+            if !(self.rgb(h, 0x10, &first, FRAME)? && self.show_leds(h)?) {
                 return Ok(false);
             }
         }
         Ok(true)
     }
 
-    /// Writes changed LEDs and latches them. False when the mouse is not there.
+    /// Ends the running effect, so that the colours of single LEDs show.
+    fn show_leds(&mut self, h: &mut dyn Hid) -> Result<bool, ModuleError> {
+        self.rgb(h, 0x10, &[0xFF, self.effects], FRAME)
+    }
+
+    /// Writes changed LEDs and latches them. False when the mouse is silent. A
+    /// refused frame is not: the next one then repeats all colours.
     fn write_colors(&mut self, h: &mut dyn Hid, colors: &[Rgb]) -> Result<bool, ModuleError> {
         let sent = self.sent.take();
         let changed: Vec<u8> = (0..colors.len())
             .filter(|&n| sent.as_ref().is_none_or(|s| s[n] != colors[n]))
             .flat_map(|n| [self.zones[n], colors[n].r, colors[n].g, colors[n].b])
             .collect();
-        for four in changed.chunks(16) {
-            let answer = self.link.request(h, self.link.per_led, 0x10, four, FRAME)?;
-            if !matches!(answer, Answer::Data(_)) {
-                return Ok(false);
-            }
-        }
-        if !changed.is_empty() {
-            let answer = self
-                .link
-                .request(h, self.link.per_led, 0x70, &[0; 16], FRAME)?;
-            if !matches!(answer, Answer::Data(_)) {
-                return Ok(false);
+        let commit = [0; 16];
+        let writes = changed
+            .chunks(16)
+            .map(|four| (0x10, four))
+            .chain((!changed.is_empty()).then_some((0x70, &commit[..])));
+        for (function, data) in writes {
+            let feature = self.link.per_led;
+            match self.link.request(h, feature, function, data, FRAME)? {
+                Answer::Data(_) => {}
+                Answer::Refused(_) => return Ok(true),
+                Answer::Silent => return Ok(false),
             }
         }
         self.sent = Some(colors.to_vec());
@@ -308,13 +313,20 @@ impl Mouse {
         if self.power == Power::Sleeping {
             return Ok(());
         }
-        let taking_over = !self.claimed;
-        let done = (!taking_over || self.claim(h)?)
-            && self.write_colors(h, &colors)?
-            && (!taking_over || self.software_control(h, 3, 5)?);
-        self.claimed = done;
-        if taking_over && done {
+        if self.claimed {
+            if self.effect_set && self.effect_pause == 0 {
+                self.effect_set = false;
+                self.effect_pause = EFFECT_PAUSE;
+                self.show_leds(h)?;
+            }
+            self.claimed = self.write_colors(h, &colors)?;
+            return Ok(());
+        }
+        self.claimed =
+            self.claim(h)? && self.write_colors(h, &colors)? && self.software_control(h, 3, 5)?;
+        if self.claimed {
             self.power = Power::Active;
+            self.effect_set = false;
         }
         Ok(())
     }
@@ -331,14 +343,13 @@ impl Mouse {
             self.power = Power::Active;
             return Ok(());
         }
-        if events.overwritten && self.claimed {
-            self.claimed = false;
-            self.contested += 1;
-            if self.contested >= CONTEST_LIMIT {
-                self.contested = 0;
-                self.yielding = YIELD_TICKS;
-            }
+        if events.overpainted {
+            // Answer with our colours, not with a new take-over: that would make
+            // the other program take over again in turn.
+            self.shared = true;
+            self.sent = None;
         }
+        self.effect_set |= events.effect_set;
         match events.activity {
             Some(false) if self.claimed && self.power == Power::Active => {
                 if let Some(ticks) = self.sleep_ticks {
@@ -373,11 +384,12 @@ impl Mouse {
             Power::Active | Power::Sleeping => {}
         }
         if self.claimed {
-            self.contested = 0;
-            return Ok(());
-        }
-        if self.yielding > 0 {
-            self.yielding -= 1;
+            if self.shared && self.power == Power::Active {
+                // Also covers changes of the other program that we did not see.
+                self.sent = None;
+                self.effect_pause = 0;
+                self.paint(h)?;
+            }
             return Ok(());
         }
         // Asleep or out of range: one question, and only an answer gets a repaint.
@@ -446,6 +458,7 @@ impl Module for LogitechHidpp20 {
         let first = mouse.wanted.is_none();
         mouse.wanted = Some(colors.to_vec());
         mouse.handle_events(h)?;
+        mouse.effect_pause = mouse.effect_pause.saturating_sub(1);
         // After a lost link the tick decides when the mouse is back, so a mouse
         // that is switched off does not cost every frame a timeout.
         if mouse.claimed || first {

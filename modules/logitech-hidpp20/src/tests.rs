@@ -375,43 +375,71 @@ fn led_places_are_unique_and_on_the_grid() {
 
 /// G HUB's requests carry another software id; the mouse's answers reach us too.
 #[test]
-fn lighting_set_by_another_program_is_taken_back() {
+fn colours_painted_over_by_another_program_return_with_the_next_frame() {
     let (mut m, mut h) = ready();
     m.frame(&[RED; 8], &mut h).unwrap();
-    h.shown = [BLUE; 8];
-    h.event(RGB_EFFECTS, 0x1A, &[0]);
-    m.tick(&mut h).unwrap();
-    assert_eq!(h.shown, [RED; 8]);
-    // Reading, its power commands and other features are none of our business.
-    h.seen.clear();
-    h.event(RGB_EFFECTS, 0x0A, &[0]);
-    h.event(RGB_EFFECTS, 0x5A, &[0]);
-    h.event(RGB_EFFECTS, 0x8A, &[1, 3]);
-    h.event(PROFILES, 0x1A, &[2]);
-    for _ in 0..6 {
-        m.tick(&mut h).unwrap();
+    // It never gets to keep the mouse, however often it tries.
+    for _ in 0..100 {
+        h.shown = [BLUE; 8];
+        h.seen.clear();
+        h.event(PER_LED, 0x7A, &[]);
+        h.event(RGB_EFFECTS, 0x5A, &[]);
+        m.frame(&[RED; 8], &mut h).unwrap();
+        assert_eq!(h.shown, [RED; 8]);
+        assert!(h.took(RGB_EFFECTS, 0x50).is_empty(), "no new take-over");
     }
-    assert!(h.seen.is_empty(), "not mistaken for the idle event either");
 }
 
 #[test]
-fn a_program_that_keeps_setting_the_lighting_wins_for_a_while() {
+fn an_effect_of_another_program_is_ended_but_not_on_every_frame() {
     let (mut m, mut h) = ready();
     m.frame(&[RED; 8], &mut h).unwrap();
-    for _ in 0..5 {
-        h.event(PER_LED, 0x7A, &[]);
-        m.tick(&mut h).unwrap();
-    }
     h.seen.clear();
-    h.shown = [BLUE; 8];
-    for _ in 0..29 {
-        h.event(PER_LED, 0x7A, &[]);
+    for _ in 0..30 {
+        // Software id 0xA; with id 0 this would be the idle event.
+        h.event(RGB_EFFECTS, 0x1A, &[0]);
+        m.frame(&[RED; 8], &mut h).unwrap();
+    }
+    let ended = h.took(RGB_EFFECTS, 0x10);
+    assert!((3..=4).contains(&ended.len()), "{}", ended.len());
+    assert!(ended.iter().all(|d| d[..2] == [0xFF, 6]));
+    assert_eq!(h.took(PER_LED, 0x70).len(), 30);
+}
+
+#[test]
+fn reading_and_dpi_by_another_program_cause_no_traffic() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.seen.clear();
+    h.event(RGB_EFFECTS, 0x0A, &[0]);
+    h.event(RGB_EFFECTS, 0x8A, &[1, 3]);
+    h.event(PROFILES, 0x1A, &[2]);
+    for _ in 0..6 {
         m.frame(&[RED; 8], &mut h).unwrap();
         m.tick(&mut h).unwrap();
     }
     assert!(h.seen.is_empty());
-    for _ in 0..2 {
-        m.tick(&mut h).unwrap();
-    }
+}
+
+#[test]
+fn beside_another_program_colours_are_repeated_every_second() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.event(PER_LED, 0x1A, &[]);
+    m.tick(&mut h).unwrap();
+    h.shown = [BLUE; 8];
+    m.tick(&mut h).unwrap();
     assert_eq!(h.shown, [RED; 8]);
+}
+
+#[test]
+fn a_refused_frame_does_not_lose_the_mouse() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.seen.clear();
+    h.busy_commits = 40;
+    m.frame(&[BLUE; 8], &mut h).unwrap();
+    m.frame(&[BLUE; 8], &mut h).unwrap();
+    assert_eq!(h.shown, [BLUE; 8]);
+    assert!(h.took(RGB_EFFECTS, 0x50).is_empty());
 }
