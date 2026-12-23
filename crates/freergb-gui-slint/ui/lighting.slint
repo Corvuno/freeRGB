@@ -5,7 +5,7 @@ import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Sl
 import { TourSpot, TourTarget } from "tour.slint";
 
 export struct Shape { x: float, y: float, w: float, h: float, r: float }
-// `kind`: 0 housing, 1 recess, 2 fan, 3 headband, 4 seam (scene::Part).
+// `kind`: 0 housing, 1 hub, 2 headband, 3 inside (scene::Part).
 export struct Part { kind: int, shape: Shape }
 export struct StageDevice {
     id: string,
@@ -13,10 +13,8 @@ export struct StageDevice {
     x: float, y: float, w: float, h: float,
     bodies: [Part],
     leds: [Shape],
-    // 0 under key caps, 1 bare, 2 ring of a fan (scene::Emitter).
-    emitter: int,
     colors: [color],
-    online: bool,
+    online: bool, on-mat: bool,
     // Has an effect of its own.
     own: bool,
 }
@@ -31,8 +29,6 @@ export global Lighting {
     in property <[StageDevice]> devices;
     in property <float> scene-width: 900;
     in property <float> scene-height: 300;
-    in property <float> glow-margin;
-    in property <image> glow;
     in property <[EffectTile]> effects;
     in property <[EffectTile]> installed;
     // Height of a tile's picture as a share of its width.
@@ -96,41 +92,23 @@ export global Lighting {
     callback layer-set-limited(bool);
 }
 
-// The light ring of a fan runs through its 20 LEDs, `first` being at the top.
-component FanRing inherits Rectangle {
-    in property <[color]> c;
-    in property <int> first;
-    border-radius: self.width / 2;
-    background: @conic-gradient(c[first] 0deg, c[first + 1] 18deg, c[first + 2] 36deg, c[first + 3] 54deg, c[first + 4] 72deg,
-        c[first + 5] 90deg, c[first + 6] 108deg, c[first + 7] 126deg, c[first + 8] 144deg, c[first + 9] 162deg,
-        c[first + 10] 180deg, c[first + 11] 198deg, c[first + 12] 216deg, c[first + 13] 234deg, c[first + 14] 252deg,
-        c[first + 15] 270deg, c[first + 16] 288deg, c[first + 17] 306deg, c[first + 18] 324deg, c[first + 19] 342deg, c[first] 360deg);
-}
-
-component Housing inherits Rectangle {
-    background: @linear-gradient(180deg, #2b2b30 0%, #1c1c20 100%);
-    border-width: 1px;
-    border-color: Theme.dark ? #3a3a41 : #111113;
-}
-
-// Everything of a device that lies below its light.
+// One flat shape of a device, without shading or outline (scene::Part).
 component DeviceBody inherits Rectangle {
     in property <Part> part;
     in property <length> unit;
     property <length> r: part.shape.r * unit;
-    if part.kind == 0 || part.kind == 2: Housing { border-radius: root.r; }
-    if part.kind == 1: Rectangle { border-radius: root.r; background: #0d0d0f; }
-    if part.kind == 3: Rectangle {
+    property <color> ink: Theme.dark ? #26262b : #18181b;
+    if part.kind == 0: Rectangle { border-radius: root.r; background: root.ink; }
+    if part.kind == 1: Rectangle { border-radius: root.r; background: Theme.dark ? #3a3a41 : #35353b; }
+    if part.kind == 3: Rectangle { border-radius: root.r; background: Theme.dark ? #1b1b1f : #2a2a2f; }
+    if part.kind == 2: Rectangle {
         clip: true;
-        Rectangle { y: 0; height: root.width; border-radius: root.r; border-width: 9 * root.unit; border-color: #26262b; }
+        Rectangle { y: 0; height: root.width; border-radius: root.r; border-width: 9 * root.unit; border-color: root.ink; }
     }
-    if part.kind == 4: Rectangle { background: #0d0d0f; }
 }
 
 // The user's devices on a neutral desk; colour comes from their LEDs only.
 export component Stage inherits Rectangle {
-    // Nine curved blades around the hub at 50, 50.
-    property <string> blades: "M 47.0 34.0 C 39.0 25.0 40.0 12.0 48.0 5.0 C 58.0 4.0 66.0 7.0 72.0 11.0 C 63.0 15.0 57.0 24.0 57.0 35.0 Z M 58.0 35.8 C 57.6 23.8 66.8 14.5 77.4 14.2 C 85.7 19.9 89.9 27.3 91.9 34.3 C 82.5 31.5 72.1 34.6 65.0 43.0 Z M 65.2 44.3 C 72.7 34.8 85.7 33.6 94.0 40.2 C 96.7 49.9 95.1 58.3 92.2 64.9 C 86.7 56.7 76.8 52.4 66.0 54.3 Z M 65.4 55.4 C 77.2 53.0 87.9 60.3 90.0 70.8 C 85.8 79.9 79.2 85.4 72.8 88.6 C 73.8 78.8 69.0 69.1 59.5 63.6 Z M 58.3 64.0 C 68.9 69.7 72.4 82.3 67.3 91.6 C 58.2 96.0 49.7 95.9 42.7 94.2 C 49.8 87.3 52.3 76.8 48.6 66.5 Z M 47.3 66.1 C 51.8 77.3 46.4 89.1 36.5 93.0 C 26.7 90.5 20.3 84.9 16.0 79.1 C 25.8 78.4 34.5 72.0 38.3 61.7 Z M 37.6 60.6 C 33.8 72.0 22.1 77.7 12.0 74.2 C 6.2 66.1 4.8 57.6 5.2 50.4 C 13.2 56.2 24.0 56.9 33.5 51.4 Z M 33.7 50.2 C 23.5 56.5 10.8 53.2 5.3 44.2 C 6.1 34.1 10.4 26.8 15.4 21.6 C 17.8 31.1 25.6 38.6 36.4 40.5 Z M 37.4 39.7 C 25.5 37.9 17.9 27.3 19.5 16.8 C 26.6 9.6 34.6 6.8 41.8 6.0 C 37.5 14.8 38.6 25.6 45.7 34.0 Z";
     property <length> unit: min(min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height), 1.6px);
     property <length> ox: (self.width - Lighting.scene-width * unit) / 2;
     property <length> oy: (self.height - 18px - Lighting.scene-height * unit) / 2;
@@ -156,17 +134,6 @@ export component Stage inherits Rectangle {
             unit: root.unit;
         }
     }
-    Image {
-        // The light reaches `glow-margin` beyond the scene on every side.
-        x: root.ox - Lighting.glow-margin * root.unit;
-        y: root.oy - Lighting.glow-margin * root.unit;
-        width: (Lighting.scene-width + 2 * Lighting.glow-margin) * root.unit;
-        height: (Lighting.scene-height + 2 * Lighting.glow-margin) * root.unit;
-        source: Lighting.glow;
-        image-fit: fill;
-        image-rendering: smooth;
-        opacity: Theme.dark ? 0.85 : 0.9;
-    }
     for device in Lighting.devices: Rectangle {
         x: root.ox + device.x * root.unit;
         y: root.oy + device.y * root.unit;
@@ -187,59 +154,13 @@ export component Stage inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { Lighting.select-device(device.id); }
         }
-        if device.emitter == 0: Rectangle {
-            for key[i] in device.leds: Rectangle {
-                x: key.x * root.unit;
-                y: key.y * root.unit;
-                width: key.w * root.unit;
-                height: key.h * root.unit;
-                border-radius: 3.5 * root.unit;
-                background: @linear-gradient(180deg, #2f2f35 0%, #212125 100%);
-                // The legend lets the light through.
-                Rectangle {
-                    x: 6 * root.unit;
-                    y: 6 * root.unit;
-                    width: 7 * root.unit;
-                    height: 2.5 * root.unit;
-                    border-radius: self.height / 2;
-                    background: device.colors[i];
-                }
-            }
-        }
-        if device.emitter == 1: Rectangle {
-            for led[i] in device.leds: Rectangle {
-                x: led.x * root.unit;
-                y: led.y * root.unit;
-                width: led.w * root.unit;
-                height: led.h * root.unit;
-                border-radius: led.r * root.unit;
-                background: device.colors[i];
-            }
-        }
-        if device.emitter == 2: Rectangle {
-            for fan[f] in device.bodies: Rectangle {
-                property <length> ring: 104 * root.unit;
-                x: (fan.shape.x + fan.shape.w / 2) * root.unit - self.width / 2;
-                y: (fan.shape.y + fan.shape.h / 2) * root.unit - self.height / 2;
-                width: self.ring;
-                height: self.ring;
-                FanRing { width: 100%; height: 100%; c: device.colors; first: f * 20; }
-                Rectangle {
-                    width: parent.ring - 11 * root.unit;
-                    height: self.width;
-                    border-radius: self.width / 2;
-                    background: #131316;
-                    Path {
-                        width: 100%;
-                        height: 100%;
-                        viewbox-width: 100;
-                        viewbox-height: 100;
-                        fill: #29292e;
-                        commands: root.blades;
-                    }
-                    Housing { width: 32 * root.unit; height: self.width; border-radius: self.width / 2; }
-                }
-            }
+        for led[i] in device.leds: Rectangle {
+            x: led.x * root.unit;
+            y: led.y * root.unit;
+            width: led.w * root.unit;
+            height: led.h * root.unit;
+            border-radius: led.r * root.unit;
+            background: device.colors[i];
         }
         if chosen || pointed.has-hover: Rectangle {
             x: -8px;
@@ -248,14 +169,14 @@ export component Stage inherits Rectangle {
             height: parent.height + 16px;
             border-radius: 14px;
             border-width: chosen ? 2px : 1px;
-            border-color: chosen ? Theme.foreground : Theme.ring;
+            border-color: !chosen ? Theme.ring : device.on-mat ? #fafafa : Theme.foreground;
         }
         Text {
             y: parent.height + 9px + 4 * root.unit;
             width: max(parent.width, 120px);
             x: (parent.width - self.width) / 2;
             text: device.own ? "●  " + device.name : device.name;
-            color: chosen ? Theme.foreground : Theme.muted-foreground;
+            color: device.on-mat ? (chosen ? #fafafa : #a1a1aa) : chosen ? Theme.foreground : Theme.muted-foreground;
             font-size: Theme.text-xs;
             font-weight: chosen ? Theme.medium : 400;
             horizontal-alignment: center;

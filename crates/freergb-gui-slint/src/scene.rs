@@ -4,7 +4,7 @@
 use crate::targets::{Own, Span};
 use freergb_core::{Canvas, Orientation, Region, Rgb};
 use freergb_effects::EffectSpec;
-use slint::{Image, Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer};
+use slint::{Image, Rgb8Pixel, SharedPixelBuffer};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Shape {
@@ -15,19 +15,17 @@ pub struct Shape {
     pub r: f32,
 }
 
-/// What a drawn part is made of; the page has one look for each.
+/// The flat shapes that devices are made of; the page has one look for each.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Part {
-    /// Housing seen from above.
+    /// Housing: a plain rounded area.
     Body,
-    /// A recess in the housing.
-    Inset,
-    /// Fan: frame, light ring and blades; its LEDs are the ring.
-    Fan,
-    /// Headband of a headset.
+    /// Hub of a fan, slot of a mouse wheel.
+    Hub,
+    /// Headband of a headset: the upper half of a ring.
     Band,
-    /// A seam between two parts.
-    Seam,
+    /// Sunken or soft area: the inside of a fan, the cloth of a mouse mat.
+    Well,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -40,24 +38,14 @@ pub struct Device {
     pub h: f32,
     pub bodies: Vec<(Part, Shape)>,
     pub leds: Vec<Shape>,
-    pub emitter: Emitter,
     /// Which LED of the real device each drawn one stands for.
     pub real: Vec<usize>,
     pub region: Region,
     pub orientation: Orientation,
     pub brightness: f32,
     pub online: bool,
-}
-
-/// How the LEDs of a device are seen.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Emitter {
-    /// Under dark key caps: through the legend and between the keys.
-    Keys,
-    /// Behind a diffuser, so neighbours run into each other.
-    Bare,
-    /// Drawn as the ring of [`Part::Fan`].
-    Ring,
+    /// Lies on a mouse mat, which is dark in both themes.
+    pub on_mat: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -71,9 +59,9 @@ pub struct Scene {
 const MAX_LEDS: usize = 120;
 /// LEDs of one drawn fan.
 pub const FAN_LEDS: usize = 20;
-const GAP: f32 = 44.0;
+const GAP: f32 = 40.0;
 /// Between rows, with room for the names.
-const ROW_GAP: f32 = 72.0;
+const ROW_GAP: f32 = 64.0;
 const MIN_HEIGHT: f32 = 210.0;
 
 fn shape(x: f32, y: f32, w: f32, h: f32, r: f32) -> Shape {
@@ -85,99 +73,214 @@ struct Drawing {
     h: f32,
     bodies: Vec<(Part, Shape)>,
     leds: Vec<Shape>,
-    emitter: Emitter,
 }
 
-/// A 75 %-style board: five rows with the usual wide keys.
-fn keyboard() -> Drawing {
-    const ROWS: [&[f32]; 6] = [
-        &[1.0; 15],
-        &[
-            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0,
-        ],
-        &[
-            1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5,
-        ],
-        &[
-            1.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.25,
-        ],
-        &[
-            2.25, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.75, 1.0,
-        ],
-        &[1.25, 1.25, 1.25, 6.25, 1.0, 1.0, 1.0, 1.0, 1.0],
+/// Everything is drawn in millimetres, so the devices relate to each other.
+const KEY: f32 = 19.0;
+
+/// A keyboard of the size that its LEDs suggest; the keys are its LEDs.
+fn keyboard(count: usize) -> Drawing {
+    // Runs of keys: row, first column, widths; all in key widths.
+    const FUNCTION: &[(f32, f32, &[f32])] = &[
+        (0.0, 0.0, &[1.0]),
+        (0.0, 2.0, &[1.0; 4]),
+        (0.0, 6.5, &[1.0; 4]),
+        (0.0, 11.0, &[1.0; 4]),
     ];
-    const KEY: f32 = 27.0;
+    const LETTERS: &[(f32, f32, &[f32])] = &[
+        (
+            0.0,
+            0.0,
+            &[
+                1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0,
+            ],
+        ),
+        (
+            1.0,
+            0.0,
+            &[
+                1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5,
+            ],
+        ),
+        (
+            2.0,
+            0.0,
+            &[
+                1.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.25,
+            ],
+        ),
+        (
+            3.0,
+            0.0,
+            &[2.25, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.75],
+        ),
+        (4.0, 0.0, &[1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]),
+    ];
+    const ARROWS: &[(f32, f32, &[f32])] = &[
+        (0.0, 15.25, &[1.0; 3]),
+        (1.0, 15.25, &[1.0; 3]),
+        (3.0, 16.25, &[1.0]),
+        (4.0, 15.25, &[1.0; 3]),
+    ];
+    const NUMBERS: &[(f32, f32, &[f32])] = &[
+        (0.0, 18.5, &[1.0; 4]),
+        (1.0, 18.5, &[1.0; 3]),
+        (2.0, 18.5, &[1.0; 3]),
+        (3.0, 18.5, &[1.0; 3]),
+        (4.0, 18.5, &[2.0, 1.0]),
+    ];
+    const EDGE: f32 = 7.0;
+    const SPACE: f32 = 3.5;
+    // Boards that only report zones could be any size; most are full size.
+    let numbers = !(30..96).contains(&count);
+    let arrows = numbers || count >= 75;
+    let top = if arrows { 1.25 } else { 0.0 };
+    let columns = if numbers {
+        22.5
+    } else if arrows {
+        18.25
+    } else {
+        15.0
+    };
     let mut leds = Vec::new();
-    for (row, keys) in ROWS.iter().enumerate() {
-        let mut x = 9.0;
-        for key in *keys {
-            leds.push(shape(
-                x,
-                9.0 + row as f32 * KEY,
-                key * KEY - 4.0,
-                KEY - 4.0,
-                4.0,
-            ));
-            x += key * KEY;
+    let mut key = |row: f32, column: f32, w: f32, h: f32| {
+        leds.push(shape(
+            EDGE + column * KEY + SPACE / 2.0,
+            EDGE + row * KEY + SPACE / 2.0,
+            w * KEY - SPACE,
+            h * KEY - SPACE,
+            3.5,
+        ));
+    };
+    let mut runs = |offset: f32, list: &[(f32, f32, &[f32])]| {
+        for (row, column, widths) in list {
+            let mut x = *column;
+            for w in *widths {
+                key(offset + row, x, *w, 1.0);
+                x += w;
+            }
         }
+    };
+    if arrows {
+        runs(0.0, FUNCTION);
+        runs(0.0, &[(0.0, 15.25, &[1.0; 3])]);
     }
-    let (w, h) = (15.0 * KEY + 14.0, 6.0 * KEY + 14.0);
+    runs(top, LETTERS);
+    if arrows {
+        runs(top, ARROWS);
+    }
+    if numbers {
+        runs(top, NUMBERS);
+        key(top + 1.0, 21.5, 1.0, 2.0);
+        key(top + 3.0, 21.5, 1.0, 2.0);
+    }
+    let (w, h) = (columns * KEY + 2.0 * EDGE, (top + 5.0) * KEY + 2.0 * EDGE);
     Drawing {
         w,
         h,
         bodies: vec![(Part::Body, shape(0.0, 0.0, w, h, 10.0))],
         leds,
-        emitter: Emitter::Keys,
     }
 }
 
-fn mouse() -> Drawing {
-    let (w, h) = (70.0, 124.0);
+/// Wheel and logo; more LEDs are the light around the base.
+fn mouse(count: usize) -> Drawing {
+    const W: f32 = 66.0;
+    const H: f32 = 120.0;
     let mut leds = vec![
-        shape(33.0, 20.0, 4.0, 20.0, 2.0),
-        shape(29.0, 88.0, 12.0, 12.0, 6.0),
+        shape(W / 2.0 - 3.5, 21.0, 7.0, 20.0, 3.5),
+        shape(W / 2.0 - 7.0, 76.0, 14.0, 14.0, 7.0),
     ];
-    for i in 0..5 {
-        let y = 46.0 + i as f32 * 9.0;
-        leds.push(shape(3.0, y, 2.0, 9.0, 0.0));
-        leds.push(shape(w - 5.0, y, 2.0, 9.0, 0.0));
+    if count > 2 {
+        let (r, led) = (W / 2.0 - 6.5, 5.5);
+        for i in 0..11 {
+            let angle = std::f32::consts::PI * i as f32 / 10.0;
+            let (x, y) = (W / 2.0 - angle.cos() * r, H - W / 2.0 + angle.sin() * r);
+            leds.push(shape(x - led / 2.0, y - led / 2.0, led, led, led / 2.0));
+        }
     }
     Drawing {
-        w,
-        h,
+        w: W,
+        h: H,
         bodies: vec![
-            (Part::Body, shape(0.0, 0.0, w, h, 33.0)),
-            (Part::Seam, shape(34.5, 2.0, 1.0, 50.0, 0.0)),
-            (Part::Inset, shape(29.0, 14.0, 12.0, 32.0, 6.0)),
+            (Part::Body, shape(0.0, 0.0, W, H, W / 2.0)),
+            (Part::Well, shape(W / 2.0 - 0.8, 0.0, 1.6, 52.0, 0.0)),
+            (Part::Hub, shape(W / 2.0 - 6.5, 17.0, 13.0, 28.0, 6.5)),
         ],
         leds,
-        emitter: Emitter::Bare,
+    }
+}
+
+/// A mouse mat: cloth with a lit edge, clockwise from the top left corner.
+fn mat() -> Drawing {
+    const W: f32 = 270.0;
+    const H: f32 = 214.0;
+    const RIM: f32 = 9.0;
+    const LONG: usize = 18;
+    const SHORT: usize = 14;
+    let bar = 4.0;
+    let mid = RIM / 2.0;
+    let (sx, sy) = (
+        (W - 2.0 * RIM) / LONG as f32,
+        (H - 2.0 * RIM) / SHORT as f32,
+    );
+    let across = |i: usize, y: f32| {
+        let x = RIM + i as f32 * sx;
+        shape(x + 1.0, y - bar / 2.0, sx - 2.0, bar, bar / 2.0)
+    };
+    let down = |i: usize, x: f32| {
+        let y = RIM + i as f32 * sy;
+        shape(x - bar / 2.0, y + 1.0, bar, sy - 2.0, bar / 2.0)
+    };
+    let mut leds: Vec<Shape> = (0..LONG).map(|i| across(i, mid)).collect();
+    leds.extend((0..SHORT).map(|i| down(i, W - mid)));
+    leds.extend((0..LONG).rev().map(|i| across(i, H - mid)));
+    leds.extend((0..SHORT).rev().map(|i| down(i, mid)));
+    Drawing {
+        w: W,
+        h: H,
+        bodies: vec![
+            (Part::Body, shape(0.0, 0.0, W, H, 13.0)),
+            (
+                Part::Well,
+                shape(RIM, RIM, W - 2.0 * RIM, H - 2.0 * RIM, 6.0),
+            ),
+        ],
+        leds,
     }
 }
 
 fn fans(count: usize) -> Drawing {
-    const SIZE: f32 = 118.0;
-    const RING: f32 = 50.0;
+    const SIZE: f32 = 120.0;
+    const RING: f32 = 48.0;
+    const WELL: f32 = 82.0;
+    const HUB: f32 = 34.0;
+    const LED: f32 = 8.0;
     let mut bodies = Vec::new();
     let mut leds = Vec::new();
     for fan in 0..count {
-        let left = fan as f32 * (SIZE + 2.0);
-        bodies.push((Part::Fan, shape(left, 0.0, SIZE, SIZE, 10.0)));
+        let left = fan as f32 * (SIZE + 5.0);
+        let round = |d: f32| {
+            let at = (SIZE - d) / 2.0;
+            shape(left + at, at, d, d, d / 2.0)
+        };
+        bodies.push((Part::Body, shape(left, 0.0, SIZE, SIZE, 14.0)));
+        bodies.push((Part::Well, round(WELL)));
+        bodies.push((Part::Hub, round(HUB)));
         for i in 0..FAN_LEDS {
             let angle = i as f32 / FAN_LEDS as f32 * std::f32::consts::TAU;
             let (cx, cy) = (
                 left + SIZE / 2.0 + angle.sin() * RING,
                 SIZE / 2.0 - angle.cos() * RING,
             );
-            leds.push(shape(cx - 4.0, cy - 4.0, 8.0, 8.0, 4.0));
+            leds.push(shape(cx - LED / 2.0, cy - LED / 2.0, LED, LED, LED / 2.0));
         }
     }
     Drawing {
-        w: count as f32 * (SIZE + 2.0) - 2.0,
+        w: count as f32 * (SIZE + 5.0) - 5.0,
         h: SIZE,
         bodies,
         leds,
-        emitter: Emitter::Ring,
     }
 }
 
@@ -185,37 +288,34 @@ fn memory() -> Drawing {
     let mut bodies = Vec::new();
     let mut leds = Vec::new();
     for stick in 0..2 {
-        let x = stick as f32 * 26.0;
-        bodies.push((Part::Body, shape(x, 0.0, 18.0, 124.0, 4.0)));
+        let x = stick as f32 * 27.0;
+        bodies.push((Part::Body, shape(x, 0.0, 21.0, 124.0, 7.0)));
         for i in 0..8 {
-            leds.push(shape(x + 6.0, 6.0 + i as f32 * 14.0, 6.0, 14.0, 0.0));
+            leds.push(shape(x + 6.0, 8.5 + i as f32 * 14.0, 9.0, 9.0, 2.5));
         }
     }
     Drawing {
-        w: 44.0,
+        w: 48.0,
         h: 124.0,
         bodies,
         leds,
-        emitter: Emitter::Bare,
     }
 }
 
 fn headset() -> Drawing {
     let bodies = vec![
         (Part::Band, shape(11.0, 0.0, 98.0, 60.0, 49.0)),
-        (Part::Body, shape(0.0, 46.0, 30.0, 62.0, 13.0)),
-        (Part::Body, shape(90.0, 46.0, 30.0, 62.0, 13.0)),
+        (Part::Body, shape(0.0, 46.0, 32.0, 62.0, 15.0)),
+        (Part::Body, shape(88.0, 46.0, 32.0, 62.0, 15.0)),
     ];
-    let leds = vec![
-        shape(10.0, 72.0, 10.0, 10.0, 5.0),
-        shape(100.0, 72.0, 10.0, 10.0, 5.0),
-    ];
+    let led = |x: f32, i: u8| shape(x, 58.5 + f32::from(i) * 14.0, 9.0, 9.0, 2.5);
+    let ears = [11.5, 99.5];
+    let leds = ears.iter().flat_map(|x| (0..3).map(move |i| led(*x, i)));
     Drawing {
         w: 120.0,
         h: 108.0,
         bodies,
-        leds,
-        emitter: Emitter::Bare,
+        leds: leds.collect(),
     }
 }
 
@@ -226,27 +326,89 @@ fn strip(leds: usize) -> Drawing {
     } else {
         432.0 / count as f32
     };
+    let led = (step * 0.68).min(9.0);
     let w = count as f32 * step + 12.0;
     Drawing {
         w,
-        h: 16.0,
-        bodies: vec![(Part::Body, shape(0.0, 0.0, w, 16.0, 8.0))],
+        h: 17.0,
+        bodies: vec![(Part::Body, shape(0.0, 0.0, w, 17.0, 8.5))],
         leds: (0..count)
-            .map(|i| shape(6.0 + i as f32 * step, 5.0, step, 6.0, 0.0))
+            .map(|i| {
+                let x = 6.0 + (i as f32 + 0.5) * step - led / 2.0;
+                shape(x, (17.0 - led) / 2.0, led, led, led * 0.28)
+            })
             .collect(),
-        emitter: Emitter::Bare,
     }
 }
 
-fn draw(kind: &str, leds: usize) -> Drawing {
-    let mut drawing = match kind {
-        "Keyboard" => keyboard(),
-        "Mouse" => mouse(),
-        "FanHub" => fans((leds / 20).clamp(1, 4)),
-        "Cooler" => fans(1),
-        "Memory" => memory(),
-        "Headset" => headset(),
-        _ => strip(leds),
+/// What a device is drawn as, in the order of the stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Look {
+    Keyboard,
+    Mat,
+    Mouse,
+    Headset,
+    Fans,
+    Cooler,
+    Memory,
+    Strip,
+}
+
+impl Look {
+    /// Services report mats and many fan hubs as general lighting devices, so
+    /// for those the name decides.
+    fn of(source: &Source) -> Self {
+        const MATS: [&str; 10] = [
+            "goliathus",
+            "firefly",
+            "strider",
+            "mouse mat",
+            "mousemat",
+            "mouse pad",
+            "mousepad",
+            "qck",
+            "balteus",
+            "polaris",
+        ];
+        let name = source.name.to_lowercase();
+        match source.kind.as_str() {
+            "Keyboard" => Self::Keyboard,
+            "Mouse" => Self::Mouse,
+            "Headset" => Self::Headset,
+            "FanHub" => Self::Fans,
+            "Cooler" => Self::Cooler,
+            "Memory" => Self::Memory,
+            _ if MATS.iter().any(|mat| name.contains(mat)) => Self::Mat,
+            _ if name
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|word| matches!(word, "fan" | "fans")) =>
+            {
+                Self::Fans
+            }
+            _ => Self::Strip,
+        }
+    }
+
+    /// Things on the desk, things in the case, strips: each has its own rows.
+    fn group(self) -> u8 {
+        match self {
+            Self::Keyboard | Self::Mat | Self::Mouse | Self::Headset => 0,
+            Self::Fans | Self::Cooler | Self::Memory => 1,
+            Self::Strip => 2,
+        }
+    }
+}
+
+fn draw(look: Look, leds: usize) -> Drawing {
+    let mut drawing = match look {
+        Look::Keyboard => keyboard(leds),
+        Look::Mouse => mouse(leds),
+        Look::Mat => mat(),
+        Look::Fans => fans((leds / FAN_LEDS).clamp(1, 4)),
+        Look::Cooler => fans(1),
+        Look::Memory => memory(),
+        Look::Headset => headset(),
+        Look::Strip => strip(leds),
     };
     drawing.leds.truncate(MAX_LEDS);
     drawing
@@ -305,22 +467,42 @@ pub fn real_colors(device: &Device, shown: &[Rgb]) -> Option<Vec<Rgb>> {
 }
 
 /// Packs the devices in rows; tries several row widths and keeps the one that
-/// shows them largest on a stage with the given aspect ratio.
+/// shows them largest on a stage with the given aspect ratio. Desk, case and
+/// strips get rows of their own unless that costs too much size.
 pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
-    let drawings: Vec<_> = sources.iter().map(|s| draw(&s.kind, s.leds)).collect();
-    // Flat strips go below the rest instead of breaking up the rows.
+    let looks: Vec<Look> = sources.iter().map(Look::of).collect();
+    let drawings: Vec<_> = sources
+        .iter()
+        .zip(&looks)
+        .map(|(s, look)| draw(*look, s.leds))
+        .collect();
     let mut order: Vec<usize> = (0..drawings.len()).collect();
-    order.sort_by_key(|i| drawings[*i].h < 40.0);
+    order.sort_by_key(|i| looks[*i]);
+    // One mouse and one mat: the mouse lies on the mat.
+    let only = |look: Look| {
+        let mut all = (0..looks.len()).filter(|i| looks[*i] == look);
+        all.next().filter(|_| all.next().is_none())
+    };
+    let pair = only(Look::Mat).zip(only(Look::Mouse));
+    if let Some((_, mouse)) = pair {
+        order.retain(|i| *i != mouse);
+    }
     let mut best: Option<(f32, Scene)> = None;
-    for limit in (300..=2400).step_by(100) {
+    for (grouped, limit) in [true, false]
+        .into_iter()
+        .flat_map(|g| (300..=2400).step_by(100).map(move |limit| (g, limit)))
+    {
         let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
         let mut width = 0.0;
+        let mut group = None;
         for &i in &order {
             let d = &drawings[i];
-            if width > 0.0 && width + GAP + d.w > limit as f32 {
+            let other = grouped && group.is_some_and(|g| g != looks[i].group());
+            if width > 0.0 && (other || width + GAP + d.w > limit as f32) {
                 rows.push(Vec::new());
                 width = 0.0;
             }
+            group = Some(looks[i].group());
             width += if width > 0.0 { GAP } else { 0.0 } + d.w;
             rows.last_mut().expect("a row").push(i);
         }
@@ -330,36 +512,47 @@ pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
         };
         let w = rows.iter().map(|r| row_w(r)).fold(1.0, f32::max);
         let mut devices = Vec::new();
+        let mut place = |i: usize, x: f32, y: f32| {
+            let (s, d) = (&sources[i], &drawings[i]);
+            devices.push(Device {
+                id: s.id.clone(),
+                name: s.name.clone(),
+                x,
+                y,
+                w: d.w,
+                h: d.h,
+                bodies: d.bodies.clone(),
+                leds: d.leds.clone(),
+                real: real_leds(d, s),
+                region: s.region,
+                orientation: s.orientation,
+                brightness: s.brightness,
+                online: s.online,
+                on_mat: pair.is_some_and(|(_, mouse)| mouse == i),
+            });
+        };
         let mut y = 0.0;
         for row in &rows {
             let h = row.iter().map(|i| drawings[*i].h).fold(0.0, f32::max);
             let mut x = (w - row_w(row)) / 2.0;
             for i in row {
-                let (s, d) = (&sources[*i], &drawings[*i]);
-                devices.push(Device {
-                    id: s.id.clone(),
-                    name: s.name.clone(),
-                    x,
-                    // One ground line per row, so the names line up.
-                    y: y + h - d.h,
-                    w: d.w,
-                    h: d.h,
-                    bodies: d.bodies.clone(),
-                    leds: d.leds.clone(),
-                    emitter: d.emitter,
-                    real: real_leds(d, s),
-                    region: s.region,
-                    orientation: s.orientation,
-                    brightness: s.brightness,
-                    online: s.online,
-                });
+                let d = &drawings[*i];
+                // One ground line per row, so the names line up.
+                let top = y + h - d.h;
+                place(*i, x, top);
+                if let Some((mat, mouse)) = pair.filter(|(mat, _)| mat == i) {
+                    let (mat, d) = (&drawings[mat], &drawings[mouse]);
+                    // Above the middle: its name is written below it.
+                    place(mouse, x + (mat.w - d.w) / 2.0, top + (mat.h - d.h) * 0.36);
+                }
                 x += d.w + GAP;
             }
             y += h + ROW_GAP;
         }
         // Small setups keep a sensible size instead of filling the stage.
         let h = (y - ROW_GAP).max(MIN_HEIGHT);
-        let scale = (aspect / w).min(1.0 / h);
+        let fit = (aspect / w).min(1.0 / h);
+        let scale = if grouped { fit * 1.3 } else { fit };
         if best.as_ref().is_none_or(|(s, _)| scale > *s * 1.001) {
             best = Some((scale, Scene { devices, w, h }));
         }
@@ -446,99 +639,6 @@ pub fn colors<'a>(
         .collect()
 }
 
-/// Pixels of the light image per scene unit.
-const LIGHT_SCALE: f32 = 0.4;
-/// How far the light image extends past the scene.
-pub const REACH: f32 = 40.0;
-
-/// Three box blurs in a row, close to a Gaussian of about `radius` pixels.
-fn blur(light: &mut [[f32; 3]], w: usize, h: usize, radius: usize) {
-    let mut other = vec![[0.0f32; 3]; light.len()];
-    let share = 1.0 / (2 * radius + 1) as f32;
-    let mut sums = vec![[0.0f32; 3]; w];
-    for _ in 0..3 {
-        for (from, to) in light.chunks_exact(w).zip(other.chunks_exact_mut(w)) {
-            let mut sum = [0.0f32; 3];
-            for x in 0..w + radius {
-                if x < w {
-                    sum = std::array::from_fn(|c| sum[c] + from[x][c]);
-                }
-                if x > 2 * radius {
-                    let gone = from[x - 2 * radius - 1];
-                    sum = std::array::from_fn(|c| sum[c] - gone[c]);
-                }
-                if x >= radius {
-                    to[x - radius] = sum.map(|v| v * share);
-                }
-            }
-        }
-        // Down the columns, but a whole row at a time: that is much faster.
-        sums.fill([0.0; 3]);
-        let row = |y: usize| y * w..(y + 1) * w;
-        for y in 0..h + radius {
-            if y < h {
-                for (sum, new) in sums.iter_mut().zip(&other[row(y)]) {
-                    *sum = std::array::from_fn(|c| sum[c] + new[c]);
-                }
-            }
-            if y > 2 * radius {
-                for (sum, gone) in sums.iter_mut().zip(&other[row(y - 2 * radius - 1)]) {
-                    *sum = std::array::from_fn(|c| sum[c] - gone[c]);
-                }
-            }
-            if y >= radius {
-                for (out, sum) in light[row(y - radius)].iter_mut().zip(&sums) {
-                    *out = sum.map(|v| v * share);
-                }
-            }
-        }
-    }
-}
-
-/// Light that the LEDs throw on their surroundings: bright right next to them
-/// and gone within a few centimetres. Transparent, so it works on any ground.
-pub fn glow(scene: &Scene, colors: &[Vec<Rgb>]) -> Image {
-    let w = ((scene.w + 2.0 * REACH) * LIGHT_SCALE).ceil().max(1.0) as usize;
-    let h = ((scene.h + 2.0 * REACH) * LIGHT_SCALE).ceil().max(1.0) as usize;
-    let mut near = vec![[0.0f32; 3]; w * h];
-    for (device, colors) in scene.devices.iter().zip(colors) {
-        if !device.online {
-            continue;
-        }
-        for (led, color) in device.leds.iter().zip(colors) {
-            let c = color.to_array().map(f32::from);
-            let left = (device.x + led.x + REACH) * LIGHT_SCALE;
-            let top = (device.y + led.y + REACH) * LIGHT_SCALE;
-            let (right, bottom) = (left + led.w * LIGHT_SCALE, top + led.h * LIGHT_SCALE);
-            for y in top as usize..(bottom.ceil() as usize).min(h) {
-                for x in left as usize..(right.ceil() as usize).min(w) {
-                    // Share of the pixel that the LED covers.
-                    let cover = |from: f32, to: f32, at: usize| {
-                        (to.min(at as f32 + 1.0) - from.max(at as f32)).max(0.0)
-                    };
-                    let share = cover(left, right, x) * cover(top, bottom, y);
-                    for i in 0..3 {
-                        near[y * w + x][i] += c[i] * share;
-                    }
-                }
-            }
-        }
-    }
-    blur(&mut near, w, h, 1);
-    let mut far = near.clone();
-    blur(&mut far, w, h, 4);
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(w as u32, h as u32);
-    for ((out, near), far) in buffer.make_mut_slice().iter_mut().zip(&near).zip(&far) {
-        let light: [f32; 3] = std::array::from_fn(|i| near[i] * 0.62 + far[i] * 0.42);
-        let peak = light[0].max(light[1]).max(light[2]);
-        if peak >= 1.0 {
-            let [r, g, b] = light.map(|v| (v / peak * 255.0) as u8);
-            *out = Rgba8Pixel::new(r, g, b, peak.min(255.0) as u8);
-        }
-    }
-    Image::from_rgba8(buffer)
-}
-
 /// The effect canvas itself as an image (tiles, layout background).
 pub fn canvas_image(canvas: &Canvas) -> Image {
     let (w, h) = (canvas.width(), canvas.height());
@@ -596,22 +696,34 @@ mod tests {
     }
 
     #[test]
-    fn blur_spreads_light_evenly_and_keeps_its_amount() {
-        let (w, h) = (31, 27);
-        let mut light = vec![[0.0f32; 3]; w * h];
-        light[13 * w + 15] = [900.0, 90.0, 0.0];
-        blur(&mut light, w, h, 2);
-        let at = |x: usize, y: usize| light[y * w + x];
-        let total: f32 = light.iter().map(|c| c[0]).sum();
-        assert!((total - 900.0).abs() < 0.1, "{total}");
-        for d in 1..=6 {
-            let sides = [at(15 - d, 13), at(15, 13 - d), at(15, 13 + d)];
-            for side in sides {
-                assert!((side[0] - at(15 + d, 13)[0]).abs() < 0.01, "{d}");
-            }
-            assert!(at(15 + d, 13)[0] < at(14 + d, 13)[0], "{d}");
-        }
-        assert!(at(15 + 7, 13)[0].abs() < 0.01);
+    fn the_drawing_follows_the_device() {
+        let keys = |leds| draw(Look::Keyboard, leds);
+        assert_eq!(keys(104).leds.len(), 104);
+        assert!(keys(104).w > keys(87).w && keys(87).w > keys(61).w);
+        assert_eq!(keys(6).w, keys(104).w, "zones say nothing about the size");
+        let named = |name: &str, kind: &str| {
+            let mut s = source(kind, 48);
+            s.name = name.into();
+            Look::of(&s)
+        };
+        assert_eq!(named("Razer Goliathus", "Other"), Look::Mat);
+        assert_eq!(named("AURA Fan Hub", "LightingController"), Look::Fans);
+        assert_eq!(named("Fantasy strip", "Other"), Look::Strip);
+        assert_eq!(named("Firefly", "Mouse"), Look::Mouse);
+    }
+
+    #[test]
+    fn a_single_mouse_lies_on_the_only_mat() {
+        let mut mat = source("Other", 1);
+        mat.name = "Razer Goliathus".into();
+        let sources = [source("Mouse", 2), source("Keyboard", 104), mat];
+        let scene = arrange(&sources, 2.4);
+        let names: Vec<&str> = scene.devices.iter().map(|d| d.name.as_str()).collect();
+        // The mouse comes after the mat, so it is drawn and clicked on top.
+        assert_eq!(names, ["Keyboard", "Razer Goliathus", "Mouse"]);
+        let (mat, mouse) = (&scene.devices[1], &scene.devices[2]);
+        assert!(mouse.x > mat.x && mouse.x + mouse.w < mat.x + mat.w);
+        assert!(mouse.y > mat.y && mouse.y + mouse.h < mat.y + mat.h);
     }
 
     #[test]
@@ -660,10 +772,10 @@ mod tests {
         let scene = arrange(&[strip, board], 2.4);
         assert_eq!(scene.devices[1].real, [0, 1, 2, 3], "strips come last");
         let keys = &scene.devices[0].real;
-        assert_eq!((keys[0], keys[14]), (2, 3), "Escape and the last top key");
+        assert_eq!((keys[0], keys[15]), (2, 3), "Escape and the last top key");
         let shown = [Rgb::RED, Rgb::RED, Rgb::GREEN, Rgb::RED];
         let c = real_colors(&scene.devices[0], &shown).unwrap();
-        assert_eq!((c[0], c[14]), (Rgb::GREEN, Rgb::RED));
+        assert_eq!((c[0], c[15]), (Rgb::GREEN, Rgb::RED));
         assert_eq!(real_colors(&scene.devices[0], &shown[..2]), None);
     }
 }

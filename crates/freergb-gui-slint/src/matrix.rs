@@ -10,6 +10,12 @@ const PANEL: [f32; 3] = [13.0, 13.0, 16.0];
 /// An LED without light stays faintly visible.
 const UNLIT: [f32; 3] = [32.0, 32.0, 37.0];
 
+/// How an LED with this light looks, on the tiles and on the drawn devices.
+pub fn shown(light: Rgb) -> [f32; 3] {
+    let light = light.to_array().map(f32::from);
+    std::array::from_fn(|i| UNLIT[i] + light[i] * (255.0 - UNLIT[i]) / 255.0)
+}
+
 /// Placement of the LEDs on whole screen pixels, so that every one is equally
 /// large and sharp.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -65,11 +71,8 @@ impl Matrix {
         let shape = self.led_shape();
         for row in 0..self.rows {
             for column in 0..self.columns {
-                let light = lights.get(column, row).unwrap_or_default();
-                let light = light.to_array().map(f32::from);
-                let led: [f32; 3] = std::array::from_fn(|i| {
-                    UNLIT[i] + light[i] * (255.0 - UNLIT[i]) / 255.0 - PANEL[i]
-                });
+                let light = shown(lights.get(column, row).unwrap_or_default());
+                let led: [f32; 3] = std::array::from_fn(|i| light[i] - PANEL[i]);
                 for (y, line) in shape.chunks_exact(self.led).enumerate() {
                     let at = (top + row * self.pitch + y) * self.width + left + column * self.pitch;
                     for (pixel, cover) in pixels[at..at + self.led].iter_mut().zip(line) {
