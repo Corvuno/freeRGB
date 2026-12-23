@@ -4,7 +4,7 @@ import { AboutSlint } from "std-widgets.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import {
-    Icon, Txt, Muted, Button, ButtonVariant, Card, SwitchRow, Input, Progress, Scroll, Separator, FocusRing, Badge, Tone
+    Icon, Txt, Muted, Button, ButtonVariant, Card, SwitchRow, Input, Progress, Scroll, Separator, FocusRing, Badge, Tone, Tips, TipLayer
 } from "@freergb/kit.slint";
 import "../../freergb-ui/fonts/Inter-Regular.ttf";
 import "../../freergb-ui/fonts/Inter-SemiBold.ttf";
@@ -241,8 +241,14 @@ component StartPage inherits VerticalLayout {
         if root.fresh: HorizontalLayout {
             alignment: center;
             spacing: 10px;
-            VerticalLayout { alignment: center; Checkbox { label: Tr.t("setup.terms.accept"); checked <=> Setup.accepted; } }
-            Txt { text: Tr.t("setup.terms.accept"); }
+            VerticalLayout {
+                alignment: center;
+                Checkbox { label: Tr.t("setup.terms.accept") + " " + Tr.t("setup.terms.link"); checked <=> Setup.accepted; }
+            }
+            Txt {
+                text: Tr.t("setup.terms.accept");
+                TouchArea { mouse-cursor: pointer; clicked => { Setup.accepted = !Setup.accepted; } }
+            }
             Link { text: Tr.t("setup.terms.link"); clicked => { Setup.page = Page.terms; } }
         }
         HorizontalLayout {
@@ -537,4 +543,8 @@ export component SetupWindow inherits Window {
     if Setup.page == Page.working: WorkingPage { }
     if Setup.page == Page.done: DonePage { }
     if Setup.page == Page.failed: FailedPage { }
+    TipLayer { }
+    // A button that led to another page is gone, and so is its tooltip.
+    property <Page> page: Setup.page;
+    changed page => { Tips.shown = false; }
 }
