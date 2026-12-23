@@ -106,6 +106,19 @@ impl LedLayout {
     }
 }
 
+/// Position (`0..=1`) of a LED on the light ring of a fan: the first one is at
+/// the top, the others follow clockwise.
+pub fn ring_position(index: usize, count: usize) -> (f32, f32) {
+    const RADIUS: f32 = 0.42;
+    let angle = index as f32 / count.max(1) as f32 * std::f32::consts::TAU;
+    (0.5 + RADIUS * angle.sin(), 0.5 - RADIUS * angle.cos())
+}
+
+/// Position (`0..=1`) of a LED on a strip that runs from left to right.
+pub fn line_position(index: usize, count: usize) -> (f32, f32) {
+    ((index as f32 + 0.5) / count.max(1) as f32, 0.5)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

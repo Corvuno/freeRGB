@@ -16,6 +16,8 @@ export struct StageDevice {
     emitter: int,
     colors: [color],
     online: bool,
+    // Parts of a motherboard share the name of the case around them.
+    caption: bool,
     // Has an effect of its own.
     own: bool,
 }
@@ -214,14 +216,14 @@ export component Stage inherits Rectangle {
         }
         if device.emitter == 2: Rectangle {
             for fan[f] in device.bodies: Rectangle {
-                property <length> ring: 104 * root.unit;
+                property <length> ring: fan.shape.w * 0.8814 * root.unit;
                 x: (fan.shape.x + fan.shape.w / 2) * root.unit - self.width / 2;
                 y: (fan.shape.y + fan.shape.h / 2) * root.unit - self.height / 2;
                 width: self.ring;
                 height: self.ring;
                 FanRing { width: 100%; height: 100%; c: device.colors; first: f * 20; }
                 Rectangle {
-                    width: parent.ring - 11 * root.unit;
+                    width: parent.ring * 0.894;
                     height: self.width;
                     border-radius: self.width / 2;
                     background: #131316;
@@ -233,11 +235,11 @@ export component Stage inherits Rectangle {
                         fill: #29292e;
                         commands: root.blades;
                     }
-                    Housing { width: 32 * root.unit; height: self.width; border-radius: self.width / 2; }
+                    Housing { width: parent.width * 0.344; height: self.width; border-radius: self.width / 2; }
                 }
             }
         }
-        if chosen || pointed.has-hover: Rectangle {
+        if device.caption && (chosen || pointed.has-hover): Rectangle {
             x: -8px;
             y: -8px;
             width: parent.width + 16px;
@@ -246,7 +248,7 @@ export component Stage inherits Rectangle {
             border-width: chosen ? 2px : 1px;
             border-color: chosen ? Theme.foreground : Theme.ring;
         }
-        Text {
+        if device.caption: Text {
             y: parent.height + 9px + 4 * root.unit;
             width: max(parent.width, 120px);
             x: (parent.width - self.width) / 2;

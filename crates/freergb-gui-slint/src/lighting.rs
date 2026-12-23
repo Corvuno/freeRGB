@@ -462,6 +462,33 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
         .set_installed(ModelRc::new(VecModel::from(tiles)));
 }
 
+/// The parts on the headers of a motherboard, as `devices.list` places them.
+pub fn part_sources(device: &Value) -> Vec<scene::PartSource> {
+    let info = &device["info"];
+    let number = |v: &Value| v.as_u64().unwrap_or(0) as usize;
+    device["parts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| scene::PartSource {
+            id: format!(
+                "part:{:04x}:{:04x}:{}:{}",
+                number(&info["usb_vid"]),
+                number(&info["usb_pid"]),
+                number(&p["header"]),
+                number(&p["part"])
+            ),
+            name: p["name"].as_str().unwrap_or_default().to_owned(),
+            ring: matches!(p["kind"].as_str(), Some("fan" | "pump")),
+            fan: p["kind"] == "fan",
+            start: number(&p["start"]),
+            leds: number(&p["leds"]),
+            region: serde_json::from_value(p["region"].clone()).unwrap_or(Region::FULL),
+            orientation: serde_json::from_value(p["orientation"].clone()).unwrap_or_default(),
+        })
+        .collect()
+}
+
 pub fn sources(devices: &Value) -> Vec<scene::Source> {
     devices
         .as_array()
@@ -477,6 +504,7 @@ pub fn sources(devices: &Value) -> Vec<scene::Source> {
             orientation: serde_json::from_value(d["orientation"].clone()).unwrap_or_default(),
             brightness: d["brightness"].as_f64().unwrap_or(1.0) as f32,
             online: d["status"] == "Connected",
+            parts: part_sources(d),
         })
         .collect()
 }
@@ -691,7 +719,8 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
         .iter()
         .zip(&s.colors)
         .map(|(d, colors)| StageDevice {
-            id: d.id.as_str().into(),
+            id: d.device.as_str().into(),
+            caption: d.caption,
             name: d.name.as_str().into(),
             x: d.x,
             y: d.y,
@@ -705,7 +734,7 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
             emitter: d.emitter as i32,
             colors: colors.clone().into(),
             online: d.online,
-            own: s.owns.contains_key(&d.id),
+            own: s.owns.contains_key(&d.device),
         })
         .collect();
     let ui = ctx.ui();
@@ -857,6 +886,7 @@ fn animate(ctx: &Ctx, state: &Shared) {
     if ctx.page() == 1 {
         ui.global::<crate::ui::Devices>()
             .set_canvas(scene::canvas_image(&s.canvas));
+        crate::devices::light_dots(&ui, &s.canvas);
         return;
     }
     for run in &mut s.runs {
@@ -875,8 +905,10 @@ fn animate(ctx: &Ctx, state: &Shared) {
         .iter()
         .map(|d| {
             // What the device shows; simulated only while the service does not say.
-            let real = live.get(&d.id).and_then(|c| scene::real_colors(d, c));
-            real.unwrap_or_else(|| scene::colors(d, &s.canvas, s.owns.get(&d.id), find, brightness))
+            let real = live.get(&d.device).and_then(|c| scene::real_colors(d, c));
+            real.unwrap_or_else(|| {
+                scene::colors(d, &s.canvas, s.owns.get(&d.device), find, brightness)
+            })
         })
         .collect();
     drop(live);

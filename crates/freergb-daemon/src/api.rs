@@ -756,12 +756,32 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             lock(engine).mainboard_rgb.start_test(key.to_owned(), index as usize).map_err(|e| (-32602, e))?;
             Ok(json!({"seconds": 6}))
         })(),
+        "mainboard_rgb.light" => (|| {
+            let key = params["key"].as_str().ok_or_else(|| invalid_params("Missing controller key"))?;
+            let number = |name: &str| {
+                let value = params[name].as_u64().and_then(|v| usize::try_from(v).ok());
+                value.ok_or_else(|| invalid_params(format!("Missing {name}")))
+            };
+            let (header, start, count) = (number("header")?, number("start")?, number("count")?);
+            lock(engine).mainboard_rgb.light(key.to_owned(), header, start, count).map_err(invalid_params)?;
+            Ok(json!(true))
+        })(),
+        "mainboard_rgb.place" => serde_json::from_value::<PartPlace>(params.clone())
+            .map_err(invalid_params)
+            .and_then(|p| {
+                let mut engine = lock(engine);
+                engine.mainboard_rgb.place(&p.key, p.header, p.part, p.region, p.orientation).map_err(invalid_params)?;
+                Ok(json!(true))
+            }),
         "mainboard_rgb.get" => Ok(lock(engine).mainboard_rgb_view()),
         "mainboard_rgb.save" => serde_json::from_value(params["settings"].clone())
             .map_err(invalid_params)
             .and_then(|settings: crate::mainboard_rgb::Settings| {
                 let mut engine = lock(engine);
-                engine.mainboard_rgb.save(settings).map_err(|e| (-32602, e))?;
+                let rewired = engine.mainboard_rgb.save(settings).map_err(|e| (-32602, e))?;
+                if !rewired {
+                    return Ok(json!({"saved": true, "released": 0}));
+                }
                 // Reopened by the next periodic scan with the new header table
                 // (or left alone when management was switched off).
                 let released = engine.remove_devices(|id| is_mainboard_device(&id.0));
@@ -2149,6 +2169,16 @@ mod tests {
 }
 
 /// Device ids opened by motherboard RGB adapters (`hid:vvvv:pppp:serial`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PartPlace {
+    key: String,
+    header: usize,
+    part: usize,
+    region: Option<freergb_core::Region>,
+    orientation: Option<freergb_core::Orientation>,
+}
+
 fn is_mainboard_device(id: &str) -> bool {
     if id.starts_with("module:") {
         return crate::mainboard_rgb::device_key(id).is_some();

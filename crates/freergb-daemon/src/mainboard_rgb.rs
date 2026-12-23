@@ -3,18 +3,24 @@
 //! addressable header. Per-user config file `mainboard-rgb.json`, edited from
 //! both GUIs over RPC. The daemon's `--enable-asus-aura`/`--asus-argb-leds`
 //! flags remain as a test override.
+use freergb_core::{Orientation, Region};
 use freergb_protocols::mainboard_headers::{ColorOrder, Fallback, HeaderReport, ReportCell};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 /// Largest settings table: IT5711 has four external and two onboard channels.
 pub const MAX_HEADERS: usize = 6;
 pub const MAX_LEDS: u16 = 512;
 pub const MAX_CONTROLLERS: usize = 8;
 const MAX_NAME: usize = 40;
+/// Parts wired in a row to one header.
+pub const MAX_PARTS: usize = 24;
+/// How long `light` shows a run of LEDs.
+const LIGHT_TIME: Duration = Duration::from_secs(8);
 /// Common ARGB fan LED counts offered as presets.
 pub const FAN_PRESETS: [u16; 4] = [8, 12, 16, 18];
 
@@ -35,6 +41,89 @@ pub struct Header {
     /// What the header shows once freeRGB releases it (ASUS Aura only).
     #[serde(default, skip_serializing_if = "is_default")]
     pub fallback: Fallback,
+    /// What is wired to the header, in the order of the data line. Each part
+    /// has a place of its own on the canvas; LEDs behind the last one stay dark.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Part>,
+}
+
+/// A fan, pump, strip or graphics card on a header.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Part {
+    pub kind: PartKind,
+    pub name: String,
+    pub leds: u16,
+    #[serde(default)]
+    pub region: Region,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub orientation: Orientation,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PartKind {
+    Fan,
+    Pump,
+    Strip,
+    Card,
+}
+
+impl Part {
+    /// Canvas position of the LED `index`: fans and pumps are a ring, the
+    /// others a line.
+    fn position(&self, index: usize) -> (f32, f32) {
+        let leds = usize::from(self.leds);
+        let (x, y) = match self.kind {
+            PartKind::Fan | PartKind::Pump => freergb_core::ring_position(index, leds),
+            PartKind::Strip | PartKind::Card => freergb_core::line_position(index, leds),
+        };
+        let (x, y) = self.orientation.apply(x, y);
+        (
+            self.region.x + x * self.region.w,
+            self.region.y + y * self.region.h,
+        )
+    }
+}
+
+/// Where the LEDs of each part start within the header.
+fn part_starts(parts: &[Part]) -> Vec<usize> {
+    let mut next = 0;
+    let start = |part: &Part| {
+        let start = next;
+        next += usize::from(part.leds);
+        start
+    };
+    parts.iter().map(start).collect()
+}
+
+/// A part as `devices.list` reports it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct PlacedPart {
+    /// Index of the header and of the part in the settings.
+    pub header: usize,
+    pub part: usize,
+    /// First LED within the whole controller.
+    pub start: usize,
+    #[serde(flatten)]
+    pub spec: Part,
+}
+
+/// Place of one part, as a named layout stores it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    #[serde(default)]
+    pub region: Region,
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+
+struct Light {
+    key: String,
+    header: usize,
+    leds: std::ops::Range<usize>,
+    since: Instant,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -180,11 +269,59 @@ impl Default for Settings {
     }
 }
 
+fn valid_name(name: &str) -> bool {
+    !name.trim().is_empty()
+        && name.chars().count() <= MAX_NAME
+        && !name.chars().any(char::is_control)
+}
+
+fn validate_parts(header: &Header) -> Result<(), String> {
+    let parts = &header.parts;
+    if parts.is_empty() {
+        return Ok(());
+    }
+    if header.kind == HeaderType::Rgb {
+        return Err("Only ARGB headers can have parts".into());
+    }
+    if parts.len() > MAX_PARTS {
+        return Err(format!("At most {MAX_PARTS} parts per header"));
+    }
+    for part in parts {
+        if !valid_name(&part.name) {
+            return Err("Part names must be 1..40 printable characters".into());
+        }
+        if part.leds == 0 || !part.region.is_valid() {
+            return Err(format!("{}: needs LEDs and a valid place", part.name));
+        }
+    }
+    let used: usize = parts.iter().map(|p| usize::from(p.leds)).sum();
+    if used > usize::from(header.leds) {
+        return Err(format!(
+            "The parts have {used} LEDs, the header only {}",
+            header.leds
+        ));
+    }
+    Ok(())
+}
+
 pub fn key(vid: u16, pid: u16) -> String {
     format!("{vid:04x}:{pid:04x}")
 }
 
 impl Settings {
+    /// Whether the controllers have to be opened again to go from `self` to
+    /// `next`. The parts of a header only decide which colour each LED gets.
+    pub fn rewires(&self, next: &Settings) -> bool {
+        let wiring = |settings: &Settings| {
+            let mut settings = settings.clone();
+            for header in settings.controllers.values_mut().flatten() {
+                header.region = None;
+                header.parts.clear();
+            }
+            settings
+        };
+        wiring(self) != wiring(next)
+    }
     pub fn validate(&self) -> Result<(), String> {
         if self.controllers.len() > MAX_CONTROLLERS {
             return Err("Too many motherboard RGB controllers".into());
@@ -212,11 +349,9 @@ impl Settings {
                 if header.leds > MAX_LEDS {
                     return Err(format!("ARGB LED counts must be 0..={MAX_LEDS}"));
                 }
+                validate_parts(header)?;
                 if let Some(name) = &header.name {
-                    if name.trim().is_empty()
-                        || name.chars().count() > MAX_NAME
-                        || name.chars().any(char::is_control)
-                    {
+                    if !valid_name(name) {
                         return Err("Header names must be 1..40 printable characters".into());
                     }
                 }
@@ -268,9 +403,164 @@ pub struct MainboardRgb {
     /// Header tables the adapters read on their last connect, by controller key.
     reports: BTreeMap<String, ReportCell>,
     test: Option<(String, usize, std::time::Instant)>,
+    light: Option<Light>,
 }
 
 impl MainboardRgb {
+    /// Shows a run of LEDs of a saved header in white, the first one green and
+    /// the last one red, with the other headers dark. This finds a part and
+    /// counts its LEDs, so the run may differ from the saved parts. An empty
+    /// run ends it.
+    pub fn light(
+        &mut self,
+        key: String,
+        header: usize,
+        start: usize,
+        count: usize,
+    ) -> Result<(), String> {
+        if !self.settings.enabled || !self.vendor_software.is_empty() {
+            return Err("Close vendor lighting software and enable Headers first".into());
+        }
+        let saved = self
+            .settings
+            .controllers
+            .get(&key)
+            .and_then(|h| h.get(header))
+            .map_or(0, |h| usize::from(h.leds));
+        let end = start.saturating_add(count);
+        if count == 0 {
+            self.light = None;
+            return Ok(());
+        }
+        if end > saved {
+            return Err("Save the header before lighting its parts".into());
+        }
+        self.light = Some(Light {
+            key,
+            header,
+            leds: start..end,
+            since: Instant::now(),
+        });
+        Ok(())
+    }
+
+    /// Moves or turns one part and saves it; the controller keeps running.
+    pub fn place(
+        &mut self,
+        key: &str,
+        header: usize,
+        part: usize,
+        region: Option<Region>,
+        orientation: Option<Orientation>,
+    ) -> Result<(), String> {
+        let mut next = self.settings.clone();
+        let target = next
+            .controllers
+            .get_mut(key)
+            .and_then(|h| h.get_mut(header))
+            .and_then(|h| h.parts.get_mut(part))
+            .ok_or("No such part")?;
+        target.region = region.unwrap_or(target.region);
+        target.orientation = orientation.unwrap_or(target.orientation);
+        self.store(next)
+    }
+
+    /// Places of all parts, by `controller/header/part`.
+    pub fn places(&self) -> BTreeMap<String, Place> {
+        let mut places = BTreeMap::new();
+        for (key, headers) in &self.settings.controllers {
+            for (h, header) in headers.iter().enumerate() {
+                for (p, part) in header.parts.iter().enumerate() {
+                    places.insert(
+                        format!("{key}/{h}/{p}"),
+                        Place {
+                            region: part.region,
+                            orientation: part.orientation,
+                        },
+                    );
+                }
+            }
+        }
+        places
+    }
+
+    /// Takes over the places of a named layout. Parts it does not know stay.
+    pub fn set_places(&mut self, places: &BTreeMap<String, Place>) -> Result<(), String> {
+        let mut next = self.settings.clone();
+        for (key, headers) in &mut next.controllers {
+            for (h, header) in headers.iter_mut().enumerate() {
+                for (p, part) in header.parts.iter_mut().enumerate() {
+                    if let Some(place) = places.get(&format!("{key}/{h}/{p}")) {
+                        part.region = place.region;
+                        part.orientation = place.orientation;
+                    }
+                }
+            }
+        }
+        if next == self.settings {
+            return Ok(());
+        }
+        self.store(next)
+    }
+
+    /// First LED and LED count of each configured header within the layout.
+    fn ranges(
+        &self,
+        key: &str,
+        layout: &freergb_core::LedLayout,
+        headers: &[Header],
+    ) -> Vec<Option<(usize, usize)>> {
+        let report = self.reports.get(key).and_then(|c| c.lock().ok()?.clone());
+        let mut ranges: Vec<_> = match report {
+            Some(report) => report
+                .headers
+                .iter()
+                .map(|h| h.start.map(|s| (s, h.count)))
+                .collect(),
+            None => header_ranges(key, layout, headers),
+        };
+        ranges.resize(headers.len(), None);
+        for range in &mut ranges {
+            *range = range.filter(|(start, count)| {
+                *count > 0 && start.saturating_add(*count) <= layout.len()
+            });
+        }
+        ranges
+    }
+
+    /// The parts on the headers of one controller that has this layout.
+    pub fn parts(&self, key: &str, layout: &freergb_core::LedLayout) -> Vec<PlacedPart> {
+        let Some(headers) = self.settings.controllers.get(key) else {
+            return Vec::new();
+        };
+        if headers.iter().all(|h| h.parts.is_empty()) {
+            return Vec::new();
+        }
+        let ranges = self.ranges(key, layout, headers);
+        let mut out = Vec::new();
+        for (h, (header, range)) in headers.iter().zip(ranges).enumerate() {
+            let Some((first, count)) = range else {
+                continue;
+            };
+            for (p, (part, start)) in header
+                .parts
+                .iter()
+                .zip(part_starts(&header.parts))
+                .enumerate()
+            {
+                if start + usize::from(part.leds) <= count {
+                    out.push(PlacedPart {
+                        header: h,
+                        part: p,
+                        start: first + start,
+                        spec: part.clone(),
+                    });
+                }
+            }
+        }
+        out
+    }
+
     pub fn start_test(&mut self, key: String, index: usize) -> Result<(), String> {
         if !self.settings.enabled || !self.vendor_software.is_empty() {
             return Err("Close vendor lighting software and enable Headers first".into());
@@ -305,28 +595,37 @@ impl MainboardRgb {
         let Some(headers) = self.settings.controllers.get(key) else {
             return;
         };
-        let report = self.reports.get(key).and_then(|c| c.lock().ok()?.clone());
-        let groups = header_ranges(key, layout, headers);
+        let ranges = self.ranges(key, layout, headers);
+        let light = self
+            .light
+            .as_ref()
+            .filter(|l| l.key == key && l.since.elapsed() < LIGHT_TIME);
         for (i, header) in headers.iter().enumerate() {
             if header.leds == 0 {
                 continue;
             }
-            let range = if let Some(r) = &report {
-                r.headers.get(i).and_then(|h| h.start.map(|s| (s, h.count)))
-            } else {
-                groups.get(i).copied().flatten()
-            };
-            let Some((start, count)) = range else {
+            let Some((start, count)) = ranges[i] else {
                 continue;
             };
-            if start.saturating_add(count) > frame.len() || count == 0 {
+            if start + count > frame.len() {
                 continue;
             }
+            let mut places = header
+                .parts
+                .iter()
+                .flat_map(|p| (0..usize::from(p.leds)).map(|led| p.position(led)));
             for (n, color) in frame.colors_mut()[start..start + count]
                 .iter_mut()
                 .enumerate()
             {
-                if let Some(r) = header.region {
+                if !header.parts.is_empty() {
+                    let place = places.next();
+                    let (x, y) = place.unwrap_or_default();
+                    if let Some(c) = sample(start + n, x, y) {
+                        // Nothing is connected behind the last part.
+                        *color = if place.is_some() { c } else { Rgb::BLACK };
+                    }
+                } else if let Some(r) = header.region {
                     let x = if header.kind == HeaderType::Rgb {
                         0.5
                     } else {
@@ -344,6 +643,17 @@ impl MainboardRgb {
                     let phase = self.test.as_ref().unwrap().2.elapsed().as_secs() as usize / 2;
                     *color = [Rgb::RED, Rgb::GREEN, Rgb::BLUE][phase.min(2)];
                 }
+                if let Some(light) = light {
+                    *color = if light.header != i || !light.leds.contains(&n) {
+                        Rgb::BLACK
+                    } else if n == light.leds.start {
+                        Rgb::GREEN
+                    } else if n + 1 == light.leds.end {
+                        Rgb::RED
+                    } else {
+                        Rgb::WHITE
+                    };
+                }
                 // ASUS already applies this option in its adapter.
                 if !key.starts_with("0b05:") {
                     let [r, g, b] = header.order.bytes(*color);
@@ -355,7 +665,7 @@ impl MainboardRgb {
 
     pub fn with_file(mut self, path: PathBuf) -> Self {
         let mut bytes = Vec::new();
-        match std::fs::File::open(&path).and_then(|f| f.take(64 * 1024).read_to_end(&mut bytes)) {
+        match std::fs::File::open(&path).and_then(|f| f.take(256 * 1024).read_to_end(&mut bytes)) {
             Ok(_) => match serde_json::from_slice::<Settings>(&bytes) {
                 Ok(settings) if settings.validate().is_ok() => self.settings = settings,
                 _ => self.error = Some("Invalid mainboard-rgb.json ignored".into()),
@@ -391,12 +701,21 @@ impl MainboardRgb {
             "settings": self.settings,
             "max_headers": MAX_HEADERS,
             "max_leds": MAX_LEDS,
+            "max_parts": MAX_PARTS,
             "fan_presets": FAN_PRESETS,
             "vendor_software": self.vendor_software,
             "error": self.error,
         })
     }
-    pub fn save(&mut self, settings: Settings) -> Result<(), String> {
+    /// Saves the settings; `true` if the controllers have to be opened again.
+    pub fn save(&mut self, settings: Settings) -> Result<bool, String> {
+        let rewired = self.settings.rewires(&settings);
+        self.store(settings)?;
+        self.test = None;
+        self.light = None;
+        Ok(rewired)
+    }
+    fn store(&mut self, settings: Settings) -> Result<(), String> {
         settings.validate()?;
         if let Some(path) = &self.path {
             let bytes = serde_json::to_vec_pretty(&settings).map_err(|e| e.to_string())?;
@@ -407,7 +726,6 @@ impl MainboardRgb {
             std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
             std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
         }
-        self.test = None;
         self.settings = settings;
         self.error = None;
         Ok(())
@@ -613,5 +931,188 @@ mod tests {
             assert!(store.save(settings).is_err(), "{key}");
         }
         assert!(store.settings().controllers.is_empty());
+    }
+
+    fn part(kind: PartKind, name: &str, leds: u16, x: f32) -> Part {
+        Part {
+            kind,
+            name: name.into(),
+            leds,
+            region: Region {
+                x,
+                y: 0.0,
+                w: 0.25,
+                h: 1.0,
+            },
+            orientation: Orientation::default(),
+        }
+    }
+
+    /// An ASUS board: one onboard LED, then a header with two fans, a strip
+    /// of one LED, and one spare LED.
+    fn board() -> (MainboardRgb, freergb_core::LedLayout) {
+        let mut layout = freergb_core::LedLayout::strip(11);
+        for (i, led) in layout.leds.iter_mut().enumerate() {
+            led.name = match i {
+                0 => "Onboard RGB 1".into(),
+                _ => format!("5V ARGB header 1 LED {i}"),
+            };
+        }
+        let mut board = MainboardRgb::default();
+        *board.report_cell(0x0b05, 0x19af).lock().unwrap() = Some(HeaderReport {
+            fixed_leds: 1,
+            headers: vec![freergb_protocols::mainboard_headers::DetectedHeader {
+                present: true,
+                start: Some(1),
+                count: 10,
+                ..Default::default()
+            }],
+        });
+        let mut settings = Settings::default();
+        settings.controllers.insert(
+            "0b05:19af".into(),
+            vec![Header {
+                leds: 10,
+                parts: vec![
+                    part(PartKind::Fan, "Fan 1", 4, 0.75),
+                    part(PartKind::Fan, "Fan 2", 4, 0.0),
+                    part(PartKind::Strip, "Strip", 1, 0.5),
+                ],
+                ..Default::default()
+            }],
+        );
+        assert_eq!(board.save(settings), Ok(true));
+        (board, layout)
+    }
+
+    #[test]
+    fn each_part_takes_its_colours_from_its_own_place() {
+        use freergb_core::{Canvas, Frame, Rgb};
+        let (mut board, layout) = board();
+        let mut canvas = Canvas::new(8, 8);
+        canvas.paint(|x, _| if x < 0.5 { Rgb::BLUE } else { Rgb::RED });
+        let show = |board: &MainboardRgb| {
+            let mut frame = Frame::solid(11, Rgb::WHITE);
+            let sample = |_, x, y| Some(canvas.sample(x, y));
+            board.apply("0b05:19af", &layout, sample, &mut frame);
+            frame.colors().to_vec()
+        };
+        let colors = show(&board);
+        assert_eq!(colors[0], Rgb::WHITE, "onboard LEDs are not on a header");
+        assert_eq!(colors[1..5], [Rgb::RED; 4]);
+        assert_eq!(colors[5..9], [Rgb::BLUE; 4]);
+        assert_eq!(colors[9..], [Rgb::RED, Rgb::BLACK], "one LED is spare");
+
+        // Colours from another program stay as they are.
+        let mut frame = Frame::solid(11, Rgb::WHITE);
+        board.apply("0b05:19af", &layout, |_, _, _| None, &mut frame);
+        assert_eq!(frame.colors(), [Rgb::WHITE; 11]);
+
+        let region = Region {
+            x: 0.1,
+            w: 0.2,
+            ..Region::FULL
+        };
+        board.place("0b05:19af", 0, 0, Some(region), None).unwrap();
+        assert_eq!(show(&board)[1..5], [Rgb::BLUE; 4]);
+        assert!(board.place("0b05:19af", 0, 3, Some(region), None).is_err());
+    }
+
+    #[test]
+    fn a_ring_runs_clockwise_from_the_top_and_turns_with_the_part() {
+        let mut fan = part(PartKind::Fan, "Fan", 4, 0.0);
+        fan.region = Region::FULL;
+        let near = |a: (f32, f32), b: (f32, f32)| {
+            assert!((a.0 - b.0).abs() + (a.1 - b.1).abs() < 1e-5, "{a:?} {b:?}");
+        };
+        near(fan.position(0), (0.5, 0.08));
+        near(fan.position(1), (0.92, 0.5));
+        fan.orientation = serde_json::from_str(r#"{"rotation":90}"#).unwrap();
+        near(fan.position(0), (0.92, 0.5));
+        let mut strip = part(PartKind::Strip, "Strip", 2, 0.5);
+        near(strip.position(0), (0.5 + 0.25 * 0.25, 0.5));
+        strip.orientation.flip_x = true;
+        near(strip.position(0), (0.5 + 0.25 * 0.75, 0.5));
+    }
+
+    #[test]
+    fn parts_follow_each_other_on_the_data_line() {
+        let (board, layout) = board();
+        let parts = board.parts("0b05:19af", &layout);
+        let starts: Vec<_> = parts.iter().map(|p| (p.part, p.start)).collect();
+        assert_eq!(starts, [(0, 1), (1, 5), (2, 9)]);
+        assert!(board.parts("26ce:01a2", &layout).is_empty());
+    }
+
+    #[test]
+    fn lighting_a_run_marks_its_first_and_last_led_only_for_a_while() {
+        use freergb_core::{Frame, Rgb};
+        let (mut board, layout) = board();
+        let key = || "0b05:19af".to_owned();
+        assert!(board.light(key(), 0, 8, 3).is_err(), "past the header");
+        assert!(board.light(key(), 1, 0, 1).is_err(), "no such header");
+        board.light(key(), 0, 4, 3).unwrap();
+        let show = |board: &MainboardRgb| {
+            let mut frame = Frame::solid(11, Rgb::BLUE);
+            board.apply("0b05:19af", &layout, |_, _, _| None, &mut frame);
+            frame.colors()[1..].to_vec()
+        };
+        let mut expected = [Rgb::BLACK; 10];
+        expected[4..7].copy_from_slice(&[Rgb::GREEN, Rgb::WHITE, Rgb::RED]);
+        assert_eq!(show(&board), expected);
+        board.light.as_mut().unwrap().since = Instant::now() - LIGHT_TIME;
+        assert_eq!(show(&board), [Rgb::BLUE; 10]);
+        board.light(key(), 0, 4, 3).unwrap();
+        board.light(key(), 0, 0, 0).unwrap();
+        assert_eq!(show(&board), [Rgb::BLUE; 10]);
+    }
+
+    #[test]
+    fn only_new_wiring_opens_the_controllers_again() {
+        let (mut board, _) = board();
+        let mut settings = board.settings().clone();
+        let header = &mut settings.controllers.get_mut("0b05:19af").unwrap()[0];
+        header.parts[0].leds = 6;
+        header.parts[1].leds = 2;
+        assert_eq!(board.save(settings.clone()), Ok(false));
+        settings.controllers.get_mut("0b05:19af").unwrap()[0].leds = 12;
+        assert_eq!(board.save(settings), Ok(true));
+    }
+
+    #[test]
+    fn named_layouts_bring_the_parts_back() {
+        let (mut board, _) = board();
+        let before = board.places();
+        assert_eq!(before.len(), 3);
+        board
+            .place("0b05:19af", 0, 1, Some(Region::FULL), None)
+            .unwrap();
+        assert_ne!(board.places(), before);
+        board.set_places(&before).unwrap();
+        assert_eq!(board.places(), before);
+        // A layout from before there were parts leaves them alone.
+        board.set_places(&BTreeMap::new()).unwrap();
+        assert_eq!(board.places(), before);
+    }
+
+    #[test]
+    fn parts_must_fit_their_header() {
+        let (board, _) = board();
+        let check = |change: fn(&mut Header)| {
+            let mut settings = board.settings().clone();
+            change(&mut settings.controllers.get_mut("0b05:19af").unwrap()[0]);
+            settings.validate()
+        };
+        assert!(check(|_| ()).is_ok());
+        assert!(check(|h| h.leds = 8).is_err());
+        assert!(check(|h| h.parts[0].leds = 0).is_err());
+        assert!(check(|h| h.parts[0].name = " ".into()).is_err());
+        assert!(check(|h| h.parts[0].region.w = 0.0).is_err());
+        assert!(check(|h| h.parts = vec![h.parts[0].clone(); MAX_PARTS + 1]).is_err());
+        assert!(check(|h| {
+            h.kind = HeaderType::Rgb;
+            h.leds = 1;
+        })
+        .is_err());
     }
 }

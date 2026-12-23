@@ -3,7 +3,10 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
 
+export struct HeaderPart { name: string, ring: bool, leds: string, can-light: bool }
 export struct RgbHeaderRow {
+    // LEDs in use, empty for none, and what they belong to in wiring order.
+    used: string, parts: [HeaderPart],
     title: string, placeholder: string, name: string, kind: int, locked: bool, leds: string,
     order: int, has-fallback: bool, fallback: int, color: color,
     x: string, y: string, w: string, h: string,
@@ -19,20 +22,22 @@ export global Headers {
     in property <string> warning;
     in property <string> error;
     in property <[ControllerRow]> controllers;
-    in property <[string]> preset-labels;
-    in property <[int]> preset-values;
-    in property <int> fans: 1;
     callback set-enabled(bool);
     callback set-name(string, int, string);
     callback set-type(string, int, int);
     callback set-leds(string, int, string);
-    callback preset(string, int, int);
     callback set-order(string, int, int);
     callback set-fallback(string, int, int);
     callback set-color(string, int, color);
     callback set-region(string, int, int, string);
     callback toggle-advanced(string, int);
-    callback set-fans(int);
+    // What can be connected to a header.
+    in property <[string]> catalog;
+    callback add-parts(string, int, int, int);
+    callback remove-part(string, int, int);
+    callback move-part(string, int, int, int);
+    callback set-part-leds(string, int, int, string);
+    callback light-part(string, int, int);
     callback save();
     callback discard();
     callback test(string, int);
@@ -60,77 +65,76 @@ component Caption inherits VerticalLayout {
     @children
 }
 
+component PartLine inherits HorizontalLayout {
+    in property <HeaderPart> data;
+    in property <string> key;
+    in property <int> header;
+    in property <int> index;
+    in property <bool> last;
+    spacing: 4px;
+    VerticalLayout { alignment: center; Icon { size: 16px; color: Theme.muted-foreground; source: root.data.ring ? Icons.fan : Icons.lightbulb; } }
+    Rectangle { width: 4px; }
+    Txt { text: root.data.name; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+    Field {
+        width: 60px;
+        label: root.data.name + " · LEDs";
+        input-type: InputType.number;
+        value: root.data.leds;
+        edited(v) => { Headers.set-part-leds(root.key, root.header, root.index, v); }
+    }
+    Muted { text: "LEDs"; font-size: Theme.text-xs; vertical-alignment: center; }
+    VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.flashlight; label: Tr.named("mainboardRgb.parts.light", root.data.name); enabled: root.data.can-light; clicked => { Headers.light-part(root.key, root.header, root.index); } } }
+    VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.arrow-up; label: root.data.name + " · " + Tr.t("mainboardRgb.parts.up"); enabled: root.index > 0; clicked => { Headers.move-part(root.key, root.header, root.index, -1); } } }
+    VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.arrow-down; label: root.data.name + " · " + Tr.t("mainboardRgb.parts.down"); enabled: !root.last; clicked => { Headers.move-part(root.key, root.header, root.index, 1); } } }
+    VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: root.data.name + " · " + Tr.t("mainboardRgb.parts.remove"); clicked => { Headers.remove-part(root.key, root.header, root.index); } } }
+}
+
 component HeaderBlock inherits VerticalLayout {
     in property <RgbHeaderRow> data;
     in property <string> key;
     in property <int> index;
+    property <bool> has-parts: data.parts.length > 0;
     spacing: 10px;
     HorizontalLayout {
         spacing: 8px;
-        Txt { text: root.data.title; font-weight: Theme.medium; horizontal-stretch: 1; }
+        Txt { text: root.data.name != "" ? root.data.title + " · " + root.data.name : root.data.title; font-weight: Theme.medium; }
+        Muted { text: root.data.used; horizontal-stretch: 1; }
         if root.data.report != "": Muted { text: root.data.report; font-size: Theme.text-xs; }
-    }
-    HorizontalLayout {
-        spacing: 12px;
-        Caption {
-            horizontal-stretch: 1;
-            text: Tr.t("cooling.channelBindings.headerName");
-            Field {
-                label: root.data.title + " · " + Tr.t("cooling.channelBindings.headerName");
-                placeholder: root.data.placeholder;
-                value: root.data.name;
-                edited(v) => { Headers.set-name(root.key, root.index, v); }
-            }
-        }
-        Caption {
-            width: 140px;
-            text: Tr.t("mainboardRgb.type");
-            Choice {
-                label: root.data.title + " · " + Tr.t("mainboardRgb.type");
-                options: [Tr.t("mainboardRgb.argb"), Tr.t("mainboardRgb.rgb")];
-                value: root.data.kind;
-                enabled: !root.data.locked;
-                picked(i) => { Headers.set-type(root.key, root.index, i); }
-            }
-        }
-        Caption {
-            width: 90px;
-            text: "LEDs";
-            Field {
-                label: root.data.title + " · LEDs";
-                input-type: InputType.number;
-                value: root.data.leds;
-                enabled: !root.data.locked;
-                edited(v) => { Headers.set-leds(root.key, root.index, v); }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                small: true;
+                variant: ghost;
+                text: Tr.t("mainboardRgb.advanced");
+                icon: root.data.open ? Icons.chevron-down : Icons.chevron-right;
+                label: root.data.title + " · " + Tr.t("mainboardRgb.advanced");
+                clicked => { Headers.toggle-advanced(root.key, root.index); }
             }
         }
     }
-    HorizontalLayout {
-        spacing: 6px;
-        Muted { text: Tr.t("mainboardRgb.mainboardRgb.ledsFanPreset"); font-size: Theme.text-xs; }
-        for label[p] in Headers.preset-labels: Button {
-            small: true;
-            text: label;
-            label: root.data.title + " · " + label + " LEDs";
-            enabled: !root.data.locked;
-            clicked => { Headers.preset(root.key, root.index, Headers.preset-values[p]); }
+    if root.has-parts: VerticalLayout {
+        spacing: 4px;
+        for part[p] in root.data.parts: PartLine { data: part; key: root.key; header: root.index; index: p; last: p + 1 == root.data.parts.length; }
+    }
+    if root.data.kind == 0 && !root.data.locked: HorizontalLayout {
+        spacing: 8px;
+        count := Select {
+            width: 76px;
+            horizontal-stretch: 0;
+            label: root.data.title + " · " + Tr.t("mainboardRgb.parts.count");
+            options: ["1 ×", "2 ×", "3 ×", "4 ×", "5 ×", "6 ×", "7 ×", "8 ×", "9 ×", "10 ×"];
+            selected: 0;
         }
-        Rectangle { horizontal-stretch: 1; }
-        Button {
-            small: true;
-            variant: ghost;
-            text: Tr.t("mainboardRgb.advanced");
-            icon: root.data.open ? Icons.chevron-down : Icons.chevron-right;
-            label: root.data.title + " · " + Tr.t("mainboardRgb.advanced");
-            clicked => { Headers.toggle-advanced(root.key, root.index); }
+        what := Select {
+            label: root.data.title + " · " + Tr.t("mainboardRgb.parts.what");
+            options: Headers.catalog;
+            selected: 0;
         }
         Button {
-            small: true;
-            text: Tr.t("mainboardRgb.test");
-            label: root.data.title + " · " + Tr.t("mainboardRgb.test");
-            icon: Icons.play;
-            enabled: root.data.can-test;
-            clicked => { Headers.test(root.key, root.index); }
+            icon: Icons.plus;
+            text: Tr.t("mainboardRgb.parts.add");
+            label: root.data.title + " · " + Tr.t("mainboardRgb.parts.add");
+            clicked => { Headers.add-parts(root.key, root.index, what.selected, count.selected + 1); count.selected = 0; }
         }
     }
     if root.data.open: Rectangle {
@@ -139,6 +143,51 @@ component HeaderBlock inherits VerticalLayout {
         VerticalLayout {
             padding: 12px;
             spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Caption {
+                    horizontal-stretch: 1;
+                    text: Tr.t("cooling.channelBindings.headerName");
+                    Field {
+                        label: root.data.title + " · " + Tr.t("cooling.channelBindings.headerName");
+                        placeholder: root.data.placeholder;
+                        value: root.data.name;
+                        edited(v) => { Headers.set-name(root.key, root.index, v); }
+                    }
+                }
+                Caption {
+                    width: 140px;
+                    text: Tr.t("mainboardRgb.type");
+                    Choice {
+                        label: root.data.title + " · " + Tr.t("mainboardRgb.type");
+                        options: [Tr.t("mainboardRgb.argb"), Tr.t("mainboardRgb.rgb")];
+                        value: root.data.kind;
+                        enabled: !root.data.locked && !root.has-parts;
+                        picked(i) => { Headers.set-type(root.key, root.index, i); }
+                    }
+                }
+                Caption {
+                    width: 90px;
+                    text: "LEDs";
+                    Field {
+                        label: root.data.title + " · LEDs";
+                        input-type: InputType.number;
+                        value: root.data.leds;
+                        enabled: !root.data.locked && !root.has-parts;
+                        edited(v) => { Headers.set-leds(root.key, root.index, v); }
+                    }
+                }
+                Caption {
+                    text: " ";
+                    Button {
+                        text: Tr.t("mainboardRgb.test");
+                        label: root.data.title + " · " + Tr.t("mainboardRgb.test");
+                        icon: Icons.play;
+                        enabled: root.data.can-test;
+                        clicked => { Headers.test(root.key, root.index); }
+                    }
+                }
+            }
             HorizontalLayout {
                 spacing: 12px;
                 alignment: start;
@@ -172,7 +221,7 @@ component HeaderBlock inherits VerticalLayout {
                     }
                 }
             }
-            Caption {
+            if !root.has-parts: Caption {
                 text: Tr.t("mainboardRgb.canvas");
                 HorizontalLayout {
                     spacing: 8px;
@@ -232,19 +281,7 @@ export component HeadersTab inherits VerticalLayout {
                 HeaderBlock { data: header; key: controller.key; index: i; }
             }
         }
-        if Headers.enabled && Headers.controllers.length > 0: HorizontalLayout {
-            spacing: 12px;
-            alignment: start;
-            Muted { text: Tr.t("mainboardRgb.mainboardRgb.fansChainedPerHeaderForPresets"); }
-            Choice {
-                width: 80px;
-                label: Tr.t("mainboardRgb.mainboardRgb.fansChainedPerHeaderForPresets");
-                options: ["1", "2", "3", "4", "5", "6", "7", "8"];
-                value: Headers.fans - 1;
-                picked(i) => { Headers.set-fans(i + 1); }
-            }
-        }
-        if Headers.enabled && Headers.controllers.length > 0: Muted { text: Tr.t("mainboardRgb.help"); wrap: word-wrap; }
+        if Headers.enabled && Headers.controllers.length > 0: Muted { text: Tr.t("mainboardRgb.parts.hint"); wrap: word-wrap; }
         if Headers.enabled && Headers.controllers.length > 0: Muted { text: Tr.t("mainboardRgb.mainboardRgb.headersWith0LedsKeepTheirFirmware"); wrap: word-wrap; }
     }
     // Stays in view while the list scrolls.

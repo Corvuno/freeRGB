@@ -5,7 +5,8 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
-use crate::ui::{ControllerRow, Headers, RgbHeaderRow};
+use crate::ui::{ControllerRow, HeaderPart, Headers, RgbHeaderRow};
+use freergb_core::Region;
 use serde_json::{json, Map, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -35,6 +36,32 @@ const ORDERS: [&str; 6] = ["rgb", "rbg", "grb", "gbr", "brg", "bgr"];
 const MAX_NAME: usize = 40;
 const MIN_SIZE: f64 = 0.01;
 const REGION: [&str; 4] = ["x", "y", "w", "h"];
+
+/// Parts to pick from: name, kind and LED count. The counts of the Lian Li and
+/// Sapphire parts come from one user's working setup, not from the makers.
+const PARTS: &[(&str, &str, u64)] = &[
+    ("Arctic P12 A-RGB", "fan", 12),
+    ("Arctic Liquid Freezer III", "pump", 12),
+    ("Lian Li O11D Evo", "strip", 21),
+    ("Sapphire Nitro+ (30)", "card", 30),
+    ("Sapphire Nitro+ (4)", "card", 4),
+    ("", "fan", 8),
+    ("", "fan", 12),
+    ("", "fan", 16),
+    ("", "fan", 18),
+    ("", "strip", 10),
+];
+/// Field number of the LED count of the first part, see `State::typed`.
+const PART_FIELD: usize = 100;
+
+fn part_name(name: &str, kind: &str) -> String {
+    match (name, kind) {
+        ("", "strip") => t("mainboardRgb.parts.strip"),
+        ("", _) => t("mainboardRgb.parts.fan"),
+        // The number in brackets only tells two entries of the list apart.
+        _ => name.split(" (").next().unwrap_or(name).to_owned(),
+    }
+}
 
 #[derive(Debug, PartialEq)]
 struct Controller {
@@ -132,6 +159,103 @@ fn set_type(settings: &mut Value, key: &str, index: usize, rgb: bool) {
         header.insert("leds".into(), json!(leds.min(1)));
     } else {
         header.remove("type");
+    }
+}
+
+fn parts<'a>(settings: &'a Value, key: &str, index: usize) -> &'a [Value] {
+    let parts = settings["controllers"][key][index]["parts"].as_array();
+    parts.map(Vec::as_slice).unwrap_or_default()
+}
+
+fn led_sum(parts: &[Value]) -> u64 {
+    parts.iter().filter_map(|p| p["leds"].as_u64()).sum()
+}
+
+/// Changes the parts of a header; its LED count follows. Strips get some spare
+/// LEDs, so that their count can be tried without opening the board again.
+fn edit_parts(
+    settings: &mut Value,
+    key: &str,
+    index: usize,
+    max: u64,
+    change: impl FnOnce(&mut Vec<Value>),
+) {
+    let mut list = parts(settings, key, index).to_vec();
+    change(&mut list);
+    let sum = led_sum(&list);
+    if sum > max {
+        return;
+    }
+    let ring = |p: &Value| matches!(p["kind"].as_str(), Some("fan" | "pump"));
+    let leds = if list.iter().all(ring) {
+        sum
+    } else {
+        (sum + 20).next_multiple_of(20).min(max)
+    };
+    let header = header_mut(settings, key, index);
+    if list.is_empty() {
+        header.remove("parts");
+    } else {
+        header.remove("type");
+        header.insert("parts".into(), Value::Array(list));
+    }
+    header.insert("leds".into(), json!(leds));
+}
+
+/// A free place on the canvas for a new part, else the first one.
+fn free_place(settings: &Value, kind: &str) -> Region {
+    let (w, h) = match kind {
+        "fan" => (0.16, 0.26),
+        "pump" => (0.14, 0.23),
+        _ => (0.5, 0.06),
+    };
+    let controllers = settings["controllers"].as_object().into_iter().flatten();
+    let taken: Vec<Region> = controllers
+        .flat_map(|(_, headers)| headers.as_array().into_iter().flatten())
+        .flat_map(|header| header["parts"].as_array().into_iter().flatten())
+        .filter_map(|part| serde_json::from_value(part["region"].clone()).ok())
+        .collect();
+    let at = |x: f32, y: f32| Region { x, y, w, h };
+    let free = |r: &Region| {
+        taken
+            .iter()
+            .all(|t| r.x + r.w <= t.x || t.x + t.w <= r.x || r.y + r.h <= t.y || t.y + t.h <= r.y)
+    };
+    let steps = |size: f32| {
+        let count = ((0.98 - size) / 0.02) as usize;
+        (0..=count).map(|i| 0.02 + i as f32 * 0.02)
+    };
+    let mut places = steps(h).flat_map(|y| steps(w).map(move |x| (x, y)));
+    places
+        .find(|(x, y)| free(&at(*x, *y)))
+        .map_or(at(0.02, 0.02), |(x, y)| at(x, y))
+}
+
+/// Adds `count` parts of an entry of [`PARTS`] and numbers them on.
+fn add_parts(settings: &mut Value, key: &str, index: usize, pick: usize, count: u64, max: u64) {
+    let Some((name, kind, leds)) = PARTS.get(pick) else {
+        return;
+    };
+    let name = part_name(name, kind);
+    for _ in 0..count {
+        let controllers = settings["controllers"].as_object().into_iter().flatten();
+        let same = controllers
+            .flat_map(|(_, headers)| headers.as_array().into_iter().flatten())
+            .flat_map(|header| header["parts"].as_array().into_iter().flatten())
+            .filter_map(|part| part["name"].as_str()?.strip_prefix(name.as_str()))
+            .filter_map(|rest| rest.trim().parse::<u64>().ok())
+            .max();
+        let next = same.unwrap_or(0) + 1;
+        let place = free_place(settings, kind);
+        let numbered = *kind == "fan" || *kind == "strip" && name == part_name("", kind);
+        let name = if numbered {
+            format!("{name} {next}")
+        } else {
+            name.clone()
+        };
+        edit_parts(settings, key, index, max, |parts| {
+            parts.push(json!({"kind": kind, "name": name, "leds": leds, "region": place}));
+        });
     }
 }
 
@@ -304,7 +428,6 @@ struct State {
     typed: HashMap<(String, usize, usize), String>,
     /// Headers with the expert settings open.
     open: Vec<(String, usize)>,
-    fans: u64,
     saving: bool,
 }
 
@@ -315,10 +438,7 @@ struct Page {
 
 pub fn init(ctx: &Ctx) {
     let page = Rc::new(Page {
-        state: RefCell::new(State {
-            fans: 1,
-            ..State::default()
-        }),
+        state: RefCell::default(),
         rows: Rc::default(),
     });
     let ui = ctx.ui();
@@ -350,15 +470,70 @@ pub fn init(ctx: &Ctx) {
                 .insert((key.to_string(), i as usize, 0), text.to_string());
         })
     });
+    let names = PARTS.iter().map(|(name, kind, leds)| {
+        let name = match *name {
+            "" => part_name("", kind),
+            name if name.contains('(') => part_name(name, kind),
+            name => name.to_owned(),
+        };
+        SharedString::from(format!("{name} · {leds} LEDs"))
+    });
+    g.set_catalog(ModelRc::new(VecModel::from(names.collect::<Vec<_>>())));
     let (c, p) = (ctx.clone(), page.clone());
-    g.on_preset(move |key, i, per| {
+    g.on_add_parts(move |key, i, pick, count| {
+        let max = max_leds(&c);
+        edit(&c, &p, |draft, _| {
+            let count = count.max(1) as u64;
+            add_parts(draft, &key, i as usize, pick.max(0) as usize, count, max)
+        });
+    });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_remove_part(move |key, i, part| {
         let max = max_leds(&c);
         edit(&c, &p, |draft, state| {
-            state.typed.remove(&(key.to_string(), i as usize, 0));
-            let leds = (per.max(0) as u64).saturating_mul(state.fans);
-            set_leds(draft, &key, i as usize, leds, max);
+            state.typed.retain(|(_, _, field), _| *field < PART_FIELD);
+            edit_parts(draft, &key, i as usize, max, |parts| {
+                if (part as usize) < parts.len() {
+                    parts.remove(part as usize);
+                }
+            })
         })
     });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_move_part(move |key, i, part, by| {
+        let max = max_leds(&c);
+        edit(&c, &p, |draft, state| {
+            state.typed.retain(|(_, _, field), _| *field < PART_FIELD);
+            edit_parts(draft, &key, i as usize, max, |parts| {
+                let (from, to) = (part as usize, (part + by).max(0) as usize);
+                if from < parts.len() && to < parts.len() {
+                    parts.swap(from, to);
+                }
+            })
+        })
+    });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_set_part_leds(move |key, i, part, text| {
+        let max = max_leds(&c);
+        let part = part as usize;
+        edit(&c, &p, |draft, state| {
+            if let Some(leds) = parse_leds(&text).filter(|leds| *leds > 0) {
+                edit_parts(draft, &key, i as usize, max, |parts| {
+                    if let Some(part) = parts.get_mut(part) {
+                        part["leds"] = json!(leds);
+                    }
+                });
+            }
+            let field = PART_FIELD + part;
+            state
+                .typed
+                .insert((key.to_string(), i as usize, field), text.to_string());
+        });
+        // Shows at once where the part now ends.
+        light_part(&c, &p, &key, i as usize, part);
+    });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_light_part(move |key, i, part| light_part(&c, &p, &key, i as usize, part as usize));
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_order(move |key, i, order| {
         if let Some(order) = ORDERS.get(order as usize) {
@@ -405,11 +580,6 @@ pub fn init(ctx: &Ctx) {
                 None => state.open.push(entry),
             }
         }
-        show(&c, &p);
-    });
-    let (c, p) = (ctx.clone(), page.clone());
-    g.on_set_fans(move |fans| {
-        p.state.borrow_mut().fans = u64::try_from(fans).unwrap_or(1).clamp(1, 8);
         show(&c, &p);
     });
     let (c, p) = (ctx.clone(), page.clone());
@@ -460,6 +630,31 @@ pub fn init(ctx: &Ctx) {
             show(ctx, &page);
         }
     });
+}
+
+/// Lights a part as it is entered now, if the board already drives its LEDs.
+fn light_part(ctx: &Ctx, page: &Page, key: &str, index: usize, part: usize) {
+    let view = ctx.slice("mainboard_rgb");
+    let state = page.state.borrow();
+    let current = state.draft.as_ref().unwrap_or(&view["settings"]);
+    let list = parts(current, key, index);
+    let Some(leds) = list.get(part).and_then(|p| p["leds"].as_u64()) else {
+        return;
+    };
+    let start = led_sum(&list[..part]);
+    if start + leds <= driven(&view, key, index) {
+        ctx.act(
+            "mainboard_rgb.light",
+            json!({ "key": key, "header": index, "start": start, "count": leds }),
+            "",
+        );
+    }
+}
+
+/// LEDs of a header as saved in the service.
+fn driven(view: &Value, key: &str, index: usize) -> u64 {
+    let header = &view["settings"]["controllers"][key][index];
+    header["leds"].as_u64().unwrap_or(0)
 }
 
 fn max_leds(ctx: &Ctx) -> u64 {
@@ -529,30 +724,6 @@ fn show(ctx: &Ctx, page: &Page) {
         .into()
     });
     g.set_error(view["error"].as_str().unwrap_or_default().into());
-    let fans = state.fans;
-    g.set_fans(fans as i32);
-    let presets: Vec<u64> = view["fan_presets"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_u64)
-        .collect();
-    let labels: Vec<SharedString> = presets
-        .iter()
-        .map(|per| {
-            if fans > 1 {
-                format!("{fans}×{per}").into()
-            } else {
-                per.to_string().into()
-            }
-        })
-        .collect();
-    if !g.get_preset_labels().iter().eq(labels.iter().cloned()) {
-        g.set_preset_labels(ModelRc::new(VecModel::from(labels)));
-        let values: Vec<i32> = presets.iter().map(|p| *p as i32).collect();
-        g.set_preset_values(ModelRc::new(VecModel::from(values)));
-    }
-
     let devices = ctx.slice("devices");
     let list = controllers(
         devices.as_array().map(Vec::as_slice).unwrap_or_default(),
@@ -579,7 +750,32 @@ fn show(ctx: &Ctx, page: &Page) {
                                 "mainboardRgb.mainboardRgb.notReportedByController"
                             })
                         });
+                    let list = parts(&current, &c.key, i);
+                    let mut end = 0;
+                    let part_rows: Vec<HeaderPart> = list
+                        .iter()
+                        .enumerate()
+                        .map(|(n, part)| {
+                            let leds = part["leds"].as_u64().unwrap_or(0);
+                            end += leds;
+                            HeaderPart {
+                                name: part["name"].as_str().unwrap_or_default().into(),
+                                ring: matches!(part["kind"].as_str(), Some("fan" | "pump")),
+                                leds: leds_text(typed(PART_FIELD + n), leds).into(),
+                                can_light: c.detected
+                                    && vendors.is_empty()
+                                    && end <= driven(&view, &c.key, i),
+                            }
+                        })
+                        .collect();
                     RgbHeaderRow {
+                        used: if leds == 0 {
+                            SharedString::new()
+                        } else {
+                            let used = if list.is_empty() { leds } else { end };
+                            format!("{used} LEDs").into()
+                        },
+                        parts: ModelRc::new(VecModel::from(part_rows)),
                         title: tf("mainboardRgb.header", &[("n", &(i + 1).to_string())]).into(),
                         placeholder: tf(
                             "mainboardRgb.mainboardRgb.argbHeaderValue",
@@ -657,7 +853,18 @@ fn update(model: &VecModel<ControllerRow>, next: Vec<(ControllerRow, Vec<RgbHead
         let Some(old) = model.row_data(i) else {
             continue;
         };
-        for (j, header) in headers.into_iter().enumerate() {
+        for (j, mut header) in headers.into_iter().enumerate() {
+            if let Some(old) = old.headers.row_data(j) {
+                // The same list stays, so that a field in it keeps the cursor.
+                if old.parts.row_count() == header.parts.row_count() {
+                    for (n, part) in header.parts.iter().enumerate() {
+                        if old.parts.row_data(n).as_ref() != Some(&part) {
+                            old.parts.set_row_data(n, part);
+                        }
+                    }
+                    header.parts = old.parts.clone();
+                }
+            }
             if old.headers.row_data(j).as_ref() != Some(&header) {
                 old.headers.set_row_data(j, header);
             }
@@ -723,6 +930,42 @@ mod tests {
         set_name(&mut s, "0b05:19af", 2, " ");
         set_leds(&mut s, "0b05:19af", 2, 0, 512);
         assert_eq!(cleaned(&s)["controllers"], json!({}));
+    }
+
+    #[test]
+    fn five_fans_are_added_at_five_places() {
+        let key = "0b05:19af";
+        let mut s = json!({});
+        add_parts(&mut s, key, 2, 0, 5, 512);
+        let header = &s["controllers"][key][2];
+        assert_eq!(header["leds"], 60);
+        let list = parts(&s, key, 2);
+        assert_eq!(list[4]["name"], "Arctic P12 A-RGB 5");
+        let places: Vec<Region> = list
+            .iter()
+            .map(|p| serde_json::from_value(p["region"].clone()).unwrap())
+            .collect();
+        for (i, a) in places.iter().enumerate() {
+            assert!(a.is_valid() && a.x + a.w <= 1.0 && a.y + a.h <= 1.0);
+            for b in &places[i + 1..] {
+                assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y);
+            }
+        }
+        // Another header counts on, and a strip leaves room to try its length.
+        add_parts(&mut s, key, 0, 0, 1, 512);
+        add_parts(&mut s, key, 0, 2, 1, 512);
+        assert_eq!(parts(&s, key, 0)[0]["name"], "Arctic P12 A-RGB 6");
+        assert_eq!(parts(&s, key, 0)[1]["name"], "Lian Li O11D Evo");
+        assert_eq!(s["controllers"][key][0]["leds"], 60);
+        // Too many LEDs change nothing.
+        edit_parts(&mut s, key, 0, 512, |p| p[1]["leds"] = json!(600));
+        assert_eq!(parts(&s, key, 0)[1]["leds"], 21);
+        for _ in 0..2 {
+            edit_parts(&mut s, key, 0, 512, |p| {
+                p.remove(0);
+            });
+        }
+        assert_eq!(cleaned(&s)["controllers"][key][0], json!({"leds": 0}));
     }
 
     #[test]

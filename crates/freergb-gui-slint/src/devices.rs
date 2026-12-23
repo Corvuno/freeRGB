@@ -3,13 +3,13 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
-use crate::lighting::{sources, STAGE_ASPECT};
+use crate::lighting::{part_sources, sources, STAGE_ASPECT};
 use crate::scene;
-use crate::ui::{DeviceRow, Devices, SensorRow, SetupRow, Tone, Turn};
-use freergb_core::{Orientation, Region};
+use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
+use freergb_core::{Canvas, Orientation, Region};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -18,10 +18,14 @@ const MIN_SIZE: f32 = 0.05;
 
 pub fn init(ctx: &Ctx) {
     let rows: Rc<VecModel<DeviceRow>> = Rc::default();
+    // What the layout shows: the parts of a motherboard one by one.
+    let places: Rc<VecModel<DeviceRow>> = Rc::default();
     let edited: Rc<Cell<Option<Instant>>> = Rc::default();
     let ui = ctx.ui();
     let g = ui.global::<Devices>();
     g.set_rows(rows.clone().into());
+    g.set_places(places.clone().into());
+    order_calls(ctx, &places, &edited);
 
     let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
     g.on_set_brightness(move |id, value| {
@@ -42,7 +46,7 @@ pub fn init(ctx: &Ctx) {
         );
     });
 
-    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_set_region(move |index, x, y, w, h, commit| {
         let Some(mut row) = model.row_data(index as usize) else {
             return;
@@ -54,15 +58,11 @@ pub fn init(ctx: &Ctx) {
         model.set_row_data(index as usize, row);
         if commit {
             stack_labels(&model);
-            c.act(
-                "devices.set_region",
-                json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
-                "",
-            );
+            put(&c, &id, r);
         }
     });
 
-    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_arrange(move || {
         at.set(Some(Instant::now()));
         for (id, r) in arranged(&c.slice("devices")) {
@@ -72,30 +72,34 @@ pub fn init(ctx: &Ctx) {
             };
             (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
             model.set_row_data(i, row);
-            c.act(
-                "devices.set_region",
-                json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
-                "",
-            );
+            put(&c, &id, r);
         }
         stack_labels(&model);
     });
 
-    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_turn(move |index, turn| {
         let Some(mut row) = model.row_data(index as usize) else {
             return;
         };
         at.set(Some(Instant::now()));
         turned(&mut row, turn);
-        c.act(
-            "devices.set_orientation",
-            json!({
-                "id": row.id.as_str(), "rotation": row.rotation,
-                "flip_x": row.flip_x, "flip_y": row.flip_y,
-            }),
-            "",
-        );
+        if row.part {
+            row.dots = dots(&row, row.dots.row_count());
+        }
+        let mut turned = json!({
+            "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
+        });
+        match part_params(&row.id) {
+            Some(mut params) => {
+                params["orientation"] = turned;
+                c.act("mainboard_rgb.place", params, "");
+            }
+            None => {
+                turned["id"] = json!(row.id.as_str());
+                c.act("devices.set_orientation", turned, "");
+            }
+        }
         model.set_row_data(index as usize, row);
     });
 
@@ -136,7 +140,17 @@ pub fn init(ctx: &Ctx) {
     ctx.on_slice(move |ctx, slice, value| match slice {
         "devices" => {
             let busy = edited.get().is_some_and(|at| at.elapsed() < EDIT_GRACE);
-            show(&rows, value, busy);
+            let list = value.as_array().map(Vec::as_slice).unwrap_or_default();
+            show(&rows, list.iter().map(row).collect(), busy);
+            let boards = ctx.slice("mainboard_rgb");
+            let mut next: Vec<_> = list.iter().flat_map(|d| place_rows(d, &boards)).collect();
+            // Fans and strips are small and often lie on top of a keyboard.
+            next.sort_by_key(|r| r.part);
+            let ui = ctx.ui();
+            let g = ui.global::<Devices>();
+            g.set_fans(next.iter().filter(|r| r.fan).count() as i32);
+            g.set_mixed(next.iter().any(|r| r.part) && next.iter().any(|r| !r.part));
+            show(&places, next, busy);
         }
         "layouts" => {
             let names: Vec<SharedString> = value
@@ -154,6 +168,274 @@ pub fn init(ctx: &Ctx) {
         "modules_setup" => show_setup(ctx, value),
         _ => {}
     });
+}
+
+/// The controller, header and part in an id such as `part:0b05:19af:2:3`.
+fn part_params(id: &str) -> Option<Value> {
+    let parts: Vec<&str> = id.strip_prefix("part:")?.split(':').collect();
+    let [vid, pid, header, part] = parts[..] else {
+        return None;
+    };
+    Some(json!({
+        "key": format!("{vid}:{pid}"),
+        "header": header.parse::<usize>().ok()?,
+        "part": part.parse::<usize>().ok()?,
+    }))
+}
+
+/// Sends the new place of a device or part.
+fn put(ctx: &Ctx, id: &str, r: Region) {
+    match part_params(id) {
+        Some(mut params) => {
+            params["region"] = json!(r);
+            ctx.act("mainboard_rgb.place", params, "");
+        }
+        None => ctx.act(
+            "devices.set_region",
+            json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
+            "",
+        ),
+    }
+}
+
+/// Lights one ring after the other and lets the user click where it is, which
+/// tells the order in which they are wired.
+#[derive(Default)]
+struct Order {
+    /// The rings in the order of the cable.
+    rings: Vec<String>,
+    /// The places clicked so far, as ids of the rings that had them.
+    clicked: Vec<String>,
+}
+
+impl Order {
+    /// Takes a click; `true` once every ring has its place.
+    fn click(&mut self, id: &str) -> bool {
+        let known = self.rings.iter().any(|r| r == id);
+        if known && !self.clicked.iter().any(|c| c == id) {
+            self.clicked.push(id.to_owned());
+        }
+        // The last one needs no question.
+        if self.clicked.len() + 1 == self.rings.len() {
+            let left = |r: &&String| !self.clicked.contains(r);
+            let last = self.rings.iter().find(left).cloned();
+            self.clicked.extend(last);
+        }
+        self.clicked.len() >= self.rings.len()
+    }
+}
+
+/// Lights the part, or with `on: false` ends that.
+fn light(ctx: &Ctx, id: &str, on: bool) {
+    let devices = ctx.slice("devices");
+    let parts = devices.as_array().into_iter().flatten();
+    let parts: Vec<_> = parts.flat_map(part_sources).collect();
+    let header = id.rsplit_once(':').map_or("", |(header, _)| header);
+    let first = parts
+        .iter()
+        .filter(|p| p.id.rsplit_once(':').is_some_and(|(h, _)| h == header))
+        .map(|p| p.start)
+        .min();
+    let part = parts.iter().find(|p| p.id == id);
+    let (Some(part), Some(first), Some(mut params)) = (part, first, part_params(id)) else {
+        return;
+    };
+    params["start"] = json!(part.start - first);
+    params["count"] = json!(if on { part.leds } else { 0 });
+    ctx.act("mainboard_rgb.light", params, "");
+}
+
+fn order_calls(ctx: &Ctx, model: &Rc<VecModel<DeviceRow>>, edited: &Rc<Cell<Option<Instant>>>) {
+    /// Well within the time that the service lights a part for.
+    const AGAIN: Duration = Duration::from_secs(3);
+    let state: Rc<RefCell<Order>> = Rc::default();
+    let timer = Rc::new(slint::Timer::default());
+    let ui = ctx.ui();
+    let g = ui.global::<Devices>();
+
+    let show = {
+        let (c, model, state) = (ctx.clone(), model.clone(), state.clone());
+        Rc::new(move || {
+            let state = state.borrow();
+            for (i, mut row) in model.iter().enumerate() {
+                let taken = state.clicked.iter().any(|id| *id == row.id.as_str());
+                if row.taken != taken {
+                    row.taken = taken;
+                    model.set_row_data(i, row);
+                }
+            }
+            let step = if state.rings.is_empty() {
+                0
+            } else {
+                state.clicked.len() as i32 + 1
+            };
+            c.ui().global::<Devices>().set_finding(step);
+            if let Some(id) = state.rings.get(state.clicked.len()) {
+                light(&c, id, true);
+            }
+        })
+    };
+    let stop = {
+        let (c, state, timer, show) = (ctx.clone(), state.clone(), timer.clone(), show.clone());
+        Rc::new(move || {
+            timer.stop();
+            let order = std::mem::take(&mut *state.borrow_mut());
+            if let Some(id) = order.rings.first() {
+                light(&c, id, false);
+            }
+            show();
+            order
+        })
+    };
+
+    let (c, m, s, end) = (ctx.clone(), model.clone(), state.clone(), stop.clone());
+    let again = show.clone();
+    g.on_find_order(move || {
+        *s.borrow_mut() = Order {
+            rings: m
+                .iter()
+                .filter(|r| r.fan)
+                .map(|r| r.id.to_string())
+                .collect(),
+            clicked: Vec::new(),
+        };
+        again();
+        let (c, s, end) = (c.clone(), s.clone(), end.clone());
+        timer.start(slint::TimerMode::Repeated, AGAIN, move || {
+            let ui = c.ui();
+            if c.page() != 1 || ui.global::<Devices>().get_tab() != 1 {
+                end();
+                return;
+            }
+            let s = s.borrow();
+            if let Some(id) = s.rings.get(s.clicked.len()) {
+                light(&c, id, true);
+            }
+        });
+    });
+    let end = stop.clone();
+    g.on_stop_order(move || {
+        end();
+    });
+    let (c, m, at) = (ctx.clone(), model.clone(), edited.clone());
+    g.on_found(move |index| {
+        let Some(row) = m.row_data(index as usize) else {
+            return;
+        };
+        if !state.borrow_mut().click(&row.id) {
+            show();
+            return;
+        }
+        let order = stop();
+        at.set(Some(Instant::now()));
+        for (i, old) in reordered(&m.iter().collect::<Vec<_>>(), &order) {
+            let mut row = m.row_data(i).expect("a row of the model");
+            if (row.x, row.y, row.w, row.h) != (old.x, old.y, old.w, old.h) {
+                (row.x, row.y, row.w, row.h) = (old.x, old.y, old.w, old.h);
+                (row.rotation, row.flip_x, row.flip_y) = (old.rotation, old.flip_x, old.flip_y);
+                if let Some(mut params) = part_params(&row.id) {
+                    params["region"] = json!({ "x": row.x, "y": row.y, "w": row.w, "h": row.h });
+                    params["orientation"] = json!({
+                        "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
+                    });
+                    c.act("mainboard_rgb.place", params, "");
+                }
+                m.set_row_data(i, row);
+            }
+        }
+        c.toast(&t("layout.order.done"));
+    });
+}
+
+/// Per ring its row and the row whose place it takes.
+fn reordered(rows: &[DeviceRow], order: &Order) -> Vec<(usize, DeviceRow)> {
+    let find = |id: &String| rows.iter().position(|r| r.id == id.as_str());
+    let pairs = order.rings.iter().zip(&order.clicked);
+    pairs
+        .filter_map(|(ring, place)| Some((find(ring)?, rows[find(place)?].clone())))
+        .collect()
+}
+
+/// Colours the drawn LEDs of the parts from the effect behind them.
+pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
+    for row in ui.global::<Devices>().get_places().iter() {
+        for (i, mut dot) in row.dots.iter().enumerate() {
+            let c = canvas.sample(row.x + dot.x * row.w, row.y + dot.y * row.h);
+            let [r, g, b] = c.to_array();
+            let c = slint::Color::from_rgb_u8(r, g, b);
+            if dot.c != c {
+                dot.c = c;
+                row.dots.set_row_data(i, dot);
+            }
+        }
+    }
+}
+
+/// Where the LEDs of a part lie within its place, as it is turned.
+fn dots(row: &DeviceRow, leds: usize) -> ModelRc<Dot> {
+    let turned: Orientation = serde_json::from_value(json!({
+        "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
+    }))
+    .unwrap_or_default();
+    // More would run into each other.
+    let count = leds.min(60);
+    let dot = |i| {
+        let (x, y) = if row.ring {
+            freergb_core::ring_position(i, count)
+        } else {
+            freergb_core::line_position(i, count)
+        };
+        let (x, y) = turned.apply(x, y);
+        Dot {
+            x,
+            y,
+            c: slint::Color::default(),
+        }
+    };
+    ModelRc::new(VecModel::from((0..count).map(dot).collect::<Vec<_>>()))
+}
+
+/// The entries of the layout for one device: a motherboard shows its parts, and
+/// itself only for LEDs that belong to none of them.
+fn place_rows(device: &Value, boards: &Value) -> Vec<DeviceRow> {
+    let parts = part_sources(device);
+    let id = |field: &str| device["info"][field].as_u64().unwrap_or(0);
+    let key = format!("{:04x}:{:04x}", id("usb_vid"), id("usb_pid"));
+    let onboard = boards["detected"][&key]["fixed_leds"].as_u64().unwrap_or(0) > 0;
+    let mut rows = Vec::new();
+    if parts.is_empty() || onboard {
+        rows.push(row(device));
+    }
+    for part in parts {
+        let turn = json!(part.orientation);
+        let mut row = DeviceRow {
+            id: part.id.as_str().into(),
+            name: part.name.as_str().into(),
+            detail: part.leds.to_string().into(),
+            kind: if part.fan {
+                "FanHub"
+            } else if part.ring {
+                "Cooler"
+            } else {
+                "LightingController"
+            }
+            .into(),
+            part: true,
+            fan: part.fan,
+            ring: part.ring,
+            x: part.region.x,
+            y: part.region.y,
+            w: part.region.w,
+            h: part.region.h,
+            rotation: turn["rotation"].as_i64().unwrap_or(0) as i32,
+            flip_x: part.orientation.flip_x,
+            flip_y: part.orientation.flip_y,
+            ..DeviceRow::default()
+        };
+        row.dots = dots(&row, part.leds);
+        rows.push(row);
+    }
+    rows
 }
 
 /// Keeps a dragged rectangle inside the canvas and at a usable size.
@@ -277,6 +559,11 @@ fn row(device: &Value) -> DeviceRow {
         )
         .into(),
         slot: 0,
+        part: false,
+        fan: false,
+        ring: false,
+        taken: false,
+        dots: ModelRc::default(),
         kind: kind.into(),
         status: t(status).into(),
         tone,
@@ -308,9 +595,7 @@ fn row(device: &Value) -> DeviceRow {
     }
 }
 
-fn show(model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
-    let list = devices.as_array().map(Vec::as_slice).unwrap_or_default();
-    let mut next: Vec<_> = list.iter().map(row).collect();
+fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
     let same_ids = model.row_count() == next.len()
         && next
             .iter()
@@ -326,6 +611,7 @@ fn show(model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
             continue;
         };
         new.slot = old.slot;
+        new.taken = old.taken;
         if busy {
             // Do not pull a slider or rectangle back while the user moves it.
             new.brightness = old.brightness;
@@ -353,6 +639,7 @@ fn show(model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
             old.w,
             old.h,
         ) || (new.rotation, new.flip_x, new.flip_y) != (old.rotation, old.flip_x, old.flip_y)
+            || new.ring != old.ring
             || !new.sensors.iter().eq(old.sensors.iter())
         {
             model.set_row_data(i, new.clone());
@@ -483,6 +770,53 @@ mod tests {
                 assert!(apart, "{id} {a:?} covers {other} {b:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_motherboard_shows_its_parts_and_itself_only_for_other_leds() {
+        let board = json!({
+            "info": {"id": "hid:0b05:19af:1", "name": "Board", "usb_vid": 0x0b05, "usb_pid": 0x19af},
+            "leds": 13, "status": "Connected",
+            "parts": [{"header": 2, "part": 1, "start": 1, "kind": "fan", "name": "Rear", "leds": 12,
+                "region": {"x": 0.1, "y": 0.2, "w": 0.2, "h": 0.3}, "orientation": {"rotation": 90}}],
+        });
+        let boards = json!({"detected": {"0b05:19af": {"fixed_leds": 1}}});
+        let rows = place_rows(&board, &boards);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].id, "part:0b05:19af:2:1");
+        assert_eq!((rows[1].x, rows[1].rotation), (0.1, 90));
+        assert_eq!(rows[1].dots.row_count(), 12);
+        assert!(rows[1].dots.row_data(0).unwrap().x > 0.9, "turned");
+        assert_eq!(
+            part_params(&rows[1].id),
+            Some(json!({"key": "0b05:19af", "header": 2, "part": 1}))
+        );
+        assert_eq!(part_params("hid:0b05:19af:1"), None);
+        assert_eq!(place_rows(&board, &Value::Null).len(), 1);
+    }
+
+    #[test]
+    fn clicking_the_lit_rings_tells_their_order() {
+        let at = |id: &str, x| DeviceRow {
+            id: id.into(),
+            x,
+            ..DeviceRow::default()
+        };
+        let rows = [at("a", 0.1), at("b", 0.2), at("c", 0.3)];
+        let mut order = Order {
+            rings: rows.iter().map(|r| r.id.to_string()).collect(),
+            clicked: Vec::new(),
+        };
+        // The first on the cable hangs where the second was drawn.
+        assert!(!order.click("b"));
+        assert!(!order.click("b"), "a place is taken only once");
+        assert!(!order.click("other"));
+        assert!(order.click("c"), "the last place follows by itself");
+        let new: Vec<_> = reordered(&rows, &order)
+            .iter()
+            .map(|(i, place)| (*i, place.x))
+            .collect();
+        assert_eq!(new, [(0, 0.2), (1, 0.3), (2, 0.1)]);
     }
 
     #[test]

@@ -260,7 +260,7 @@ Supported controllers are detected and opened at startup like any other device.
 
 - `enabled` — global "Manage motherboard RGB" switch, default **on**;
 - per controller (`vvvv:pppp`) up to four headers (six for IT5711 `048d:5711`: four external and two onboard) with `leds` (0..512) and an
-  optional `name` shown on the layout canvas. Presets for 8/12/16/18-LED fans
+  optional `name` shown on the layout canvas. Parts can be picked from a list
 - Headers take `type` (`argb` default; `rgb` uses one colour slot), optional
   `region` (`x`, `y`, `w`, `h`, normalised shared-canvas coordinates), and `order` (`rgb` default, `rbg`, `grb`, `gbr`, `brg`,
   `bgr`) and `fallback` (`{"mode":"spectrum"}` default, `{"mode":"off"}`,
@@ -275,6 +275,13 @@ Supported controllers are detected and opened at startup like any other device.
   MSI modules expose their actual fixed external zones: the GUIs retain their
   reported count/type rather than offering a count the module cannot honour.
   Names, colour order, test pattern and canvas mapping remain editable.
+- An ARGB header can list its `parts` in the order of the data line: `kind`
+  (`fan`, `pump`, `strip`, `card`), `name`, `leds`, `region` and `orientation`
+  (`rotation`, `flip_x`, `flip_y`). Each part takes its colours from its own place on the canvas;
+  fans and pumps are a ring that starts at the top and runs clockwise. The
+  header's `region` is then unused. `leds` may be larger than the sum of the
+  parts; LEDs behind the last part stay dark. Changing parts does not reopen
+  the controller as long as the header's `leds` stay the same.
 - `mainboard_rgb.get` also returns `detected` per controller: what the controller
   reports (ASUS: which of the four ARGB headers exist and the fixed-LED count; the
   protocol does not report attached strip lengths, so the LED count stays a user
@@ -286,7 +293,10 @@ Supported controllers are detected and opened at startup like any other device.
 
 Hardware acceptance is tracked only in
 [07-hardware-acceptance.md](promts/fancontrol/07-hardware-acceptance.md).
-Presets multiply the selected LED count by the number of chained fans.
+
+The LED counts of the Lian Li O11D Evo (21) and the Sapphire Nitro+ (30 and 4)
+in the list come from one user's working SignalRGB setup, that of the Arctic P12
+A-RGB (12) from Arctic.
 
 `mainboard_rgb.test {key,index}` shows red, green and blue on the saved header
 for two seconds each, then returns to the shared effect. It rejects disabled
@@ -295,7 +305,15 @@ running Armoury Crate, MSI Center, RGB Fusion and Polychrome warnings. The scan
 also releases active motherboard devices and prevents built-in/module reopens
 while vendor software runs; other devices continue normally.
 
-RPC: `mainboard_rgb.get`, `mainboard_rgb.save {settings}`; saving releases the
+`mainboard_rgb.place {key,header,part,region?,orientation?}` moves or turns one
+part and saves it. `mainboard_rgb.light {key,header,start,count}` shows a run of
+LEDs of a saved header for eight seconds, the first one green, the last one red
+and the ones between white, with the other headers dark; `count` 0 ends it. The
+Headers page uses it to count the LEDs of a part, the Layout page to find the
+order in which fans are wired. `devices.list` reports the `parts` of a connected
+controller with their first LED, and named layouts store the places of parts.
+
+RPC: `mainboard_rgb.get`, `mainboard_rgb.save {settings}`; saving new wiring releases the
 controllers so the next scan reopens them with the new header table. A header
 with 0 LEDs is left out of frames and keeps its firmware effect.
 

@@ -17,6 +17,9 @@ pub struct Placement {
     pub regions: BTreeMap<String, Region>,
     #[serde(default)]
     pub orientations: BTreeMap<String, Orientation>,
+    /// Parts on motherboard headers, by `controller/header/part`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub parts: BTreeMap<String, crate::mainboard_rgb::Place>,
 }
 
 #[derive(Debug, thiserror::Error)]

@@ -92,6 +92,9 @@ pub struct DeviceSummary {
     /// Whether someone confirmed this device on real hardware; `null` for virtual
     /// devices and those that OpenRGB drives.
     pub hardware_verified: Option<bool>,
+    /// What is wired to the headers of a motherboard, each with its own place.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<crate::mainboard_rgb::PlacedPart>,
     pub leds: usize,
     pub frames: u64,
     /// Frames replaced before the device could take them (device slower than the engine).
@@ -946,6 +949,7 @@ impl Engine {
         crate::layouts::Placement {
             regions: self.device_regions.clone(),
             orientations: self.device_orientations.clone(),
+            parts: self.mainboard_rgb.places(),
         }
     }
 
@@ -967,6 +971,9 @@ impl Engine {
     /// Switches to a named layout and persists it.
     pub fn load_placement(&mut self, p: crate::layouts::Placement) {
         self.apply_placement(p.regions, p.orientations);
+        if let Err(error) = self.mainboard_rgb.set_places(&p.parts) {
+            tracing::warn!(%error, "placing the parts of the motherboard failed");
+        }
         self.persist();
     }
 
@@ -1179,10 +1186,22 @@ impl Engine {
 
     /// Zones the LED names of a device suggest. `None` if no such device.
     pub fn suggested_zones(&self, id: &str) -> Option<Vec<device_effects::ZoneLeds>> {
-        self.workers
-            .iter()
-            .find(|w| w.id.0 == id)
-            .map(|w| device_effects::suggest_zones(&guard(&w.view).layout))
+        self.workers.iter().find(|w| w.id.0 == id).map(|w| {
+            let mut layout = guard(&w.view).layout.clone();
+            for part in self.parts_of(id, &layout) {
+                let leds = part.start..part.start + usize::from(part.spec.leds);
+                for led in &mut layout.leds[leds] {
+                    led.name = format!("{}: LED", part.spec.name);
+                }
+            }
+            device_effects::suggest_zones(&layout)
+        })
+    }
+
+    fn parts_of(&self, id: &str, layout: &LedLayout) -> Vec<crate::mainboard_rgb::PlacedPart> {
+        crate::mainboard_rgb::device_key(id)
+            .map(|key| self.mainboard_rgb.parts(&key, layout))
+            .unwrap_or_default()
     }
 
     /// Gives a device or one of its zones an effect of its own, or takes it
@@ -1608,6 +1627,8 @@ impl Engine {
                 .canvas
                 .sample_layout_oriented(&layout, w.region, w.orientation);
             let plan = plans.get(index).and_then(Option::as_ref);
+            // Colours that come from elsewhere are not taken from the canvas.
+            let mut foreign = false;
             if let Some(plan) = plan {
                 plan.apply(&self.running, &mut frame);
             }
@@ -1617,11 +1638,13 @@ impl Engine {
                 .frame(&w.id.0, &layout, w.region, w.orientation)
             {
                 frame = pushed;
+                foreign = true;
             }
             self.keyboard.apply(&w.id.0, &key_map, &mut frame);
             if let Some((ids, color)) = &test_color {
                 if ids.contains(&w.id.0) {
                     frame = Frame::solid(layout.len(), *color);
+                    foreign = true;
                 }
             }
             // Colours from an OpenRGB program replace the effect; brightness
@@ -1632,6 +1655,7 @@ impl Engine {
             {
                 if let Some(colors) = self.openrgb_server.colors(&w.id.0, layout.len()) {
                     frame = Frame::from_colors(colors.to_vec());
+                    foreign = true;
                 }
             }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
@@ -1639,6 +1663,7 @@ impl Engine {
                     &key,
                     &layout,
                     |led, x, y| match plan {
+                        _ if foreign => None,
                         Some(plan) => plan.sample(led, x, y, &self.running, &self.canvas),
                         None => Some(self.canvas.sample(x, y)),
                     },
@@ -1764,6 +1789,7 @@ impl Engine {
                         .get(&w.id.0)
                         .and_then(|d| device_effects::first_error(d, &self.running)),
                     hardware_verified: hardware_verified(&v.info),
+                    parts: self.parts_of(&w.id.0, &v.layout),
                     leds: v.layout.len(),
                     frames: v.frames,
                     dropped: v.dropped,

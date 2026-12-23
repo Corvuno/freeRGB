@@ -33,6 +33,10 @@ pub enum Part {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Device {
     pub id: String,
+    /// The device this belongs to; differs from `id` for parts of a motherboard.
+    pub device: String,
+    /// Whether the name is written below it.
+    pub caption: bool,
     pub name: String,
     pub x: f32,
     pub y: f32,
@@ -80,6 +84,7 @@ fn shape(x: f32, y: f32, w: f32, h: f32, r: f32) -> Shape {
     Shape { x, y, w, h, r }
 }
 
+#[derive(Clone)]
 struct Drawing {
     w: f32,
     h: f32,
@@ -265,6 +270,188 @@ pub struct Source {
     pub orientation: Orientation,
     pub brightness: f32,
     pub online: bool,
+    /// What is wired to a motherboard, each part with a place of its own.
+    pub parts: Vec<PartSource>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PartSource {
+    pub id: String,
+    pub name: String,
+    /// A light ring instead of a line.
+    pub ring: bool,
+    /// One of the fans, of which there are often many alike.
+    pub fan: bool,
+    /// First LED within the device.
+    pub start: usize,
+    pub leds: usize,
+    pub region: Region,
+    pub orientation: Orientation,
+}
+
+/// Side of a drawn fan.
+const FAN: f32 = 118.0;
+
+/// The parts of a motherboard inside the outline of the case, placed towards
+/// each other as on the canvas. Positions are relative to the case.
+fn case(source: &Source) -> Vec<Device> {
+    let places = || source.parts.iter().map(|p| p.region);
+    let left = places().map(|r| r.x).fold(1.0, f32::min);
+    let top = places().map(|r| r.y).fold(1.0, f32::min);
+    let right = places().map(|r| r.x + r.w).fold(0.0, f32::max);
+    let bottom = places().map(|r| r.y + r.h).fold(0.0, f32::max);
+    // The scale at which a usual fan has its usual size.
+    let rings: Vec<Region> = source
+        .parts
+        .iter()
+        .filter(|p| p.ring)
+        .map(|p| p.region)
+        .collect();
+    let scale = |size: fn(&Region) -> f32, whole: f32| {
+        if rings.is_empty() {
+            return 600.0 / whole;
+        }
+        let mean = rings.iter().map(size).sum::<f32>() / rings.len() as f32;
+        (FAN / mean).min(1200.0 / whole)
+    };
+    const EDGE: f32 = 14.0;
+    let (sx, sy) = (scale(|r| r.w, right - left), scale(|r| r.h, bottom - top));
+    let (w, h) = (
+        (right - left) * sx + 2.0 * EDGE,
+        (bottom - top) * sy + 2.0 * EDGE,
+    );
+    let device = |id: &str, name: &str, region| Device {
+        id: id.to_owned(),
+        device: source.id.clone(),
+        caption: false,
+        name: name.to_owned(),
+        x: 0.0,
+        y: 0.0,
+        w,
+        h,
+        bodies: Vec::new(),
+        leds: Vec::new(),
+        emitter: Emitter::Bare,
+        real: Vec::new(),
+        region,
+        orientation: Orientation::default(),
+        brightness: source.brightness,
+        online: source.online,
+    };
+    let outline = Region {
+        x: left,
+        y: top,
+        w: right - left,
+        h: bottom - top,
+    };
+    let mut out = vec![Device {
+        caption: true,
+        bodies: vec![(Part::Body, shape(0.0, 0.0, w, h, 16.0))],
+        ..device(&source.id, &source.name, outline)
+    }];
+    for part in &source.parts {
+        let r = part.region;
+        let (pw, ph) = (r.w * sx, r.h * sy);
+        let (px, py) = (EDGE + (r.x - left) * sx, EDGE + (r.y - top) * sy);
+        let mut drawn = device(&part.id, &part.name, r);
+        let last = part.leds.saturating_sub(1);
+        if part.ring {
+            // Round, also where the place is not square.
+            let size = pw.min(ph);
+            let fan = scaled(fans(1), size / FAN);
+            (drawn.w, drawn.h) = (size, size);
+            drawn.x = px + (pw - size) / 2.0;
+            drawn.y = py + (ph - size) / 2.0;
+            let far = |i: usize, x: f32, y: f32| {
+                let (u, v) = freergb_core::ring_position(i, part.leds);
+                let (u, v) = part.orientation.apply(u, v);
+                (u - x).powi(2) + (v - y).powi(2)
+            };
+            drawn.real = fan
+                .leds
+                .iter()
+                .map(|led| {
+                    let x = (led.x + led.w / 2.0) / size;
+                    let y = (led.y + led.h / 2.0) / size;
+                    let nearest = (0..part.leds)
+                        .min_by(|a, b| far(*a, x, y).total_cmp(&far(*b, x, y)))
+                        .unwrap_or(0);
+                    part.start + nearest
+                })
+                .collect();
+            drawn.bodies = fan.bodies;
+            drawn.leds = fan.leds;
+            drawn.emitter = Emitter::Ring;
+        } else {
+            const THICK: f32 = 12.0;
+            let upright = part.orientation.apply(0.0, 0.5).0 == 0.5;
+            let count = part.leds.clamp(1, 48);
+            let step = if upright { ph } else { pw } / count as f32;
+            if upright {
+                (drawn.x, drawn.y) = (px + (pw - THICK) / 2.0, py);
+                (drawn.w, drawn.h) = (THICK, ph);
+            } else {
+                (drawn.x, drawn.y) = (px, py + (ph - THICK) / 2.0);
+                (drawn.w, drawn.h) = (pw, THICK);
+            }
+            drawn.bodies = vec![(Part::Body, shape(0.0, 0.0, drawn.w, drawn.h, 5.0))];
+            for i in 0..count {
+                let (x, y) = freergb_core::line_position(i, count);
+                let (x, y) = part.orientation.apply(x, y);
+                let (lw, lh) = if upright { (6.0, step) } else { (step, 6.0) };
+                drawn.leds.push(shape(
+                    x * drawn.w - lw / 2.0,
+                    y * drawn.h - lh / 2.0,
+                    lw,
+                    lh,
+                    0.0,
+                ));
+                drawn
+                    .real
+                    .push(part.start + (i * part.leds / count).min(last));
+            }
+        }
+        out.push(drawn);
+    }
+    out
+}
+
+fn scaled(mut drawing: Drawing, by: f32) -> Drawing {
+    drawing.w *= by;
+    drawing.h *= by;
+    let bodies = drawing.bodies.iter_mut().map(|(_, s)| s);
+    for s in bodies.chain(&mut drawing.leds) {
+        for v in [&mut s.x, &mut s.y, &mut s.w, &mut s.h, &mut s.r] {
+            *v *= by;
+        }
+    }
+    drawing
+}
+
+/// What one entry of the scene consists of, at positions relative to it.
+fn drawn(source: &Source) -> Vec<Device> {
+    if !source.parts.is_empty() {
+        return case(source);
+    }
+    let d = draw(&source.kind, source.leds);
+    vec![Device {
+        id: source.id.clone(),
+        device: source.id.clone(),
+        caption: true,
+        name: source.name.clone(),
+        x: 0.0,
+        y: 0.0,
+        w: d.w,
+        h: d.h,
+        real: real_leds(&d, source),
+        bodies: d.bodies,
+        leds: d.leds,
+        emitter: d.emitter,
+        region: source.region,
+        orientation: source.orientation,
+        brightness: source.brightness,
+        online: source.online,
+    }]
 }
 
 /// The drawing may show more or fewer LEDs than there are, at other places. On
@@ -307,7 +494,9 @@ pub fn real_colors(device: &Device, shown: &[Rgb]) -> Option<Vec<Rgb>> {
 /// Packs the devices in rows; tries several row widths and keeps the one that
 /// shows them largest on a stage with the given aspect ratio.
 pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
-    let drawings: Vec<_> = sources.iter().map(|s| draw(&s.kind, s.leds)).collect();
+    // The first of each entry is as large as the whole.
+    let entries: Vec<Vec<Device>> = sources.iter().map(drawn).collect();
+    let drawings: Vec<&Device> = entries.iter().map(|e| &e[0]).collect();
     // Flat strips go below the rest instead of breaking up the rows.
     let mut order: Vec<usize> = (0..drawings.len()).collect();
     order.sort_by_key(|i| drawings[*i].h < 40.0);
@@ -316,7 +505,7 @@ pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
         let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
         let mut width = 0.0;
         for &i in &order {
-            let d = &drawings[i];
+            let d = drawings[i];
             if width > 0.0 && width + GAP + d.w > limit as f32 {
                 rows.push(Vec::new());
                 width = 0.0;
@@ -335,24 +524,15 @@ pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
             let h = row.iter().map(|i| drawings[*i].h).fold(0.0, f32::max);
             let mut x = (w - row_w(row)) / 2.0;
             for i in row {
-                let (s, d) = (&sources[*i], &drawings[*i]);
-                devices.push(Device {
-                    id: s.id.clone(),
-                    name: s.name.clone(),
-                    x,
-                    // One ground line per row, so the names line up.
-                    y: y + h - d.h,
-                    w: d.w,
-                    h: d.h,
-                    bodies: d.bodies.clone(),
-                    leds: d.leds.clone(),
-                    emitter: d.emitter,
-                    real: real_leds(d, s),
-                    region: s.region,
-                    orientation: s.orientation,
-                    brightness: s.brightness,
-                    online: s.online,
-                });
+                let d = drawings[*i];
+                for part in &entries[*i] {
+                    devices.push(Device {
+                        x: x + part.x,
+                        // One ground line per row, so the names line up.
+                        y: y + h - d.h + part.y,
+                        ..part.clone()
+                    });
+                }
                 x += d.w + GAP;
             }
             y += h + ROW_GAP;
@@ -598,7 +778,48 @@ mod tests {
             orientation: Orientation::default(),
             brightness: 1.0,
             online: true,
+            parts: Vec::new(),
         }
+    }
+
+    #[test]
+    fn parts_keep_their_places_towards_each_other() {
+        let part = |id: &str, ring, start, x, y| PartSource {
+            id: id.into(),
+            name: id.into(),
+            ring,
+            fan: ring,
+            start,
+            leds: 12,
+            region: Region {
+                x,
+                y,
+                w: 0.2,
+                h: 0.3,
+            },
+            orientation: Orientation::default(),
+        };
+        let mut board = source("LightingController", 40);
+        board.parts = vec![
+            part("a", true, 1, 0.1, 0.0),
+            part("b", true, 13, 0.4, 0.5),
+            part("c", false, 25, 0.1, 0.5),
+        ];
+        let turned = &mut board.parts[1].orientation;
+        *turned = serde_json::from_str(r#"{"rotation":90}"#).unwrap();
+        let scene = arrange(&[source("Mouse", 2), board], 2.4);
+        let find = |id: &str| scene.devices.iter().find(|d| d.id == id).unwrap();
+        let (case, a, b, c) = (find("LightingController"), find("a"), find("b"), find("c"));
+        assert!(a.x < b.x && a.y < b.y && c.y > a.y);
+        for part in [a, b, c] {
+            assert_eq!(part.device, "LightingController");
+            assert!(part.x >= case.x && part.x + part.w <= case.x + case.w);
+            assert!(part.y >= case.y && part.y + part.h <= case.y + case.h);
+            assert_eq!(part.real.len(), part.leds.len());
+        }
+        assert_eq!((a.real[0], c.real[0], c.real[11]), (1, 25, 36));
+        // Turned clockwise, the first LED is at the right.
+        assert_eq!(b.real[FAN_LEDS / 4], 13);
     }
 
     #[test]

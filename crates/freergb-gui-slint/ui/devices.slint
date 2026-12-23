@@ -7,6 +7,8 @@ import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
 
 export struct SensorRow { name: string, value: string, unit: string }
+// A drawn LED, at a place within its part.
+export struct Dot { x: float, y: float, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
     fault: string, brightness: float, sensors: [SensorRow],
@@ -17,6 +19,10 @@ export struct DeviceRow {
     rotation: int, flip-x: bool, flip-y: bool,
     // Link for a fault report on devices nobody has tested yet, else empty.
     report: string,
+    // Wired to a motherboard header; fans and pumps are a ring.
+    part: bool, fan: bool, ring: bool, dots: [Dot],
+    // Already clicked while the order of the fans is found.
+    taken: bool,
     // Entered by the user, reached over the network.
     network: bool,
 }
@@ -31,6 +37,18 @@ export global Devices {
     in property <[SetupRow]> setup;
     in-out property <int> tab;
     in-out property <int> picked: 0;
+    // Everything on the layout; the parts of a motherboard one by one.
+    in property <[DeviceRow]> places;
+    in property <int> fans;
+    // Parts of a computer and other devices, which often overlap.
+    in property <bool> mixed;
+    // 0 shows everything, 1 the parts of the computer, 2 the rest.
+    in-out property <int> view;
+    // The fan that is lit to find the order, from 1; 0 while that is off.
+    in property <int> finding;
+    callback find-order();
+    callback stop-order();
+    callback found(int);
     in property <image> canvas;
     callback set-brightness(string, float);
     callback set-region(int, float, float, float, float, bool);
@@ -193,114 +211,149 @@ component Mover inherits TouchArea {
 }
 
 component LayoutTab inherits HorizontalLayout {
-    property <DeviceRow> d: Devices.rows[Devices.picked];
+    property <DeviceRow> d: Devices.places[Devices.picked];
+    property <bool> finding: Devices.finding > 0;
+    property <int> view: finding ? 1 : Devices.mixed ? Devices.view : 0;
+    property <bool> chosen: !finding && Devices.picked < Devices.places.length && (view == 0 || (view == 1) == d.part);
     padding-left: 28px;
     padding-right: 28px;
     padding-top: 4px;
     padding-bottom: 28px;
     spacing: 16px;
-    room := Rectangle {
+    space := Rectangle {
         horizontal-stretch: 1;
-        border-radius: Theme.radius-card;
-        background: Theme.desk;
-        clip: true;
-        // The running effect, spread the way the devices pick it up.
-        Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: smooth; opacity: 0.35; }
-        for d[i] in Devices.rows: Rectangle {
-            x: d.x * room.width;
-            y: d.y * room.height;
-            width: d.w * room.width;
-            height: d.h * room.height;
-            border-radius: Theme.radius;
-            border-width: 1px;
-            border-color: Theme.foreground.with-alpha(0.35);
-            background: Theme.background.with-alpha(0.25);
-            Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
-        }
-        // The chosen device lies above the others, so it can always be moved.
-        if Devices.picked < Devices.rows.length: Rectangle {
-            x: root.d.x * room.width;
-            y: root.d.y * room.height;
-            width: root.d.w * room.width;
-            height: root.d.h * room.height;
-            border-radius: Theme.radius;
-            border-width: 2px;
-            border-color: Theme.primary;
-            background: Theme.primary.with-alpha(0.08);
-            Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
-            Rectangle {
-                x: parent.width - 18px;
-                y: parent.height - 18px;
-                width: 12px;
-                height: 12px;
-                border-radius: 3px;
-                background: Theme.primary;
-                TouchArea {
-                    x: -6px;
-                    y: -6px;
-                    width: 24px;
-                    height: 24px;
-                    mouse-cursor: nwse-resize;
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
-                    }
-                    moved => {
-                        if (self.pressed) {
-                            Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + (self.mouse-x - self.pressed-x) / room.width,
-                                root.d.h + (self.mouse-y - self.pressed-y) / room.height, false);
+        room := Rectangle {
+            // With fans on it the canvas keeps its shape, so that they are round.
+            width: Devices.fans > 0 ? min(parent.width, parent.height * 1.65) : parent.width;
+            height: Devices.fans > 0 ? self.width / 1.65 : parent.height;
+            y: 0;
+            border-radius: Theme.radius-card;
+            background: Theme.desk;
+            clip: true;
+            // The running effect, spread the way the devices pick it up.
+            Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: smooth; opacity: 0.35; }
+            for d[i] in Devices.places: Rectangle {
+                property <bool> asked: root.finding && d.fan && !d.taken;
+                visible: root.view == 0 || (root.view == 1) == d.part;
+                opacity: root.finding && !self.asked ? 0.25 : 1;
+                x: d.x * room.width;
+                y: d.y * room.height;
+                width: d.w * room.width;
+                height: d.h * room.height;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
+                background: Theme.background.with-alpha(0.25);
+                for dot in d.dots: Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    x: dot.x * parent.width - 5px;
+                    y: dot.y * parent.height - 5px;
+                    border-radius: 5px;
+                    border-width: 1px;
+                    border-color: #ffffff.with-alpha(0.6);
+                    background: dot.c;
+                }
+                spot := TouchArea {
+                    enabled: parent.asked;
+                    mouse-cursor: self.enabled ? pointer : default;
+                    clicked => { Devices.found(i); }
+                }
+                if !root.finding: Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+            }
+            // The chosen device lies above the others, so it can always be moved.
+            if root.chosen: Rectangle {
+                x: root.d.x * room.width;
+                y: root.d.y * room.height;
+                width: root.d.w * room.width;
+                height: root.d.h * room.height;
+                border-radius: Theme.radius;
+                border-width: 2px;
+                border-color: Theme.primary;
+                background: Theme.primary.with-alpha(0.08);
+                // A device below the parts must not keep them from being clicked;
+                // it moves by its name.
+                if root.d.part || !Devices.mixed: Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                Rectangle {
+                    x: parent.width - 18px;
+                    y: parent.height - 18px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 3px;
+                    background: Theme.primary;
+                    TouchArea {
+                        x: -6px;
+                        y: -6px;
+                        width: 24px;
+                        height: 24px;
+                        mouse-cursor: nwse-resize;
+                        pointer-event(e) => {
+                            if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
+                        }
+                        moved => {
+                            if (self.pressed) {
+                                Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + (self.mouse-x - self.pressed-x) / room.width,
+                                    root.d.h + (self.mouse-y - self.pressed-y) / room.height, false);
+                            }
                         }
                     }
                 }
             }
-        }
-        for d[i] in Devices.rows: Rectangle {
-            property <bool> active: i == Devices.picked;
-            width: min(name.preferred-width, room.width - 16px);
-            x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
-            y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
-            height: 28px;
-            border-radius: Theme.radius-sm;
-            background: active ? Theme.primary : Theme.popover;
-            border-width: active ? 0px : 1px;
-            border-color: Theme.border;
-            accessible-role: button;
-            accessible-label: d.name;
-            accessible-action-default => { Devices.picked = i; }
-            name := HorizontalLayout {
-                padding-left: 9px;
-                padding-right: 9px;
-                spacing: 7px;
-                VerticalLayout { alignment: center; Icon { size: 14px; source: Kinds.icon(d.kind); color: active ? Theme.primary-foreground : Theme.muted-foreground; } }
-                Text { text: d.name; color: active ? Theme.primary-foreground : Theme.foreground; font-size: Theme.text-xs; font-weight: Theme.medium; vertical-alignment: center; overflow: elide; }
-                // Points to the top of the device once it no longer is at the top.
-                if d.rotation != 0 || d.flip-y: VerticalLayout {
-                    alignment: center;
-                    Icon { size: 14px; source: Icons.arrow-up; color: active ? Theme.primary-foreground : Theme.muted-foreground; transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg; }
+            for d[i] in Devices.places: Rectangle {
+                property <bool> active: root.chosen && i == Devices.picked;
+                // The name of every fan would hide the fans.
+                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || self.active);
+                width: min(name.preferred-width, room.width - 16px);
+                x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
+                y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
+                height: 28px;
+                border-radius: Theme.radius-sm;
+                background: active ? Theme.primary : Theme.popover;
+                border-width: active ? 0px : 1px;
+                border-color: Theme.border;
+                accessible-role: button;
+                accessible-label: d.name;
+                accessible-action-default => { Devices.picked = i; }
+                name := HorizontalLayout {
+                    padding-left: 9px;
+                    padding-right: 9px;
+                    spacing: 7px;
+                    VerticalLayout { alignment: center; Icon { size: 14px; source: Kinds.icon(d.kind); color: active ? Theme.primary-foreground : Theme.muted-foreground; } }
+                    Text { text: d.name; color: active ? Theme.primary-foreground : Theme.foreground; font-size: Theme.text-xs; font-weight: Theme.medium; vertical-alignment: center; overflow: elide; }
+                    // Points to the top of the device once it no longer is at the top.
+                    if d.rotation != 0 || d.flip-y: VerticalLayout {
+                        alignment: center;
+                        Icon { size: 14px; source: Icons.arrow-up; color: active ? Theme.primary-foreground : Theme.muted-foreground; transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg; }
+                    }
+                }
+                Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+            }
+            keys := FocusScope {
+                focus-on-click: false;
+                function shift(x: float, y: float) { Devices.set-region(Devices.picked, root.d.x + x, root.d.y + y, root.d.w, root.d.h, true); }
+                function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
+                key-pressed(e) => {
+                    if (!root.chosen) { return reject; }
+                    // Shift changes the size instead of the place.
+                    if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
+                    if (e.text == Key.RightArrow) { if (e.modifiers.shift) { grow(0.01, 0); } else { shift(0.01, 0); } return accept; }
+                    if (e.text == Key.UpArrow) { if (e.modifiers.shift) { grow(0, -0.01); } else { shift(0, -0.01); } return accept; }
+                    if (e.text == Key.DownArrow) { if (e.modifiers.shift) { grow(0, 0.01); } else { shift(0, 0.01); } return accept; }
+                    reject
                 }
             }
-            Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+            FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
         }
-        keys := FocusScope {
-            focus-on-click: false;
-            function shift(x: float, y: float) { Devices.set-region(Devices.picked, root.d.x + x, root.d.y + y, root.d.w, root.d.h, true); }
-            function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
-            key-pressed(e) => {
-                if (Devices.picked >= Devices.rows.length) { return reject; }
-                // Shift changes the size instead of the place.
-                if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
-                if (e.text == Key.RightArrow) { if (e.modifiers.shift) { grow(0.01, 0); } else { shift(0.01, 0); } return accept; }
-                if (e.text == Key.UpArrow) { if (e.modifiers.shift) { grow(0, -0.01); } else { shift(0, -0.01); } return accept; }
-                if (e.text == Key.DownArrow) { if (e.modifiers.shift) { grow(0, 0.01); } else { shift(0, 0.01); } return accept; }
-                reject
-            }
-        }
-        FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
     }
     VerticalLayout {
         width: 268px;
         alignment: start;
         spacing: 16px;
-        if Devices.picked < Devices.rows.length: Section {
+        if Devices.mixed && !root.finding: HorizontalLayout {
+            alignment: start;
+            Tabs { options: [Tr.t("layout.all"), Tr.t("layout.case"), Tr.t("layout.desk")]; selected <=> Devices.view; }
+        }
+        if root.chosen: Section {
             title: root.d.name;
             HorizontalLayout {
                 spacing: 8px;
@@ -311,7 +364,19 @@ component LayoutTab inherits HorizontalLayout {
                 Rectangle { horizontal-stretch: 1; }
             }
         }
-        if Devices.can-save-layouts && Devices.rows.length > 0: Section {
+        if Devices.fans > 1 && root.view != 2: Section {
+            title: Tr.t("layout.order");
+            if !root.finding: Muted { text: Tr.t("layout.order.hint"); wrap: word-wrap; }
+            if root.finding: Txt { text: Tr.t("layout.order.click"); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                if !root.finding: Button { icon: Icons.flashlight; text: Tr.t("layout.order.start"); clicked => { Devices.find-order(); } }
+                if root.finding: Button { text: Tr.t("setup.wizard.cancel"); clicked => { Devices.stop-order(); } }
+                if root.finding: Muted { text: Devices.finding + " / " + Devices.fans; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        if !root.finding && Devices.can-save-layouts && Devices.places.length > 0: Section {
             title: Tr.t("layout.saved");
             hint: Tr.t("layout.saved.hint");
             for name in Devices.layouts: HorizontalLayout {
@@ -354,7 +419,7 @@ export component DevicesPage inherits Rectangle {
         PageHeader {
             title: Tr.t("devices.title");
             hint: Devices.tab == 1 ? Tr.t("layout.description") : "";
-            if Devices.tab == 1 && Devices.rows.length > 0: VerticalLayout {
+            if Devices.tab == 1 && Devices.rows.length > 0 && Devices.finding == 0: VerticalLayout {
                 alignment: center;
                 Button { icon: Icons.layout-dashboard; text: Tr.t("layout.arrange"); clicked => { Devices.arrange(); } }
             }

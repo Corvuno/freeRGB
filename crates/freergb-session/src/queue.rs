@@ -29,6 +29,8 @@ pub const ALLOWED: &[&str] = &[
     "mainboard_rgb.get",
     "mainboard_rgb.save",
     "mainboard_rgb.test",
+    "mainboard_rgb.light",
+    "mainboard_rgb.place",
     "network.set",
     "cooling.providers.list",
     "cooling.channels.list",
@@ -334,6 +336,8 @@ mod tests {
             "mainboard_rgb.get",
             "mainboard_rgb.save",
             "mainboard_rgb.test",
+            "mainboard_rgb.light",
+            "mainboard_rgb.place",
             "keyboard.reactive.preview",
         ] {
             assert!(ALLOWED.contains(&method));
@@ -349,6 +353,8 @@ mod tests {
                 "mainboard_rgb.get",
                 "mainboard_rgb.save",
                 "mainboard_rgb.test",
+                "mainboard_rgb.light",
+                "mainboard_rgb.place",
                 "keyboard.reactive.preview"
             ]
         );
