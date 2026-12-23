@@ -1251,7 +1251,13 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .as_bool()
             .ok_or_else(|| invalid_params("paused:boolean required"))
             .map(|paused| {
-                let released = lock(engine).set_lighting_paused(paused);
+                let mut e = lock(engine);
+                let released = e.set_lighting_paused(paused);
+                if let (false, Some(manager)) = (paused, &e.modules) {
+                    // Bring the devices back now, not at the next regular scan.
+                    manager.rescan.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+                tracing::info!(paused, released, "lighting switched");
                 json!({"paused": paused, "released": released})
             }),
         "brightness.set" => params
