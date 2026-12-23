@@ -60,9 +60,20 @@ fn replaced_by_cable(
         .collect()
 }
 
+/// With two receivers plugged in it is unknown which one the mouse uses, so
+/// each connection then stays a device of its own.
+fn one_receiver(present: &[InterfaceInfo]) -> bool {
+    TWO_WAY.iter().all(|t| {
+        let receivers = present
+            .iter()
+            .filter(|i| (i.vid, i.pid) == (t.1, t.2) && (i.usage_page, i.usage) == (0xFF00, 2));
+        receivers.count() <= 1
+    })
+}
+
 /// Stable engine id without exposing the OS path or serial number.
-fn engine_id(module: &str, info: &HidInterfaceInfo) -> DeviceId {
-    if let Some(id) = two_way_id(module, info.vid, info.pid) {
+fn engine_id(module: &str, info: &HidInterfaceInfo, merge: bool) -> DeviceId {
+    if let Some(id) = two_way_id(module, info.vid, info.pid).filter(|_| merge) {
         return id;
     }
     let hash = info.path.bytes().fold(0xcbf29ce484222325u64, |h, b| {
@@ -179,7 +190,18 @@ fn attach(
         return;
     }
     let present: Vec<InterfaceInfo> = list.iter().map(interface).collect();
-    let replaced = replaced_by_cable(&configured, &present);
+    let merge = one_receiver(&present);
+    let replaced = if merge {
+        replaced_by_cable(&configured, &present)
+    } else {
+        BTreeSet::new()
+    };
+    // The connection in use stays, even if the mouse offers a second interface.
+    let usable = |key: &str| {
+        configured.contains_key(key)
+            && !replaced.contains(key)
+            && present.iter().any(|i| device_key(i) == key)
+    };
     for info in list.iter().filter(|i| !builtin.contains_key(&i.path)) {
         let interface = interface(info);
         let key = device_key(&interface);
@@ -189,7 +211,7 @@ fn attach(
         let Some(module) = configured.get(&key) else {
             continue;
         };
-        let id = engine_id(module, info);
+        let id = engine_id(module, info, merge);
         if crate::mainboard_rgb::device_key(&id.0).is_some() {
             let e = lock(engine);
             if !e.mainboard_rgb.settings().enabled || !e.mainboard_rgb.vendor_software().is_empty()
@@ -198,8 +220,8 @@ fn attach(
             }
         }
         if lock(engine).has_device(&id) {
-            let two_way = two_way_id(module, info.vid, info.pid).is_some();
-            if !two_way || KEYS.with_key(&id.0).as_deref() == Some(key.as_str()) {
+            let two_way = two_way_id(module, info.vid, info.pid).as_ref() == Some(&id);
+            if !two_way || KEYS.with_key(&id.0).is_some_and(|used| usable(&used)) {
                 continue;
             }
             tracing::info!(device = %id, "connection changed");
@@ -306,5 +328,7 @@ mod tests {
         assert_eq!(id, two_way_id(MODULE, 0x046D, 0xC095));
         assert_eq!(two_way_id("logitech", 0x046D, 0xC547), None);
         assert_eq!(two_way_id(MODULE, 0x046D, 0xC548), None);
+        assert!(one_receiver(&both));
+        assert!(!one_receiver(&[receiver.clone(), receiver, cable]));
     }
 }
