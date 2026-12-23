@@ -18,19 +18,21 @@ env:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull requests cancel outdated runs. A run on main must finish: it is
+  # the one that saves the caches and builds the whole workspace in release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Layout (docs/TESTING.md "CI timings"): the workspace job keeps its check
-# names (windows-latest, ubuntu-latest); the Windows
-# release smoke run as parallel jobs. Caches are written only on main, PRs
-# restore them. Docs-only changes skip the heavy jobs.
+# names (windows-latest, ubuntu-latest); the release builds and their smoke
+# tests run as parallel jobs. Pull requests build only the shipped programs in
+# release, main builds the whole workspace. Caches are written only on main,
+# PRs restore them. Docs-only changes skip the heavy jobs.
 jobs:
   changes:
     name: changes
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
-      desktop: ${{ steps.filter.outputs.desktop }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -42,8 +44,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "desktop=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           changed=$(git diff --name-only "$BASE"...HEAD)
           echo "$changed"
@@ -52,13 +53,6 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
-          # The desktop job is only needed when the GUI, shared crates or
-          # lockfiles change (not for scripts/packaging/provider-only edits).
-          if echo "$changed" | grep -Eq '^(apps/|crates/|appwrite/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/ci\.yml$)'; then
-            echo "desktop=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "desktop=false" >> "$GITHUB_OUTPUT"
           fi
 
   check:
@@ -72,7 +66,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Free runner disk space (debug and release workspace builds)
+      - name: Free runner disk space (debug workspace builds)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -161,29 +155,92 @@ jobs:
         shell: pwsh
         run: ./scripts/test-mainboard-deployment.ps1
 
-      # Linux keeps its release steps here (fast runner); Windows release
-      # build and smoke run in the parallel `windows-release` job.
-      - name: release build
-        if: runner.os == 'Linux'
+  windows-release:
+    name: windows release smoke
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Pull requests build what the steps below start. Compiling every hardware
+      # module in release took most of this job; main still does it, and the
+      # debug clippy and test jobs compile every crate on pull requests too.
+      - name: release build (shipped programs)
+        if: github.event_name == 'pull_request'
+        run: cargo build --release --locked -p freergb-daemon -p freergb-cli -p freergb-gui -p freergb-gui-slint -p freergb-plugins --bins
+      - name: release build (whole workspace)
+        if: github.event_name != 'pull_request'
         run: cargo build --workspace --release --locked
+      - name: Windows daemon and process plugin smoke test
+        shell: pwsh
+        run: ./scripts/smoke-daemon.ps1 -WithPlugin
+      - name: GUI smoke test (no graphics driver, so the software renderer)
+        shell: pwsh
+        run: ./scripts/smoke-gui.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: gui-smoke-windows
+          path: target/gui-smoke/*
+          if-no-files-found: warn
+      - name: Isolated live cooling API disabled/error cases (no hardware)
+        shell: pwsh
+        run: ./scripts/test-cooling-session-api.ps1 -Daemon ./target/release/freergbd.exe
+
+  linux-release:
+    name: linux release smoke
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Linux system libraries (udev for hidapi, X11/Wayland/GL for egui, GLib tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libclang-dev libasound2-dev libgbm-dev libglib2.0-dev libfontconfig-dev
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          shared-key: linux-release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: release build (whole workspace)
+        if: github.event_name != 'pull_request'
+        run: cargo build --workspace --release --locked
+      # Builds the shipped programs in release and packages them; the smoke
+      # tests below run these binaries.
+      - name: Linux package staging and Debian package
+        shell: bash
+        run: |
+          sudo apt-get install -y dpkg-dev
+          bash packaging/linux/test-stage.sh
+          bash packaging/linux/build.sh deb
+          dpkg-deb --info target/linux-packages/*.deb
+          dpkg-deb --contents target/linux-packages/*.deb
       - name: Optimized GLib soundness regression
-        if: runner.os == 'Linux'
         run: cargo test -p freergb-screen --test glib_variant --release --locked
 
       - name: Performance limits with 1, 10 and 50 simulated devices
-        if: runner.os == 'Linux'
         run: python3 scripts/bench-daemon.py target/release/freergbd --check
 
       - name: Supabase rating row-level security
-        if: runner.os == 'Linux'
         run: bash scripts/test-ratings-rls.sh
 
       - name: Linux effect marketplace process smoke
-        if: runner.os == 'Linux'
         run: python3 scripts/test-effect-marketplace.py target/release/freergbd
 
       - name: GUI smoke test (xvfb, software GL)
-        if: runner.os == 'Linux'
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -201,53 +258,11 @@ jobs:
           ls -l target/gui-smoke
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always() && runner.os == 'Linux'
+        if: always()
         with:
           name: gui-smoke-screenshot
           path: target/gui-smoke/*
           if-no-files-found: warn
-
-      - name: Linux package staging and Debian package
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          sudo apt-get install -y dpkg-dev
-          bash packaging/linux/test-stage.sh
-          bash packaging/linux/build.sh deb
-          dpkg-deb --info target/linux-packages/*.deb
-          dpkg-deb --contents target/linux-packages/*.deb
-
-  windows-release:
-    name: windows release smoke
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
-        with:
-          toolchain: 1.99.1
-      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
-        with:
-          shared-key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: release build
-        run: cargo build --workspace --release --locked
-      - name: Windows daemon and process plugin smoke test
-        shell: pwsh
-        run: ./scripts/smoke-daemon.ps1 -WithPlugin
-      - name: GUI smoke test (no graphics driver, so the software renderer)
-        shell: pwsh
-        run: ./scripts/smoke-gui.ps1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: gui-smoke-windows
-          path: target/gui-smoke/*
-          if-no-files-found: warn
-      - name: Isolated live cooling API disabled/error cases (no hardware)
-        shell: pwsh
-        run: ./scripts/test-cooling-session-api.ps1 -Daemon ./target/release/freergbd.exe
 
   community:
     name: community backend (mock)

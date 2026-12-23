@@ -526,6 +526,24 @@ hardware/release limits, and [LOCAL_API.md](LOCAL_API.md) for additive live-sess
 parameters and errors. Native test passes remain synthetic unless explicitly
 identified as the existing CHA_FAN2 hardware evidence in that record.
 
+## CI timings — 2026-12-23
+
+Measured on recent pull request runs with a warm dependency cache: `ubuntu-latest`
+17–25 min, `windows-latest` 12–16 min, `windows release smoke` 11–14 min.
+Dependencies come from the cache; almost all compile time is the workspace crates,
+most of them hardware modules. 18 of the last 26 runs on `main` had been
+cancelled by a newer merge.
+
+Changes to `.github/workflows/ci.yml`:
+
+- Linux release build, smoke tests and packaging moved to their own job,
+  `linux release smoke`.
+- Pull requests build only the shipped programs in release. **The release build of
+  the whole workspace now runs on `main` only.** Clippy and tests still compile
+  every crate in debug on pull requests, so only an error that appears solely in
+  a release build would first show on `main`.
+- Runs on `main` are no longer cancelled.
+
 ## CI timings — 2026-11-05 (prompt 10)
 
 > The `desktop` job was removed together with the Tauri client in December 2026; the figures below predate that.
