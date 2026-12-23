@@ -1,0 +1,540 @@
+// The setup window: one decision per page, everything optional one click away.
+// Colours and controls come from the app's own kit, so both always look alike.
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import {
+    Icon, Txt, Muted, Button, ButtonVariant, Card, SwitchRow, Input, Progress, Scroll, Separator, FocusRing, Badge, Tone
+} from "@freergb/kit.slint";
+import "../../freergb-ui/fonts/Inter-Regular.ttf";
+import "../../freergb-ui/fonts/Inter-SemiBold.ttf";
+
+export { Theme, Tr }
+
+export enum Page { start, options, terms, others, remove, working, done, failed }
+export enum Mode { install, update, repair, downgrade, uninstall }
+
+export struct OtherApp { name: string, publisher: string, selected: bool, note: string }
+
+export global Setup {
+    in-out property <Page> page;
+    in property <Mode> mode;
+    // `--uninstall` and the Windows app list open the removal page directly.
+    in property <bool> remove-only;
+    in property <string> version;
+    in property <string> installed-version;
+    in property <bool> has-payload: true;
+    in property <bool> windows: true;
+
+    in-out property <bool> accepted;
+    in property <string> terms;
+
+    in-out property <string> folder;
+    // An existing installation is always updated where it is.
+    in property <bool> folder-fixed;
+    in-out property <bool> start-menu: true;
+    in-out property <bool> desktop;
+    in-out property <bool> autostart: true;
+    in-out property <bool> mainboard;
+    // Empty: may be chosen. Otherwise the reason why it is not offered.
+    in property <string> mainboard-blocked;
+
+    in-out property <[OtherApp]> others;
+    in property <int> others-selected;
+    in-out property <bool> others-confirm;
+    in property <bool> others-busy;
+
+    // Newer signed release: "", "available", "loading" or "failed".
+    in property <string> newer-state;
+    in property <string> newer-version;
+
+    in-out property <bool> remove-data;
+    in-out property <bool> remove-driver;
+    in property <bool> driver-present;
+    in property <bool> safe-mode;
+
+    in property <float> progress;
+    in property <string> status;
+    in property <string> log;
+    in-out property <bool> show-log;
+    in property <string> error;
+    in property <[string]> notices;
+
+    callback begin();
+    callback begin-remove();
+    callback open-app();
+    callback close();
+    callback toggle-other(int, bool);
+    callback run-others();
+    callback get-newer();
+}
+
+component Title inherits Text {
+    color: Theme.foreground;
+    font-size: 26px;
+    font-weight: Theme.medium;
+    letter-spacing: -0.5px;
+    horizontal-alignment: center;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+component Lead inherits Text {
+    color: Theme.muted-foreground;
+    font-size: Theme.text;
+    horizontal-alignment: center;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+component Logo inherits HorizontalLayout {
+    alignment: center;
+    Image {
+        source: @image-url("../../../assets/icons/freergb-256.png");
+        width: 64px;
+        height: 64px;
+        accessible-role: none;
+    }
+}
+
+// Round status mark on the last pages.
+component Mark inherits HorizontalLayout {
+    in property <image> icon;
+    in property <color> ink;
+    alignment: center;
+    Rectangle {
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        background: root.ink.with-alpha(0.12);
+        Icon { source: root.icon; size: 26px; color: root.ink; }
+    }
+}
+
+component Checkbox inherits Rectangle {
+    in property <string> label;
+    in-out property <bool> checked;
+    callback toggled(bool);
+    function flip() { checked = !checked; toggled(checked); }
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: checked ? Theme.primary : Theme.ring;
+    background: checked ? Theme.primary : Theme.background;
+    accessible-role: checkbox;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => { flip(); }
+    if root.checked: Icon { source: Icons.check; size: 14px; color: Theme.primary-foreground; }
+    TouchArea { mouse-cursor: pointer; clicked => { root.flip(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.flip(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; radius: 4px; }
+}
+
+component Link inherits Rectangle {
+    in property <string> text;
+    callback clicked;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    VerticalLayout {
+        alignment: center;
+        Text { text: root.text; color: Theme.foreground; font-size: Theme.text; font-weight: Theme.medium; }
+        Rectangle { height: 1px; background: touch.has-hover ? Theme.foreground : Theme.ring; }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; radius: 4px; }
+}
+
+// One quiet line with an optional action, e.g. "newer version available".
+component Notice inherits Card {
+    in property <image> icon: Icons.info;
+    in property <string> text;
+    in property <string> action;
+    in property <color> ink: Theme.muted-foreground;
+    callback clicked;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { source: root.icon; color: root.ink; } }
+        Txt { text: root.text; font-size: Theme.text-sm; wrap: word-wrap; horizontal-stretch: 1; }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Button { small: true; text: root.action; clicked => { root.clicked(); } }
+        }
+    }
+}
+
+// Header of the secondary pages: back arrow and title.
+component SubPage inherits VerticalLayout {
+    in property <string> title;
+    in property <string> description;
+    in property <bool> back-enabled: true;
+    padding-top: 20px;
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 28px;
+        padding-bottom: 14px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: start;
+            Button {
+                icon: @image-url("icons/arrow-left.svg"); // Lucide, ISC
+                label: Tr.t("setup.back");
+                variant: ButtonVariant.ghost;
+                enabled: root.back-enabled;
+                clicked => { Setup.others-confirm = false; Setup.page = Page.start; }
+            }
+        }
+        VerticalLayout {
+            padding-top: 6px;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text { text: root.title; color: Theme.foreground; font-size: 20px; font-weight: Theme.medium; letter-spacing: -0.3px; }
+            if root.description != "": Muted { text: root.description; wrap: word-wrap; }
+        }
+    }
+    @children
+}
+
+component StartPage inherits VerticalLayout {
+    property <bool> fresh: Setup.mode == Mode.install;
+    padding: 32px;
+    padding-top: 0px;
+    VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+        spacing: 18px;
+        Logo { }
+        VerticalLayout {
+            spacing: 6px;
+            Title {
+                text: Setup.mode == Mode.install ? Tr.t("setup.install.title")
+                    : Setup.mode == Mode.update ? Tr.t("setup.update.title")
+                    : Setup.mode == Mode.repair ? Tr.t("setup.repair.title") : Tr.t("setup.downgrade.title");
+            }
+            Lead {
+                text: Setup.mode == Mode.install ? Tr.named("setup.install.text", Setup.version)
+                    : Setup.mode == Mode.update ? Setup.installed-version + "  →  " + Setup.version
+                    : Setup.mode == Mode.repair ? Tr.t("setup.repair.text")
+                    : Tr.named("setup.downgrade.text", Setup.installed-version);
+            }
+        }
+        if root.fresh: HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Checkbox { label: Tr.t("setup.terms.accept"); checked <=> Setup.accepted; } }
+            Txt { text: Tr.t("setup.terms.accept"); }
+            Link { text: Tr.t("setup.terms.link"); clicked => { Setup.page = Page.terms; } }
+        }
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: 260px;
+                spacing: 8px;
+                Button {
+                    variant: ButtonVariant.primary;
+                    enabled: Setup.has-payload && (Setup.accepted || !root.fresh);
+                    text: Setup.mode == Mode.install ? Tr.t("setup.install.action")
+                        : Setup.mode == Mode.update ? Tr.t("setup.update.action")
+                        : Setup.mode == Mode.repair ? Tr.t("setup.repair.action") : Tr.t("setup.downgrade.action");
+                    clicked => { Setup.begin(); }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button {
+                        variant: ButtonVariant.ghost;
+                        horizontal-stretch: 1;
+                        text: Tr.t("setup.customize");
+                        clicked => { Setup.page = Page.options; }
+                    }
+                    if !root.fresh: Button {
+                        variant: ButtonVariant.ghost;
+                        horizontal-stretch: 1;
+                        text: Tr.t("setup.remove.action");
+                        clicked => { Setup.page = Page.remove; }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        if !Setup.has-payload: Notice { icon: Icons.triangle-alert; ink: Theme.danger; text: Tr.t("setup.no_payload"); }
+        if Setup.newer-state != "": Notice {
+            icon: Setup.newer-state == "failed" ? Icons.triangle-alert : Icons.download;
+            ink: Setup.newer-state == "failed" ? Theme.warning : Theme.foreground;
+            text: Setup.newer-state == "available" ? Tr.named("setup.newer.available", Setup.newer-version)
+                : Setup.newer-state == "loading" ? Tr.named("setup.newer.loading", Setup.newer-version)
+                : Tr.t("setup.newer.failed");
+            action: Setup.newer-state == "available" ? Tr.t("setup.newer.action") : "";
+            clicked => { Setup.get-newer(); }
+        }
+        if Setup.others.length > 0: Notice {
+            icon: Icons.triangle-alert;
+            ink: Theme.warning;
+            text: Setup.others.length == 1 ? Tr.named("setup.others.found_one", Setup.others[0].name)
+                : Tr.named("setup.others.found", Setup.others.length);
+            action: Tr.t("setup.others.show");
+            clicked => { Setup.page = Page.others; }
+        }
+    }
+}
+
+component OptionsPage inherits SubPage {
+    title: Tr.t("setup.customize");
+    Scroll {
+        Card {
+            VerticalLayout {
+                padding: 16px;
+                spacing: 14px;
+                VerticalLayout {
+                    spacing: 6px;
+                    Txt { text: Tr.t("setup.folder"); }
+                    Input { label: Tr.t("setup.folder"); text <=> Setup.folder; enabled: !Setup.folder-fixed; }
+                }
+                Separator { }
+                SwitchRow { title: Setup.windows ? Tr.t("setup.start_menu") : Tr.t("setup.app_menu"); checked <=> Setup.start-menu; }
+                SwitchRow { title: Tr.t("setup.desktop"); checked <=> Setup.desktop; }
+                if !Setup.windows: SwitchRow { title: Tr.t("setup.autostart"); checked <=> Setup.autostart; }
+            }
+        }
+        if Setup.windows: Card {
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                SwitchRow {
+                    title: Tr.t("setup.mainboard.title");
+                    description: Setup.mainboard-blocked != "" ? Setup.mainboard-blocked : Tr.t("setup.mainboard.text");
+                    enabled: Setup.mainboard-blocked == "";
+                    checked <=> Setup.mainboard;
+                }
+                if Setup.mainboard: HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout { alignment: start; padding-top: 1px; Icon { source: Icons.triangle-alert; color: Theme.warning; } }
+                    Text {
+                        text: Tr.t("setup.mainboard.warning");
+                        color: Theme.warning;
+                        font-size: Theme.text-sm;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component TermsPage inherits SubPage {
+    title: Tr.t("setup.terms.title");
+    Scroll {
+        Text { text: Setup.terms; color: Theme.muted-foreground; font-size: Theme.text-sm; wrap: word-wrap; }
+        HorizontalLayout { alignment: start; AboutSlint { width: 150px; height: 75px; } }
+    }
+}
+
+component OthersPage inherits SubPage {
+    title: Tr.t("setup.others.title");
+    description: Tr.t("setup.others.text");
+    back-enabled: !Setup.others-busy;
+    Scroll {
+        Card {
+            VerticalLayout {
+                padding: 16px;
+                spacing: 14px;
+                for app[i] in Setup.others: HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Checkbox { label: app.name; checked: app.selected; toggled(v) => { Setup.toggle-other(i, v); } }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Txt { text: app.name; overflow: elide; }
+                        Muted { text: app.note != "" ? app.note : app.publisher; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding: 28px;
+        padding-top: 0px;
+        spacing: 12px;
+        Muted { text: Setup.others-confirm ? Tr.t("setup.others.confirm") : ""; wrap: word-wrap; horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                variant: Setup.others-confirm ? ButtonVariant.destructive : ButtonVariant.outline;
+                enabled: Setup.others-selected > 0 && !Setup.others-busy;
+                text: Setup.others-busy ? Tr.t("setup.others.busy")
+                    : Setup.others-confirm ? Tr.t("setup.others.confirm_action") : Tr.t("setup.others.action");
+                clicked => {
+                    if (Setup.others-confirm) { Setup.others-confirm = false; Setup.run-others(); }
+                    else { Setup.others-confirm = true; }
+                }
+            }
+        }
+    }
+}
+
+component RemovePage inherits VerticalLayout {
+    padding: 32px;
+    padding-top: 0px;
+    alignment: center;
+    spacing: 20px;
+    Logo { }
+    VerticalLayout {
+        spacing: 6px;
+        Title { text: Tr.t("setup.remove.title"); }
+        Lead { text: Setup.safe-mode ? Tr.t("setup.remove.safe_mode") : Tr.t("setup.remove.text"); }
+    }
+    Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            SwitchRow {
+                title: Tr.t("setup.remove.data");
+                description: Tr.t("setup.remove.data_text");
+                checked <=> Setup.remove-data;
+            }
+            if Setup.driver-present: SwitchRow {
+                title: Tr.t("setup.remove.driver");
+                description: Tr.t("setup.remove.driver_text");
+                checked <=> Setup.remove-driver;
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        Button {
+            text: Tr.t("setup.cancel");
+            clicked => { if (Setup.remove-only) { Setup.close(); } else { Setup.page = Page.start; } }
+        }
+        Button { variant: ButtonVariant.destructive; text: Tr.t("setup.remove.action"); clicked => { Setup.begin-remove(); } }
+    }
+}
+
+component Details inherits VerticalLayout {
+    spacing: 10px;
+    HorizontalLayout {
+        alignment: center;
+        Button {
+            small: true;
+            variant: ButtonVariant.ghost;
+            text: Setup.show-log ? Tr.t("setup.details.hide") : Tr.t("setup.details.show");
+            clicked => { Setup.show-log = !Setup.show-log; }
+        }
+    }
+    if Setup.show-log: Card {
+        height: 150px;
+        clip: true;
+        Scroll {
+            pad: 14px;
+            pad-top: 12px;
+            Text { text: Setup.log; color: Theme.muted-foreground; font-size: Theme.text-xs; wrap: word-wrap; }
+        }
+    }
+}
+
+component WorkingPage inherits VerticalLayout {
+    padding: 48px;
+    padding-top: 0px;
+    alignment: center;
+    spacing: 18px;
+    Logo { }
+    Title {
+        text: Setup.mode == Mode.uninstall ? Tr.t("setup.working.remove")
+            : Setup.mode == Mode.update ? Tr.t("setup.working.update")
+            : Setup.mode == Mode.repair ? Tr.t("setup.working.repair") : Tr.t("setup.working.install");
+    }
+    VerticalLayout {
+        spacing: 12px;
+        Progress { value: Setup.progress; }
+        Muted { text: Setup.status; horizontal-alignment: center; overflow: elide; }
+    }
+    Details { }
+}
+
+component DonePage inherits VerticalLayout {
+    property <bool> removed: Setup.mode == Mode.uninstall;
+    padding: 40px;
+    padding-top: 0px;
+    alignment: center;
+    spacing: 18px;
+    Mark { icon: Icons.check; ink: Theme.success; }
+    VerticalLayout {
+        spacing: 6px;
+        Title { text: root.removed ? Tr.t("setup.done.removed") : Tr.t("setup.done.title"); }
+        Lead { text: root.removed ? (Setup.remove-data ? Tr.t("setup.done.removed_all") : Tr.t("setup.done.removed_text")) : Tr.t("setup.done.text"); }
+    }
+    for notice in Setup.notices: Notice { icon: Icons.triangle-alert; ink: Theme.warning; text: notice; }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        Button { text: Tr.t("setup.close"); clicked => { Setup.close(); } }
+        if !root.removed: Button { variant: ButtonVariant.primary; text: Tr.t("setup.done.open"); clicked => { Setup.open-app(); } }
+    }
+}
+
+component FailedPage inherits VerticalLayout {
+    padding: 40px;
+    padding-top: 0px;
+    alignment: center;
+    spacing: 18px;
+    Mark { icon: Icons.x; ink: Theme.danger; }
+    VerticalLayout {
+        spacing: 6px;
+        Title { text: Tr.t("setup.failed.title"); }
+        Lead { text: Setup.error; }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        Button { text: Tr.t("setup.close"); clicked => { Setup.close(); } }
+        Button {
+            variant: ButtonVariant.primary;
+            text: Tr.t("setup.retry");
+            clicked => { if (Setup.mode == Mode.uninstall) { Setup.begin-remove(); } else { Setup.begin(); } }
+        }
+    }
+    Details { }
+}
+
+export component SetupWindow inherits Window {
+    title: Setup.remove-only ? Tr.t("setup.remove.window") : Tr.t("setup.window");
+    icon: @image-url("../../../assets/icons/freergb-256.png");
+    width: 600px;
+    height: 520px;
+    background: Theme.background;
+    default-font-family: "Inter";
+    default-font-size: Theme.text;
+    if Setup.page == Page.start: StartPage { }
+    if Setup.page == Page.options: OptionsPage { }
+    if Setup.page == Page.terms: TermsPage { }
+    if Setup.page == Page.others: OthersPage { }
+    if Setup.page == Page.remove: RemovePage { }
+    if Setup.page == Page.working: WorkingPage { }
+    if Setup.page == Page.done: DonePage { }
+    if Setup.page == Page.failed: FailedPage { }
+}

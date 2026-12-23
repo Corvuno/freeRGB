@@ -8,6 +8,54 @@ pub fn is_mainboard_opt_in(arg: &str) -> bool {
     arg.eq_ignore_ascii_case("/WITHMAINBOARD") || arg.eq_ignore_ascii_case("--with-mainboard")
 }
 
+/// Passed to the elevated restart, so a wrong check can never loop.
+pub const ELEVATED_FLAG: &str = "--elevated";
+
+/// High or system integrity in the output of `whoami /groups`.
+pub fn is_elevated_token(groups: &str) -> bool {
+    groups.contains("S-1-16-12288") || groups.contains("S-1-16-16384")
+}
+
+/// Value data from the output of `reg query <key> /v <value>`.
+pub fn reg_value(output: &str, value: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let rest = line.trim_start().strip_prefix(value)?;
+        let rest = rest.strip_prefix("    REG_")?;
+        let (_, data) = rest.split_once("    ")?;
+        Some(data.trim().to_string())
+    })
+}
+
+/// What this setup does with the installation it found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Install,
+    Update,
+    Repair,
+    Downgrade,
+}
+
+pub fn action(installed: Option<&str>, own: &str) -> Action {
+    let Some(installed) = installed else {
+        return Action::Install;
+    };
+    match (
+        semver::Version::parse(installed),
+        semver::Version::parse(own),
+    ) {
+        (Ok(old), Ok(new)) if old == new => Action::Repair,
+        (Ok(old), Ok(new)) if old > new => Action::Downgrade,
+        _ => Action::Update,
+    }
+}
+
+/// The service may be deleted without its own maintenance tool only when it
+/// cannot have touched the fans since Windows started: in safe mode, or when an
+/// earlier attempt disabled it before the last restart.
+pub fn may_force_removal(safe_mode: bool, disabled_at: Option<&str>, boot: Option<&str>) -> bool {
+    safe_mode || matches!((disabled_at, boot), (Some(then), Some(now)) if then != now)
+}
+
 /// Only machine-wide (HKLM) uninstall entries may run from elevated setup.
 pub fn machine_uninstaller(hive: &str) -> bool {
     hive.eq_ignore_ascii_case("HKLM")
@@ -105,6 +153,8 @@ pub struct Cli {
     pub tasks: Option<Vec<String>>,
     pub log: Option<String>,
     pub with_mainboard: bool,
+    pub remove_data: bool,
+    pub elevated: bool,
 }
 
 pub fn parse_cli(args: &[String]) -> Cli {
@@ -121,6 +171,8 @@ pub fn parse_cli(args: &[String]) -> Cli {
             "--UNINSTALL" | "/UNINSTALL" => cli.uninstall = true,
             "/SILENT" | "/VERYSILENT" | "--SILENT" => cli.silent = true,
             "/SUPPRESSMSGBOXES" | "/NORESTART" | "/SP-" => {}
+            "/REMOVEDATA" | "--REMOVE-DATA" => cli.remove_data = true,
+            "--ELEVATED" => cli.elevated = true,
             "--DIR" => {
                 i += 1;
                 cli.dir = args.get(i).cloned();
@@ -149,6 +201,51 @@ pub fn parse_cli(args: &[String]) -> Cli {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chooses_the_action_by_version() {
+        assert_eq!(action(None, "0.1.0-beta.9"), Action::Install);
+        assert_eq!(
+            action(Some("0.1.0-beta.9"), "0.1.0-beta.10"),
+            Action::Update
+        );
+        assert_eq!(action(Some("0.1.0"), "0.1.0"), Action::Repair);
+        assert_eq!(action(Some("0.1.0"), "0.1.0-beta.9"), Action::Downgrade);
+        assert_eq!(action(Some(""), "0.1.0"), Action::Update);
+    }
+
+    #[test]
+    fn service_is_forced_out_only_after_a_restart_or_in_safe_mode() {
+        assert!(may_force_removal(true, None, None));
+        assert!(!may_force_removal(false, None, Some("202612221900")));
+        assert!(!may_force_removal(
+            false,
+            Some("202612221900"),
+            Some("202612221900")
+        ));
+        assert!(!may_force_removal(false, Some("202612221900"), None));
+        assert!(may_force_removal(
+            false,
+            Some("202612221900"),
+            Some("202612222000")
+        ));
+    }
+
+    #[test]
+    fn reads_windows_tool_output() {
+        let out = "\r\nHKEY_LOCAL_MACHINE\\Software\\X\r\n    InstallLocation    REG_SZ    C:\\Program Files\\freeRGB\\\r\n\r\n";
+        assert_eq!(
+            reg_value(out, "InstallLocation").as_deref(),
+            Some("C:\\Program Files\\freeRGB\\")
+        );
+        assert_eq!(reg_value(out, "Install"), None);
+        assert!(is_elevated_token(
+            "\"High\",\"Label\",\"S-1-16-12288\",\"\""
+        ));
+        assert!(!is_elevated_token(
+            "\"Medium\",\"Label\",\"S-1-16-8192\",\"\""
+        ));
+    }
 
     #[test]
     fn mainboard_opt_in_is_exact() {

@@ -1,6 +1,6 @@
 [package]
 name = "freergb-installer"
-description = "Self-written freeRGB installer/uninstaller (egui, same design as the app) for Windows and Linux"
+description = "Self-written freeRGB setup (Slint, same design as the app): install, update, repair, uninstall"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,10 +12,27 @@ path = "src/main.rs"
 
 [dependencies]
 freergb-update.workspace = true
-eframe = { version = "0.30.0", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+semver = "1"
+serde_json.workspace = true
+# Software rendering only: it needs no graphics driver, so the uninstaller also
+# opens in Windows safe mode. Royalty-free licence 2.0, see "Bedingungen" page.
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+] }
+sys-locale = "0.3"
 
 [build-dependencies]
+slint-build = "1.19.1"
 winresource = "0.1"
 
-[lints]
-workspace = true
+# Generated Slint code needs `unsafe`; hand-written modules stay safe
+# (`#![deny(unsafe_code)]`, allowed only for the generated module).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

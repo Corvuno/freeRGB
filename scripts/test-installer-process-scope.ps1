@@ -12,9 +12,13 @@ function Get-Process { param($Name,$ErrorAction) return $global:freeRGBMockProce
 $owned = Fixture (Join-Path $root 'freergb-tray.exe')
 $other = Fixture (Join-Path ($root + '-other') 'freergb-tray.exe')
 $unknown = Fixture ''
-$global:freeRGBMockProcessFixtures = @($owned,$other,$unknown)
+$gui = Fixture (Join-Path $root 'freergb-gui.exe')
+$legacy = Fixture (Join-Path $root 'freergb-gui-legacy.exe')
+$otherGui = Fixture (Join-Path ($root + '-other') 'freergb-gui.exe')
+$global:freeRGBMockProcessFixtures = @($owned,$other,$unknown,$gui,$legacy,$otherGui)
 & "$PSScriptRoot/../packaging/windows/stop-installed-tray.ps1" -InstallRoot $root
 if (-not $owned.Killed -or $other.Killed -or $unknown.Killed) { throw 'Tray shutdown escaped its exact installation path.' }
+if (-not $gui.Killed -or -not $legacy.Killed -or $otherGui.Killed) { throw 'GUI shutdown must cover exactly the installed copies.' }
 if (-not $owned.Disposed -or -not $other.Disposed -or -not $unknown.Disposed) { throw 'Process handles were leaked.' }
 $blocked = Fixture (Join-Path $root 'freergb-tray.exe') $false
 $global:freeRGBMockProcessFixtures = @($blocked)

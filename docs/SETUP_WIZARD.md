@@ -2,6 +2,34 @@
 
 > Seit Dezember 2026 wird das Setup nicht mehr mit Inno Setup gebaut, sondern ist selbst geschrieben (`crates/freergb-installer`, Binary `freergb-setup`). Verhalten, Registry-Schlüssel, `unins000.exe` und die Schalter `/VERYSILENT /DIR= /TASKS= /LOG= /WITHMAINBOARD` bleiben kompatibel.
 
+## Setup since December 2026
+
+`crates/freergb-installer` is one window for installing, updating, repairing and
+removing freeRGB, in Slint with the shared design kit `crates/freergb-ui`. German and
+English texts live in its own `locales/`.
+
+- **Action**: chosen from the version registered in Windows. An existing
+  installation keeps its folder and shortcuts.
+- **Replacing files**: everything is unpacked next to its target first, then
+  swapped in together. If a swap fails, the previous files come back.
+- **Motherboard support** (PawnIO driver and service) is off unless already
+  installed, and is not offered on laptops or unknown computer types. Switching
+  it off removes the service.
+- **Removal** first deletes the autostart entry and disables the service, so
+  Windows starts without freeRGB even if a later step fails. If the service's
+  own maintenance tool refuses, the user is asked to restart; after that, or in
+  safe mode, setup deletes the service directly (`policy::may_force_removal`).
+  Profiles and PawnIO are only removed when chosen. `/REMOVEDATA` deletes
+  profiles in silent mode.
+- **Programs**: `freergb-gui` and `freergb-gui-legacy` are installed next to each
+  other; open copies from the installation folder are closed before files change.
+- **Rendering** is software only, so the window needs no graphics driver.
+- `FREERGB_SETUP_PREVIEW=<page>` shows sample pages in debug builds.
+
+Tested by `scripts/test-installer.ps1` on a disposable Windows runner with a
+synthetic service. A start in real safe mode, the UAC prompt and the PawnIO
+setup have not been tested on a real PC.
+
 > The wizard now lives in the native GUI (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
 
 Goal: Installation -> automatic GUI start -> first-run wizard -> safety

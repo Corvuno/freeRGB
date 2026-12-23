@@ -91,12 +91,7 @@ pub fn read_index(exe: &Path) -> io::Result<Option<Vec<Entry>>> {
     let mut pos = u64::from_le_bytes(trailer[..8].try_into().unwrap_or([0; 8]));
     let end = size - 16;
     let mut entries = Vec::new();
-    let bad = || {
-        io::Error::new(
-            io::ErrorKind::InvalidData,
-            "beschädigtes Installationspaket",
-        )
-    };
+    let bad = || io::Error::new(io::ErrorKind::InvalidData, crate::i18n::t("error.damaged"));
     while pos < end {
         file.seek(SeekFrom::Start(pos))?;
         let mut u32b = [0u8; 4];
@@ -141,21 +136,137 @@ pub fn extract(exe: &Path, entry: &Entry, dest: &Path) -> io::Result<()> {
     }
     let mut file = File::open(exe)?;
     file.seek(SeekFrom::Start(entry.offset))?;
-    // Write next to the target first so a running old binary is not half-overwritten.
-    let tmp = dest.with_extension("frgb-new");
-    {
-        let mut out = File::create(&tmp)?;
-        io::copy(&mut (&mut file).take(entry.len), &mut out)?;
-        out.flush()?;
-    }
-    if dest.exists() {
-        fs::remove_file(dest)?;
-    }
-    fs::rename(&tmp, dest)?;
+    let mut out = File::create(dest)?;
+    io::copy(&mut (&mut file).take(entry.len), &mut out)?;
+    out.sync_all()?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(dest, fs::Permissions::from_mode(entry.mode & 0o777))?;
     }
     Ok(())
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+/// Replaces a set of files together: all are written next to their targets
+/// first, then swapped in. If one swap fails, the previous files come back.
+#[derive(Default)]
+pub struct Swap {
+    targets: Vec<PathBuf>,
+    /// Swapped so far, with "had a previous file".
+    swapped: Vec<(PathBuf, bool)>,
+}
+
+impl Swap {
+    pub fn stage(&mut self, exe: &Path, entry: &Entry, dest: &Path) -> io::Result<()> {
+        self.targets.push(dest.to_path_buf());
+        extract(exe, entry, &with_suffix(dest, ".frgb-new"))
+    }
+
+    pub fn commit(mut self) -> io::Result<()> {
+        for dest in self.targets.clone() {
+            let old = with_suffix(&dest, ".frgb-old");
+            let _ = fs::remove_file(&old);
+            let existed = dest.symlink_metadata().is_ok();
+            if existed {
+                // Renaming also works for a program that is still running.
+                fs::rename(&dest, &old)?;
+            }
+            self.swapped.push((dest.clone(), existed));
+            fs::rename(with_suffix(&dest, ".frgb-new"), &dest)?;
+        }
+        for (dest, _) in self.swapped.drain(..) {
+            let _ = fs::remove_file(with_suffix(&dest, ".frgb-old"));
+        }
+        self.targets.clear();
+        Ok(())
+    }
+}
+
+impl Drop for Swap {
+    /// Anything still listed here was not committed: undo it.
+    fn drop(&mut self) {
+        for (dest, existed) in self.swapped.drain(..).rev() {
+            let _ = fs::remove_file(&dest);
+            if existed {
+                let _ = fs::rename(with_suffix(&dest, ".frgb-old"), &dest);
+            }
+        }
+        for dest in self.targets.drain(..) {
+            let _ = fs::remove_file(with_suffix(&dest, ".frgb-new"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn package(name: &str) -> (PathBuf, Vec<Entry>) {
+        let root = std::env::temp_dir().join(format!("frgb-swap-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("in/sub")).unwrap();
+        fs::write(root.join("stub"), "stub").unwrap();
+        fs::write(root.join("in/a.exe"), "new a").unwrap();
+        fs::write(root.join("in/a.json"), "new json").unwrap();
+        fs::write(root.join("in/sub/b"), "new b").unwrap();
+        pack(&root.join("stub"), &root.join("in"), &root.join("setup")).unwrap();
+        let entries = read_index(&root.join("setup")).unwrap().unwrap();
+        assert_eq!(entries.len(), 3);
+        (root, entries)
+    }
+
+    #[test]
+    fn replaces_all_files_and_leaves_nothing_behind() {
+        let (root, entries) = package("ok");
+        let app = root.join("app");
+        fs::create_dir_all(&app).unwrap();
+        fs::write(app.join("a.exe"), "old a").unwrap();
+        let mut swap = Swap::default();
+        for e in &entries {
+            swap.stage(&root.join("setup"), e, &app.join(&e.path))
+                .unwrap();
+        }
+        assert_eq!(fs::read_to_string(app.join("a.exe")).unwrap(), "old a");
+        swap.commit().unwrap();
+        assert_eq!(fs::read_to_string(app.join("a.exe")).unwrap(), "new a");
+        assert_eq!(fs::read_to_string(app.join("a.json")).unwrap(), "new json");
+        assert_eq!(fs::read_to_string(app.join("sub/b")).unwrap(), "new b");
+        assert_eq!(fs::read_dir(&app).unwrap().count(), 3);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn failed_swap_restores_the_previous_version() {
+        let (root, entries) = package("undo");
+        let app = root.join("app");
+        fs::create_dir_all(&app).unwrap();
+        fs::write(app.join("a.exe"), "old a").unwrap();
+        let mut swap = Swap::default();
+        for e in &entries {
+            swap.stage(&root.join("setup"), e, &app.join(&e.path))
+                .unwrap();
+        }
+        // The last staged file vanishes, e.g. quarantined by a virus scanner.
+        fs::remove_file(app.join("sub/b.frgb-new")).unwrap();
+        assert!(swap.commit().is_err());
+        assert_eq!(fs::read_to_string(app.join("a.exe")).unwrap(), "old a");
+        assert!(!app.join("a.json").exists());
+        assert_eq!(fs::read_dir(&app).unwrap().count(), 2); // a.exe and sub/
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn truncated_setup_is_no_package() {
+        let (root, _) = package("cut");
+        let bytes = fs::read(root.join("setup")).unwrap();
+        fs::write(root.join("setup"), &bytes[..bytes.len() - 5]).unwrap();
+        assert!(read_index(&root.join("setup")).unwrap().is_none());
+        fs::remove_dir_all(root).unwrap();
+    }
 }

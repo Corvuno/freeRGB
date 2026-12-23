@@ -2400,8 +2400,12 @@ dependencies = [
 name = "freergb-installer"
 version = "0.1.0-beta.8"
 dependencies = [
- "eframe",
  "freergb-update",
+ "semver",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "sys-locale",
  "winresource",
 ]
 

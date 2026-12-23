@@ -91,10 +91,27 @@ try {
         New-ItemProperty -Path $legacyKey -Name UninstallString -Value ('"' + $legacyFixture + '"') -PropertyType String | Out-Null
         $legacyLog = Join-Path $logs 'blocked-per-user.log'
         Invoke-TestProcess $Installer @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="{0}"' -f $app),('/LOG="{0}"' -f $legacyLog)) @(1,2,3,4,5,6,7,8)
-        Assert-True ((Get-Content -LiteralPath $legacyLog -Raw).Contains('Windows-Einstellungen > Apps')) 'Legacy migration failed for an unexpected reason.'
+        Assert-True ((Get-Content -LiteralPath $legacyLog -Raw) -match 'Windows(-Einstellungen| Settings) > Apps') 'Legacy migration failed for an unexpected reason.'
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $root 'legacy-was-executed.txt'))) 'An elevated user-controlled uninstaller was executed.'
         Assert-True (-not (Test-Path -LiteralPath "$app/freergbd.exe")) 'Setup continued despite the blocked legacy migration.'
     } finally { Remove-Item -LiteralPath $legacyKey -Recurse -Force }
+    # The setup window opens (software rendering, no graphics driver needed).
+    $env:FREERGB_SETUP_NO_UPDATE = '1'
+    $window = Start-Process -FilePath $Installer -PassThru
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(20)
+        do { Start-Sleep -Milliseconds 500; $window.Refresh() } while (-not $window.HasExited -and $window.MainWindowHandle -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+        Assert-True (-not $window.HasExited -and $window.MainWindowHandle -ne 0) 'The setup window did not open.'
+        Start-Sleep -Seconds 4
+        try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = [System.Drawing.Bitmap]::new($area.Width, $area.Height)
+            [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $bitmap.Save("$logs/setup-window.png")
+        } catch { "Screenshot not available: $($_.Exception.Message)" }
+    } finally { if (-not $window.HasExited) { Stop-Process -Id $window.Id; $window.WaitForExit() } }
+    Assert-True (-not (Test-Path -LiteralPath "$app/freergbd.exe")) 'Opening the setup window must not install anything.'
     Install-Test 'fresh-defaults' 'DEFAULT'
     $provenancePath = Join-Path (Split-Path -Parent $Installer) ([IO.Path]::GetFileName($Installer) -replace '-setup\.exe$','-build.json')
     $provenance = Get-Content -LiteralPath $provenancePath -Raw | ConvertFrom-Json
@@ -159,6 +176,32 @@ try {
     Assert-True ($null -eq (Get-Startup)) 'Startup entry remains after uninstall.'
     Assert-True (-not (Test-Path -LiteralPath "$group/freeRGB.lnk")) 'Start Menu shortcut remains after uninstall.'
     Assert-True ((Get-Content -LiteralPath $sentinel -Raw) -eq 'preserve user data') 'Uninstall deleted profiles.'
+    # The program folder goes as well (cmd removes it after the uninstaller exits).
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    while ((Test-Path -LiteralPath $app) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 500 }
+    Assert-True (-not (Test-Path -LiteralPath $app)) "Program folder remains: $((Get-ChildItem -LiteralPath $app -Recurse -Name -ErrorAction SilentlyContinue) -join ', ')"
+
+    # Nobody gets locked in: with damaged service records the guarded removal
+    # refuses, but freeRGB no longer starts with Windows and the next attempt
+    # after a restart removes everything.
+    Install-Test 'reinstall-for-recovery' 'DEFAULT'
+    & $maintenance --install --consent $ownerSid $hash $archive $cache
+    Assert-True ($LASTEXITCODE -eq 0) 'Synthetic broker reinstallation failed.'
+    $serviceKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\freeRGBMainboard'
+    Set-ItemProperty -LiteralPath "$serviceKey\Parameters" -Name AllowedUserSid -Value 'S-1-5-21-1-2-3-1001'
+    Invoke-TestProcess "$app/unins000.exe" @('/VERYSILENT',('/LOG="{0}"' -f (Join-Path $logs 'uninstall-refused.log'))) @(1) 120000
+    Assert-True ($null -eq (Get-Startup)) 'Autostart must be gone even when removal is refused.'
+    Assert-True ((Get-ItemProperty -LiteralPath $serviceKey).Start -eq 4) 'The service must be disabled when removal is refused.'
+    Assert-True (Test-Path -LiteralPath "$app/unins000.exe") 'A refused removal must stay repeatable.'
+    Invoke-TestProcess "$app/unins000.exe" @('/VERYSILENT',('/LOG="{0}"' -f (Join-Path $logs 'uninstall-same-boot.log'))) @(1) 120000
+    # Simulate the restart: the service is not running and the boot time differs.
+    Stop-Service -Name freeRGBMainboard -Force
+    [IO.File]::WriteAllText("$app/mainboard-removal-pending.txt", '200001010000')
+    Invoke-TestProcess "$app/unins000.exe" @('/VERYSILENT','/REMOVEDATA',('/LOG="{0}"' -f (Join-Path $logs 'uninstall-recovered.log'))) @(0) 120000
+    Assert-True (-not (Test-Path -LiteralPath $serviceKey)) 'Recovered removal left the service registered.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'freeRGB/MainboardBroker'))) 'Recovered removal left protected files.'
+    Assert-True (-not (Test-Path -LiteralPath $uninstallKey)) 'Recovered removal left the Windows app entry.'
+    Assert-True (-not (Test-Path -LiteralPath $config)) '/REMOVEDATA left profiles and settings.'
     'PASS: per-machine install, default tasks, reinstall/upgrade path, option removal, scoped shutdown, uninstall and preserved profiles.' | Tee-Object -FilePath "$logs/lifecycle-result.txt"
 } finally {
     if ($null -ne $daemon -and -not $daemon.HasExited) { Stop-Process -Id $daemon.Id -ErrorAction SilentlyContinue }
