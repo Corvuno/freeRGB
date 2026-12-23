@@ -56,7 +56,7 @@ hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
 | `ClevoLightbarController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:clevo-lightbar |
 | `ColorfulGPUController` | I2C/PCI (GPU) | 40 | 0 | 0 | 0 | 40 | — |
 | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 2 | 0 | 0 | 0 | 2 | — |
-| `CoolerMasterController` | USB HID | 37 | 0 | 1 | 0 | 36 | module:coolermaster-mm712 |
+| `CoolerMasterController` | USB HID | 37 | 0 | 2 | 0 | 35 | module:coolermaster-argb, module:coolermaster-mm712 |
 | `CorsairCommanderCoreController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-commander-core |
 | `CorsairDRAMController` | SMBus/I2C | 1 | 0 | 0 | 1 | 0 | — |
 | `CorsairHydro2Controller` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -534,7 +534,7 @@ hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
 | iGame GeForce RTX 5080 Ultra W OC | `ColorfulGPUController` | I2C/PCI (GPU) | 10de:2c02:7377:1501 | — | — | not-implemented |
 | iGame GeForce RTX 2070 SUPER Advanced OC-V | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 10de:1e84:7377:1401 | — | — | not-implemented |
 | iGame GeForce RTX 2070 SUPER Advanced OC-V | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 10de:1e84:7377:140a | — | — | not-implemented |
-| Cooler Master ARGB | `CoolerMasterController` | USB HID | 2516:1011 | — | — | not-implemented |
+| Cooler Master ARGB | `CoolerMasterController` | USB HID | 2516:1011 | module:coolermaster-argb | direct colour | implemented |
 | Cooler Master ARGB Gen 2 A1 | `CoolerMasterController` | USB HID | 2516:0173 | — | — | not-implemented |
 | Cooler Master ARGB Gen 2 A1 Mini | `CoolerMasterController` | USB HID | 2516:01cb | — | — | not-implemented |
 | Cooler Master ARGB Gen 2 A1 V2 | `CoolerMasterController` | USB HID | 2516:01c9 | — | — | not-implemented |
