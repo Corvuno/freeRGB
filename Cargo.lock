@@ -3043,6 +3043,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-logitech-hidpp20"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-luxafor"
 version = "0.1.0"
 dependencies = [

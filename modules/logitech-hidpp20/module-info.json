@@ -1,0 +1,5 @@
+{
+  "name": "Logitech G502 X PLUS (OpenRGB port)",
+  "origin": { "project": "OpenRGB", "url": "https://gitlab.com/CalcProgrammer1/OpenRGB", "commit": "a4d6ce27d8c031390cefa133e18d0257e3b898f2" },
+  "vendors": ["046D=Logitech"]
+}

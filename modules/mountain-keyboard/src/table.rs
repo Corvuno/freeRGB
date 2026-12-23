@@ -10,7 +10,11 @@ pub struct Detector {
     pub usage_page: u16,
     pub usage: u16,
 }
-fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
+/// Everest (`MountainKeyboardController`). The Everest 60 uses another protocol
+/// whose upstream files are GPL-2.0-only, so it stays unported.
+pub const EVEREST_PID: u16 = 0x0001;
+
+pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
     DETECTORS.iter().find(|d| {
         d.vid == i.vid
             && d.pid == i.pid
@@ -20,19 +24,16 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
     })
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
-    let d = detector(i);
+    let d = device(i);
+    let supported = d.is_some_and(|d| d.pid == EVEREST_PID);
     Identification {
-        supported: false,
+        supported,
         model: d.map(|x| x.name.to_string()),
         kind: d.map(|_| DeviceKind::Keyboard),
-        reason: Some(if d.is_some() {
-            "Mountain keyboard protocol is not ported; only the HID detector is inventoried"
-                .to_string()
-        } else {
-            "no Mountain keyboard HID detector for this interface".to_string()
-        }),
+        reason: match (d, supported) {
+            (_, true) => None,
+            (Some(_), false) => Some("Mountain Everest 60 protocol is not ported".into()),
+            (None, _) => Some("no Mountain keyboard HID detector for this interface".into()),
+        },
     }
-}
-pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
-    detector(i)
 }

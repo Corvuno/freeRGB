@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
+hardware-verified: 2, implemented: 929, blocked: 1, not-implemented: 1210.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 928 | 0 | 245 |
+| USB HID | 1175 | 2 | 929 | 0 | 244 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -153,7 +153,7 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | `ManliGPUController` | I2C/PCI (GPU) | 1 | 0 | 0 | 0 | 1 | — |
 | `MintakaKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `MNTKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
-| `MountainKeyboardController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
+| `MountainKeyboardController` | USB HID | 3 | 0 | 1 | 0 | 2 | module:mountain-keyboard |
 | `MSI3ZoneController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:msi-3-zone |
 | `MSIClutchController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `MSIGPUController` | I2C/PCI (GPU) | 130 | 0 | 0 | 0 | 130 | — |
@@ -1462,7 +1462,7 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | VSG Mintaka | `MintakaKeyboardController` | USB HID | 05ac:0256 | — | — | not-implemented |
 | MNT Pocket Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d06 | — | — | not-implemented |
 | MNT Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d02 | — | — | not-implemented |
-| Mountain Everest | `MountainKeyboardController` | USB HID | 3282:0001 | — | — | not-implemented |
+| Mountain Everest | `MountainKeyboardController` | USB HID | 3282:0001 | module:mountain-keyboard | direct colour | implemented |
 | Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0005 | — | — | not-implemented |
 | Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0006 | — | — | not-implemented |
 | MSI 3-Zone Laptop | `MSI3ZoneController` | USB HID | 1770:ff00 | module:msi-3-zone | direct colour | implemented |

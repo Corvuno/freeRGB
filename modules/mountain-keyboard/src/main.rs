@@ -19,7 +19,7 @@ fn main() {
                 id.supported.then(|| {
                     serde_json::json!({
                         "name": d.name, "kind": id.kind.unwrap(),
-                        "vid": d.vid, "pid": d.pid, "interface": d.interface,
+                        "vid": d.vid, "pid": d.pid, "interface": d.interface, "usage_page": d.usage_page, "usage": d.usage,
                     })
                 })
             })
@@ -27,5 +27,5 @@ fn main() {
         println!("{}", serde_json::to_string_pretty(&devices).unwrap());
         return;
     }
-    freergb_module_api::sdk::run(freergb_module_mountain_keyboard::MountainKeyboard);
+    freergb_module_api::sdk::run(freergb_module_mountain_keyboard::MountainKeyboard::default());
 }
