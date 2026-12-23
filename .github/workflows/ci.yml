@@ -177,6 +177,11 @@ jobs:
 
   windows-release:
     name: windows release smoke
+    # A smoke test does not need the size optimisations of a published build
+    # (Cargo.toml, profile.release); without them this job stays quick.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
@@ -216,6 +221,11 @@ jobs:
 
   linux-release:
     name: linux release smoke
+    # A smoke test does not need the size optimisations of a published build
+    # (Cargo.toml, profile.release); without them this job stays quick.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest

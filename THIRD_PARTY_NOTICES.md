@@ -17,7 +17,7 @@ this generator are listed under [Not covered](#not-covered).
 
 freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 
-## Rust crates (613)
+## Rust crates (620)
 
 | Crate | Version | License | Authors | Repository | License texts |
 |---|---|---|---|---|---|
@@ -71,6 +71,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | bitflags | 1.3.2 | MIT/Apache-2.0 | The Rust Project Developers | https://github.com/bitflags/bitflags | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-14435fbcd2) |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/bitflags/bitflags | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-14435fbcd2) |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-5ff5253f2c) |
+| block-buffer | 0.12.3 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-775a3e20a9) |
 | blocking | 1.7.0 | Apache-2.0 OR MIT | (not declared) | https://github.com/smol-rs/blocking | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | borsh | 1.9.0 | MIT OR Apache-2.0 | Near Inc | https://github.com/near/borsh-rs | [LICENSE-APACHE](#text-8e72b9bd2b), [LICENSE-MIT](#text-30fefc3a7d) |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 | Nick Fitzgerald | https://github.com/fitzgen/bumpalo | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-5662394beb) |
@@ -100,6 +101,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT | Stjepan Glavina; Taiki Endo; John Nunley | https://github.com/smol-rs/concurrent-queue | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | const-field-offset | 0.2.1 | MIT OR Apache-2.0 | Slint Developers | https://github.com/slint-ui/slint | [LICENSES/Apache-2.0.txt](#text-c274f80372), [LICENSES/MIT.txt](#text-c3b1b78bc8) |
 | const-field-offset-macro | 0.2.1 | MIT OR Apache-2.0 | Slint Developers | https://github.com/slint-ui/slint | [LICENSES/Apache-2.0.txt](#text-c274f80372), [LICENSES/MIT.txt](#text-c3b1b78bc8) |
+| const-oid | 0.10.3 | Apache-2.0 OR MIT | RustCrypto Developers | https://github.com/RustCrypto/formats | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-ea753cf1e3) |
 | const-oid | 0.9.6 | Apache-2.0 OR MIT | RustCrypto Developers | https://github.com/RustCrypto/formats/tree/master/const-oid | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-045a1c4f9a) |
 | convert_case | 0.10.0 | MIT | rutrum | https://github.com/rutrum/convert-case | [LICENSE](#text-aed7b1758e) |
 | cookie-factory | 0.3.3 | MIT | Geoffroy Couprie; Pierre Chifflier | https://github.com/rust-bakery/cookie-factory | none in package |
@@ -114,6 +116,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 | (not declared) | https://github.com/crossbeam-rs/crossbeam | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-5a7d13c671) |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | (not declared) | https://github.com/crossbeam-rs/crossbeam | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-5a7d13c671) |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-692b160496) |
+| crypto-common | 0.2.2 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-dec912e37f) |
 | ctor | 0.10.1 | Apache-2.0 OR MIT | Matt Mastracci | https://github.com/mmastrac/rust-ctor | [LICENSE-APACHE](#text-6dc0e068dc), [LICENSE-MIT](#text-bccaa8b6c0) |
 | cursor-icon | 1.2.0 | MIT OR Apache-2.0 OR Zlib | Kirill Chibisov | https://github.com/rust-windowing/cursor-icon | [LICENSE-APACHE](#text-b35bf2f42f), [LICENSE-MIT](#text-0e4063eaae), [LICENSE-ZLIB](#text-3d51f0acff) |
 | curve25519-dalek | 4.1.3 | BSD-3-Clause | Isis Lovecruft; Henry de Valence | https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek | [LICENSE](#text-82771e440a) |
@@ -124,6 +127,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | derive_more | 2.1.1 | MIT | Jelte Fennema | https://github.com/JelteF/derive_more | [LICENSE](#text-4a4d43f3f9) |
 | derive_more-impl | 2.1.1 | MIT | Jelte Fennema | https://github.com/JelteF/derive_more | [LICENSE](#text-4a4d43f3f9) |
 | digest | 0.10.7 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-9c5127ab88) |
+| digest | 0.11.3 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-c8d7f4fd61) |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 | Jane Lusby | https://github.com/yaahc/displaydoc | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | dlib | 0.5.3 | MIT | Elinor Berger | https://github.com/elinorbgr/dlib | [LICENSE.txt](#text-10e5daea68) |
 | document-features | 0.2.12 | MIT OR Apache-2.0 | Slint Developers | https://github.com/slint-ui/document-features | [LICENSE-APACHE](#text-c274f80372), [LICENSE-MIT](#text-431b0387e5) |
@@ -219,6 +223,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | http-body | 1.1.0 | MIT | Carl Lerche; Lucio Franco; Sean McArthur | https://github.com/hyperium/http-body | [LICENSE](#text-57f841bc97) |
 | http-body-util | 0.1.5 | MIT | Carl Lerche; Lucio Franco; Sean McArthur | https://github.com/hyperium/http-body | [LICENSE](#text-57f841bc97) |
 | httparse | 1.10.1 | MIT OR Apache-2.0 | Sean McArthur | https://github.com/seanmonstar/httparse | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-8502803ceb) |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hybrid-array | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-a1aa15c389) |
 | hyper | 1.12.0 | MIT | Sean McArthur | https://github.com/hyperium/hyper | [LICENSE](#text-05f344491a) |
 | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT | (not declared) | https://github.com/rustls/hyper-rustls | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-ISC](#text-af6da3f3f6), [LICENSE-MIT](#text-a3320aa8d1) |
 | hyper-util | 0.1.21 | MIT | Sean McArthur | https://github.com/hyperium/hyper-util | [LICENSE](#text-e7d622e478) |
@@ -292,6 +297,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | lyon_extra | 1.1.0 | MIT OR Apache-2.0 | Nicolas Silva | https://github.com/nical/lyon | none in package |
 | lyon_geom | 1.0.20 | MIT OR Apache-2.0 | Nicolas Silva | https://github.com/nical/lyon | none in package |
 | lyon_path | 1.0.19 | MIT OR Apache-2.0 | Nicolas Silva | https://github.com/nical/lyon | none in package |
+| lzma-rust2 | 0.27.0 | Apache-2.0 | (not declared) | https://github.com/hasenbanck/lzma-rust2/ | [LICENSE](#text-43070e2d4e) |
 | matchers | 0.2.0 | MIT | Eliza Weisman | https://github.com/hawkw/matchers | [LICENSE](#text-2aca90f05d) |
 | memchr | 2.8.3 | Unlicense OR MIT | Andrew Gallant; bluss | https://github.com/BurntSushi/memchr | [COPYING](#text-65314a6c96), [LICENSE-MIT](#text-154c1af2b3), [UNLICENSE](#text-ca2abdf695) |
 | memmap2 | 0.9.11 | MIT OR Apache-2.0 | Dan Burkert; Yevhenii Reizner; The Contributors | https://github.com/RazrFalcon/memmap2-rs | [LICENSE-APACHE](#text-57239f6e54), [LICENSE-MIT](#text-c18ee669ba) |
@@ -412,6 +418,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | (not declared) | https://github.com/toml-rs/toml | [LICENSE-APACHE](#text-4e3938f8fe), [LICENSE-MIT](#text-4498464c28) |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 | Anthony Ramine | https://github.com/nox/serde_urlencoded | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-b5dae95324) |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-4031faf621) |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-535a6aa345) |
 | sharded-slab | 0.1.7 | MIT | Eliza Weisman | https://github.com/hawkw/sharded-slab | [LICENSE](#text-23c3dce12b) |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | Michal 'vorner' Vaner; Masaki Hara | https://github.com/vorner/signal-hook | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-aaac889d0a) |
 | signature | 2.2.0 | Apache-2.0 OR MIT | RustCrypto Developers | https://github.com/RustCrypto/traits/tree/master/signature | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-7d9f551458) |
@@ -2215,9 +2222,9 @@ DEALINGS IN THE SOFTWARE.
 
 <a id="text-43070e2d4e"></a>
 
-### as-raw-xcb-connection 1.0.1 and 21 more
+### as-raw-xcb-connection 1.0.1 and 22 more
 
-Applies to: as-raw-xcb-connection 1.0.1, codespan-reporting 0.13.1, cpal 0.17.3, imgref 1.12.3, kurbo 0.13.2, lru-slab 0.1.3, nohash-hasher 0.2.0, polycool 0.4.0, quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, siphasher 1.0.4, static_assertions 1.1.0, sys-locale 0.3.2, tinyvec 1.13.3, unicode-linebreak 0.1.5, utf8_iter 1.0.4, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.1, zune-core 0.5.5, zune-jpeg 0.5.17
+Applies to: as-raw-xcb-connection 1.0.1, codespan-reporting 0.13.1, cpal 0.17.3, imgref 1.12.3, kurbo 0.13.2, lru-slab 0.1.3, lzma-rust2 0.27.0, nohash-hasher 0.2.0, polycool 0.4.0, quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, siphasher 1.0.4, static_assertions 1.1.0, sys-locale 0.3.2, tinyvec 1.13.3, unicode-linebreak 0.1.5, utf8_iter 1.0.4, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.1, zune-core 0.5.5, zune-jpeg 0.5.17
 
 ~~~text
                                  Apache License
@@ -3150,9 +3157,9 @@ THE SOFTWARE.
 
 <a id="text-59013a5c8d"></a>
 
-### base64ct 1.8.3 and 12 more
+### base64ct 1.8.3 and 18 more
 
-Applies to: base64ct 1.8.3, block-buffer 0.10.4, chacha20 0.10.2, const-oid 0.9.6, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, der 0.7.10, digest 0.10.7, pkcs8 0.10.2, sha2 0.10.9, signature 2.2.0, spki 0.7.3
+Applies to: base64ct 1.8.3, block-buffer 0.10.4, block-buffer 0.12.3, chacha20 0.10.2, const-oid 0.10.3, const-oid 0.9.6, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, crypto-common 0.2.2, der 0.7.10, digest 0.10.7, digest 0.11.3, hybrid-array 0.4.16, pkcs8 0.10.2, sha2 0.10.9, sha2 0.11.3, signature 2.2.0, spki 0.7.3
 
 ~~~text
                               Apache License
@@ -3743,6 +3750,40 @@ Applies to: block-buffer 0.10.4
 
 ~~~text
 Copyright (c) 2018-2019 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
+<a id="text-775a3e20a9"></a>
+
+### block-buffer 0.12.3
+
+Applies to: block-buffer 0.12.3
+
+~~~text
+Copyright (c) 2018-2025 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -4719,6 +4760,40 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~
 
+<a id="text-ea753cf1e3"></a>
+
+### const-oid 0.10.3 and 1 more
+
+Applies to: const-oid 0.10.3, cpufeatures 0.3.1
+
+~~~text
+Copyright (c) 2020-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
 <a id="text-045a1c4f9a"></a>
 
 ### const-oid 0.9.6
@@ -4791,40 +4866,6 @@ Applies to: cpufeatures 0.2.17
 
 ~~~text
 Copyright (c) 2020-2025 The RustCrypto Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-~~~
-
-<a id="text-ea753cf1e3"></a>
-
-### cpufeatures 0.3.1
-
-Applies to: cpufeatures 0.3.1
-
-~~~text
-Copyright (c) 2020-2026 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5587,6 +5628,40 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
+<a id="text-dec912e37f"></a>
+
+### crypto-common 0.2.2
+
+Applies to: crypto-common 0.2.2
+
+~~~text
+Copyright (c) 2021-2026 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
 <a id="text-6dc0e068dc"></a>
 
 ### ctor 0.10.1 and 3 more
@@ -6248,6 +6323,41 @@ SOFTWARE.
 Applies to: digest 0.10.7
 
 ~~~text
+Copyright (c) 2017 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
+<a id="text-c8d7f4fd61"></a>
+
+### digest 0.11.3
+
+Applies to: digest 0.11.3
+
+~~~text
+Copyright (c) 2017-2025 RustCrypto Developers
 Copyright (c) 2017 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
@@ -9695,6 +9805,40 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+~~~
+
+<a id="text-a1aa15c389"></a>
+
+### hybrid-array 0.4.16
+
+Applies to: hybrid-array 0.4.16
+
+~~~text
+Copyright (c) 2022-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ~~~
 
 <a id="text-05f344491a"></a>
@@ -15758,6 +15902,43 @@ Applies to: sha2 0.10.9
 Copyright (c) 2006-2009 Graydon Hoare
 Copyright (c) 2009-2013 Mozilla Foundation
 Copyright (c) 2016 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
+<a id="text-535a6aa345"></a>
+
+### sha2 0.11.3
+
+Applies to: sha2 0.11.3
+
+~~~text
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated

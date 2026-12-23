@@ -196,6 +196,14 @@ glib = { path = "vendor/glib" }
 # interpreter is far slower than in release builds, so heavy effects miss the
 # 250 ms per-frame deadline in debug test runs (Windows package job). Optimise
 # only the interpreter crates; everything else keeps fast debug builds.
+# Releases are downloaded by everyone, so they are built for size: symbols are
+# dropped and the linker may inline and discard across crates. Thin LTO keeps
+# the memory and time of a release build close to what they were.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
 [profile.dev.package.wasmi]
 opt-level = 3
 [profile.dev.package.wasmi_core]

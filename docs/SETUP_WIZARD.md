@@ -10,6 +10,9 @@ English texts live in its own `locales/`.
 
 - **Action**: chosen from the version registered in Windows. An existing
   installation keeps its folder and shortcuts.
+- **Package**: the files are appended to the setup program, each as its own XZ
+  stream (`payload.rs`), which keeps the download small and still allows single
+  files to be unpacked. The XZ checksum turns damaged data into an error.
 - **Replacing files**: everything is unpacked next to its target first, then
   swapped in together. If a swap fails, the previous files come back.
 - **Motherboard support** (PawnIO driver and service) is off unless already
