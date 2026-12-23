@@ -16,7 +16,6 @@ export global Profiles {
 export component ProfilesPage inherits VerticalLayout {
     PageHeader {
         title: Tr.t("profileview.title");
-        hint: Profiles.tab == 0 ? Tr.t("profileview.description") : "";
         VerticalLayout {
             alignment: center;
             Tabs { options: [Tr.t("profileview.title"), Tr.t("profileview.auto")]; selected <=> Profiles.tab; }
@@ -24,7 +23,7 @@ export component ProfilesPage inherits VerticalLayout {
     }
     if Profiles.tab == 1: AppRules { vertical-stretch: 1; }
     if Profiles.tab == 0: Scroll {
-        if !Profiles.available: EmptyState { icon: Icons.bookmark; title: Tr.t("profileview.off.title"); text: Tr.t("profileview.off.text"); }
+        if !Profiles.available: EmptyState { icon: Icons.bookmark; title: Tr.t("profileview.off.title"); }
         if Profiles.available: Section {
             title: Tr.t("profileview.save");
             HorizontalLayout {

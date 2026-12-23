@@ -7,6 +7,7 @@ use crate::lighting::{sources, STAGE_ASPECT};
 use crate::scene;
 use crate::ui::{DeviceRow, Devices, SensorRow, SetupRow, Tone, Turn};
 use freergb_core::{Orientation, Region};
+use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::Cell;
@@ -119,11 +120,13 @@ pub fn init(ctx: &Ctx) {
 
     let c = ctx.clone();
     g.on_light_test(move |id| {
-        c.act(
-            "modules.light_test",
-            json!({ "devices": [id.as_str()] }),
-            "",
-        )
+        let params = json!({ "devices": [id.as_str()] });
+        c.call("modules.light_test", params, |ctx, reply| match reply {
+            Ok(_) | Err(CallError::Superseded) => {}
+            // The service refuses only devices that are gone.
+            Err(CallError::Rpc { .. }) => ctx.toast_error(&t("devices.testFailed")),
+            Err(error) => ctx.fail(&error),
+        });
     });
     let setup = |method: &'static str| {
         let c = ctx.clone();

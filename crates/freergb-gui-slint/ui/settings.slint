@@ -86,7 +86,6 @@ export component SettingsPage inherits VerticalLayout {
             Separator { }
             Row {
                 title: Tr.t("settings.language.label");
-                hint: Tr.t("settings.language.hint");
                 VerticalLayout {
                     alignment: center;
                     Select { width: 240px; label: Tr.t("settings.language.label"); options: Settings.languages; selected <=> Settings.language; picked(i) => { Settings.set-language(i); } }
@@ -96,7 +95,6 @@ export component SettingsPage inherits VerticalLayout {
         Section {
             title: Tr.t("settings.updates");
             description: Settings.update-message;
-            hint: Tr.t("settings.updates.hint");
             HorizontalLayout {
                 alignment: start;
                 spacing: 8px;

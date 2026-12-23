@@ -8,6 +8,7 @@ mod automation;
 mod cooling;
 mod ctx;
 mod devices;
+mod effect_texts;
 mod headers;
 mod i18n;
 mod keyboard;

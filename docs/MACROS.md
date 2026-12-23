@@ -25,8 +25,9 @@ Max 128 steps, 1–20 repeats, 10 s per delay, 60 s aggregate delay, 1024 bytes 
 text step. One macro at a time; cancellation stops subsequent steps. Each render
 tick executes at most one step. OS text/key output may take additional time.
 
-Windows text/key injection uses Enigo 0.6.1 and requires daemon
-`--enable-input-macros`. It sends to the foreground application. Add a delay to
+Windows text/key injection uses Enigo 0.6.1. It is off until the user switches on
+"Macros may type text and press keys", which the editor shows for macros with such
+steps (`macros.input.enable`), or the daemon runs with `--enable-input-macros`. It sends to the foreground application. Add a delay to
 switch focus before execution. Tests never inject real input. Linux text/key
 execution is currently rejected; RGB macros work through the shared engine.
 

@@ -155,6 +155,7 @@ pub const ALLOWED: &[&str] = &[
     "macros.run",
     "macros.cancel",
     "macros.status",
+    "macros.input.enable",
 ];
 
 /// High-frequency writes (slider drags) whose older queued values are obsolete.

@@ -19,7 +19,6 @@ export struct StepRow {
     alt: bool,
     shift: bool,
     meta: bool,
-    hint: string,
 }
 export struct MacroRow { name: string, detail: string, selected: bool }
 
@@ -42,6 +41,12 @@ export global Macros {
     in property <bool> confirm-delete;
     in property <string> running;
     in property <string> error;
+    // Why the opened macro cannot run here.
+    in property <string> blocked;
+    // The permission to type, for macros that need it.
+    in property <bool> may-type-shown;
+    in-out property <bool> may-type;
+    callback allow-typing(bool);
 
     in property <bool> recording;
     in-out property <bool> record-text;
@@ -286,7 +291,6 @@ component Step inherits Rectangle {
                     }
                 }
             }
-            if root.data.hint != "": Muted { text: root.data.hint; wrap: word-wrap; font-size: Theme.text-xs; }
         }
     }
 }
@@ -294,7 +298,6 @@ component Step inherits Rectangle {
 // Focus-scoped capture: only keys typed while the pad has the focus are sent.
 component RecordingPanel inherits Section {
     title: Tr.t("macros.recordingPanel.macroRecording");
-    description: Tr.t("macros.recordingPanel.recordingUnsavedFocusedPadOnly30S");
     if Macros.record-summary != "": Muted { text: Macros.record-summary; }
     if Macros.record-text: area := TextArea {
         label: Tr.t("macros.recordingPanel.recordingPad");
@@ -391,6 +394,16 @@ component Editor inherits Section {
             edited(i) => { Macros.add-type = i; Macros.add-step(); }
         }
     }
+    if Macros.blocked != "": Banner {
+        tone: warning;
+        icon: Icons.info;
+        text: Macros.blocked;
+    }
+    if Macros.may-type-shown: SwitchRow {
+        title: Tr.t("macros.input.allow");
+        checked <=> Macros.may-type;
+        toggled(v) => { Macros.allow-typing(v); }
+    }
     if Macros.problem != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Macros.problem; }
     Separator { }
     HorizontalLayout {
@@ -417,8 +430,7 @@ component Editor inherits Section {
 component DeviceKeys inherits Scroll {
     Section {
         title: Tr.t("macros.deviceKeysPanel.deviceMacroKeys");
-        hint: Tr.t("macros.deviceKeysPanel.assignMappedF6F10KeysTypingKeys");
-        Banner { tone: warning; icon: Icons.info; text: Tr.t("macros.deviceKeysPanel.sourceNotice"); }
+        if Macros.devices.length > 0: Banner { tone: warning; icon: Icons.info; text: Tr.t("macros.deviceKeysPanel.sourceNotice"); }
         if Macros.devices.length == 0: Muted { text: Tr.t("macros.deviceKeysPanel.noDevices"); wrap: word-wrap; }
         if Macros.devices.length > 0: HorizontalLayout {
             spacing: 8px;
@@ -432,8 +444,8 @@ component DeviceKeys inherits Scroll {
             Txt { text: entry; horizontal-stretch: 1; overflow: elide; }
             Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("macros.deviceKeysPanel.remove") + " " + entry; clicked => { Macros.unassign(i); } }
         }
-        Separator { }
-        SwitchRow {
+        if Macros.devices.length > 0 || Macros.keys-enabled: Separator { }
+        if Macros.devices.length > 0 || Macros.keys-enabled: SwitchRow {
             title: Tr.t("macros.deviceKeysPanel.enableDeviceMacroKeysForThisSession");
             checked <=> Macros.keys-enabled;
             toggled(v) => { Macros.set-keys-enabled(v); }

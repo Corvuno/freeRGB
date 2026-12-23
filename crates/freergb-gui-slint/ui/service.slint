@@ -47,7 +47,7 @@ export component OfflinePage inherits VerticalLayout {
         horizontal-alignment: center;
         accessible-role: text;
     }
-    if Service.state == ServiceState.idle: Muted { text: root.failed ? Service.problem : Tr.t("service.off"); horizontal-alignment: center; wrap: word-wrap; accessible-role: text; }
+    if Service.state == ServiceState.idle && root.failed: Muted { text: Service.problem; horizontal-alignment: center; wrap: word-wrap; accessible-role: text; }
     if Service.state == ServiceState.idle && Service.can-start: HorizontalLayout {
         alignment: center;
         padding-top: 8px;
@@ -58,7 +58,6 @@ export component OfflinePage inherits VerticalLayout {
 export component ServiceSection inherits Section {
     in property <bool> connected;
     title: Tr.t("settings.about.service");
-    description: Tr.t("service.off");
     if Service.login-available: SwitchRow { title: Tr.t("service.login"); checked <=> Service.login; toggled(v) => { Service.set-login(v); } }
     if Access.devices != "": HorizontalLayout {
         spacing: 16px;

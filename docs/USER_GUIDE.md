@@ -75,7 +75,7 @@ Profiles live in `%APPDATA%\freeRGB\profiles\`. Copy the folder to back it up.
 
 - **Macros** (available): the Macros page builds sequences of colour, effect,
   brightness, delay, text and key steps. Sending text or keys to other programs
-  needs the daemon option `--enable-input-macros` and goes to whichever window
+  works on Windows once you switch it on in the macro, and goes to whichever window
   has focus, so add a delay that lets you switch windows. Global shortcuts are
   opt-in per session. See [MACROS.md](MACROS.md).
 - **Recording macros** (available, simulated verification only): choose

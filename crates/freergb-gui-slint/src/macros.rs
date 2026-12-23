@@ -70,8 +70,27 @@ fn key_label(key: &str) -> String {
         "volume_up" => t("macros.stepEditor.volumeUp"),
         "volume_down" => t("macros.stepEditor.volumeDown"),
         "volume_mute" => t("macros.stepEditor.mute"),
-        _ => key.to_owned(),
+        "enter" => t("macros.key.enter"),
+        "space" => t("macros.key.space"),
+        "backspace" => t("macros.key.backspace"),
+        "escape" => "Esc".into(),
+        "tab" => "Tab".into(),
+        "up" => "↑".into(),
+        "down" => "↓".into(),
+        "left" => "←".into(),
+        "right" => "→".into(),
+        "ctrl" => "Ctrl".into(),
+        "alt" => "Alt".into(),
+        "shift" => "Shift".into(),
+        "meta" if cfg!(windows) => "Win".into(),
+        "meta" => "Super".into(),
+        _ => key.to_uppercase(),
     }
+}
+
+/// Typing steps work on Windows only, and only once the user allowed them.
+fn may_type(status: &Value) -> bool {
+    cfg!(windows) && status["input_enabled"] == true
 }
 
 /// The recording vocabulary name of a Slint key event, if it has one.
@@ -189,7 +208,7 @@ fn position(list: &[String], value: &str) -> i32 {
         .map_or(-1, |i| i as i32)
 }
 
-fn step_row(step: &MacroStep, fields_model: &Rc<VecModel<Field>>, input_enabled: bool) -> StepRow {
+fn step_row(step: &MacroStep, fields_model: &Rc<VecModel<Field>>) -> StepRow {
     let kind = serde_json::to_value(step)
         .ok()
         .and_then(|v| v["type"].as_str().map(str::to_owned))
@@ -257,17 +276,6 @@ fn step_row(step: &MacroStep, fields_model: &Rc<VecModel<Field>>, input_enabled:
             choose(&mut row, chord_keys(), main);
         }
     }
-    let needs_input = matches!(
-        step,
-        MacroStep::Text { .. }
-            | MacroStep::Key { .. }
-            | MacroStep::Chord { .. }
-            | MacroStep::KeyDown { .. }
-            | MacroStep::KeyUp { .. }
-    );
-    if needs_input && !input_enabled {
-        row.hint = t("macros.stepEditor.needsTheServiceStartedWithEnableInput").into();
-    }
     update_fields(fields_model, extra);
     row
 }
@@ -330,7 +338,6 @@ fn show(ctx: &Ctx, state: &Shared) {
     let g = ui.global::<Macros>();
     let library = ctx.slice("macros");
     let status = ctx.slice("macro_status");
-    let input = status["input_enabled"] == true;
     let mut s = state.borrow_mut();
     let s = &mut *s;
 
@@ -342,7 +349,7 @@ fn show(ctx: &Ctx, state: &Shared) {
         .steps
         .iter()
         .zip(&s.fields)
-        .map(|(step, fields)| step_row(step, fields, input))
+        .map(|(step, fields)| step_row(step, fields))
         .collect();
     let same = s.steps.row_count() == rows.len()
         && rows
@@ -374,7 +381,15 @@ fn show(ctx: &Ctx, state: &Shared) {
     g.set_can_save(!stored && !name.is_empty() && problem.is_empty());
     g.set_problem(problem.into());
     g.set_saved(stored);
-    g.set_can_run(stored && running.is_empty());
+    let types = s.draft.needs_input();
+    g.set_can_run(stored && running.is_empty() && (!types || may_type(&status)));
+    g.set_blocked(if types && !cfg!(windows) {
+        t("macros.input.windowsOnly").into()
+    } else {
+        "".into()
+    });
+    g.set_may_type_shown(types && cfg!(windows));
+    g.set_may_type(status["input_enabled"] == true);
     g.set_can_delete(s.selected.is_some());
     g.set_confirm_delete(s.confirm_delete);
     g.set_running(running.into());
@@ -385,11 +400,7 @@ fn show(ctx: &Ctx, state: &Shared) {
             if r.text_mode {
                 String::new()
             } else {
-                format!(
-                    "{} · {}",
-                    tf("macros.recordedKeys", &[("n", &r.events.to_string())]),
-                    t("macros.recordingPanel.recordIntoThePadNothingIsSaved")
-                )
+                tf("macros.recordedKeys", &[("n", &r.events.to_string())])
             }
             .into(),
         );
@@ -550,9 +561,6 @@ fn record_end(ctx: &Ctx, state: &Shared, keep: bool, notice: Option<&str>) {
                 Ok(draft) => {
                     state_after.borrow_mut().open(None, draft);
                     ctx.ui().global::<Macros>().set_name("".into());
-                    ctx.toast(&t(
-                        "macros.recordingPanel.reviewTheDraftThenSaveItExplicitly",
-                    ));
                     show(ctx, &state_after);
                 }
                 Err(error) => ctx.toast_error(&error),
@@ -620,6 +628,16 @@ fn record_key(ctx: &Ctx, state: &Shared, text: &str, pressed: bool) {
 }
 
 fn run(ctx: &Ctx, name: &str) {
+    let types = serde_json::from_value::<MacroDefinition>(ctx.slice("macros")[name].clone())
+        .is_ok_and(|definition| definition.needs_input());
+    if types && !cfg!(windows) {
+        return ctx.toast_error(&t("macros.input.windowsOnly"));
+    }
+    if types && !may_type(&ctx.slice("macro_status")) {
+        // The editor holds the switch.
+        ctx.ui().global::<Macros>().invoke_select(name.into());
+        return;
+    }
     ctx.act(
         "macros.run",
         json!({ "name": name }),
@@ -796,6 +814,19 @@ pub fn init(ctx: &Ctx) {
                     show(ctx, &state);
                 }
                 Err(error) => ctx.fail(&error),
+            },
+        );
+    }));
+    g.on_allow_typing(handler!(|ctx, state, on| {
+        let state = state.clone();
+        ctx.call(
+            "macros.input.enable",
+            json!({ "enabled": on }),
+            move |ctx, reply| {
+                if let Err(error) = reply {
+                    ctx.fail(&error);
+                    show(ctx, &state);
+                }
             },
         );
     }));

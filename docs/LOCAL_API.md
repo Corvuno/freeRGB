@@ -56,6 +56,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `macros.save` / `macros.delete` | `{name,definition}` / `{name}` | Validate/store or delete |
 | `macros.run` / `macros.cancel` | `{name}` / – | Start saved definition or cancel subsequent steps |
 | `macros.status` | – | `{running,input_enabled,error}` |
+| `macros.input.enable` | `{enabled}` | `true`; whether macros may type text and press keys (off by default, saved; Windows only) |
 | `plugins.list` | – | `[{id,name,access,enabled,allowed,status,last_error,frames}]`; status null while stopped or awaiting start/conflict resolution |
 | `plugins.start` / `plugins.stop` | `{"id":"example-strip"}` | `true`; only IDs explicitly configured with `--plugin`; start occurs on next render tick |
 | `modules.status` | – | Setup state: `{first_run, cards:[{key,name,vendor,kind,phase,module,download_size,progress,error,configured,dismissed,builtin,installed,connected,engine_id,technical}], catalog, job, installed, trusted_release_key, light_test_remaining_s}`. See [hardware modules](HARDWARE_MODULES.md) |

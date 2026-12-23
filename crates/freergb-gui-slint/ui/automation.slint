@@ -2,7 +2,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Txt, Muted, Button, Select, Input, Section, SwitchRow, Separator, Scroll, Toggle, Banner, Tone } from "@freergb/kit.slint";
 
-export struct AppRuleRow { program: string, profile: int, profile-missing: string, cooling: int, cooling-missing: string, problem: string }
+export struct AppRuleRow { program: string, profile: int, profile-missing: string, cooling: int, cooling-missing: string, problem: string, unfinished: bool }
 export struct ShortcutRow { alt: bool, shift: bool, key: int, target: int, target-missing: string, problem: string }
 
 export global Automation {
@@ -64,7 +64,6 @@ export component AppRules inherits Scroll {
         // Without a rule there is nothing to switch on.
         if Automation.rules-enabled || Automation.rules.length > 0: SwitchRow {
             title: Tr.t("automation.apps.enable");
-            hint: Tr.t("automation.apps.text");
             description: Automation.foreground;
             enabled: Automation.rules-enabled || (Automation.supported && !Automation.rules-dirty && Automation.rules.length > 0);
             checked <=> Automation.rules-enabled;
@@ -72,7 +71,6 @@ export component AppRules inherits Scroll {
         }
         if Automation.rules-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.rules-error; }
         if Automation.rules.length > 0: Separator { }
-        if Automation.rules.length == 0: Muted { text: Tr.t("automation.apps.text"); wrap: word-wrap; }
         if Automation.rules.length > 0: HorizontalLayout {
             spacing: 8px;
             Column { text: Tr.t("macros.shortcutsPanel.program"); width: 210px; }
@@ -110,7 +108,7 @@ export component AppRules inherits Scroll {
                 }
                 Button { width: 36px; variant: ghost; icon: Icons.trash-2; label: Tr.named("automation.apps.remove", rule.program); clicked => { Automation.remove-rule(i); } }
             }
-            if rule.problem != "": Txt { text: rule.problem; color: Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
+            if rule.problem != "": Txt { text: rule.problem; color: rule.unfinished ? Theme.muted-foreground : Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
         }
         HorizontalLayout {
             alignment: start;
@@ -129,14 +127,12 @@ export component Shortcuts inherits Scroll {
         if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
         if Automation.shortcuts-enabled || Automation.shortcuts.length > 0: SwitchRow {
             title: Tr.t("automation.shortcuts.enable");
-            hint: Tr.t("automation.shortcuts.text");
             enabled: Automation.shortcuts-enabled || (Automation.supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
             checked <=> Automation.shortcuts-enabled;
             toggled(v) => { Automation.enable-shortcuts(v); }
         }
         if Automation.shortcuts-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.shortcuts-error; }
         if Automation.shortcuts.length > 0: Separator { }
-        if Automation.shortcuts.length == 0: Muted { text: Tr.t("automation.shortcuts.text"); wrap: word-wrap; }
         for row[i] in Automation.shortcuts: VerticalLayout {
             spacing: 6px;
             HorizontalLayout {

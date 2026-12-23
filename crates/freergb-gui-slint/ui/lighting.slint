@@ -27,6 +27,8 @@ export struct LayerRow { label: string, blend: string }
 
 export global Lighting {
     in property <[StageDevice]> devices;
+    // The service has answered and found none.
+    in property <bool> no-devices;
     in property <float> scene-width: 900;
     in property <float> scene-height: 300;
     in property <[EffectTile]> effects;
@@ -37,7 +39,6 @@ export global Lighting {
     in-out property <length> tile-width;
     in property <[string]> saved;
     in property <string> current-label;
-    in property <string> note;
     in property <bool> mirrors-screen;
     in property <[Field]> fields;
     in-out property <float> brightness: 1;
@@ -109,6 +110,7 @@ component DeviceBody inherits Rectangle {
 
 // The user's devices on a neutral desk; colour comes from their LEDs only.
 export component Stage inherits Rectangle {
+    callback open-devices();
     property <length> unit: min(min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height), 1.6px);
     property <length> ox: (self.width - Lighting.scene-width * unit) / 2;
     property <length> oy: (self.height - 18px - Lighting.scene-height * unit) / 2;
@@ -119,6 +121,16 @@ export component Stage inherits Rectangle {
     accessible-label: Lighting.current-label;
 
     TouchArea { clicked => { Lighting.select-device(""); } }
+    if Lighting.no-devices: VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        HorizontalLayout { alignment: center; Icon { size: 24px; source: Icons.plug; color: Theme.muted-foreground; } }
+        Txt { text: Tr.t("devices.empty.title"); font-weight: Theme.medium; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            Button { small: true; text: Tr.t("nav.devices"); icon: Icons.computer; clicked => { root.open-devices(); } }
+        }
+    }
     for device in Lighting.devices: Rectangle {
         x: root.ox + device.x * root.unit;
         y: root.oy + device.y * root.unit;
@@ -358,7 +370,6 @@ component TargetPicker inherits VerticalLayout {
         selected <=> Lighting.zone;
         picked(i) => { Lighting.select-zone(i); }
     }
-    if Lighting.target > 0 && !Lighting.own: Muted { text: Tr.t("lighting.target.follows"); wrap: word-wrap; }
     if Lighting.target > 0 && Lighting.target-error != "": Muted { text: Lighting.target-error; wrap: word-wrap; }
     if Lighting.target > 0 && Lighting.own: Button {
         small: true;
@@ -375,6 +386,7 @@ component TargetPicker inherits VerticalLayout {
 }
 
 export component LightingPage inherits VerticalLayout {
+    callback open-devices();
     PageHeader {
         title: Tr.t("lighting.title");
         VerticalLayout {
@@ -413,6 +425,7 @@ export component LightingPage inherits VerticalLayout {
                     max-height: 640px;
                     vertical-stretch: 1;
                     opacity: Lighting.on ? 1 : 0.4;
+                    open-devices => { root.open-devices(); }
                     TourSpot { target: TourTarget.stage; }
                 }
             }
@@ -453,7 +466,6 @@ export component LightingPage inherits VerticalLayout {
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: TargetPicker { }
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: Separator { }
                     Txt { text: Lighting.current-label; font-size: Theme.text-lg; font-weight: Theme.medium; wrap: word-wrap; }
-                    if Lighting.note != "": Muted { text: Lighting.note; wrap: word-wrap; }
                     gap: 16px;
                     if Lighting.layered: LayerEditor { }
                     if Lighting.mirrors-screen: ScreenSource { }

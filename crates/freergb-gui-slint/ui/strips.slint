@@ -38,7 +38,6 @@ export component StripDialog inherits Modal {
     take-focus: false;
     dismissed => { Strips.open = false; }
     init => { address.focus-input(); }
-    if Strips.editing == "": Muted { text: Tr.t("network.hint"); wrap: word-wrap; }
     SyncSelect { label: Tr.t("cooling.compositeCurvesSection.type"); options: Strips.kinds; source: Strips.kind; edited(i) => { Strips.kind = i; Strips.changed(); } }
     if Strips.kind == 2: Muted { text: Tr.t("network.yeelight"); wrap: word-wrap; }
     address := LabelledEntry {

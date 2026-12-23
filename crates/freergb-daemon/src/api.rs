@@ -1065,7 +1065,8 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         | "macros.delete"
         | "macros.run"
         | "macros.cancel"
-        | "macros.status" => lock(engine)
+        | "macros.status"
+        | "macros.input.enable" => lock(engine)
             .controls
             .call(method, &params)
             .map_err(invalid_params),

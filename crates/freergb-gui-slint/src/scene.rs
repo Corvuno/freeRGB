@@ -341,73 +341,246 @@ fn strip(leds: usize) -> Drawing {
     }
 }
 
+/// A compact board with a touchpad below.
+fn laptop() -> Drawing {
+    let mut keys = keyboard(61);
+    let (w, h) = (keys.w + 20.0, 214.0);
+    for led in &mut keys.leds {
+        led.x += 10.0;
+        led.y += 14.0;
+    }
+    Drawing {
+        w,
+        h,
+        bodies: vec![
+            (Part::Body, shape(0.0, 0.0, w, h, 13.0)),
+            (
+                Part::Well,
+                shape((w - 116.0) / 2.0, 134.0, 116.0, 68.0, 6.0),
+            ),
+        ],
+        leds: keys.leds,
+    }
+}
+
+fn keypad() -> Drawing {
+    let leds = (0..20u8).map(|i| {
+        let (column, row) = (f32::from(i % 5), f32::from(i / 5));
+        shape(9.0 + column * KEY, 9.0 + row * KEY, 15.5, 15.5, 3.5)
+    });
+    let (w, h) = (5.0 * KEY + 14.0, 142.0);
+    Drawing {
+        w,
+        h,
+        bodies: vec![
+            (Part::Body, shape(0.0, 0.0, w, h, 14.0)),
+            (Part::Well, shape(14.0, 92.0, w - 28.0, 36.0, 10.0)),
+        ],
+        leds: leds.collect(),
+    }
+}
+
+/// A bulb: its light is the one LED.
+fn lamp() -> Drawing {
+    Drawing {
+        w: 70.0,
+        h: 104.0,
+        bodies: vec![
+            (Part::Body, shape(0.0, 0.0, 70.0, 70.0, 35.0)),
+            (Part::Body, shape(21.0, 60.0, 28.0, 22.0, 4.0)),
+            (Part::Hub, shape(23.0, 85.0, 24.0, 6.0, 3.0)),
+            (Part::Hub, shape(27.0, 94.0, 16.0, 6.0, 3.0)),
+        ],
+        leds: vec![shape(8.0, 8.0, 54.0, 54.0, 27.0)],
+    }
+}
+
+/// Processor, memory and card slots, lit along both edges.
+fn mainboard() -> Drawing {
+    const SIDE: f32 = 184.0;
+    let mut bodies = vec![
+        (Part::Body, shape(0.0, 0.0, SIDE, SIDE, 9.0)),
+        (Part::Well, shape(48.0, 30.0, 52.0, 52.0, 5.0)),
+        (Part::Hub, shape(60.0, 42.0, 28.0, 28.0, 3.0)),
+    ];
+    bodies.extend((0..4u8).map(|i| {
+        let x = 114.0 + f32::from(i) * 11.0;
+        (Part::Well, shape(x, 18.0, 6.0, 78.0, 2.0))
+    }));
+    bodies.extend([112.0, 134.0, 156.0].map(|y| (Part::Well, shape(34.0, y, 108.0, 8.0, 2.0))));
+    let edge = |x: f32, count: u8| {
+        let led = move |i: u8| shape(x, 14.0 + f32::from(i) * 16.0, 6.0, 11.0, 3.0);
+        (0..count).map(led)
+    };
+    Drawing {
+        w: SIDE,
+        h: SIDE,
+        bodies,
+        leds: edge(12.0, 6).chain(edge(SIDE - 18.0, 10)).collect(),
+    }
+}
+
+/// A graphics card seen from its fans, with a lit bar.
+fn card() -> Drawing {
+    const W: f32 = 280.0;
+    const FAN: f32 = 80.0;
+    let mut bodies = vec![(Part::Body, shape(0.0, 0.0, W, 116.0, 11.0))];
+    for i in 0..3u8 {
+        let x = 10.0 + f32::from(i) * 90.0;
+        bodies.push((Part::Well, shape(x, 26.0, FAN, FAN, FAN / 2.0)));
+        bodies.push((Part::Hub, shape(x + 27.0, 53.0, 26.0, 26.0, 13.0)));
+    }
+    let leds = (0..20u8).map(|i| shape(11.0 + f32::from(i) * 13.0, 10.0, 11.0, 6.0, 3.0));
+    Drawing {
+        w: W,
+        h: 116.0,
+        bodies,
+        leds: leds.collect(),
+    }
+}
+
+/// A small box with the strip it drives.
+fn controller(leds: usize) -> Drawing {
+    const BOX: f32 = 84.0;
+    const DOWN: f32 = 54.0;
+    let mut strip = strip(leds);
+    let w = strip.w.max(BOX);
+    let left = (w - strip.w) / 2.0;
+    for part in &mut strip.bodies {
+        part.1.x += left;
+        part.1.y += DOWN;
+    }
+    for led in &mut strip.leds {
+        led.x += left;
+        led.y += DOWN;
+    }
+    let x = (w - BOX) / 2.0;
+    strip.bodies.extend([
+        (Part::Hub, shape(w / 2.0 - 1.5, 38.0, 3.0, 17.0, 0.0)),
+        (Part::Body, shape(x, 0.0, BOX, 40.0, 8.0)),
+    ]);
+    strip.bodies.extend((0..4u8).map(|i| {
+        let x = x + 12.0 + f32::from(i) * 16.0;
+        (Part::Well, shape(x, 14.0, 12.0, 12.0, 2.5))
+    }));
+    Drawing {
+        w,
+        h: strip.h + DOWN,
+        ..strip
+    }
+}
+
 /// What a device is drawn as, in the order of the stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Look {
+    Laptop,
     Keyboard,
+    Keypad,
     Mat,
     Mouse,
     Headset,
+    Lamp,
+    Mainboard,
+    Card,
     Fans,
     Cooler,
     Memory,
+    Controller,
     Strip,
 }
 
 impl Look {
-    /// Services report mats and many fan hubs as general lighting devices, so
-    /// for those the name decides.
+    /// The service has no kind of its own for many devices; for those the name
+    /// decides, and what nothing is known about is drawn as a strip.
     fn of(source: &Source) -> Self {
-        const MATS: [&str; 10] = [
-            "goliathus",
-            "firefly",
-            "strider",
-            "mouse mat",
-            "mousemat",
-            "mouse pad",
-            "mousepad",
-            "qck",
-            "balteus",
-            "polaris",
+        // Parts of names first, then whole words.
+        const NAMES: [(Look, &[&str], &[&str]); 7] = [
+            (
+                Look::Mat,
+                &[
+                    "goliathus",
+                    "firefly",
+                    "strider",
+                    "mouse mat",
+                    "mousemat",
+                    "mouse pad",
+                    "mousepad",
+                    "balteus",
+                    "polaris",
+                ],
+                &["qck"],
+            ),
+            (Look::Mainboard, &["motherboard", "mainboard"], &[]),
+            (
+                Look::Card,
+                &["geforce", "radeon", "graphics card"],
+                &["gpu", "rtx", "gtx"],
+            ),
+            (Look::Laptop, &["razer blade"], &["laptop", "notebook"]),
+            (Look::Fans, &[], &["fan", "fans"]),
+            (Look::Lamp, &[], &["lamp", "bulb"]),
+            (
+                Look::Controller,
+                &[],
+                &["controller", "hub", "commander", "node"],
+            ),
         ];
+        const KEYPADS: [&str; 5] = ["tartarus", "orbweaver", "nostromo", "keypad", "numpad"];
         let name = source.name.to_lowercase();
+        let has = |parts: &[&str]| parts.iter().any(|part| name.contains(part));
         match source.kind.as_str() {
+            "Keyboard" if has(&KEYPADS) => Self::Keypad,
             "Keyboard" => Self::Keyboard,
             "Mouse" => Self::Mouse,
             "Headset" => Self::Headset,
             "FanHub" => Self::Fans,
             "Cooler" => Self::Cooler,
             "Memory" => Self::Memory,
-            _ if MATS.iter().any(|mat| name.contains(mat)) => Self::Mat,
-            _ if name
-                .split(|c: char| !c.is_alphanumeric())
-                .any(|word| matches!(word, "fan" | "fans")) =>
-            {
-                Self::Fans
+            _ => {
+                // Strips of these makers have more LEDs than a bulb.
+                if source.leds <= 1 && matches!(source.vendor.as_str(), "LIFX" | "Yeelight") {
+                    return Self::Lamp;
+                }
+                let words: Vec<&str> = name.split(|c: char| !c.is_alphanumeric()).collect();
+                NAMES
+                    .iter()
+                    .find(|(_, parts, whole)| has(parts) || whole.iter().any(|w| words.contains(w)))
+                    .map_or(Self::Strip, |(look, ..)| *look)
             }
-            _ => Self::Strip,
         }
     }
 
     /// Things on the desk, things in the case, strips: each has its own rows.
     fn group(self) -> u8 {
         match self {
-            Self::Keyboard | Self::Mat | Self::Mouse | Self::Headset => 0,
-            Self::Fans | Self::Cooler | Self::Memory => 1,
-            Self::Strip => 2,
+            Self::Laptop
+            | Self::Keyboard
+            | Self::Keypad
+            | Self::Mat
+            | Self::Mouse
+            | Self::Headset
+            | Self::Lamp => 0,
+            Self::Mainboard | Self::Card | Self::Fans | Self::Cooler | Self::Memory => 1,
+            Self::Controller | Self::Strip => 2,
         }
     }
 }
 
 fn draw(look: Look, leds: usize) -> Drawing {
     let mut drawing = match look {
+        Look::Laptop => laptop(),
         Look::Keyboard => keyboard(leds),
+        Look::Keypad => keypad(),
         Look::Mouse => mouse(leds),
         Look::Mat => mat(),
+        Look::Lamp => lamp(),
+        Look::Mainboard => mainboard(),
+        Look::Card => card(),
         Look::Fans => fans((leds / FAN_LEDS).clamp(1, 4)),
         Look::Cooler => fans(1),
         Look::Memory => memory(),
         Look::Headset => headset(),
+        Look::Controller => controller(leds),
         Look::Strip => strip(leds),
     };
     drawing.leds.truncate(MAX_LEDS);
@@ -419,6 +592,7 @@ fn draw(look: Look, leds: usize) -> Drawing {
 pub struct Source {
     pub id: String,
     pub name: String,
+    pub vendor: String,
     pub kind: String,
     pub leds: usize,
     /// Real positions (0..1) of the LEDs, once known.
@@ -658,6 +832,7 @@ mod tests {
         Source {
             id: kind.into(),
             name: kind.into(),
+            vendor: String::new(),
             kind: kind.into(),
             leds,
             places: Vec::new(),
@@ -710,6 +885,34 @@ mod tests {
         assert_eq!(named("AURA Fan Hub", "LightingController"), Look::Fans);
         assert_eq!(named("Fantasy strip", "Other"), Look::Strip);
         assert_eq!(named("Firefly", "Mouse"), Look::Mouse);
+        let board = "ASUS Aura motherboard RGB/ARGB";
+        assert_eq!(named(board, "LightingController"), Look::Mainboard);
+        assert_eq!(named("KFA2 GeForce RTX 4070", "Other"), Look::Card);
+        assert_eq!(named("NZXT RGB Controller", "Other"), Look::Controller);
+        assert_eq!(named("Razer Blade 15 (2022)", "Other"), Look::Laptop);
+        assert_eq!(named("Razer Tartarus V2", "Keyboard"), Look::Keypad);
+        assert_eq!(named("Something new", "Other"), Look::Strip);
+        let mut light = source("LightingController", 1);
+        light.vendor = "LIFX".into();
+        assert_eq!(Look::of(&light), Look::Lamp);
+    }
+
+    #[test]
+    fn every_drawing_keeps_its_leds_inside() {
+        use Look::*;
+        for look in [
+            Laptop, Keyboard, Keypad, Mat, Mouse, Headset, Lamp, Mainboard, Card, Fans, Cooler,
+            Memory, Controller, Strip,
+        ] {
+            for leds in [1, 3, 20, 61, 87, 104, 300] {
+                let d = draw(look, leds);
+                assert!(!d.leds.is_empty());
+                for s in d.leds.iter().chain(d.bodies.iter().map(|(_, s)| s)) {
+                    assert!(s.x >= -0.01 && s.x + s.w <= d.w + 0.01, "{look:?} {leds}");
+                    assert!(s.y >= -0.01 && s.y + s.h <= d.h + 0.01, "{look:?} {leds}");
+                }
+            }
+        }
     }
 
     #[test]

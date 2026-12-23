@@ -214,7 +214,6 @@ component LiveForm inherits VerticalLayout {
 
 component BackgroundForm inherits VerticalLayout {
     spacing: 14px;
-    Muted { text: Tr.t("cooling.background.text"); wrap: word-wrap; }
     for row in Fans.background-rows: JobLine { data: row; }
     HorizontalLayout {
         spacing: 8px;

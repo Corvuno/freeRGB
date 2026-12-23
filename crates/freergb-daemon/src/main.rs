@@ -44,7 +44,8 @@ struct Args {
     #[cfg(windows)]
     #[arg(long,hide=true,value_parser=ipc::validate_instance,requires_all=["no_hardware","no_state"])]
     ipc_instance: Option<String>,
-    /// Allow user-triggered macros to send text/keys to the foreground app.
+    /// Allow user-triggered macros to send text/keys to the foreground app,
+    /// whatever the switch in the app says.
     #[arg(long)]
     enable_input_macros: bool,
     /// Test override: open ASUS Aura motherboard RGB even when vendor software
@@ -329,7 +330,7 @@ fn main() -> Result<()> {
         .iter()
         .map(|path| freergb_plugins::Manifest::load(path))
         .collect::<std::io::Result<Vec<_>>>()?;
-    engine.controls.input_enabled = args.enable_input_macros;
+    engine.controls.input_forced = args.enable_input_macros;
     if !args.no_hardware {
         // Connects only if switched on (openrgb.set); off by default.
         engine.openrgb.allow();

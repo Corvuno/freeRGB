@@ -113,6 +113,14 @@ fn binding_problems(bindings: &[Binding]) -> Vec<Option<&'static str>> {
         .collect()
 }
 
+/// Whether the entry only lacks its next step, which is no error yet.
+fn unfinished(problem: &str) -> bool {
+    matches!(
+        problem,
+        "automation.apps.needsExe" | "automation.apps.nothingChosen"
+    )
+}
+
 /// First free F6–F10 combination with Shift, then with Alt.
 fn free_binding(bindings: &[Binding]) -> Binding {
     let new = |function_key, alt| Binding {
@@ -226,6 +234,8 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
         .map(|(rule, problem)| {
             let cooled = rule.cooling_profile.as_deref().unwrap_or_default();
             let (profile, cool) = (choice(&lighting, &rule.profile), choice(&cooling, cooled));
+            // An empty row explains itself.
+            let problem = problem.filter(|_| !rule.executable.trim().is_empty());
             AppRuleRow {
                 program: rule.executable.as_str().into(),
                 profile,
@@ -233,6 +243,7 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
                 cooling: cool,
                 cooling_missing: missing(cool, cooled).into(),
                 problem: problem.map(t).unwrap_or_default().into(),
+                unfinished: problem.is_some_and(unfinished),
             }
         })
         .collect();
@@ -261,7 +272,12 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
                 key: i32::from(b.function_key) - 6,
                 target,
                 target_missing: missing(target, name).into(),
-                problem: problem.map(t).unwrap_or_default().into(),
+                // An empty choice explains itself.
+                problem: problem
+                    .filter(|p| *p != "automation.shortcuts.needsTarget")
+                    .map(t)
+                    .unwrap_or_default()
+                    .into(),
             }
         })
         .collect();

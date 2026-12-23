@@ -163,7 +163,7 @@ export component AppWindow inherits Window {
             // Without anything here the window could not grow.
             if Onboarding.active: Rectangle { vertical-stretch: 1; }
             // Made anew after the setup, whose tiles have another size.
-            if Shell.page == 0 && !Shell.offline && !Onboarding.active: LightingPage { vertical-stretch: 1; }
+            if Shell.page == 0 && !Shell.offline && !Onboarding.active: LightingPage { vertical-stretch: 1; open-devices => { Shell.page = 1; Shell.page-changed(1); } }
             if Shell.page == 1 && !Shell.offline: DevicesPage { vertical-stretch: 1; }
             if Shell.page == 2 && !Shell.offline: ProfilesPage { vertical-stretch: 1; }
             if Shell.page == 3 && !Shell.offline: CoolingPage { vertical-stretch: 1; }

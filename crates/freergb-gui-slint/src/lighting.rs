@@ -1,6 +1,7 @@
 //! Lighting page: live stage, effect tiles, inspector and the layer editor.
 
 use crate::ctx::Ctx;
+use crate::effect_texts;
 use crate::i18n::{t, tf};
 use crate::live;
 use crate::matrix::{self, Matrix};
@@ -184,7 +185,15 @@ pub fn init(ctx: &Ctx, software: bool) {
         }
     }));
     g.on_select_installed(handler!(|ctx, state, id| {
-        if let Some(spec) = installed_spec(&ctx.slice("marketplace"), &id) {
+        // Choosing it again would reset its settings.
+        let new = {
+            let s = state.borrow();
+            let own = targets::shown(&s.owns, &s.main, s.target.as_ref()).2;
+            let same =
+                matches!(&s.spec, EffectSpec::Marketplace { id: active, .. } if *active == *id);
+            !same || (s.target.is_some() && !own)
+        };
+        if let (true, Some(spec)) = (new, installed_spec(&ctx.slice("marketplace"), &id)) {
             pick(ctx, state, spec);
         }
     }));
@@ -294,24 +303,35 @@ pub fn init(ctx: &Ctx, software: bool) {
         show_spec(ctx, state);
     }));
     g.on_layer_remove(handler!(|ctx, state, i| {
+        let i = i as usize;
+        {
+            // The layer being edited stays the same one.
+            let mut s = state.borrow_mut();
+            if i < s.layer {
+                s.layer -= 1;
+            }
+        }
         edit(ctx, state, |spec| {
             if let EffectSpec::Layers { layers } = spec {
-                if layers.len() > 1 && (i as usize) < layers.len() {
-                    layers.remove(i as usize);
+                if layers.len() > 1 && i < layers.len() {
+                    layers.remove(i);
                 }
             }
         });
     }));
     g.on_layer_move(handler!(|ctx, state, i, by| {
-        let target = (i + by).max(0) as usize;
+        let (from, to) = (i as usize, (i + by).max(0) as usize);
         edit(ctx, state, |spec| {
             if let EffectSpec::Layers { layers } = spec {
-                if target < layers.len() && (i as usize) < layers.len() {
-                    layers.swap(i as usize, target);
+                if from.max(to) < layers.len() {
+                    layers.swap(from, to);
                 }
             }
         });
-        state.borrow_mut().layer = target;
+        {
+            let mut s = state.borrow_mut();
+            s.layer = after_swap(s.layer, from, to);
+        }
         show_spec(ctx, state);
     }));
     g.on_layer_set_effect(handler!(|ctx, state, i| {
@@ -390,6 +410,7 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
             g.set_on(!paused);
         }
         "devices" => {
+            g.set_no_devices(value.as_array().is_some_and(Vec::is_empty));
             show_devices(ctx, state, value);
             read_owns(ctx, state, value);
         }
@@ -404,6 +425,17 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
         }
         "marketplace" => show_installed(ctx, state, value),
         _ => {}
+    }
+}
+
+/// Where the layer at `at` is after two layers changed places.
+fn after_swap(at: usize, a: usize, b: usize) -> usize {
+    if at == a {
+        b
+    } else if at == b {
+        a
+    } else {
+        at
     }
 }
 
@@ -445,7 +477,7 @@ fn installed_effects(status: &Value) -> Vec<(&str, &str, [slint::Color; 2])> {
                 return None;
             }
             let preview = [0, 1].map(|i| hex_color(p["preview"][i].as_str()));
-            Some((id, p["name"].as_str().unwrap_or(id), preview))
+            Some((id, effect_texts::of(p).0, preview))
         })
         .collect()
 }
@@ -491,6 +523,7 @@ pub fn sources(devices: &Value) -> Vec<scene::Source> {
         .map(|d| scene::Source {
             id: d["info"]["id"].as_str().unwrap_or_default().to_owned(),
             name: d["info"]["name"].as_str().unwrap_or_default().to_owned(),
+            vendor: d["info"]["vendor"].as_str().unwrap_or_default().to_owned(),
             kind: d["info"]["kind"].as_str().unwrap_or("Other").to_owned(),
             leds: d["leds"].as_u64().unwrap_or(0) as usize,
             places: Vec::new(),
@@ -1179,18 +1212,6 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
         .into(),
     );
     g.set_mirrors_screen(name == "screen_ambience");
-    let note = match name {
-        "audio_pulse" => "lighting.note.audioPulse",
-        "audio_spectrum" => "lighting.note.audioSpectrum",
-        "screen_ambience" => "lighting.note.screen",
-        "layers" => "lighting.layer.note",
-        _ => "",
-    };
-    g.set_note(if note.is_empty() {
-        "".into()
-    } else {
-        t(note).into()
-    });
     let EffectSpec::Layers { layers } = &s.spec else {
         g.set_layered(false);
         update_fields(&s.fields, fields(&s.spec));
@@ -1328,6 +1349,11 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_edited_layer_stays_the_same_after_a_swap() {
+        assert_eq!([0, 1, 2, 3].map(|at| after_swap(at, 1, 2)), [0, 2, 1, 3]);
     }
 
     #[test]

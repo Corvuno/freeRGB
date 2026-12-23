@@ -315,7 +315,6 @@ component LayoutTab inherits HorizontalLayout {
         }
         if Devices.can-save-layouts && Devices.rows.length > 0: Section {
             title: Tr.t("layout.saved");
-            hint: Tr.t("layout.saved.hint");
             for name in Devices.layouts: HorizontalLayout {
                 spacing: 4px;
                 Button { small: true; variant: ghost; icon: Icons.bookmark; text: name; label: Tr.named("profileview.load", name); clicked => { Devices.load-layout(name); } }
@@ -355,7 +354,6 @@ export component DevicesPage inherits Rectangle {
     VerticalLayout {
         PageHeader {
             title: Tr.t("devices.title");
-            hint: Devices.tab == 1 ? Tr.t("layout.description") : "";
             if Devices.tab == 1 && Devices.rows.length > 0: VerticalLayout {
                 alignment: center;
                 Button { icon: Icons.layout-dashboard; text: Tr.t("layout.arrange"); clicked => { Devices.arrange(); } }
@@ -392,7 +390,7 @@ export component DevicesPage inherits Rectangle {
             KeyboardSection { }
         }
         if Devices.tab == 1 && Devices.rows.length > 0: LayoutTab { vertical-stretch: 1; }
-        if Devices.tab == 1 && Devices.rows.length == 0: Scroll { EmptyState { icon: Icons.plug; title: Tr.t("layout.empty.title"); text: Tr.t("layout.empty.text"); } }
+        if Devices.tab == 1 && Devices.rows.length == 0: Scroll { EmptyState { icon: Icons.plug; title: Tr.t("layout.empty.title"); } }
         if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
     }
     if Strips.open: StripDialog { width: 100%; height: 100%; }
