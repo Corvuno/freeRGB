@@ -5023,10 +5023,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "24f0:2037",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
+   "implementation": "module:das-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Das Keyboard Q5 RGB",
@@ -5034,10 +5034,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "24f0:2020",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
+   "implementation": "module:das-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Das Keyboard Q5S RGB",
@@ -5045,10 +5045,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "24f0:209a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:das-keyboard: Das Keyboard detector is inventoried but the complete keyboard protocol is not ported"
+   "implementation": "module:das-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "DDP",
@@ -8873,10 +8873,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "2f0e:0102",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:fnatic-streak: Fnatic Streak detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:fnatic-streak",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Fnatic Streak",
@@ -8884,10 +8884,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "2f0e:0101",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:fnatic-streak: Fnatic Streak detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:fnatic-streak",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Fnatic Streak65",
@@ -8898,7 +8898,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:fnatic-streak: Fnatic Streak detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:fnatic-streak: Fnatic Streak65 direct packet is not ported (upstream sets one colour only)"
   },
   {
    "name": "Framework Desktop",

@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
+hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 914 | 0 | 259 |
+| USB HID | 1175 | 2 | 919 | 0 | 254 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -72,7 +72,7 @@ hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 | `CrucialController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
 | `CryorigH7QuadLumiController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:cryorig-h7-quad-lumi |
 | `DarkProject` | USB HID | 1 | 0 | 1 | 0 | 0 | module:dark-project |
-| `DasKeyboardController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
+| `DasKeyboardController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:das-keyboard |
 | `DDPController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `DebugController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `DMXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -96,7 +96,7 @@ hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 | `EVisionKeyboardController` | USB HID | 15 | 0 | 13 | 0 | 2 | module:evision-keyboard |
 | `FanBusController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `FaustusController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `FnaticStreakController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
+| `FnaticStreakController` | USB HID | 3 | 0 | 2 | 0 | 1 | module:fnatic-streak |
 | `FrameworkDesktopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `GaiZongGaiKeyboardController` | USB HID | 9 | 0 | 5 | 0 | 4 | module:gaizonggai |
 | `GalaxGPUController` | I2C/PCI (GPU) | 10 | 0 | 0 | 0 | 10 | — |
@@ -687,9 +687,9 @@ hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 | Crucial Ballistix | `CrucialController` | SMBus/I2C | dynamic | — | — | not-implemented |
 | CRYORIG H7 Quad Lumi | `CryorigH7QuadLumiController` | USB HID | 1e71:1712 | module:cryorig-h7-quad-lumi | direct colour | implemented |
 | Dark Project KD3B V2 | `DarkProject` | USB HID | 195d:2061 | module:dark-project | direct colour | implemented |
-| Das Keyboard Q4 RGB | `DasKeyboardController` | USB HID | 24f0:2037 | — | — | not-implemented |
-| Das Keyboard Q5 RGB | `DasKeyboardController` | USB HID | 24f0:2020 | — | — | not-implemented |
-| Das Keyboard Q5S RGB | `DasKeyboardController` | USB HID | 24f0:209a | — | — | not-implemented |
+| Das Keyboard Q4 RGB | `DasKeyboardController` | USB HID | 24f0:2037 | module:das-keyboard | direct colour | implemented |
+| Das Keyboard Q5 RGB | `DasKeyboardController` | USB HID | 24f0:2020 | module:das-keyboard | direct colour | implemented |
+| Das Keyboard Q5S RGB | `DasKeyboardController` | USB HID | 24f0:209a | module:das-keyboard | direct colour | implemented |
 | DDP | `DDPController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Debug Controllers | `DebugController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | DMX | `DMXController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
@@ -1037,8 +1037,8 @@ hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 | EVision Keyboard 320F:5084 | `EVisionKeyboardController` | USB HID | 320f:5084 | module:evision-keyboard | direct colour | implemented |
 | FanBus | `FanBusController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Faustus | `FaustusController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| Fnatic miniStreak | `FnaticStreakController` | USB HID | 2f0e:0102 | — | — | not-implemented |
-| Fnatic Streak | `FnaticStreakController` | USB HID | 2f0e:0101 | — | — | not-implemented |
+| Fnatic miniStreak | `FnaticStreakController` | USB HID | 2f0e:0102 | module:fnatic-streak | direct colour | implemented |
+| Fnatic Streak | `FnaticStreakController` | USB HID | 2f0e:0101 | module:fnatic-streak | direct colour | implemented |
 | Fnatic Streak65 | `FnaticStreakController` | USB HID | 2f0e:0105 | — | — | not-implemented |
 | Framework Desktop | `FrameworkDesktopController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | GaiZhongGai 17 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4771 | module:gaizonggai | direct colour | implemented |
