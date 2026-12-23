@@ -23,7 +23,7 @@ export struct StageDevice {
 }
 export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
 export struct Field {
-    key: string, label: string, is-color: bool,
+    key: string, label: string, is-color: bool, is-switch: bool,
     value: float, minimum: float, maximum: float, step: float, text: string, color: color,
 }
 export struct LayerRow { label: string, blend: string }
@@ -337,7 +337,15 @@ component Fields inherits VerticalLayout {
             value: field.color;
             changed(c) => { Lighting.set-color(field.key, c); }
         }
-        if !field.is-color: SliderField {
+        if field.is-switch: toggle := SwitchRow {
+            // A flipped switch lets go of its binding, so follow the model by hand.
+            property <bool> on: field.value >= 0.5;
+            changed on => { self.checked = self.on; }
+            title: field.label;
+            checked: field.value >= 0.5;
+            toggled(v) => { Lighting.set-number(field.key, v ? 1 : 0); }
+        }
+        if !field.is-color && !field.is-switch: SliderField {
             label: field.label;
             value-text: field.text;
             value: field.value;

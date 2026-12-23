@@ -1930,11 +1930,11 @@
     {
       "id": "poison",
       "name": "Poison",
-      "description": "Drifting violet smoke with magenta ripples spreading through it.",
+      "description": "Layers of purple smoke, light and dark, with two more colours and ripples flowing through.",
       "category": "Ambient",
       "preview": [
         "#4a08f0",
-        "#f012c8"
+        "#ffa000"
       ],
       "parameters": [
         {
@@ -1960,10 +1960,74 @@
           "max": 1,
           "default": 0.5,
           "step": 0.01
+        },
+        {
+          "key": "deep",
+          "label": "Deep purple",
+          "min": 0,
+          "max": 16777215,
+          "default": 5570749,
+          "step": 1
+        },
+        {
+          "key": "middle",
+          "label": "Purple",
+          "min": 0,
+          "max": 16777215,
+          "default": 6947071,
+          "step": 1
+        },
+        {
+          "key": "bright",
+          "label": "Bright purple",
+          "min": 0,
+          "max": 16777215,
+          "default": 10879231,
+          "step": 1
+        },
+        {
+          "key": "extra1",
+          "label": "Extra colour 1",
+          "min": 0,
+          "max": 16777215,
+          "default": 16752640,
+          "step": 1
+        },
+        {
+          "key": "extra2",
+          "label": "Extra colour 2",
+          "min": 0,
+          "max": 16777215,
+          "default": 51360,
+          "step": 1
+        },
+        {
+          "key": "light",
+          "label": "Light layer",
+          "min": 0,
+          "max": 16777215,
+          "default": 15789055,
+          "step": 1
+        },
+        {
+          "key": "key_ripple",
+          "label": "Ripple on key press",
+          "min": 0,
+          "max": 1,
+          "default": 1,
+          "step": 1
+        },
+        {
+          "key": "key_ripple_color",
+          "label": "Ripple colour",
+          "min": 0,
+          "max": 16777215,
+          "default": 15789055,
+          "step": 1
         }
       ],
+      "version": "1.1.0",
       "permissions": [],
-      "version": "1.0.0",
       "api": 1,
       "publisher": {
         "id": "leotrax3d",
@@ -1971,9 +2035,9 @@
       },
       "artifact": {
         "target": "wasm32-unknown-unknown",
-        "url": "poison-1.0.0.wasm",
-        "size": 8042,
-        "sha256": "e4d52f8830f463877d4e77ff5cf6be25a93a17cac6e0a5a958ae9b7f890f7d64"
+        "url": "poison-1.1.0.wasm",
+        "size": 13081,
+        "sha256": "6dc2223809c71a71a2382701e27a39fa2976ad01499cfdd8e597ab70e8285067"
       }
     }
   ]

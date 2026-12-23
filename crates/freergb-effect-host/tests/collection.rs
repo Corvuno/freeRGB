@@ -14,10 +14,12 @@ fn catalog() -> Catalog {
     Catalog::parse(include_bytes!("../../../effects/development/catalog.json")).unwrap()
 }
 fn bytes(id: &str) -> Vec<u8> {
+    let catalog = catalog();
+    let version = &catalog.effects.iter().find(|e| e.id == id).unwrap().version;
     std::fs::read(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../effects/development")
-            .join(format!("{id}-1.0.0.wasm")),
+            .join(format!("{id}-{version}.wasm")),
     )
     .unwrap()
 }
@@ -94,6 +96,10 @@ fn collection_frames_layouts_limits_and_parameter_endpoints() {
             e.id
         );
         for (i, p) in e.parameters.iter().enumerate() {
+            // The service draws key ripples, not the effect.
+            if p.key.starts_with("key_ripple") {
+                continue;
+            }
             let mut changed = false;
             for v in [p.min, p.max, (p.min + p.max) * 0.5] {
                 let mut ps = params.clone();

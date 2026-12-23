@@ -264,11 +264,13 @@ fn zone_of(led: &str) -> &str {
     }
 }
 
-/// Captures an effect reads.
+/// What an effect needs from outside its own picture.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Needs {
     pub audio: bool,
     pub screen: bool,
+    /// Colour of the ripples key presses start on a keyboard that shows it.
+    pub ripple: Option<Rgb>,
 }
 
 impl Needs {
@@ -276,6 +278,7 @@ impl Needs {
         Self {
             audio: self.audio || other.audio,
             screen: self.screen || other.screen,
+            ripple: self.ripple.or(other.ripple),
         }
     }
 }
@@ -309,6 +312,16 @@ impl Running {
             canvas,
             fault,
         }
+    }
+
+    /// Carries the movement of a previous instance on.
+    pub fn resumed(mut self, start: Option<Instant>) -> Self {
+        self.start = start;
+        self
+    }
+
+    pub fn start(&self) -> Option<Instant> {
+        self.start
     }
 
     /// A stopped effect no longer needs anything.

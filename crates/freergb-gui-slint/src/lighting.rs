@@ -1028,6 +1028,13 @@ pub(crate) fn with_field(spec: &EffectSpec, key: &str, value: Value) -> Option<E
         Some(name) => object.get_mut("parameters")?.get_mut(name)?,
         None => object.get_mut(key)?,
     };
+    // Package parameters are numbers; a colour is one as 0xRRGGBB.
+    let packed = key
+        .starts_with("param:")
+        .then(|| serde_json::from_value::<Rgb>(value.clone()).ok())
+        .flatten()
+        .map(|c| json!(u32::from_be_bytes([0, c.r, c.g, c.b])));
+    let value = packed.unwrap_or(value);
     *slot = if slot.is_u64() && value.is_f64() {
         json!(value.as_f64()?.round() as u64)
     } else {
@@ -1162,7 +1169,8 @@ pub(crate) fn fields(spec: &EffectSpec) -> Vec<Field> {
     out
 }
 
-/// The sliders an installed effect declares in its package.
+/// The controls an installed effect declares in its package. Whole numbers up
+/// to 0xFFFFFF are colours, those up to 1 are switches, all else are sliders.
 fn package_fields(spec: &EffectSpec, status: &Value) -> Vec<Field> {
     let EffectSpec::Marketplace { id, parameters, .. } = spec else {
         return Vec::new();
@@ -1182,15 +1190,21 @@ fn package_fields(spec: &EffectSpec, status: &Value) -> Vec<Field> {
             let number = |name: &str| p[name].as_f64().map(|v| v as f32);
             let value = parameters.get(key).map(|v| *v as f32);
             let value = value.or_else(|| number("default"))?;
+            let (minimum, maximum) = (number("min")?, number("max")?);
+            let step = number("step").unwrap_or(0.01);
+            let whole = minimum == 0.0 && step == 1.0;
+            let [_, r, g, b] = (value as u32).to_be_bytes();
             Some(Field {
                 key: format!("param:{key}").into(),
                 label: p["label"].as_str().unwrap_or(key).into(),
+                is_color: whole && maximum == 16_777_215.0,
+                is_switch: whole && maximum == 1.0,
+                color: color(Rgb::new(r, g, b)),
                 value,
-                minimum: number("min")?,
-                maximum: number("max")?,
-                step: number("step").unwrap_or(0.01),
+                minimum,
+                maximum,
+                step,
                 text: format!("{value:.2}").into(),
-                ..Field::default()
             })
         })
         .collect()
@@ -1375,6 +1389,26 @@ mod tests {
         assert_eq!(shown.len(), 1, "disabled packages cannot be selected");
         assert_eq!((shown[0].0, shown[0].1), ("aurora", "Aurora"));
         assert_eq!(shown[0].2[1], hex_color(Some("#40ffb0")));
+    }
+
+    #[test]
+    fn whole_number_parameters_become_colours_and_switches() {
+        let mut status = tests_status::status();
+        status["packages"]["installed"][0]["parameters"] = json!([
+            {"key": "speed", "label": "Tint", "min": 0, "max": 16777215, "default": 0xffa000, "step": 1},
+            {"key": "intensity", "label": "Ripple", "min": 0, "max": 1, "default": 0, "step": 1},
+        ]);
+        let spec = installed_spec(&status, "aurora").unwrap();
+        let shown = package_fields(&spec, &status);
+        assert!(shown[0].is_color && !shown[0].is_switch);
+        assert_eq!(shown[0].color, color(Rgb::new(0xff, 0xa0, 0)));
+        assert!(shown[1].is_switch && !shown[1].is_color);
+        let teal = Rgb::new(0, 0xc8, 0xa0);
+        let next = with_field(&spec, &shown[0].key, json!(teal)).unwrap();
+        next.validate().unwrap();
+        assert_eq!(package_fields(&next, &status)[0].color, color(teal));
+        let on = with_field(&spec, &shown[1].key, json!(1.0)).unwrap();
+        assert_eq!(package_fields(&on, &status)[1].value, 1.0);
     }
 
     #[test]

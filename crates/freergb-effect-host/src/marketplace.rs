@@ -29,7 +29,11 @@ mod bundled_tests {
     #[test]
     fn an_online_catalog_keeps_the_effects_only_this_build_ships() {
         let embedded = Catalog::parse(include_bytes!("../../../effects/catalog.json")).unwrap();
-        for entry in embedded.effects.iter().filter(|e| e.version == "1.0.0") {
+        for entry in embedded
+            .effects
+            .iter()
+            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.1.0"))
+        {
             let bytes = bundled(&entry.id).expect("every bundled entry has its package");
             verified(entry, bytes).unwrap();
         }
@@ -399,7 +403,7 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
         "poison" => Some(include_bytes!(
-            "../../../effects/packages/poison-1.0.0.wasm"
+            "../../../effects/packages/poison-1.1.0.wasm"
         )),
         _ => None,
     }
@@ -1039,6 +1043,18 @@ impl Manager {
             .and_then(|(_, entry)| entry.contract())
             .map(|contract| contract.permissions)
             .unwrap_or_default()
+    }
+    /// Current value of each declared parameter.
+    pub fn values(
+        &self,
+        id: &str,
+        version: &str,
+        parameters: &BTreeMap<String, f64>,
+    ) -> Result<BTreeMap<String, f64>> {
+        let (_, entry) = self.stored(id, version)?;
+        let values = entry.values(parameters)?;
+        let keys = entry.parameters.iter().map(|p| p.key.clone());
+        Ok(keys.zip(values).collect())
     }
     pub(crate) fn package(
         &self,

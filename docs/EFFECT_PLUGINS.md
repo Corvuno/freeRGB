@@ -8,6 +8,17 @@ the daemon canvas. Existing package metadata and saved effect selections remain
 compatible. API 1 packages stop here; API 2 adds [inputs](#inputs-api-2). Unknown API versions, imports (including WASI), start functions,
 invalid frame pointers and out-of-range parameters fail closed.
 
+Parameters are always numbers, and the app picks the control from their range:
+
+- `min` 0, `max` 16777215, `step` 1: a colour picker. The value is `0xRRGGBB`.
+- `min` 0, `max` 1, `step` 1: a switch.
+- anything else: a slider.
+
+A switch with the key `key_ripple` lets key presses send a ripple over keyboards
+that show the effect, in the colour of the optional parameter `key_ripple_color`.
+The service draws it on the keyboard only. The effect never receives key presses,
+and nothing listens to the keyboard while the switch is off.
+
 ## Inputs (API 2)
 
 An effect with `"api": 2` can declare `permissions`. For each one it exports a

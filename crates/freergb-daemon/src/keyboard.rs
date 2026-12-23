@@ -1,6 +1,6 @@
 //! Optional per-user keyboard input and persistent reactive lighting policy.
 //! Captured scan positions stay in bounded memory; never trace/persist events.
-use freergb_effects::keyboard::{KeyPulses, ReactiveConfig};
+use freergb_effects::keyboard::{KeyPulses, KeyRipples, ReactiveConfig};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::PathBuf;
@@ -22,10 +22,13 @@ pub struct KeyboardReactive {
     pub config: ReactiveConfig,
     pulses: KeyPulses,
     preview: KeyPulses,
+    ripples: KeyRipples,
     path: Option<PathBuf>,
     error: Option<String>,
     pub capture_allowed: bool,
     pub macro_capture: bool,
+    /// A shown effect ripples on key presses.
+    pub ripple: bool,
     capture: Option<capture::Capture>,
     epoch: Option<Instant>,
 }
@@ -100,10 +103,13 @@ impl KeyboardReactive {
         }
         let now = self.now();
         self.preview.press(usage, now);
+        if self.ripple {
+            self.ripples.press(usage, now);
+        }
         Ok(())
     }
     pub fn tick(&mut self, has_target: bool) -> Vec<InputEvent> {
-        let wanted = (self.config.enabled || self.macro_capture)
+        let wanted = (self.config.enabled || self.macro_capture || self.ripple)
             && self.capture_allowed
             && has_target
             && cfg!(any(windows, target_os = "linux"));
@@ -124,6 +130,9 @@ impl KeyboardReactive {
                 for event in &events {
                     if let Some(at) = now.checked_sub(event.age_ms).filter(|_| event.pressed) {
                         self.pulses.press(event.usage, at);
+                        if self.ripple {
+                            self.ripples.press(event.usage, at);
+                        }
                     }
                 }
                 captured = events;
@@ -131,7 +140,27 @@ impl KeyboardReactive {
         }
         self.pulses.expire(now, self.config.fade_ms);
         self.preview.expire(now, self.config.fade_ms);
+        self.ripples.expire(now);
+        if !self.ripple {
+            self.ripples.clear();
+        }
         captured
+    }
+    fn elapsed(&self) -> u64 {
+        self.epoch.map_or(0, |e| {
+            e.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
+        })
+    }
+    /// Ripples of the effect a keyboard shows, in the colour set for it.
+    pub fn apply_ripples(
+        &self,
+        color: freergb_core::Rgb,
+        map: &std::collections::BTreeMap<u16, usize>,
+        layout: &freergb_core::LedLayout,
+        frame: &mut freergb_core::Frame,
+    ) {
+        self.ripples
+            .apply(color, self.config.iso, map, layout, frame, self.elapsed());
     }
     pub fn apply(
         &self,
@@ -142,9 +171,7 @@ impl KeyboardReactive {
         if !self.config.devices.contains(id) {
             return;
         }
-        let now = self.epoch.map_or(0, |e| {
-            e.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
-        });
+        let now = self.elapsed();
         if self.config.enabled {
             self.pulses.apply(&self.config, map, frame, now);
         }
@@ -154,6 +181,7 @@ impl KeyboardReactive {
         self.capture = None;
         self.pulses.clear();
         self.preview.clear();
+        self.ripples.clear();
     }
     pub fn disable(&mut self) -> Value {
         let mut config = self.config.clone();

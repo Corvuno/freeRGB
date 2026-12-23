@@ -2,13 +2,102 @@
   {
     "id": "poison",
     "name": "Poison",
-    "description": "Drifting violet smoke with magenta ripples spreading through it.",
+    "description": "Layers of purple smoke, light and dark, with two more colours and ripples flowing through.",
     "category": "Ambient",
-    "preview": ["#4a08f0", "#f012c8"],
+    "preview": [
+      "#4a08f0",
+      "#ffa000"
+    ],
     "parameters": [
-      {"key": "speed", "label": "Speed", "min": 0.1, "max": 3, "default": 1, "step": 0.05},
-      {"key": "brightness", "label": "Brightness", "min": 0, "max": 1, "default": 0.8, "step": 0.01},
-      {"key": "balance", "label": "Smoke to ripples", "min": 0, "max": 1, "default": 0.5, "step": 0.01}
-    ]
+      {
+        "key": "speed",
+        "label": "Speed",
+        "min": 0.1,
+        "max": 3,
+        "default": 1,
+        "step": 0.05
+      },
+      {
+        "key": "brightness",
+        "label": "Brightness",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "step": 0.01
+      },
+      {
+        "key": "balance",
+        "label": "Smoke to ripples",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "step": 0.01
+      },
+      {
+        "key": "deep",
+        "label": "Deep purple",
+        "min": 0,
+        "max": 16777215,
+        "default": 5570749,
+        "step": 1
+      },
+      {
+        "key": "middle",
+        "label": "Purple",
+        "min": 0,
+        "max": 16777215,
+        "default": 6947071,
+        "step": 1
+      },
+      {
+        "key": "bright",
+        "label": "Bright purple",
+        "min": 0,
+        "max": 16777215,
+        "default": 10879231,
+        "step": 1
+      },
+      {
+        "key": "extra1",
+        "label": "Extra colour 1",
+        "min": 0,
+        "max": 16777215,
+        "default": 16752640,
+        "step": 1
+      },
+      {
+        "key": "extra2",
+        "label": "Extra colour 2",
+        "min": 0,
+        "max": 16777215,
+        "default": 51360,
+        "step": 1
+      },
+      {
+        "key": "light",
+        "label": "Light layer",
+        "min": 0,
+        "max": 16777215,
+        "default": 15789055,
+        "step": 1
+      },
+      {
+        "key": "key_ripple",
+        "label": "Ripple on key press",
+        "min": 0,
+        "max": 1,
+        "default": 1,
+        "step": 1
+      },
+      {
+        "key": "key_ripple_color",
+        "label": "Ripple colour",
+        "min": 0,
+        "max": 16777215,
+        "default": 15789055,
+        "step": 1
+      }
+    ],
+    "version": "1.1.0"
   }
 ]

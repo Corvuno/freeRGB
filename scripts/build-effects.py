@@ -88,16 +88,18 @@ def main():
     for group, api, definitions in groups:
         for definition in definitions:
             ident = definition['id']
-            kept = released.get((ident, args.version))
+            # An effect that changed after its release carries its own version.
+            version = definition.get('version', args.version)
+            kept = released.get((ident, version))
             if kept and ident not in args.rebuild:
                 data = (packages / kept['artifact']['url']).read_bytes()
                 if hashlib.sha256(data).hexdigest() != kept['artifact']['sha256']:
-                    raise ValueError(f'{ident} {args.version} does not match the catalog')
+                    raise ValueError(f'{ident} {version} does not match the catalog')
                 entries.append(kept)
                 continue
             artifact = compile_guest(ROOT / f'effects/{group}/effect.rs', ident,
-                                     packages / f'{ident}-{args.version}.wasm', group != 'examples')
-            entries.append(dict(definition, permissions=definition.get('permissions', []), version=args.version, api=api,
+                                     packages / f'{ident}-{version}.wasm', group != 'examples')
+            entries.append(dict(definition, permissions=definition.get('permissions', []), version=version, api=api,
                                 publisher=dict(id='leotrax3d', name='freeRGB Team'),
                                 artifact=artifact))
     # Write the catalog only after every compilation succeeded.

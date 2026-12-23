@@ -294,6 +294,27 @@ pub struct PluginSummary {
     pub frames: u64,
 }
 
+/// Ripple colour when an effect's settings switch key ripples on. The effect
+/// itself never learns about key presses.
+fn key_ripple(values: &std::collections::BTreeMap<String, f64>) -> Option<freergb_core::Rgb> {
+    let on = values.get("key_ripple").is_some_and(|v| *v >= 0.5);
+    let color = values
+        .get("key_ripple_color")
+        .map_or(0x00ff_ffff, |v| *v as u32);
+    let [_, r, g, b] = color.to_be_bytes();
+    on.then_some(freergb_core::Rgb::new(r, g, b))
+}
+
+/// Device modules only name their keys.
+fn key_map(dev: &dyn RgbDevice) -> std::collections::BTreeMap<u16, usize> {
+    let map = dev.key_map();
+    if map.is_empty() && dev.info().kind == freergb_device_api::DeviceKind::Keyboard {
+        freergb_effects::keyboard::key_map_from_names(dev.layout())
+    } else {
+        map
+    }
+}
+
 /// Body of a device worker thread.
 fn run_worker(
     mut dev: Box<dyn RgbDevice>,
@@ -307,7 +328,7 @@ fn run_worker(
         let mut v = guard(view);
         let status = dev.status();
         if v.status != status || v.layout != *dev.layout() {
-            v.key_map = dev.key_map();
+            v.key_map = key_map(dev);
         }
         v.status = status;
         v.info = dev.info().clone();
@@ -790,7 +811,7 @@ impl Engine {
         let id_str = id.0.clone();
         tracing::info!(device = %id, name = %dev.info().name, "device added");
         let view = Arc::new(Mutex::new(View {
-            key_map: dev.key_map(),
+            key_map: key_map(dev.as_ref()),
             sensors: Vec::new(),
             sensor_snapshot_at: Instant::now(),
             info: dev.info().clone(),
@@ -1020,18 +1041,75 @@ impl Engine {
     fn needs_of(&self, spec: &EffectSpec) -> Needs {
         use freergb_effect_host::inputs::Permission;
         match (spec, &self.marketplace) {
-            (EffectSpec::Marketplace { id, version, .. }, Some(manager)) => {
+            (
+                EffectSpec::Marketplace {
+                    id,
+                    version,
+                    parameters,
+                },
+                Some(manager),
+            ) => {
                 let permissions = manager.permissions(id, version);
+                let values = manager.values(id, version, parameters).unwrap_or_default();
                 Needs {
                     audio: permissions.contains(&Permission::Audio),
                     screen: permissions.contains(&Permission::Screen),
+                    ripple: key_ripple(&values),
                 }
             }
             _ => Needs {
                 audio: spec.needs_audio(),
                 screen: spec.needs_screen(),
+                ripple: None,
             },
         }
+    }
+
+    /// Colour of the key ripples of the effect that covers a device.
+    fn ripple_on(&self, device: &str) -> Option<freergb_core::Rgb> {
+        let own = self
+            .device_effects
+            .get(device)
+            .and_then(|d| d.effect.as_ref())
+            .and_then(|spec| self.running.iter().find(|r| r.spec == *spec))
+            .filter(|r| r.error().is_none());
+        own.map_or(self.effect_needs, |r| r.needs()).ripple
+    }
+
+    /// Start time that lets a package go on where it is when only its settings
+    /// change. `speed` scales the time, so the time changes with it.
+    fn carried_start(
+        &self,
+        (old, start): (&EffectSpec, Instant),
+        new: &EffectSpec,
+    ) -> Option<Instant> {
+        let manager = self.marketplace.as_ref()?;
+        let read = |spec: &EffectSpec| match spec {
+            EffectSpec::Marketplace {
+                id,
+                version,
+                parameters,
+            } => {
+                let values = manager.values(id, version, parameters).ok()?;
+                Some((id.clone(), values.get("speed").copied().unwrap_or(1.0)))
+            }
+            _ => None,
+        };
+        let ((old_id, old_speed), (new_id, new_speed)) = (read(old)?, read(new)?);
+        if old_id != new_id || old_speed <= 0.0 || new_speed <= 0.0 {
+            return None;
+        }
+        let now = Instant::now();
+        let seconds = now.saturating_duration_since(start).as_secs_f64() * old_speed / new_speed;
+        now.checked_sub(Duration::try_from_secs_f64(seconds).ok()?)
+    }
+
+    /// The same for the effect of a device or zone.
+    fn carried_running(&self, new: &EffectSpec) -> Option<Instant> {
+        self.running
+            .iter()
+            .filter(|r| r.error().is_none())
+            .find_map(|r| self.carried_start((&r.spec, r.start()?), new))
     }
 
     /// Captures needed by the main effect and the running device effects.
@@ -1248,13 +1326,11 @@ impl Engine {
                 let fault = freergb_effect_host::runtime::WasmEffect::fault();
                 if let Some(effect) = self.load_package(&spec, &fault).map_err(SetError::Failed)? {
                     let needs = self.needs_of(&spec);
-                    started = Some(Running::new(
-                        spec,
-                        effect,
-                        needs,
-                        fault,
-                        Canvas::new(CANVAS_W, CANVAS_H),
-                    ));
+                    let start = self.carried_running(&spec);
+                    started = Some(
+                        Running::new(spec, effect, needs, fault, Canvas::new(CANVAS_W, CANVAS_H))
+                            .resumed(start),
+                    );
                 }
             }
         }
@@ -1320,6 +1396,7 @@ impl Engine {
             .filter(|spec| !self.running.iter().any(|r| r.spec == ***spec))
             .map(|spec| (*spec).clone())
             .collect();
+        let starts: Vec<_> = missing.iter().map(|s| self.carried_running(s)).collect();
         let before = self.running.len();
         self.running.retain(|r| wanted.contains(&&r.spec));
         if missing.is_empty()
@@ -1328,7 +1405,7 @@ impl Engine {
         {
             return;
         }
-        for spec in missing {
+        for (spec, start) in missing.into_iter().zip(starts) {
             let fault = freergb_effect_host::runtime::WasmEffect::fault();
             let effect = match self.load_package(&spec, &fault) {
                 Ok(effect) => effect.unwrap_or_else(|| spec.build()),
@@ -1339,13 +1416,10 @@ impl Engine {
                 }
             };
             let needs = self.needs_of(&spec);
-            self.running.push(Running::new(
-                spec,
-                effect,
-                needs,
-                fault,
-                Canvas::new(CANVAS_W, CANVAS_H),
-            ));
+            self.running.push(
+                Running::new(spec, effect, needs, fault, Canvas::new(CANVAS_W, CANVAS_H))
+                    .resumed(start),
+            );
         }
         // With the new effects listed, this starts exactly the captures needed.
         self.connect_inputs();
@@ -1399,6 +1473,7 @@ impl Engine {
                 .map_err(|e| format!("Effect was not activated: cannot save state ({e})"))?;
         }
         self.effect_needs = self.needs_of(&spec);
+        let start = self.carried_start((&self.spec, self.effect_start), &spec);
         let next = prepared.unwrap_or_else(|| spec.build());
         let previous = std::mem::replace(&mut self.effect, next);
         self.effect_fallback = if matches!(spec, EffectSpec::Marketplace { .. }) {
@@ -1415,7 +1490,7 @@ impl Engine {
         self.effect_fault = fault;
         self.activation_error = None;
         self.spec = spec;
-        self.effect_start = Instant::now();
+        self.effect_start = start.unwrap_or_else(Instant::now);
         self.connect_inputs();
         // Choosing an effect takes back what OpenRGB programs had coloured.
         self.openrgb_server.release();
@@ -1485,6 +1560,13 @@ impl Engine {
     pub fn tick(&mut self, now: Instant) {
         self.cooling_service.health.beat();
         self.record_channel_test();
+        let ripple = self.workers.iter().any(|w| {
+            let keyboard = {
+                let view = guard(&w.view);
+                view.status == DeviceStatus::Connected && !view.key_map.is_empty()
+            };
+            keyboard && self.ripple_on(&w.id.0).is_some()
+        });
         let has_keyboard = self.conflicts.is_empty()
             && self.workers.iter().any(|w| {
                 let view = guard(&w.view);
@@ -1492,9 +1574,11 @@ impl Engine {
                     && view.info.kind == freergb_device_api::DeviceKind::Keyboard
                     && !view.key_map.is_empty()
                     && (self.keyboard.config.devices.contains(&w.id.0)
-                        || self.device_macros.enabled)
+                        || self.device_macros.enabled
+                        || self.ripple_on(&w.id.0).is_some())
             });
         self.keyboard.macro_capture = self.device_macros.enabled;
+        self.keyboard.ripple = ripple;
         let events = self.keyboard.tick(has_keyboard);
         if !self.conflicts.is_empty() {
             self.device_macros.disable();
@@ -1670,6 +1754,10 @@ impl Engine {
             {
                 frame = pushed;
                 foreign = true;
+            }
+            if let Some(color) = self.ripple_on(&w.id.0).filter(|_| !foreign) {
+                self.keyboard
+                    .apply_ripples(color, &key_map, &layout, &mut frame);
             }
             self.keyboard.apply(&w.id.0, &key_map, &mut frame);
             if let Some((ids, color)) = &test_color {
@@ -2669,6 +2757,94 @@ mod tests {
         e.tick(Instant::now());
         assert!(wait_until(|| log.total() == 3));
         assert_eq!(log.last().unwrap(), Frame::solid(2, Rgb::BLUE));
+    }
+
+    #[test]
+    fn changed_settings_of_a_package_do_not_restart_its_movement() {
+        use freergb_effect_host::marketplace::Manager;
+        let root = std::env::temp_dir().join(format!("freergb-carried-{}", std::process::id()));
+        let manager = Manager::new(root.clone()).unwrap();
+        manager.install("poison").unwrap();
+        assert!(wait_until(|| !manager.busy()));
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
+        e.marketplace = Some(manager);
+        let poison = |parameters: &[(&str, f64)]| EffectSpec::Marketplace {
+            id: "poison".into(),
+            version: "1.1.0".into(),
+            parameters: parameters
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), *v))
+                .collect(),
+        };
+        let spec = poison(&[("speed", 1.0)]);
+        assert_eq!(e.needs_of(&spec).ripple, Some(Rgb::new(0xf0, 0xeb, 0xff)));
+        let quiet = poison(&[("key_ripple", 0.0)]);
+        assert_eq!(e.needs_of(&quiet).ripple, None);
+        let start = Instant::now().checked_sub(Duration::from_secs(8)).unwrap();
+        let elapsed = |next: &EffectSpec| {
+            let start = e.carried_start((&spec, start), next)?;
+            Some(start.elapsed().as_secs_f64().round())
+        };
+        assert_eq!(elapsed(&poison(&[("deep", 255.0)])), Some(8.0));
+        assert_eq!(elapsed(&poison(&[("speed", 2.0)])), Some(4.0));
+        assert_eq!(elapsed(&poison(&[("speed", 0.5)])), Some(16.0));
+        assert_eq!(elapsed(&EffectSpec::Solid { color: Rgb::RED }), None);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn effect_ripples_stay_on_the_keyboard_and_follow_the_switch() {
+        struct Named(VirtualDevice, DeviceInfo);
+        impl RgbDevice for Named {
+            fn info(&self) -> &DeviceInfo {
+                &self.1
+            }
+            fn layout(&self) -> &LedLayout {
+                self.0.layout()
+            }
+            fn connect(&mut self) -> Result<(), DeviceError> {
+                self.0.connect()
+            }
+            fn push_frame(&mut self, frame: &Frame) -> Result<(), DeviceError> {
+                self.0.push_frame(frame)
+            }
+            fn status(&self) -> DeviceStatus {
+                self.0.status()
+            }
+            fn disconnect(&mut self, color: Option<Rgb>) -> Result<(), DeviceError> {
+                self.0.disconnect(color)
+            }
+        }
+        let on = |v: f64| [("key_ripple".to_owned(), v)].into();
+        assert_eq!(key_ripple(&on(0.0)), None);
+        assert_eq!(key_ripple(&Default::default()), None);
+        assert_eq!(key_ripple(&on(1.0)), Some(Rgb::WHITE));
+
+        let mut layout = LedLayout::strip(2);
+        layout.leds[0].name = "Key: A".into();
+        let inner = VirtualDevice::new("keyboard", layout);
+        let fan = VirtualDevice::new("fan", LedLayout::strip(2));
+        let (keys, blades) = (inner.frame_log(), fan.frame_log());
+        let mut info = inner.info().clone();
+        info.kind = freergb_device_api::DeviceKind::Keyboard;
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
+        e.add_device(Box::new(Named(inner, info)));
+        e.add_device(Box::new(fan));
+        assert!(wait_until(|| e
+            .devices()
+            .iter()
+            .all(|d| d.status == DeviceStatus::Connected)));
+        e.effect_needs.ripple = Some(Rgb::RED);
+        e.tick(Instant::now());
+        e.keyboard.preview(4).unwrap();
+        e.tick(Instant::now());
+        assert!(wait_until(|| keys.last().unwrap().colors()[0].r > 100));
+        assert_eq!(blades.last().unwrap(), Frame::solid(2, Rgb::BLUE));
+        e.effect_needs.ripple = None;
+        e.tick(Instant::now());
+        assert!(wait_until(
+            || keys.last().unwrap() == Frame::solid(2, Rgb::BLUE)
+        ));
     }
 
     #[test]
