@@ -90,7 +90,7 @@ fn there_is_one_example_per_permission() {
             .iter()
             .any(|e| e.contract().unwrap().permissions == [permission]));
     }
-    assert_eq!(all.effects.iter().filter(|e| e.api == 1).count(), 28);
+    assert_eq!(all.effects.iter().filter(|e| e.api == 1).count(), 29);
 }
 
 #[test]

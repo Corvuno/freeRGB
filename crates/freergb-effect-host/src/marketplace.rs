@@ -24,6 +24,26 @@ use std::{
 pub const OFFICIAL: &str = "github:leotrax3d/freeRGB@effects";
 const COMMUNITY_OFF: &str = "Online community features are turned off. Enable them in the Marketplace privacy settings to rate effects or send reports.";
 #[cfg(test)]
+mod bundled_tests {
+    use super::*;
+    #[test]
+    fn an_online_catalog_keeps_the_effects_only_this_build_ships() {
+        let embedded = Catalog::parse(include_bytes!("../../../effects/catalog.json")).unwrap();
+        for entry in embedded.effects.iter().filter(|e| e.version == "1.0.0") {
+            let bytes = bundled(&entry.id).expect("every bundled entry has its package");
+            verified(entry, bytes).unwrap();
+        }
+        let mut online = embedded.clone();
+        online.effects.retain(|e| e.id != "poison");
+        // Equal again: the same sequence is no conflict when only our effect differs.
+        assert_eq!(with_bundled(online).unwrap(), embedded);
+        // A listed effect is never replaced by the bundled one.
+        let mut newer = embedded.clone();
+        newer.effects[0].version = "2.0.0".into();
+        assert_eq!(with_bundled(newer.clone()).unwrap(), newer);
+    }
+}
+#[cfg(test)]
 mod cancellation_tests {
     use super::*;
     #[test]
@@ -378,8 +398,21 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
         "temperaturlicht" => Some(include_bytes!(
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
+        "poison" => Some(include_bytes!(
+            "../../../effects/packages/poison-1.0.0.wasm"
+        )),
         _ => None,
     }
+}
+/// Adds the effects of this build that an online catalog does not list, so an
+/// effect that only this build ships stays available after a refresh.
+fn with_bundled(mut catalog: Catalog) -> Result<Catalog> {
+    for entry in Catalog::parse(include_bytes!("../../../effects/catalog.json"))?.effects {
+        if !catalog.effects.iter().any(|e| e.id == entry.id) {
+            catalog.effects.push(entry);
+        }
+    }
+    Ok(catalog)
 }
 /// A checked installation, ready to start.
 pub(crate) struct Package {
@@ -411,7 +444,7 @@ impl Manager {
             None
         };
         let catalog = if let Some(proof) = &proof {
-            proof.verify()?
+            with_bundled(proof.verify()?)?
         } else if bundled {
             Catalog::parse(include_bytes!("../../../effects/catalog.json"))?
         } else if root.join("catalog.json").exists() {
@@ -767,7 +800,10 @@ impl Manager {
                     } else {
                         None
                     };
-                    let catalog = Catalog::parse(&bytes)?;
+                    let mut catalog = Catalog::parse(&bytes)?;
+                    if manager.bundled {
+                        catalog = with_bundled(catalog)?;
+                    }
                     let mut s = manager.lock();
                     if catalog.sequence < s.catalog.sequence
                         || (catalog.sequence == s.catalog.sequence && catalog != s.catalog)

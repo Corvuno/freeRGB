@@ -49,7 +49,7 @@ fn development_install_is_offline_and_has_no_community_client() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(m.view().error.is_none(), "{:?}", m.view().error);
-    assert_eq!(m.view().catalog.len(), 31);
+    assert_eq!(m.view().catalog.len(), 32);
     for e in m.view().catalog {
         m.install_with(&e.id, &e.permissions).unwrap();
         let deadline = Instant::now() + Duration::from_secs(30);
@@ -61,7 +61,7 @@ fn development_install_is_offline_and_has_no_community_client() {
         m.load(&e.id, &e.version, &BTreeMap::new(), WasmEffect::fault())
             .unwrap();
     }
-    assert_eq!(m.view().installed.len(), 31);
+    assert_eq!(m.view().installed.len(), 32);
     assert!(!m.view().ratings.configured);
     assert!(m.view().ratings.error.is_none());
     drop(m);

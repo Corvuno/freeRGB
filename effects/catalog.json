@@ -1926,6 +1926,55 @@
         "size": 5046,
         "sha256": "0e6d5b6b953388f8e91a88b39b1d2d275058b542a29340b60d6c08e02d3dfb82"
       }
+    },
+    {
+      "id": "poison",
+      "name": "Poison",
+      "description": "Drifting violet smoke with magenta ripples spreading through it.",
+      "category": "Ambient",
+      "preview": [
+        "#4a08f0",
+        "#f012c8"
+      ],
+      "parameters": [
+        {
+          "key": "speed",
+          "label": "Speed",
+          "min": 0.1,
+          "max": 3,
+          "default": 1,
+          "step": 0.05
+        },
+        {
+          "key": "brightness",
+          "label": "Brightness",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "balance",
+          "label": "Smoke to ripples",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.01
+        }
+      ],
+      "permissions": [],
+      "version": "1.0.0",
+      "api": 1,
+      "publisher": {
+        "id": "leotrax3d",
+        "name": "freeRGB Team"
+      },
+      "artifact": {
+        "target": "wasm32-unknown-unknown",
+        "url": "poison-1.0.0.wasm",
+        "size": 8042,
+        "sha256": "e4d52f8830f463877d4e77ff5cf6be25a93a17cac6e0a5a958ae9b7f890f7d64"
+      }
     }
   ]
 }

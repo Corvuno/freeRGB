@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build import-free Rust WASM effects and size/SHA-256-bound catalogs.
 
-Every build contains the three examples, the 25 effects of the collection and the
-three effects with inputs (API 2). The default writes the bundled catalog in
+Every build contains the three examples, the 25 effects of the collection, the
+three effects with inputs (API 2) and Poison. The default writes the bundled catalog in
 effects/; --collection writes effects/development for the local directory transport.
 Released versions are immutable, so an effect that the output catalog already lists
 in this version is kept as it is. Pass a new --version after changing its source;
@@ -77,7 +77,7 @@ def main():
                             dict(key='brightness', label='Intensity', min=0.0, max=1.0, default=1.0, step=0.01),
                         ]) for ident, name, description, category, preview in examples]
     groups = [('examples', 1, definitions)]
-    for group, api in (('collection', 1), ('inputs', 2)):
+    for group, api in (('collection', 1), ('inputs', 2), ('poison', 1)):
         text = (ROOT / f'effects/{group}.json').read_text(encoding='utf-8')
         groups.append((group, api, json.loads(text)))
     released = {}

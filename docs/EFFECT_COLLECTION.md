@@ -70,9 +70,9 @@ npm ci  # Nur falls die Abhängigkeiten fehlen
 npm run tauri -- dev
 ```
 
-Im **Marketplace** „Check for updates“ wählen. Der lokale Katalog enthält 31 Einträge:
-drei Beispiele, diese 25 Effekte und drei Effekte mit Ton, Bild und Temperaturen
-(API 2, siehe EFFECT_PLUGINS.md). Effekt installieren und „Open in Lighting“
+Im **Marketplace** „Check for updates“ wählen. Der lokale Katalog enthält 32 Einträge:
+drei Beispiele, diese 25 Effekte, drei Effekte mit Ton, Bild und Temperaturen
+(API 2, siehe EFFECT_PLUGINS.md) und Poison (`effects/poison`). Effekt installieren und „Open in Lighting“
 wählen. Die Regler erscheinen im **Lighting-Tab**; dort Parameter verändern und anwenden.
 Zur Deinstallation zuerst einen anderen Effekt aktivieren. Die farbigen Karten sind
 statische Vorschaufarben, keine simulierte WASM-Ausgabe. Der Entwicklungsmodus verwendet
