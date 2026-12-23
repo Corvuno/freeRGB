@@ -10,7 +10,7 @@ use freergb_hid::{HidInterfaceInfo, HidapiTransport};
 use freergb_module_api::InterfaceInfo;
 use freergb_modules::host::{Launch, ModuleDevice};
 use freergb_modules::setup::{device_key, Manager, Runtime, Seen};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub fn interface(info: &HidInterfaceInfo) -> InterfaceInfo {
@@ -24,8 +24,47 @@ pub fn interface(info: &HidInterfaceInfo) -> InterfaceInfo {
     }
 }
 
+/// One mouse that shows up as a different USB device per connection:
+/// module, vendor, receiver, cable. The cable device exists only while plugged in.
+const TWO_WAY: &[(&str, u16, u16, u16)] = &[("logitech-hidpp20", 0x046D, 0xC547, 0xC095)];
+
+/// Both connections share one engine id, so the mouse is listed once and keeps
+/// its place in the layout. `None` for ordinary devices.
+fn two_way_id(module: &str, vid: u16, pid: u16) -> Option<DeviceId> {
+    TWO_WAY
+        .iter()
+        .find(|t| t.0 == module && t.1 == vid && (t.2 == pid || t.3 == pid))
+        .map(|t| DeviceId(format!("module:{module}:{vid:04x}:{:04x}:both", t.2)))
+}
+
+/// Setup keys of receivers that give way to a configured cable connection.
+fn replaced_by_cable(
+    configured: &BTreeMap<String, String>,
+    present: &[InterfaceInfo],
+) -> BTreeSet<String> {
+    let plugged = |module: &str, vid: u16, pid: u16| {
+        present.iter().any(|i| {
+            i.vid == vid
+                && i.pid == pid
+                && configured.get(&device_key(i)).is_some_and(|m| m == module)
+        })
+    };
+    present
+        .iter()
+        .filter(|i| {
+            TWO_WAY
+                .iter()
+                .any(|t| (i.vid, i.pid) == (t.1, t.2) && plugged(t.0, t.1, t.3))
+        })
+        .map(device_key)
+        .collect()
+}
+
 /// Stable engine id without exposing the OS path or serial number.
 fn engine_id(module: &str, info: &HidInterfaceInfo) -> DeviceId {
+    if let Some(id) = two_way_id(module, info.vid, info.pid) {
+        return id;
+    }
     let hash = info.path.bytes().fold(0xcbf29ce484222325u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     });
@@ -110,7 +149,23 @@ pub fn scan(
     if allow_start {
         attach(engine, &manager, list, builtin);
     }
-    manager.observe(&seen, &runtime(engine));
+    let mut runtime = runtime(engine);
+    // The setup card of the receiver shows the state of the mouse on the cable.
+    let present: Vec<InterfaceInfo> = seen.iter().map(|s| s.interface.clone()).collect();
+    for key in replaced_by_cable(&manager.configured(), &present) {
+        let shared = present
+            .iter()
+            .find(|i| device_key(i) == key)
+            .and_then(|i| {
+                let module = TWO_WAY.iter().find(|t| (t.1, t.2) == (i.vid, i.pid))?.0;
+                two_way_id(module, i.vid, i.pid)
+            })
+            .and_then(|id| runtime.values().find(|r| r.engine_id == id.0).cloned());
+        if let Some(shared) = shared {
+            runtime.insert(key, shared);
+        }
+    }
+    manager.observe(&seen, &runtime);
 }
 
 fn attach(
@@ -123,9 +178,14 @@ fn attach(
     if configured.is_empty() {
         return;
     }
+    let present: Vec<InterfaceInfo> = list.iter().map(interface).collect();
+    let replaced = replaced_by_cable(&configured, &present);
     for info in list.iter().filter(|i| !builtin.contains_key(&i.path)) {
         let interface = interface(info);
         let key = device_key(&interface);
+        if replaced.contains(&key) {
+            continue;
+        }
         let Some(module) = configured.get(&key) else {
             continue;
         };
@@ -138,7 +198,12 @@ fn attach(
             }
         }
         if lock(engine).has_device(&id) {
-            continue;
+            let two_way = two_way_id(module, info.vid, info.pid).is_some();
+            if !two_way || KEYS.with_key(&id.0).as_deref() == Some(key.as_str()) {
+                continue;
+            }
+            tracing::info!(device = %id, "connection changed");
+            lock(engine).remove_devices(|d| *d == id);
         }
         let verified = match manager.store().verified(module) {
             Ok(v) => v,
@@ -199,4 +264,47 @@ fn attach(
 pub fn stop(engine: &SharedEngine, select: impl Fn(&str) -> bool) -> usize {
     let ids = KEYS.ids_for(|s| select(s));
     lock(engine).remove_devices(|id| ids.contains(&id.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hid(pid: u16, interface: i32) -> InterfaceInfo {
+        InterfaceInfo {
+            vid: 0x046D,
+            pid,
+            interface,
+            usage_page: 0xFF00,
+            usage: 2,
+            product: None,
+        }
+    }
+
+    #[test]
+    fn a_mouse_on_the_cable_replaces_its_receiver() {
+        const MODULE: &str = "logitech-hidpp20";
+        let (receiver, cable) = (hid(0xC547, 2), hid(0xC095, 1));
+        let both = [receiver.clone(), cable.clone()];
+        let setup = |list: &[&InterfaceInfo], module: &str| -> BTreeMap<String, String> {
+            list.iter()
+                .map(|i| (device_key(i), module.to_owned()))
+                .collect()
+        };
+        let configured = setup(&[&receiver, &cable], MODULE);
+        assert_eq!(
+            replaced_by_cable(&configured, &both),
+            BTreeSet::from([device_key(&receiver)])
+        );
+        // Unplugged, never set up, or another module: the receiver stays.
+        assert!(replaced_by_cable(&configured, &both[..1]).is_empty());
+        assert!(replaced_by_cable(&setup(&[&receiver], MODULE), &both).is_empty());
+        assert!(replaced_by_cable(&setup(&[&receiver, &cable], "other"), &both).is_empty());
+
+        let id = two_way_id(MODULE, 0x046D, 0xC547);
+        assert!(id.is_some());
+        assert_eq!(id, two_way_id(MODULE, 0x046D, 0xC095));
+        assert_eq!(two_way_id("logitech", 0x046D, 0xC547), None);
+        assert_eq!(two_way_id(MODULE, 0x046D, 0xC548), None);
+    }
 }
