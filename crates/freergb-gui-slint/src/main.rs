@@ -15,6 +15,7 @@ mod lighting;
 mod live;
 mod macros;
 mod marketplace;
+mod matrix;
 mod models;
 mod monitoring;
 mod onboarding;
@@ -54,7 +55,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
 
     let ctx = ctx::Ctx::new(&ui);
     settings::init(&ctx);
-    lighting::init(&ctx);
+    lighting::init(&ctx, software);
     devices::init(&ctx);
     strips::init(&ctx);
     profiles::init(&ctx);

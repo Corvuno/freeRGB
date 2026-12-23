@@ -550,39 +550,6 @@ pub fn canvas_image(canvas: &Canvas) -> Image {
     Image::from_rgb8(buffer)
 }
 
-/// A canvas as a tile image; `quiet` takes back its colours, so that a page
-/// full of tiles does not outshine the one in use.
-pub fn tile_image(canvas: &Canvas, quiet: bool) -> Image {
-    let (w, h) = (canvas.width(), canvas.height());
-    let mut buffer = SharedPixelBuffer::<Rgb8Pixel>::new(w as u32, h as u32);
-    for (i, out) in buffer.make_mut_slice().iter_mut().enumerate() {
-        let mut c = canvas.get(i % w, i / w).unwrap_or_default().to_array();
-        if quiet {
-            let [r, g, b] = c.map(f32::from);
-            let grey = 0.3 * r + 0.5 * g + 0.2 * b;
-            c = [r, g, b].map(|v| ((grey + (v - grey) * 0.5) * 0.7) as u8 + 14);
-        }
-        *out = Rgb8Pixel::new(c[0], c[1], c[2]);
-    }
-    Image::from_rgb8(buffer)
-}
-
-/// Every pixel of the canvas as a round LED, on a tile-sized canvas.
-pub fn dots(canvas: &Canvas, pitch: usize) -> Canvas {
-    let mut out = Canvas::new(canvas.width() * pitch, canvas.height() * pitch);
-    let half = pitch as f32 / 2.0;
-    for y in 0..out.height() {
-        for x in 0..out.width() {
-            let c = canvas.get(x / pitch, y / pitch).unwrap_or_default();
-            let off = |v: usize| (v % pitch) as f32 + 0.5 - half;
-            let edge = (half - off(x).hypot(off(y))).clamp(0.0, 1.0);
-            let [r, g, b] = c.to_array().map(|v| (f32::from(v) * edge) as u8);
-            out.set(x, y, Rgb::new(r, g, b));
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

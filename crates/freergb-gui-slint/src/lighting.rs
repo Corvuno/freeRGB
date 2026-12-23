@@ -3,12 +3,13 @@
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::live;
+use crate::matrix::{self, Matrix};
 use crate::scene;
 use crate::targets::{self, Owns, Span, Target, ZoneLeds};
 use crate::ui::{EffectTile, Field, LayerRow, Lighting, Part, Shape, StageDevice};
-use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb};
+use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb, ScreenFrame};
 use freergb_effects::layers::{BlendMode, Layer};
-use freergb_effects::{Effect, EffectContext, EffectSpec};
+use freergb_effects::{Effect, EffectContext, EffectSpec, ScreenHandle};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -20,12 +21,20 @@ use std::time::{Duration, Instant};
 
 /// Local edits win over polled values for this long.
 const EDIT_GRACE: Duration = Duration::from_millis(1500);
+/// The stage follows the service, which sends 20 pictures a second.
 const FRAME: Duration = Duration::from_millis(50);
+/// The effect tiles are far cheaper to draw than the stage and play smoothly.
+const TILE_FRAME: Duration = Duration::from_millis(16);
+/// The same without a graphics card.
+const TILE_FRAME_SOFTWARE: Duration = Duration::from_millis(33);
+/// Height of an effect tile as a share of its width.
+const TILE_SHAPE: f32 = 0.4;
 pub const STAGE_ASPECT: f32 = 1.9;
 
 struct Tile {
     name: &'static str,
     effect: Box<dyn Effect>,
+    lights: Canvas,
 }
 
 /// A running preview of an effect that single devices or zones have.
@@ -61,10 +70,14 @@ struct State {
     glowing: Option<Vec<Vec<Rgb>>>,
     tiles: Vec<Tile>,
     tile_model: Rc<VecModel<EffectTile>>,
-    hovered: String,
+    /// Colours of the installed effects in `installed_model`.
+    installed: Vec<[Rgb; 2]>,
+    installed_model: Rc<VecModel<EffectTile>>,
+    matrix: Matrix,
     fields: Rc<VecModel<Field>>,
     context: EffectContext,
     audio: Arc<Mutex<AudioFeatures>>,
+    screen: ScreenHandle,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -82,10 +95,12 @@ fn recent(at: Option<Instant>) -> bool {
     at.is_some_and(|at| at.elapsed() < EDIT_GRACE)
 }
 
-pub fn init(ctx: &Ctx) {
+pub fn init(ctx: &Ctx, software: bool) {
     let audio = Arc::new(Mutex::new(AudioFeatures::default()));
+    let screen: ScreenHandle = Arc::default();
     let context = EffectContext {
         audio: Some(audio.clone()),
+        screen: Some(screen.clone()),
         ..EffectContext::default()
     };
     let spec = EffectSpec::default_for("rainbow_wave").expect("known effect");
@@ -95,6 +110,7 @@ pub fn init(ctx: &Ctx) {
             Some(Tile {
                 name,
                 effect: EffectSpec::default_for(name)?.build_with(&context),
+                lights: Canvas::new(1, 1),
             })
         })
         .collect();
@@ -118,15 +134,20 @@ pub fn init(ctx: &Ctx) {
         glowing: None,
         tiles,
         tile_model: Rc::default(),
-        hovered: String::new(),
+        installed: Vec::new(),
+        installed_model: Rc::default(),
+        matrix: Matrix::new(164, 66, 1.0),
         fields: Rc::default(),
         context,
         audio,
+        screen,
     }));
 
     let ui = ctx.ui();
     let g = ui.global::<Lighting>();
     g.set_effects(state.borrow().tile_model.clone().into());
+    g.set_installed(state.borrow().installed_model.clone().into());
+    g.set_tile_shape(TILE_SHAPE);
     g.set_fields(state.borrow().fields.clone().into());
     g.set_glow_margin(scene::REACH);
     show_tiles(&mut state.borrow_mut());
@@ -212,15 +233,6 @@ pub fn init(ctx: &Ctx) {
     }));
     let c = ctx.clone();
     g.on_set_on(move |on| ctx_pause(&c, !on));
-    let s = state.clone();
-    g.on_hovered(move |name| {
-        let mut s = s.borrow_mut();
-        if !s.hovered.is_empty() {
-            show_tiles(&mut s);
-        }
-        s.hovered = name.into();
-    });
-
     g.on_apply_saved(handler!(|ctx, state, name| {
         let state = state.clone();
         ctx.call(
@@ -315,13 +327,22 @@ pub fn init(ctx: &Ctx) {
     let s = state.clone();
     ctx.on_slice(move |ctx, slice, value| on_slice(ctx, &s, slice, value));
 
-    let timer = slint::Timer::default();
-    let c = ctx.clone();
-    timer.start(slint::TimerMode::Repeated, FRAME, move || {
-        animate(&c, &state)
-    });
-    // Runs for the lifetime of the window.
-    std::mem::forget(timer);
+    let repeat = |every: Duration, step: fn(&Ctx, &Shared)| {
+        let timer = slint::Timer::default();
+        let (ctx, state) = (ctx.clone(), state.clone());
+        timer.start(slint::TimerMode::Repeated, every, move || {
+            step(&ctx, &state)
+        });
+        // Runs for the lifetime of the window.
+        std::mem::forget(timer);
+    };
+    repeat(FRAME, animate);
+    let tile_frame = if software {
+        TILE_FRAME_SOFTWARE
+    } else {
+        TILE_FRAME
+    };
+    repeat(tile_frame, animate_tiles);
 }
 
 fn ctx_pause(ctx: &Ctx, paused: bool) {
@@ -417,24 +438,6 @@ fn installed_effects(status: &Value) -> Vec<(&str, &str, [slint::Color; 2])> {
         .collect()
 }
 
-fn gradient_image([from, to]: [slint::Color; 2], quiet: bool) -> slint::Image {
-    let mut canvas = Canvas::new(TILE.0, TILE.1);
-    let (w, h) = (canvas.width(), canvas.height());
-    for x in 0..w {
-        let at = x as f32 / (w - 1) as f32;
-        let mix = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * at) as u8;
-        let rgb = Rgb::new(
-            mix(from.red(), to.red()),
-            mix(from.green(), to.green()),
-            mix(from.blue(), to.blue()),
-        );
-        for y in 0..h {
-            canvas.set(x, y, rgb);
-        }
-    }
-    scene::tile_image(&canvas, quiet)
-}
-
 fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
     let active = match &state.borrow().spec {
         EffectSpec::Marketplace { id, .. } => id.clone(),
@@ -447,19 +450,25 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
             .global::<Lighting>()
             .set_current_label((*name).into());
     }
+    let mut guard = state.borrow_mut();
+    let s = &mut *guard;
+    let seconds = s.started.elapsed().as_secs_f32();
+    s.installed = effects
+        .iter()
+        .map(|(.., preview)| preview.map(|c| Rgb::new(c.red(), c.green(), c.blue())))
+        .collect();
     let tiles: Vec<EffectTile> = effects
-        .into_iter()
-        .map(|(id, name, preview)| EffectTile {
-            name: id.into(),
-            label: name.into(),
+        .iter()
+        .zip(&s.installed)
+        .map(|((id, name, _), colors)| EffectTile {
+            name: (*id).into(),
+            label: (*name).into(),
             hint: "".into(),
-            preview: gradient_image(preview, id != active),
-            active: id == active,
+            preview: wave_image(s.matrix, *colors, seconds),
+            active: *id == active,
         })
         .collect();
-    ctx.ui()
-        .global::<Lighting>()
-        .set_installed(ModelRc::new(VecModel::from(tiles)));
+    set_rows(&s.installed_model, tiles);
 }
 
 pub fn sources(devices: &Value) -> Vec<scene::Source> {
@@ -749,98 +758,83 @@ fn demo_audio(audio: &Mutex<AudioFeatures>, seconds: f32) {
     a.level = 0.25 + 0.6 * beat;
 }
 
-/// Pixels of the picture on an effect tile, enough for a sharp HiDPI screen.
-const TILE: (usize, usize) = (168, 96);
-
-/// Seconds that the picture shows from left to right, for effects that change
-/// over time only and would otherwise be a plain area.
-fn time_axis(effect: &str) -> Option<f32> {
-    match effect {
-        "breathing" => Some(3.0),
-        "color_cycle" => Some(10.0),
-        "audio_pulse" => Some(2.0),
-        _ => None,
-    }
+fn wave_image(matrix: Matrix, colors: [Rgb; 2], seconds: f32) -> slint::Image {
+    let mut lights = Canvas::new(matrix.columns, matrix.rows);
+    matrix::wave(colors, seconds, &mut lights);
+    matrix.image(&lights)
 }
 
-fn tile_preview(
-    tile: &mut Tile,
-    at: Duration,
-    audio: &Mutex<AudioFeatures>,
-    quiet: bool,
-) -> slint::Image {
-    let (w, h) = TILE;
-    let mut canvas = Canvas::new(w, h);
-    if tile.name == "screen_ambience" {
-        // Needs the live screen; show a sunset instead of a black tile.
-        canvas.paint(|x, y| {
-            let (r, g, b) = (
-                250.0 - 120.0 * y,
-                90.0 + 90.0 * (1.0 - y) * x,
-                70.0 + 150.0 * y,
-            );
-            Rgb::new(r as u8, g as u8, b as u8)
-        });
-    } else if let Some(span) = time_axis(tile.name) {
-        let mut moment = Canvas::new(1, 1);
-        for x in 0..w {
-            // The colour cycle shows one colour after the other, not a rainbow.
-            let step = if tile.name == "color_cycle" {
-                x * 4 / w * w / 4
-            } else {
-                x
-            };
-            let then = at + Duration::from_secs_f32(span * step as f32 / w as f32);
-            demo_audio(audio, then.as_secs_f32());
-            tile.effect.render(then, &mut moment);
-            let color = moment.get(0, 0).unwrap_or_default();
-            for y in 0..h {
-                canvas.set(x, y, color);
-            }
-        }
-        demo_audio(audio, at.as_secs_f32());
-    } else if tile.name == "twinkle" {
-        // Single LEDs would be too small to see.
-        const PITCH: usize = 8;
-        let mut leds = Canvas::new(w / PITCH, h / PITCH);
-        tile.effect.render(at, &mut leds);
-        canvas = scene::dots(&leds, PITCH);
-    } else {
-        tile.effect.render(at, &mut canvas);
+/// A made-up picture for the screen effect: an evening sky with a sun that
+/// moves slowly. The service uses the real screen; this never leaves the window.
+fn demo_screen(screen: &ScreenHandle, seconds: f32) {
+    const SIZE: (usize, usize) = (32, 12);
+    let sun = 0.5 + 0.4 * (seconds * 0.5).sin();
+    let pixels = (0..SIZE.0 * SIZE.1).map(|i| {
+        let x = (i % SIZE.0) as f32 / SIZE.0 as f32;
+        let y = (i / SIZE.0) as f32 / SIZE.1 as f32;
+        let sky = Rgb::new(40, 50, 150).lerp(Rgb::new(235, 90, 60), y);
+        let near = 1.0 - ((x - sun) * 2.6).hypot(y - 0.7) / 0.6;
+        sky.lerp(Rgb::new(255, 205, 90), near.clamp(0.0, 1.0))
+    });
+    *screen.lock().unwrap_or_else(|e| e.into_inner()) = ScreenFrame {
+        width: SIZE.0,
+        height: SIZE.1,
+        pixels: pixels.collect(),
+    };
+}
+
+/// Replaces the rows in place, so the tile below the pointer stays the same
+/// element.
+fn set_rows(model: &VecModel<EffectTile>, rows: Vec<EffectTile>) {
+    if model.row_count() != rows.len() {
+        model.set_vec(rows);
+        return;
     }
-    scene::tile_image(&canvas, quiet)
+    for (i, row) in rows.into_iter().enumerate() {
+        model.set_row_data(i, row);
+    }
 }
 
 fn show_tiles(s: &mut State) {
-    demo_audio(&s.audio, 0.6);
     let active = s.spec.name();
-    let rows: Vec<_> = s
-        .tiles
-        .iter_mut()
-        .map(|tile| EffectTile {
-            name: tile.name.into(),
-            label: label(tile.name).into(),
-            hint: "".into(),
-            preview: tile_preview(
-                tile,
-                Duration::from_millis(1500),
-                &s.audio,
-                tile.name != active,
-            ),
-            active: tile.name == active,
-        })
-        .collect();
-    if s.tile_model.row_count() != rows.len() {
-        s.tile_model.set_vec(rows);
-        return;
+    let pictures = s.tile_model.iter().map(|row| row.preview);
+    let pictures: Vec<_> = pictures.collect();
+    let rows = s.tiles.iter().enumerate().map(|(i, tile)| EffectTile {
+        name: tile.name.into(),
+        label: label(tile.name).into(),
+        hint: "".into(),
+        preview: pictures.get(i).cloned().unwrap_or_default(),
+        active: tile.name == active,
+    });
+    set_rows(&s.tile_model, rows.collect());
+}
+
+/// The next picture of every effect tile. Tiles without a change cost nothing.
+fn play_tiles(s: &mut State, at: Duration, matrix: Matrix) {
+    let resized = s.matrix != matrix;
+    s.matrix = matrix;
+    demo_screen(&s.screen, at.as_secs_f32());
+    for (i, tile) in s.tiles.iter_mut().enumerate() {
+        let mut lights = Canvas::new(matrix.columns, matrix.rows);
+        tile.effect.render(at, &mut lights);
+        if lights == tile.lights && !resized {
+            continue;
+        }
+        if let Some(mut row) = s.tile_model.row_data(i) {
+            row.preview = matrix.image(&lights);
+            s.tile_model.set_row_data(i, row);
+        }
+        tile.lights = lights;
     }
-    // In place, so the tile below the pointer stays the same element.
-    for (i, row) in rows.into_iter().enumerate() {
-        s.tile_model.set_row_data(i, row);
+    for (i, colors) in s.installed.iter().enumerate() {
+        if let Some(mut row) = s.installed_model.row_data(i) {
+            row.preview = wave_image(matrix, *colors, at.as_secs_f32());
+            s.installed_model.set_row_data(i, row);
+        }
     }
 }
 
-/// One frame of the stage and of the tile under the pointer.
+/// One frame of the stage.
 fn animate(ctx: &Ctx, state: &Shared) {
     let ui = ctx.ui();
     let minimized = ui.window().is_minimized() || !ui.window().is_visible();
@@ -895,12 +889,26 @@ fn animate(ctx: &Ctx, state: &Shared) {
         g.set_glow(scene::glow(&s.scene, &colors));
         s.glowing = Some(colors);
     }
-    if let Some(i) = s.tiles.iter().position(|tile| tile.name == s.hovered) {
-        if let Some(mut row) = s.tile_model.row_data(i) {
-            row.preview = tile_preview(&mut s.tiles[i], at, &s.audio, false);
-            s.tile_model.set_row_data(i, row);
-        }
+}
+
+/// One frame of the effect tiles.
+fn animate_tiles(ctx: &Ctx, state: &Shared) {
+    let ui = ctx.ui();
+    let window = ui.window();
+    if ctx.page() != 0 || window.is_minimized() || !window.is_visible() {
+        return;
     }
+    let scale = window.scale_factor();
+    let width = (ui.global::<Lighting>().get_tile_width() * scale).round();
+    if width < 1.0 {
+        return;
+    }
+    let height = (width * TILE_SHAPE).round();
+    let matrix = Matrix::new(width as usize, height as usize, scale);
+    let mut state = state.borrow_mut();
+    let at = state.started.elapsed();
+    demo_audio(&state.audio, at.as_secs_f32());
+    play_tiles(&mut state, at, matrix);
 }
 
 /// Sends a change of the effects; if it fails, the page returns to the state

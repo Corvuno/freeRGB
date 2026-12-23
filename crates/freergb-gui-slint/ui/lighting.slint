@@ -34,6 +34,10 @@ export global Lighting {
     in property <image> glow;
     in property <[EffectTile]> effects;
     in property <[EffectTile]> installed;
+    // Height of a tile's picture as a share of its width.
+    in property <float> tile-shape: 0.4;
+    // Reported by the page, so that the pictures have exactly this size.
+    in-out property <length> tile-width;
     in property <[string]> saved;
     in property <string> current-label;
     in property <string> note;
@@ -81,7 +85,6 @@ export global Lighting {
     callback set-color(string, color);
     callback set-brightness(float);
     callback set-on(bool);
-    callback hovered(string);
     callback layer-select(int);
     callback layer-add();
     callback layer-remove(int);
@@ -260,44 +263,56 @@ export component Stage inherits Rectangle {
     }
 }
 
+// An LED panel that plays the effect, and its name.
 component Tile inherits Rectangle {
     in property <EffectTile> data;
     callback clicked;
-    height: 60px;
-    border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: data.active ? Theme.foreground : touch.has-hover ? Theme.ring : Theme.border;
-    background: data.active ? Theme.accent : Theme.card;
-    animate border-color { duration: Theme.fast; }
+    height: plate.height + 28px;
     accessible-role: button;
     accessible-label: data.label;
     accessible-checkable: true;
     accessible-checked: data.active;
     accessible-action-default => { root.clicked(); }
-    HorizontalLayout {
-        padding: 7px;
-        spacing: root.width < 190px ? 8px : 12px;
-        // Plays the effect while pointed at.
-        Rectangle {
-            // Narrow tiles give the name the room.
-            width: root.width < 190px ? 40px : 80px;
-            border-radius: Theme.radius-sm;
-            clip: true;
-            Image { width: 100%; height: 100%; source: root.data.preview; image-fit: fill; image-rendering: smooth; }
-        }
-        Txt {
-            text: root.data.label;
-            font-size: root.width < 190px ? Theme.text-xs : Theme.text-sm;
-            font-weight: root.data.active ? Theme.medium : 400;
-            wrap: word-wrap;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
+    // Ring around the effect in use, with a gap to its colours.
+    if data.active: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: plate.width + 6px;
+        height: plate.height + 6px;
+        border-radius: Theme.radius + 3px;
+        border-width: 2px;
+        border-color: Theme.foreground;
+    }
+    plate := Rectangle {
+        y: 0;
+        height: Math.round(self.width * Lighting.tile-shape / 1px) * 1px;
+        border-radius: Theme.radius;
+        clip: true;
+        Image { width: 100%; height: 100%; source: root.data.preview; image-fit: fill; image-rendering: smooth; }
+    }
+    // Keeps the dark picture apart from the dark page.
+    Rectangle {
+        y: 0;
+        height: plate.height;
+        border-radius: Theme.radius;
+        border-width: Theme.dark ? 1px : 0;
+        border-color: touch.has-hover ? #ffffff40 : #ffffff1a;
+        animate border-color { duration: Theme.fast; }
+    }
+    Text {
+        x: 2px;
+        y: plate.height + 7px;
+        width: parent.width - 4px;
+        text: root.data.label;
+        color: root.data.active || touch.has-hover ? Theme.foreground : Theme.muted-foreground;
+        font-size: Theme.text-sm;
+        font-weight: root.data.active ? Theme.medium : 400;
+        overflow: elide;
+        accessible-role: none;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
-        changed has-hover => { Lighting.hovered(self.has-hover ? root.data.name : ""); }
     }
     scope := FocusScope {
         focus-on-click: false;
@@ -313,13 +328,16 @@ component Tile inherits Rectangle {
 component TileGrid inherits Rectangle {
     in property <[EffectTile]> tiles;
     callback picked(string);
-    property <int> columns: max(2, Math.floor((self.width + 10px) / 210px));
-    property <length> cell: (self.width - (columns - 1) * 10px) / columns;
-    height: Math.ceil(tiles.length / columns) * 70px - 10px;
+    property <int> columns: max(2, Math.floor((self.width + 12px) / 162px));
+    property <length> cell: Math.floor((self.width - (columns - 1) * 12px) / columns / 1px) * 1px;
+    init => { Lighting.tile-width = root.cell; }
+    changed cell => { Lighting.tile-width = root.cell; }
+    property <length> pitch: Math.round(cell * Lighting.tile-shape / 1px) * 1px + 36px;
+    height: Math.ceil(tiles.length / columns) * pitch - 8px;
     vertical-stretch: 0;
     for tile[i] in tiles: Tile {
-        x: mod(i, root.columns) * (root.cell + 10px);
-        y: Math.floor(i / root.columns) * 70px;
+        x: mod(i, root.columns) * (root.cell + 12px);
+        y: Math.floor(i / root.columns) * root.pitch;
         width: root.cell;
         data: tile;
         clicked => { root.picked(tile.name); }
