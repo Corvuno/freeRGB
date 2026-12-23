@@ -78,6 +78,8 @@ not measured on Windows or with a graphics card
 
 Get the installer (Windows) or the `.deb` / AppImage (Linux, Ubuntu 24.04,
 Debian 13 or newer) from [Releases](https://github.com/leotrax3d/freeRGB/releases).
+On Linux, open freeRGB and it starts its background service itself; if Linux does not
+let it use your devices yet, it offers to set that up.
 
 - **Coming from beta.5 to beta.8?** Install beta.9 once by hand over the old version.
   Your profiles are kept; automatic updates work again afterwards.

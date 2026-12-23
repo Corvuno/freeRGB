@@ -1,0 +1,114 @@
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, Banner, Tone, Section, SwitchRow } from "@freergb/kit.slint";
+import { Modal } from "cooling_kit.slint";
+
+export enum ServiceState { idle, starting, stopping }
+
+// The background service itself; Settings shows it where the app starts it.
+export global Service {
+    in property <ServiceState> state;
+    // Why the last start or stop failed.
+    in property <string> problem;
+    in property <bool> can-start;
+    in property <bool> managed;
+    in property <bool> login-available;
+    in-out property <bool> login;
+    callback start();
+    callback stop();
+    callback set-login(bool);
+}
+
+// Linux: rights to open the devices.
+export global Access {
+    // Supported devices the system keeps closed; empty when all is well.
+    in property <string> devices;
+    in property <string> path;
+    in property <string> rules;
+    in property <string> problem;
+    in property <bool> busy;
+    in-out property <bool> open;
+    // The question was put once since the start.
+    in-out property <bool> asked;
+    callback install();
+    callback decline();
+}
+
+export component OfflinePage inherits VerticalLayout {
+    property <bool> failed: Service.state == ServiceState.idle && Service.problem != "";
+    alignment: center;
+    padding: 28px;
+    spacing: 8px;
+    HorizontalLayout { alignment: center; Icon { size: 28px; source: root.failed ? Icons.triangle-alert : Icons.plug; color: root.failed ? Theme.warning : Theme.muted-foreground; } }
+    Txt {
+        text: Service.state == ServiceState.starting ? Tr.t("shell.offline.starting") : root.failed ? Tr.t("service.failed") : Tr.t("shell.offline.title");
+        font-size: Theme.text-lg;
+        font-weight: Theme.medium;
+        horizontal-alignment: center;
+        accessible-role: text;
+    }
+    if Service.state == ServiceState.idle: Muted { text: root.failed ? Service.problem : Tr.t("service.off"); horizontal-alignment: center; wrap: word-wrap; accessible-role: text; }
+    if Service.state == ServiceState.idle && Service.can-start: HorizontalLayout {
+        alignment: center;
+        padding-top: 8px;
+        Button { variant: primary; icon: root.failed ? Icons.refresh-cw : Icons.play; text: root.failed ? Tr.t("setup.card.retry") : Tr.t("shell.offline.start"); clicked => { Service.start(); } }
+    }
+}
+
+export component ServiceSection inherits Section {
+    in property <bool> connected;
+    title: Tr.t("settings.about.service");
+    description: Tr.t("service.off");
+    if Service.login-available: SwitchRow { title: Tr.t("service.login"); checked <=> Service.login; toggled(v) => { Service.set-login(v); } }
+    if Access.devices != "": HorizontalLayout {
+        spacing: 16px;
+        Muted { text: Tr.named("access.text", Access.devices); wrap: word-wrap; horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Button { text: Tr.t("access.install"); clicked => { Access.open = true; } } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if root.connected: Button { icon: Icons.power; text: Tr.t("service.stop"); enabled: Service.state == ServiceState.idle; clicked => { Service.stop(); } }
+        if !root.connected: Button { icon: Icons.play; text: Service.state == ServiceState.starting ? Tr.t("shell.offline.starting") : Tr.t("shell.offline.start"); enabled: Service.state == ServiceState.idle && Service.can-start; clicked => { Service.start(); } }
+    }
+    if Service.problem != "": Muted { text: Service.problem; wrap: word-wrap; }
+}
+
+export component AccessBanner inherits Banner {
+    tone: warning;
+    icon: Icons.triangle-alert;
+    text: Tr.named("access.text", Access.devices);
+    VerticalLayout { alignment: center; Button { small: true; text: Tr.t("access.install"); clicked => { Access.open = true; } } }
+}
+
+export component AccessDialog inherits Modal {
+    property <bool> details;
+    dialog-width: 620px;
+    title: Tr.t("access.install");
+    dismissed => { if (!Access.busy) { Access.decline(); } }
+    Txt { text: Tr.named("access.text", Access.devices); wrap: word-wrap; vertical-stretch: 0; accessible-role: text; }
+    Muted { text: Tr.named("access.what", Access.path); wrap: word-wrap; vertical-stretch: 0; accessible-role: text; }
+    HorizontalLayout { alignment: start; vertical-stretch: 0; Button { small: true; icon: root.details ? Icons.chevron-down : Icons.chevron-right; text: Tr.t("setup.card.details"); clicked => { root.details = !root.details; } } }
+    if root.details: Rectangle {
+        vertical-stretch: 1;
+        preferred-height: 260px;
+        min-height: 100px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        Flickable {
+            content-width: self.width;
+            content-height: file.preferred-height + 20px;
+            file := Text { x: 10px; y: 10px; width: parent.width - 20px; text: Access.rules; color: Theme.muted-foreground; font-family: "monospace"; font-size: 11px; wrap: word-wrap; }
+        }
+    }
+    if Access.problem != "": Text { text: Access.problem; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        vertical-stretch: 0;
+        Button { text: Tr.t("setup.panel.later"); enabled: !Access.busy; clicked => { Access.decline(); } }
+        Button { variant: primary; text: Tr.t("access.install"); enabled: !Access.busy; clicked => { Access.install(); } }
+    }
+}

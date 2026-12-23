@@ -58,6 +58,17 @@ Recommends: xdg-desktop-portal, pipewire-pulse
 Description: freeRGB lighting daemon, CLI and desktop GUI
  Audio monitor, portal/X11 screen capture and optional read-only evdev input.
 EOF
+    # The rules reach connected devices only through a trigger. Starting the
+    # service is up to the app, so nothing else runs here.
+    cat > "$app/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -d /run/udev ]; then
+    udevadm control --reload-rules || true
+    udevadm trigger --subsystem-match=hidraw || true
+fi
+EOF
+    chmod 0755 "$app/DEBIAN/postinst"
     dpkg-deb --root-owner-group --build "$app" "$out/freergb-$version-$debarch.deb"
     ;;
 rpm)
@@ -83,6 +94,11 @@ Audio monitor, portal/X11 screen capture and optional read-only evdev input.
 %install
 mkdir -p %{buildroot}
 tar -C %{buildroot} -xzf %{SOURCE0}
+%post
+if [ -d /run/udev ]; then
+    udevadm control --reload-rules || :
+    udevadm trigger --subsystem-match=hidraw || :
+fi
 %files
 /usr/bin/*
 /usr/lib/udev/rules.d/*
@@ -103,7 +119,7 @@ appimage)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 export PATH="$here/usr/bin:$PATH"
-export LD_LIBRARY_PATH="$here/usr/lib:${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 case "${1:-}" in
     --daemon) shift; exec "$here/usr/bin/freergbd" "$@";;
     --cli) shift; exec "$here/usr/bin/freergb" "$@";;
@@ -111,7 +127,8 @@ case "${1:-}" in
 esac
 EOF
     chmod 0755 "$app/AppRun"
-    # Host rules/user units are documented external steps, never activated here.
+    # The app starts the service and offers to install the host's udev rules,
+    # which it carries itself; a user unit cannot point into an AppImage.
     rm -rf -- "$app/usr/lib/udev" "$app/usr/lib/systemd"
     cd "$out"
     OUTPUT="freeRGB-$version-$arch.AppImage" linuxdeploy --appdir "$app" \

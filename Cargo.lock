@@ -2364,6 +2364,7 @@ dependencies = [
  "freergb-net",
  "freergb-session",
  "freergb-update",
+ "rustix 1.1.5",
  "serde",
  "serde_json",
  "slint",

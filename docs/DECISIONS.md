@@ -125,3 +125,11 @@
     live reload cannot add any. Guests get band energies, a 64 x 36 picture and the
     hottest value per kind of hardware, never recordings, full screenshots or device
     names. API 1 packages are unchanged. See EFFECT_PLUGINS.md.
+26. **The Linux app starts the service (2026-12-23).** Packages and the AppImage open the
+    window directly, so the window starts `freergbd` when none answers; nothing enables a
+    systemd unit. An AppImage starts itself again with `--daemon`, because its mount ends
+    with the process that owns it. The daemon claims its API lock before it opens any
+    hardware and exits with code 4 if another one holds it. Start at login is an XDG
+    autostart entry, which works for every package and without systemd. The udev rules are
+    offered with `pkexec` and only when a supported device is connected but closed. See
+    INSTALL.md.

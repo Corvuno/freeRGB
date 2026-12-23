@@ -1,0 +1,213 @@
+//! Linux only: tells the user when the system keeps supported devices closed
+//! and installs the udev rules after the system's own password prompt.
+
+use crate::ctx::{on_ui, Ctx};
+use crate::i18n::{t, tf};
+use crate::prefs;
+use crate::ui::Access;
+use slint::ComponentHandle;
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+const RULES: &str = include_str!("../../../packaging/linux/60-freergb.rules");
+const TARGET: &str = "/etc/udev/rules.d/60-freergb.rules";
+/// Set once the user said "not now"; the devices page keeps the notice.
+const DECLINED: &str = "device-access-declined.json";
+const CHECK_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Runs as root. The rules arrive on stdin, because root cannot read the
+/// mounted AppImage and a file of the user could change in between.
+const INSTALL: &str = "set -e
+umask 022
+mkdir -p /etc/udev/rules.d
+new=$(mktemp /etc/udev/rules.d/.freergb.XXXXXX)
+trap 'rm -f \"$new\"' EXIT
+cat > \"$new\"
+chmod 644 \"$new\"
+mv -f \"$new\" /etc/udev/rules.d/60-freergb.rules
+udevadm control --reload-rules
+udevadm trigger --subsystem-match=hidraw
+udevadm settle --timeout=5 || true";
+
+/// Whether the rules cover a device, by lower-case hex vendor and product.
+fn covered(vendor: &str, product: &str) -> bool {
+    let vendor = format!("ATTRS{{idVendor}}==\"{vendor}\"");
+    RULES
+        .lines()
+        .filter(|line| line.starts_with("SUBSYSTEM==\"hidraw\"") && line.contains(&vendor))
+        .filter_map(|line| line.split("ATTRS{idProduct}==\"").nth(1)?.split('"').next())
+        .any(|products| products.split('|').any(|p| p == product))
+}
+
+/// Name of a supported device from the kernel's `uevent` text.
+fn supported(uevent: &str) -> Option<String> {
+    let value = |key: &str| uevent.lines().find_map(|line| line.strip_prefix(key));
+    // Bus, vendor and product: 0003:00001B1C:00001BFD
+    let mut id = value("HID_ID=")?.split(':').skip(1);
+    let mut hex = || Some(id.next()?.get(4..)?.to_ascii_lowercase());
+    let (vendor, product) = (hex()?, hex()?);
+    covered(&vendor, &product).then(|| {
+        value("HID_NAME=")
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map_or_else(|| format!("{vendor}:{product}"), str::to_owned)
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn may_open(node: &Path) -> bool {
+    // Asks for the rights without opening the device.
+    use rustix::fs::{access, Access};
+    access(node, Access::READ_OK | Access::WRITE_OK).is_ok()
+}
+#[cfg(not(target_os = "linux"))]
+fn may_open(_: &Path) -> bool {
+    true
+}
+
+/// Connected devices freeRGB supports but may not open.
+fn blocked(class: &Path, may_open: impl Fn(&Path) -> bool) -> Vec<String> {
+    let mut names: Vec<_> = std::fs::read_dir(class)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| !may_open(&Path::new("/dev").join(entry.file_name())))
+        .filter_map(|entry| {
+            supported(&std::fs::read_to_string(entry.path().join("device/uevent")).ok()?)
+        })
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+fn check(ctx: &Ctx) {
+    let names = blocked(Path::new("/sys/class/hidraw"), may_open);
+    let ui = ctx.ui();
+    let g = ui.global::<Access>();
+    g.set_devices(names.join(", ").into());
+    if names.is_empty() {
+        // Granted meanwhile, for example by hand.
+        if !g.get_busy() {
+            g.set_open(false);
+        }
+    } else if !g.get_asked() {
+        g.set_asked(true);
+        g.set_open(!prefs::read::<bool>(DECLINED));
+    }
+}
+
+/// `Ok(false)` means that the user closed the password prompt.
+fn install() -> Result<bool, String> {
+    let mut child = Command::new("pkexec")
+        .args(["/bin/sh", "-c", INSTALL])
+        // An AppImage's libraries are not for system programs.
+        .env_remove("LD_LIBRARY_PATH")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("pkexec: {error}"))?;
+    // Fails if the prompt is refused; the exit code tells more.
+    let _ = child
+        .stdin
+        .take()
+        .map(|mut stdin| stdin.write_all(RULES.as_bytes()));
+    let output = child
+        .wait_with_output()
+        .map_err(|error| error.to_string())?;
+    let text = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    match output.status.code() {
+        Some(0) => Ok(true),
+        Some(126) => Ok(false),
+        // Not authorized, usually because no desktop agent shows the prompt.
+        Some(127) => Err("polkit: no password prompt".to_owned()),
+        _ if text.is_empty() => Err(output.status.to_string()),
+        _ => Err(text),
+    }
+}
+
+pub fn init(ctx: &Ctx) {
+    if !cfg!(target_os = "linux") || crate::service::sandboxed() || !Path::new("/run/udev").exists()
+    {
+        return;
+    }
+    let ui = ctx.ui();
+    let g = ui.global::<Access>();
+    g.set_path(TARGET.into());
+    g.set_rules(RULES.into());
+    let c = ctx.clone();
+    g.on_decline(move || {
+        c.ui().global::<Access>().set_open(false);
+        if let Err(error) = prefs::write(DECLINED, &true) {
+            c.toast_error(&error.to_string());
+        }
+    });
+    let c = ctx.clone();
+    g.on_install(move || {
+        let ui = c.ui();
+        let g = ui.global::<Access>();
+        g.set_busy(true);
+        g.set_problem("".into());
+        std::thread::spawn(|| {
+            let result = install();
+            on_ui(move |ctx| {
+                let ui = ctx.ui();
+                let g = ui.global::<Access>();
+                g.set_busy(false);
+                match result {
+                    Ok(true) => {
+                        g.set_open(false);
+                        ctx.toast(&t("access.done"));
+                        check(ctx);
+                    }
+                    Ok(false) => {}
+                    Err(error) => {
+                        g.set_problem(tf("access.failed", &[("error", &error)]).into());
+                    }
+                }
+            });
+        });
+    });
+    check(ctx);
+    ctx.every(CHECK_INTERVAL, check);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn built_in_and_module_devices_are_covered_but_nothing_else() {
+        assert!(covered("1b1c", "1bfd"), "built in");
+        assert!(covered("3061", "4701"), "from a module list");
+        assert!(!covered("1b1c", "ffff"));
+        assert!(!covered("046a", "1bfd"), "the vendor counts too");
+    }
+
+    #[test]
+    fn only_supported_devices_without_access_are_named() {
+        let class = std::env::temp_dir().join(format!("freergb-hidraw-{}", std::process::id()));
+        for (node, id, name) in [
+            ("hidraw0", "0003:00001B1C:00001BFD", "Corsair K70 CORE"),
+            ("hidraw1", "0003:00001B1C:00001BFD", "Corsair K70 CORE"),
+            ("hidraw2", "0003:0000FFFF:00000001", "Unknown"),
+            ("hidraw3", "0003:00003061:00004701", "Open already"),
+        ] {
+            let device = class.join(node).join("device");
+            std::fs::create_dir_all(&device).unwrap();
+            let text = format!("DRIVER=x\nHID_ID={id}\nHID_NAME={name}\n");
+            std::fs::write(device.join("uevent"), text).unwrap();
+        }
+        let names = blocked(&class, |node| node == Path::new("/dev/hidraw3"));
+        std::fs::remove_dir_all(&class).unwrap();
+        assert_eq!(names, ["Corsair K70 CORE"]);
+    }
+
+    #[test]
+    fn the_shown_path_is_the_installed_one() {
+        assert!(INSTALL.contains(&format!("mv -f \"$new\" {TARGET}\n")));
+    }
+}

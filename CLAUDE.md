@@ -109,6 +109,8 @@ still mention it describe an old state, so check the code before following them.
   `scripts/openrgb/compat-matrix.mjs`. It asks the built modules what they accept, so build
   every package under `modules/` first (command in `.github/workflows/openrgb-drift.yml`).
   CI fails if the files are out of date after a module change.
+- Module devices in `packaging/linux/60-freergb.rules`: `python3 scripts/udev-rules.py`,
+  after a change to the compatibility matrix or the module release list
 - Progress block in `README.md`: `python3 scripts/update-readme-progress.py`, computed
   from the checkboxes in `docs/STATUS.md`. Only tick a box with evidence.
 - `assets/badges/code-lines.svg`: updated by a bot on `main`.

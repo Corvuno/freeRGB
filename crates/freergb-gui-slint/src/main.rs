@@ -3,6 +3,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod access;
 mod automation;
 mod cooling;
 mod ctx;
@@ -22,6 +23,7 @@ mod profiles;
 mod scene;
 mod screen;
 mod sensors;
+mod service;
 mod settings;
 mod startup;
 mod strips;
@@ -38,6 +40,9 @@ use slint::ComponentHandle;
 use ui::{AppWindow, Shell, Tr};
 
 fn main() -> std::process::ExitCode {
+    if std::env::args_os().any(|arg| arg == service::AUTOSTART) {
+        return service::autostart();
+    }
     startup::run(open)
 }
 
@@ -62,6 +67,8 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     marketplace::init(&ctx);
     cooling::init(&ctx);
     monitoring::init(&ctx);
+    service::init(&ctx);
+    access::init(&ctx);
     ctx.on_slice(shell_state);
 
     let shell = ui.global::<Shell>();

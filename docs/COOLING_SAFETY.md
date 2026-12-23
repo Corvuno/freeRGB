@@ -78,7 +78,7 @@ offer; an embedded controller may answer on these ports instead.
 | No motherboard access, driver installation or service on laptops, tablets and computers of unknown type (SMBIOS chassis type and Windows platform role) | `HardwareStartGuard.cs` (`PortableComputer`), `mainboard-prerequisites.psm1`, `freergb-installer`; an update removes a service already installed there | Correct detection when the firmware reports a wrong type |
 | Motherboard access starts 90 s after boot at the earliest. A marker on disk covers its first 5 minutes; if Windows goes down in that time, access stays off until Setup runs again | `HardwareStartGuard.cs`, `BrokerService.cs` | Freezes later than that, or right after waking from hibernation or a fast startup |
 | A failing motherboard reader is restarted less and less often (5 s up to 5 min) | `HardwareStartGuard.RetryDelay` | |
-| The daemon starts 45 s after sign-in on Windows. If the computer goes down within 3 minutes of its start twice in a row, it starts without any hardware access and the GUI says so | `startup_guard.rs`, `freergb-launcher.rs` | Freezes later than that |
+| The daemon starts 45 s after sign-in on Windows and with "Start at login" on Linux. If the computer goes down within 3 minutes of its start twice in a row, it starts without any hardware access and the GUI says so | `startup_guard.rs`, `freergb-launcher.rs`, `service.rs` | Freezes later than that |
 
 A power cut in these first minutes looks the same as a freeze and also switches
 access off. A daemon crash without a reboot does not count, because the daemon

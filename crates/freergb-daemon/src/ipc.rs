@@ -74,7 +74,7 @@ where
 }
 
 #[cfg(windows)]
-pub async fn serve(engine: SharedEngine, shutdown: Arc<Notify>) -> std::io::Result<()> {
+pub async fn serve(engine: SharedEngine, shutdown: Arc<Notify>, _: &Claim) -> std::io::Result<()> {
     serve_named(engine, shutdown, PIPE_NAME).await
 }
 
@@ -127,16 +127,32 @@ async fn serve_named(
     }
 }
 
-#[cfg(unix)]
-fn bind_socket(
-    path: &std::path::Path,
-) -> std::io::Result<(tokio::net::UnixListener, std::fs::File)> {
-    use std::os::unix::fs::FileTypeExt;
-    use std::os::unix::fs::OpenOptionsExt;
-    use std::os::unix::fs::PermissionsExt;
+/// Exit code of a daemon that found another one running.
+pub const ALREADY_RUNNING: i32 = 4;
 
-    // Hold this OS lock for the listener's whole lifetime. It also serializes
-    // stale-socket recovery, so simultaneous starts cannot unlink each other.
+/// The right to be the only daemon of this user session. Keep it until exit.
+pub struct Claim {
+    #[cfg(unix)]
+    _lock: std::fs::File,
+}
+
+/// Call before opening any hardware: two daemons must never drive the same
+/// devices, not even until the second one fails to open the API.
+/// `AddrInUse` means that another daemon runs.
+pub fn claim() -> std::io::Result<Claim> {
+    #[cfg(unix)]
+    return claim_path(&socket_path());
+    // The first pipe instance decides, see `serve_named`.
+    #[cfg(windows)]
+    Ok(Claim {})
+}
+
+#[cfg(unix)]
+fn claim_path(path: &std::path::Path) -> std::io::Result<Claim> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    // This OS lock also serializes stale-socket recovery, so simultaneous
+    // starts cannot unlink each other.
     // Keep the lock file after shutdown: removing it would permit two lock inodes.
     let lock = std::fs::File::options()
         .read(true)
@@ -147,6 +163,13 @@ fn bind_socket(
         .open(path.with_extension("sock.lock"))?;
     lock.try_lock()
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::AddrInUse, error))?;
+    Ok(Claim { _lock: lock })
+}
+
+#[cfg(unix)]
+fn bind_socket(path: &std::path::Path, _: &Claim) -> std::io::Result<tokio::net::UnixListener> {
+    use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+
     // A second daemon must not unlink a live endpoint or an unrelated file.
     // Recover only a socket whose previous listener has actually gone away.
     match std::fs::symlink_metadata(path) {
@@ -175,13 +198,17 @@ fn bind_socket(
     }
     let listener = tokio::net::UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
-    Ok((listener, lock))
+    Ok(listener)
 }
 
 #[cfg(unix)]
-pub async fn serve(engine: SharedEngine, shutdown: Arc<Notify>) -> std::io::Result<()> {
+pub async fn serve(
+    engine: SharedEngine,
+    shutdown: Arc<Notify>,
+    claim: &Claim,
+) -> std::io::Result<()> {
     let path = socket_path();
-    let (listener, _endpoint_lock) = bind_socket(&path)?;
+    let listener = bind_socket(&path, claim)?;
     tracing::info!(socket = %path.display(), "API listening");
     loop {
         let (stream, _) = listener.accept().await?;
@@ -204,33 +231,41 @@ mod tests {
         let directory = std::env::temp_dir().join(format!("freergb-ipc-{}", std::process::id()));
         std::fs::create_dir(&directory).unwrap();
         let path = directory.join("api.sock");
-        let first = bind_socket(&path).unwrap();
+        let claim = claim_path(&path).unwrap();
+        let first = bind_socket(&path, &claim).unwrap();
         assert_eq!(
             std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o600
         );
         assert_eq!(
-            bind_socket(&path).unwrap_err().kind(),
+            claim_path(&path).err().unwrap().kind(),
+            std::io::ErrorKind::AddrInUse
+        );
+        // A daemon from before the claim holds no lock, but it answers.
+        assert_eq!(
+            bind_socket(&path, &claim).unwrap_err().kind(),
             std::io::ErrorKind::AddrInUse
         );
         assert!(tokio::net::UnixStream::connect(&path).await.is_ok());
         drop(first);
-        let recovered = bind_socket(&path).unwrap();
+        let recovered = bind_socket(&path, &claim).unwrap();
         drop(recovered);
         std::fs::remove_file(&path).unwrap();
         std::fs::write(&path, b"preserve").unwrap();
-        assert!(bind_socket(&path).is_err());
+        assert!(bind_socket(&path, &claim).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"preserve");
         std::fs::remove_file(&path).unwrap();
         let target = directory.join("target");
         std::fs::write(&target, b"preserve").unwrap();
         symlink(&target, &path).unwrap();
-        assert!(bind_socket(&path).is_err());
+        assert!(bind_socket(&path, &claim).is_err());
         assert!(std::fs::symlink_metadata(&path)
             .unwrap()
             .file_type()
             .is_symlink());
         assert_eq!(std::fs::read(&target).unwrap(), b"preserve");
+        drop(claim);
+        assert!(claim_path(&path).is_ok());
         std::fs::remove_dir_all(directory).unwrap();
     }
 

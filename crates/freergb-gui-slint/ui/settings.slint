@@ -1,6 +1,7 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
+import { Service, ServiceSection } from "service.slint";
 import { Onboarding } from "onboarding.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator, Info } from "@freergb/kit.slint";
 
@@ -15,6 +16,7 @@ export global Settings {
     in-out property <int> theme;
     in property <string> version;
     in property <string> service;
+    in property <bool> connected;
     in property <string> update-message;
     in property <bool> update-busy;
     in property <bool> update-available;
@@ -103,6 +105,7 @@ export component SettingsPage inherits VerticalLayout {
             }
             SwitchRow { title: Tr.t("settings.updates.automatic"); checked <=> Settings.update-automatic; toggled(v) => { Settings.set-automatic(v); } }
         }
+        if Service.managed: ServiceSection { connected: Settings.connected; }
         Section {
             title: Tr.t("settings.setup");
             HorizontalLayout {

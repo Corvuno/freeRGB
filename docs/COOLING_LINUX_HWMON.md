@@ -44,7 +44,7 @@ group and log in again:
 ```bash
 sudo install -m 0644 packaging/linux/60-freergb.rules /etc/udev/rules.d/
 sudo groupadd -r freergb && sudo usermod -aG freergb "$USER"
-sudo udevadm control --reload-rules && sudo udevadm trigger -s hwmon -s hidraw
+sudo udevadm control --reload-rules && sudo udevadm trigger -c add -s hwmon -s hidraw
 ```
 
 The rule grants group write access only to `pwm*` attributes of SuperIO/EC fan

@@ -4,6 +4,7 @@
 
 use crate::i18n::tf;
 use crate::prefs::config_root;
+use crate::service::sibling;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::Duration;
@@ -63,15 +64,12 @@ fn started(software: bool) {
     }
 }
 
-fn sibling(name: &str) -> Option<PathBuf> {
-    let path = std::env::current_exe()
-        .ok()?
-        .with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX));
-    path.is_file().then_some(path)
-}
-
 fn open_legacy() -> bool {
-    sibling(LEGACY).is_some_and(|path| Command::new(path).spawn().is_ok())
+    let Some(path) = sibling(LEGACY) else {
+        return false;
+    };
+    crate::service::start_for_legacy();
+    Command::new(path).spawn().is_ok()
 }
 
 /// Runs the GUI; `open` creates the window, passes its argument to [`watch`] and

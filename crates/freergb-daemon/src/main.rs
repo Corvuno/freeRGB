@@ -185,6 +185,15 @@ fn main() -> Result<()> {
         .init();
     let mut args = Args::parse();
 
+    let claim = match ipc::claim() {
+        Ok(claim) => claim,
+        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+            tracing::error!("freeRGB is already running");
+            std::process::exit(ipc::ALREADY_RUNNING);
+        }
+        Err(error) => return Err(error.into()),
+    };
+
     let mut startup = StartupGuard::default();
     if !args.no_hardware && !args.no_state && !simulated_fans_only() {
         if let (Some(state), Some(boot)) = (state::default_path(), freergb_desktop::boot_identity())
@@ -426,7 +435,7 @@ fn main() -> Result<()> {
             r = async {
                 #[cfg(windows)]
                 if let Some(instance) = &args.ipc_instance { return ipc::serve_instance(engine.clone(),shutdown.clone(),instance).await; }
-                ipc::serve(engine.clone(),shutdown.clone()).await
+                ipc::serve(engine.clone(),shutdown.clone(),&claim).await
             } => {
                 r
             }

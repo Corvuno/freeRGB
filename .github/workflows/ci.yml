@@ -244,6 +244,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get install -y dpkg-dev
+          python3 scripts/udev-rules.py --check
           bash packaging/linux/test-stage.sh
           bash packaging/linux/build.sh deb
           dpkg-deb --info target/linux-packages/*.deb
