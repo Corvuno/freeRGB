@@ -1,5 +1,5 @@
-//! Shows fixed colours on the parts of one PC, for a photo that tells in which
-//! order every part takes red, green and blue.
+//! Shows the app's own blue and purple on the parts of one PC in several
+//! mixes, to find the mix with which every part shows the same colour.
 //!
 //! Talks to the ASUS Aura controller itself: effects, saved colour orders,
 //! colour depth and brightness play no part. Reads the settings, writes none.
@@ -19,8 +19,12 @@ use std::time::Duration;
 const PIDS: [u16; 5] = [0x18f3, 0x1939, 0x19af, 0x1aa6, 0x1bed];
 /// LEDs per addressable header, as in the settings the kit fills in.
 const HEADERS: [u16; 4] = [40, 40, 120, 0];
-/// Dim enough for a phone camera to keep the colours apart.
-const LEVEL: f32 = 0.35;
+/// Presets of the app's colour picker, at full brightness as the app sends them.
+const BLUE: Rgb = Rgb::new(79, 153, 218);
+/// Share of red and green that is left in each mix, blue stays.
+const MIXES: [(f32, f32); 3] = [(1.0, 1.0), (0.7, 0.5), (0.5, 0.25)];
+/// Colour depths that the fans show.
+const DEPTHS: [f32; 3] = [1.0, 1.6, 2.2];
 const PURPLE: Rgb = Rgb::new(115, 63, 249);
 /// Ends by itself, so that a forgotten window does not keep the lights.
 const LIMIT: Duration = Duration::from_secs(15 * 60);
@@ -43,62 +47,64 @@ const LIGHTING: [&str; 14] = [
 ];
 
 const TEXT: &str = "
-  freeRGB COLOUR TEST
+  freeRGB COLOUR TEST 2
 
-  Your PC should now show this:
+  A page with the blue and the purple you should compare with has opened
+  in your browser. It also shows where to look.
 
-    Graphics card bar   three blocks: RED, GREEN, BLUE
-    Graphics card logo  RED
-    Cooler ring         three parts: RED, GREEN, BLUE
-    Case front strip    three parts: RED, GREEN, BLUE
-    Bottom fans         back RED, middle GREEN, front BLUE
-    Top fans            front RED, middle GREEN, back BLUE
-    Rear fan            WHITE
-    Side fans           three versions of the same PURPLE
+    1. Graphics card bar, blocks 1 to 3 from the left: which is closest to the BLUE?
+    2. Graphics card bar, blocks 4 to 6: which is closest to the PURPLE?
+    3. Bottom fans: which is closest to the BLUE, back, middle or front?
+    4. Side fans: which is closest to the PURPLE, bottom, middle or top?
 
-  It is fine if it looks different. That is what the test is for.
-
-  Take ONE photo of the whole PC, then press Enter here.
+  Trust your eyes, not the camera. If none is close, that is an answer too.
+  Press Enter here when you are done.
 ";
 
-fn dim(color: Rgb, gamma: f32) -> Rgb {
-    let deep = ColorCorrection {
+/// The page with the two colours to compare with.
+const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>freeRGB colour test 2</title>
+<style>body{background:#0b0b0d;color:#eee;font:18px system-ui;margin:32px;max-width:900px}
+.c{height:190px;border-radius:14px;display:flex;align-items:end;padding:14px;font-weight:600;box-sizing:border-box}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:flex;gap:4px;margin:10px 0 4px}
+.bar b{flex:1;padding:12px 0;text-align:center;border-radius:6px}.b{background:rgb(79,153,218)}.p{background:rgb(115,63,249)}li{margin:12px 0}</style>
+<div class="two"><div class="c b">BLUE</div><div class="c p">PURPLE</div></div>
+<p>Graphics card bar, from the left:</p>
+<div class="bar"><b class="b">1</b><b class="b">2</b><b class="b">3</b><b class="p">4</b><b class="p">5</b><b class="p">6</b></div>
+<ol><li>Which of blocks 1, 2 and 3 looks most like the blue?<li>Which of blocks 4, 5 and 6 looks most like the purple?
+<li>Bottom fans: is the back, the middle or the front one most like the blue?
+<li>Side fans: is the bottom, the middle or the top one most like the purple?</ol>
+<p>If none is close, that is an answer too. Press Enter in the test window when you are done.</p>"#;
+
+fn deep(color: Rgb, gamma: f32) -> Rgb {
+    ColorCorrection {
         gamma,
         ..Default::default()
     }
-    .apply(color);
-    let scale = |v: u8| (f32::from(v) * LEVEL).round() as u8;
-    Rgb::new(scale(deep.r), scale(deep.g), scale(deep.b))
+    .apply(color)
+}
+
+fn mixed(color: Rgb, (red, green): (f32, f32)) -> Rgb {
+    let part = |v: u8, share: f32| (f32::from(v) * share).round() as u8;
+    Rgb::new(part(color.r, red), part(color.g, green), color.b)
 }
 
 /// Colours of the addressable headers, one LED after the other.
 fn headers() -> Vec<Rgb> {
-    let [red, green, blue, white] =
-        [Rgb::RED, Rgb::GREEN, Rgb::BLUE, Rgb::WHITE].map(|c| dim(c, 1.0));
-    let mut all = Vec::new();
-    let mut header = |leds: u16, blocks: &[(usize, Rgb)]| {
-        let end = all.len() + usize::from(leds);
-        for (count, color) in blocks {
-            all.extend(std::iter::repeat_n(*color, *count));
+    let mut all = vec![Rgb::BLACK; usize::from(HEADERS[0])];
+    for color in [BLUE, PURPLE] {
+        for mix in MIXES {
+            all.extend([mixed(color, mix); 5]);
         }
-        all.resize(end, Rgb::BLACK);
-    };
-    let thirds = |n| [(n, red), (n, green), (n, blue)];
-    header(HEADERS[0], &[thirds(4), thirds(3)].concat());
-    header(HEADERS[1], &[&thirds(10)[..], &[(4, red)]].concat());
-    let fans = [
-        white,
-        red,
-        green,
-        blue,
-        dim(PURPLE, 1.0),
-        dim(PURPLE, 1.6),
-        dim(PURPLE, 2.2),
-        red,
-        green,
-        blue,
-    ];
-    header(HEADERS[2], &fans.map(|c| (12, c)));
+    }
+    all.resize(all.len() + 10, Rgb::BLACK);
+    // Rear, bottom back to front, side bottom to top, top.
+    all.extend([Rgb::BLACK; 12]);
+    for color in [BLUE, PURPLE] {
+        for depth in DEPTHS {
+            all.extend([deep(color, depth); 12]);
+        }
+    }
+    all.resize(all.len() + 36, Rgb::BLACK);
     all
 }
 
@@ -369,12 +375,20 @@ async fn finished() -> &'static str {
     }
 }
 
+fn show_page() {
+    let page = std::env::temp_dir().join("freergb-colour-test.html");
+    if std::fs::write(&page, PAGE).is_ok() {
+        let _ = std::process::Command::new("explorer").arg(page).spawn();
+    }
+}
+
 /// Shows the colours until the user is done; the board is released either way.
 fn show(device: &mut AuraDevice<Recorder>) -> Result<&'static str> {
     device.connect()?;
     let result = frame(device.layout().len()).and_then(|frame| {
         device.push_frame(&frame)?;
         println!("{TEXT}");
+        show_page();
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?
@@ -412,7 +426,7 @@ fn main() {
     let service = Some(PathBuf::from(service.trim())).filter(|path| path.is_file());
 
     let mut programs = running();
-    let mut report = format!("freeRGB colour test 1\nservice: {service:?}\n");
+    let mut report = format!("freeRGB colour test 2\nservice: {service:?}\n");
     let _ = writeln!(report, "lighting programs at the start: {programs:?}");
     if !in_the_way(&programs).is_empty() {
         println!(
@@ -463,7 +477,7 @@ fn main() {
         Err(error) => println!("  The test stopped: {error}"),
     }
     match saved {
-        Ok(()) => println!("  Send the photo and this file: {}", file.display()),
+        Ok(()) => println!("  A report is in {}", file.display()),
         Err(error) => println!("  The report could not be saved: {error}"),
     }
     println!("  Press Enter to close.");
@@ -478,25 +492,21 @@ mod tests {
     fn every_part_gets_the_colours_the_text_promises() {
         let all = headers();
         assert_eq!(all.len(), 200);
-        let (red, green, blue) = (Rgb::new(89, 0, 0), Rgb::new(0, 89, 0), Rgb::new(0, 0, 89));
-        // Cooler and strip, then nothing connected.
-        assert_eq!([all[0], all[4], all[8]], [red, green, blue]);
-        assert_eq!([all[12], all[15], all[18]], [red, green, blue]);
-        assert!(all[21..40].iter().all(|c| *c == Rgb::BLACK));
-        // Card: bar in three blocks, logo.
+        assert!(all[..40].iter().all(|c| *c == Rgb::BLACK));
+        // Card: the first of each three blocks is what the app sends.
         assert_eq!(
-            [all[40], all[50], all[60], all[69]],
-            [red, green, blue, blue]
+            [all[40], all[44], all[55], all[69]],
+            [BLUE, BLUE, PURPLE, Rgb::new(58, 16, 249)]
         );
-        assert!(all[70..74].iter().all(|c| *c == red));
-        assert!(all[74..80].iter().all(|c| *c == Rgb::BLACK));
-        // Fans: rear, bottom back to front, side bottom to top, top front to back.
+        assert_eq!(
+            [all[45], all[50]],
+            [Rgb::new(55, 77, 218), Rgb::new(40, 38, 218)]
+        );
+        assert!(all[70..80].iter().all(|c| *c == Rgb::BLACK));
         let fan = |n: usize| all[80 + (n - 1) * 12];
-        assert_eq!(fan(1), Rgb::new(89, 89, 89));
-        assert_eq!([fan(2), fan(3), fan(4)], [red, green, blue]);
-        assert_eq!([fan(8), fan(9), fan(10)], [red, green, blue]);
-        assert_eq!(fan(5), Rgb::new(40, 22, 87));
-        assert!(fan(6).g < fan(5).g && fan(7).g < fan(6).g);
+        assert_eq!([fan(1), fan(8), fan(10)], [Rgb::BLACK; 3]);
+        assert_eq!([fan(2), fan(5)], [BLUE, PURPLE]);
+        assert!(fan(4).g < fan(3).g && fan(7).g < fan(6).g);
     }
 
     #[test]
@@ -509,8 +519,8 @@ mod tests {
         device.push_frame(&frame).unwrap();
         device.disconnect(None).unwrap();
         let log = log.lock().unwrap().clone();
-        // Header 2 starts red, its second block is green; sent once in the log.
-        assert_eq!(log.matches("> ec40010014590000").count(), 1);
+        // Header 2 starts with the app's blue; sent once in the log.
+        assert_eq!(log.matches("> ec400100144f99da").count(), 1);
         for channel in 0..6 {
             assert!(log.contains(&format!("> ec35{channel:02x}0000ff")));
             assert!(log.contains(&format!("> ec35{channel:02x}000004")));
