@@ -39,6 +39,10 @@ export component FocusRing inherits Rectangle {
     }
 }
 
+// Set while a slider, point or handle is held, so a finger on it moves it and
+// does not scroll the page.
+export global Dragging { in-out property <bool> held; }
+
 // The tooltip on screen. Slint's own `Tooltip` runs out of the window at its
 // edges; this one is placed by `TipLayer`, which every window has once, on top.
 export global Tips {
@@ -371,6 +375,7 @@ export component Slider inherits Rectangle {
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
+        changed pressed => { Dragging.held = self.pressed; }
         moved => {
             if (self.pressed) {
                 root.put(root.minimum + (self.mouse-x - 8px) / (root.width - 16px) * (root.maximum - root.minimum));
@@ -617,6 +622,7 @@ export component Select inherits Rectangle {
             border-width: 1px;
             border-color: Theme.border;
             Flickable {
+                mouse-drag-pan-enabled: false;
                 x: 5px;
                 y: 5px;
                 width: parent.width - 10px;
@@ -718,6 +724,10 @@ export component Scroll inherits Rectangle {
     in property <length> pad-end: pad;
     vertical-stretch: 1;
     flick := Flickable {
+        // The mouse has the wheel and the bar. If a mouse drag scrolled too, the
+        // page would take sliders and curve points away from the pointer.
+        mouse-drag-pan-enabled: false;
+        interactive: !Dragging.held;
         width: 100%;
         height: 100%;
         content-width: self.width;
@@ -741,6 +751,7 @@ export component Scroll inherits Rectangle {
         border-radius: 3px;
         background: Theme.muted-foreground.with-alpha(bar.has-hover || bar.pressed ? 0.6 : 0.3);
         bar := TouchArea {
+            changed pressed => { Dragging.held = self.pressed; }
             moved => {
                 if (self.pressed) {
                     flick.content-y = clamp(flick.content-y - (self.mouse-y - self.pressed-y) / root.height * flick.content-height,
@@ -877,6 +888,7 @@ export component ColorField inherits Rectangle {
                             root.val = clamp(1 - self.mouse-y / self.height, 0, 1);
                             root.emit();
                         }
+                        changed pressed => { Dragging.held = self.pressed; }
                         moved => { if (self.pressed) { self.take(); } }
                         clicked => { self.take(); }
                     }
@@ -897,6 +909,7 @@ export component ColorField inherits Rectangle {
                             root.hue = clamp((self.mouse-x - 7px) / (self.width - 14px), 0, 1) * 359.9;
                             root.emit();
                         }
+                        changed pressed => { Dragging.held = self.pressed; }
                         moved => { if (self.pressed) { self.take(); } }
                         clicked => { self.take(); }
                     }

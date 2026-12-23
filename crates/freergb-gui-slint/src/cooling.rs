@@ -51,8 +51,7 @@ struct State {
     /// A saved curve was offered once; from then on the user chooses.
     opened: bool,
     selected: Option<usize>,
-    drag: Option<usize>,
-    drag_t_min: Option<f32>,
+    drag: Option<curve::Drag>,
     focus_tick: i32,
     revision: i32,
     /// Key of the live sensor for the marker, empty without sensors.
@@ -84,7 +83,6 @@ impl Default for State {
             opened: false,
             selected: None,
             drag: None,
-            drag_t_min: None,
             focus_tick: 0,
             revision: 0,
             source: String::new(),

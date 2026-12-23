@@ -97,6 +97,7 @@ export component AccessDialog inherits Modal {
         border-color: Theme.border;
         clip: true;
         Flickable {
+            mouse-drag-pan-enabled: false;
             content-width: self.width;
             content-height: file.preferred-height + 20px;
             file := Text { x: 10px; y: 10px; width: parent.width - 20px; text: Access.rules; color: Theme.muted-foreground; font-family: "monospace"; font-size: 11px; wrap: word-wrap; }

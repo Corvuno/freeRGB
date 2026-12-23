@@ -253,6 +253,8 @@ export component JsonEdit inherits Rectangle {
     changed source => { if (edit.text != source) { edit.text = source; } }
     init => { edit.text = source; }
     flick := Flickable {
+        // Dragging the mouse selects text.
+        mouse-drag-pan-enabled: false;
         x: 11px;
         y: 8px;
         width: parent.width - 22px;

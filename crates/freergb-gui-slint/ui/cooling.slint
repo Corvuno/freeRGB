@@ -1,6 +1,6 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, Dragging } from "@freergb/kit.slint";
 import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
 import { FansSection } from "cooling_fans.slint";
 import { ImportDialog, FanImport } from "cooling_import.slint";
@@ -52,6 +52,8 @@ export global Cooling {
     // Temperature where a click on the line adds a point, or -1000.
     pure callback free-spot(float, float, float, float, int) -> float;
     pure callback duty-at(float, int) -> float;
+    // The point a press here would pick up, or -1.
+    pure callback point-at(float, float, float, float, int) -> int;
     // Pointer position and plot size in pixels.
     callback pointer-down(float, float, float, float);
     callback pointer-move(float, float, float, float);
@@ -101,10 +103,12 @@ component PointHandle inherits Rectangle {
     in property <int> index;
     in property <CurvePointRow> data;
     property <bool> active: Cooling.selected == index;
+    // Under the pointer or held by it.
+    in property <bool> hot;
     property <int> tick: Cooling.focus-tick;
-    width: 14px;
-    height: 14px;
-    border-radius: 7px;
+    width: hot ? 20px : 14px;
+    height: self.width;
+    border-radius: self.width / 2;
     border-width: 2px;
     border-color: Theme.primary;
     background: active ? Theme.primary : Theme.card;
@@ -126,7 +130,7 @@ component PointHandle inherits Rectangle {
             reject
         }
     }
-    FocusRing { shown: scope.has-focus; radius: 7px; }
+    FocusRing { shown: scope.has-focus; radius: root.border-radius; }
 }
 
 // A limit that is dragged by its label on the axis.
@@ -136,7 +140,7 @@ component LimitGrip inherits Rectangle {
     in property <color> ink: Theme.foreground;
     in property <bool> vertical;
     out property <bool> active: touch.has-hover || touch.pressed || scope.has-focus;
-    // Pointer position relative to the grip's own corner.
+    // Where the grip's centre belongs, relative to its own corner.
     callback dragged(length);
     callback nudge(int);
     width: 44px;
@@ -154,7 +158,10 @@ component LimitGrip inherits Rectangle {
     Text { text: root.text; color: root.ink; font-size: Theme.text-xs; font-weight: Theme.medium; accessible-role: none; }
     touch := TouchArea {
         mouse-cursor: root.vertical ? ns-resize : ew-resize;
-        moved => { if (self.pressed) { root.dragged(root.vertical ? self.mouse-y : self.mouse-x); } }
+        changed pressed => { Dragging.held = self.pressed; }
+        moved => {
+            if (self.pressed) { root.dragged(root.vertical ? self.mouse-y - self.pressed-y + root.height / 2 : self.mouse-x - self.pressed-x + root.width / 2); }
+        }
         clicked => { scope.focus(); }
     }
     scope := FocusScope {
@@ -235,20 +242,24 @@ component CurvePlot inherits Rectangle {
         ink: Theme.success;
     }
     touch := TouchArea {
-        property <float> spot: self.has-hover && !self.pressed ? Cooling.free-spot(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px, Cooling.revision) : -1000;
-        x: root.left - 12px; y: root.top - 12px; width: root.pw + 24px; height: root.ph + 24px;
-        mouse-cursor: self.pressed ? grabbing : pointer;
+        // The plot reacts this far beyond its edge, for points on the edge.
+        property <length> reach: 24px;
+        property <int> near: self.has-hover && !self.pressed ? Cooling.point-at((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px, Cooling.revision) : -1;
+        property <float> spot: self.has-hover && !self.pressed ? Cooling.free-spot((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px, Cooling.revision) : -1000;
+        x: root.left - reach; y: root.top - reach; width: root.pw + 2 * reach; height: root.ph + 2 * reach;
+        mouse-cursor: self.pressed ? grabbing : near >= 0 ? grab : spot > -100 ? pointer : default;
+        changed pressed => { Dragging.held = self.pressed; }
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
-                Cooling.pointer-down(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px);
+                Cooling.pointer-down((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px);
             } else if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
-                Cooling.remove-at(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px);
+                Cooling.remove-at((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px);
             } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
                 Cooling.pointer-up();
             }
         }
-        moved => { if (self.pressed) { Cooling.pointer-move(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px); } }
-        double-clicked => { Cooling.add-at(self.mouse-x / 1px - 12, self.mouse-y / 1px - 12, root.pw / 1px, root.ph / 1px); }
+        moved => { if (self.pressed) { Cooling.pointer-move((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px); } }
+        double-clicked => { Cooling.add-at((self.mouse-x - reach) / 1px, (self.mouse-y - reach) / 1px, root.pw / 1px, root.ph / 1px); }
     }
     // Where a click adds a point.
     if touch.spot > -100: Rectangle {
@@ -267,8 +278,9 @@ component CurvePlot inherits Rectangle {
         }
     }
     for point[i] in Cooling.points: PointHandle {
-        x: root.px(point.temperature) - 7px;
-        y: root.py(point.duty) - 7px;
+        x: root.px(point.temperature) - self.width / 2;
+        y: root.py(point.duty) - self.height / 2;
+        hot: touch.pressed ? i == Cooling.selected : i == touch.near;
         index: i;
         data: point;
     }
