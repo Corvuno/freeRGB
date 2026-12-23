@@ -1404,5 +1404,12 @@
   "startup.allow": "從下次啟動起重新使用硬體",
   "settings.server": "允許為 OpenRGB 製作的程式控制 freeRGB",
   "settings.server.hint": "開啟時，這部電腦上的任何程式都可以變更燈光。其顏色會保留，直到你選擇效果為止。",
-  "settings.server.clients": "已連線：{names}"
+  "settings.server.clients": "已連線：{names}",
+  "network.add": "新增網路燈光",
+  "network.hint": "適用於網路中的 WLED、LIFX 和其他 LED 控制器。",
+  "network.address": "IP 位址",
+  "network.universe": "起始 Universe",
+  "network.white": "燈條帶有白色 LED",
+  "network.error.address": "請輸入您自己網路中的位址,例如 192.168.1.50。",
+  "network.error.taken": "此燈光已在清單中。"
 }

@@ -1414,5 +1414,12 @@
   "startup.allow": "Vėl naudoti aparatinę įrangą nuo kito paleidimo",
   "settings.server": "Leisti OpenRGB skirtoms programoms valdyti freeRGB",
   "settings.server.hint": "Kol tai įjungta, bet kuri šio kompiuterio programa gali keisti apšvietimą. Jos spalvos išlieka, kol pasirinksite efektą.",
-  "settings.server.clients": "Prisijungę: {names}"
+  "settings.server.clients": "Prisijungę: {names}",
+  "network.add": "Pridėti tinklo šviestuvą",
+  "network.hint": "WLED, LIFX ir kitiems jūsų tinklo LED valdikliams.",
+  "network.address": "IP adresas",
+  "network.universe": "Pirmoji visata (Universe)",
+  "network.white": "Juostoje yra baltų LED",
+  "network.error.address": "Įveskite savo tinklo adresą, pavyzdžiui, 192.168.1.50.",
+  "network.error.taken": "Šis šviestuvas jau yra sąraše."
 }

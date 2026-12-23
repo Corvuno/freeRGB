@@ -4,6 +4,7 @@ import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Slider, SliderF
     EmptyState, Tabs, Progress, Separator } from "@freergb/kit.slint";
 import { HeadersTab } from "headers.slint";
 import { KeyboardSection } from "keyboard.slint";
+import { Strips, StripDialog, AbsentRow } from "strips.slint";
 
 export struct SensorRow { name: string, value: string }
 export struct DeviceRow {
@@ -14,6 +15,8 @@ export struct DeviceRow {
     rotation: int, flip-x: bool, flip-y: bool,
     // Link for a fault report on devices nobody has tested yet, else empty.
     report: string,
+    // Entered by the user, reached over the network.
+    network: bool,
 }
 export enum Turn { clockwise, mirror-x, mirror-y }
 export struct SetupRow {
@@ -87,6 +90,11 @@ component DeviceCard inherits Card {
             VerticalLayout {
                 alignment: center;
                 Button { small: true; variant: ghost; icon: Icons.zap; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
+            }
+            // Only devices the user entered have settings.
+            if root.data.network: VerticalLayout {
+                alignment: center;
+                Button { small: true; variant: ghost; icon: Icons.settings; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } }
             }
         }
         for sensor in root.data.sensors: HorizontalLayout {
@@ -252,36 +260,64 @@ component LayoutTab inherits HorizontalLayout {
     }
 }
 
-export component DevicesPage inherits VerticalLayout {
-    PageHeader {
-        title: Tr.t("devices.title");
-        description: Devices.tab == 0 ? Devices.summary : Devices.tab == 2 ? Tr.t("mainboardRgb.hint") : "";
+// A strip on the list that is not driven right now.
+component AbsentStrip inherits Card {
+    in property <AbsentRow> data;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 12px;
+        KindIcon { kind: "LightingController"; }
         VerticalLayout {
+            horizontal-stretch: 1;
             alignment: center;
-            Tabs { options: [Tr.t("devices.title"), Tr.t("layout.title"), Tr.t("mainboardRgb.headers")]; selected <=> Devices.tab; }
+            spacing: 1px;
+            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+            Muted { text: root.data.detail; overflow: elide; }
         }
+        VerticalLayout { alignment: center; Badge { text: Tr.t("devices.status.disconnected"); } }
+        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.settings; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } } }
     }
-    if Devices.tab == 0: Scroll {
-        list := Rectangle {
-            property <int> columns: self.width > 760px ? 2 : 1;
-            vertical-stretch: 0;
-            HorizontalLayout {
-                spacing: 16px;
-                for column in list.columns: VerticalLayout {
-                    alignment: start;
-                    horizontal-stretch: 1;
-                    width: (list.width - (list.columns - 1) * 16px) / list.columns;
-                    for row[i] in Devices.rows: VerticalLayout {
-                        padding-bottom: mod(i, list.columns) == column ? 16px : 0px;
-                        if mod(i, list.columns) == column: DeviceCard { data: row; }
+}
+
+export component DevicesPage inherits Rectangle {
+    VerticalLayout {
+        PageHeader {
+            title: Tr.t("devices.title");
+            description: Devices.tab == 0 ? Devices.summary : Devices.tab == 2 ? Tr.t("mainboardRgb.hint") : "";
+            if Devices.tab == 0 && Strips.available: VerticalLayout {
+                alignment: center;
+                Button { icon: Icons.plus; text: Tr.t("network.add"); clicked => { Strips.add(); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Tabs { options: [Tr.t("devices.title"), Tr.t("layout.title"), Tr.t("mainboardRgb.headers")]; selected <=> Devices.tab; }
+            }
+        }
+        if Devices.tab == 0: Scroll {
+            list := Rectangle {
+                property <int> columns: self.width > 760px ? 2 : 1;
+                vertical-stretch: 0;
+                HorizontalLayout {
+                    spacing: 16px;
+                    for column in list.columns: VerticalLayout {
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        width: (list.width - (list.columns - 1) * 16px) / list.columns;
+                        for row[i] in Devices.rows: VerticalLayout {
+                            padding-bottom: mod(i, list.columns) == column ? 16px : 0px;
+                            if mod(i, list.columns) == column: DeviceCard { data: row; }
+                        }
                     }
                 }
             }
+            if Devices.rows.length == 0 && Strips.absent.length == 0: EmptyState { icon: Icons.plug; title: Tr.t("devices.empty.title"); text: Tr.t("devices.empty.text"); }
+            for row in Devices.setup: SetupCard { data: row; }
+            for strip in Strips.absent: AbsentStrip { data: strip; }
+            KeyboardSection { }
         }
-        if Devices.rows.length == 0: EmptyState { icon: Icons.plug; title: Tr.t("devices.empty.title"); text: Tr.t("devices.empty.text"); }
-        for row in Devices.setup: SetupCard { data: row; }
-        KeyboardSection { }
+        if Devices.tab == 1: LayoutTab { vertical-stretch: 1; }
+        if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
     }
-    if Devices.tab == 1: LayoutTab { vertical-stretch: 1; }
-    if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
+    if Strips.open: StripDialog { width: 100%; height: 100%; }
 }

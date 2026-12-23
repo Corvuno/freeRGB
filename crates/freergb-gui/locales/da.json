@@ -1404,5 +1404,12 @@
   "startup.allow": "Brug hardware igen fra næste start",
   "settings.server": "Lad programmer lavet til OpenRGB styre freeRGB",
   "settings.server.hint": "Når dette er slået til, kan ethvert program på denne computer ændre lyset. Programmets farver bliver, indtil du vælger en effekt.",
-  "settings.server.clients": "Forbundet: {names}"
+  "settings.server.clients": "Forbundet: {names}",
+  "network.add": "Tilføj netværkslys",
+  "network.hint": "Til WLED, LIFX og andre LED-controllere på dit netværk.",
+  "network.address": "IP-adresse",
+  "network.universe": "Første univers",
+  "network.white": "Båndet har hvide LED'er",
+  "network.error.address": "Angiv en adresse på dit eget netværk, f.eks. 192.168.1.50.",
+  "network.error.taken": "Dette lys er allerede på listen."
 }

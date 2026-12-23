@@ -1424,5 +1424,12 @@
   "startup.allow": "السماح باستخدام الأجهزة من البدء التالي",
   "settings.server": "اسمح للبرامج المصمّمة لـ OpenRGB بالتحكم في freeRGB",
   "settings.server.hint": "عند تشغيل هذا الخيار، يمكن لأي برنامج على هذا الكمبيوتر تغيير الإضاءة. تبقى ألوانه حتى تختار تأثيرًا.",
-  "settings.server.clients": "متصل: {names}"
+  "settings.server.clients": "متصل: {names}",
+  "network.add": "إضافة ضوء شبكي",
+  "network.hint": "لوحدات WLED، LIFX ووحدات تحكم LED الأخرى في شبكتك.",
+  "network.address": "عنوان IP",
+  "network.universe": "الكون الأول (Universe)",
+  "network.white": "يحتوي الشريط على مصابيح LED بيضاء",
+  "network.error.address": "أدخل عنوانًا من شبكتك، مثل 192.168.1.50.",
+  "network.error.taken": "هذا الضوء موجود بالفعل في القائمة."
 }

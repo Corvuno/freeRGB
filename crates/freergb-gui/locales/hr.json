@@ -1409,5 +1409,12 @@
   "startup.allow": "Ponovno koristi hardver od sljedećeg pokretanja",
   "settings.server": "Dopusti programima izrađenima za OpenRGB da upravljaju aplikacijom freeRGB",
   "settings.server.hint": "Dok je ovo uključeno, svaki program na ovom računalu može mijenjati svjetla. Njegove boje ostaju dok ne odabereš efekt.",
-  "settings.server.clients": "Povezano: {names}"
+  "settings.server.clients": "Povezano: {names}",
+  "network.add": "Dodaj mrežno svjetlo",
+  "network.hint": "Za WLED, LIFX i druge LED kontrolere u vašoj mreži.",
+  "network.address": "IP adresa",
+  "network.universe": "Prvi univerzum",
+  "network.white": "Traka ima bijele LED diode",
+  "network.error.address": "Unesite adresu iz vlastite mreže, na primjer 192.168.1.50.",
+  "network.error.taken": "Ovo je svjetlo već na popisu."
 }

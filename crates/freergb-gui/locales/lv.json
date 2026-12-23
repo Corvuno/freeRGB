@@ -1409,5 +1409,12 @@
   "startup.allow": "Atkal izmantot aparatūru no nākamās palaišanas",
   "settings.server": "Ļaut OpenRGB paredzētām programmām vadīt freeRGB",
   "settings.server.hint": "Kamēr tas ir ieslēgts, jebkura programma šajā datorā var mainīt apgaismojumu. Tās krāsas saglabājas, līdz izvēlaties efektu.",
-  "settings.server.clients": "Pieslēgtās programmas: {names}"
+  "settings.server.clients": "Pieslēgtās programmas: {names}",
+  "network.add": "Pievienot tīkla gaismu",
+  "network.hint": "WLED, LIFX un citiem LED kontrolleriem jūsu tīklā.",
+  "network.address": "IP adrese",
+  "network.universe": "Pirmais universs",
+  "network.white": "Lentei ir baltas LED",
+  "network.error.address": "Ievadiet adresi savā tīklā, piemēram, 192.168.1.50.",
+  "network.error.taken": "Šī gaisma jau ir sarakstā."
 }

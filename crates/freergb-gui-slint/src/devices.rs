@@ -215,8 +215,10 @@ fn row(device: &Value) -> DeviceRow {
         })
         .collect();
     let leds = device["leds"].as_u64().unwrap_or(0).to_string();
+    let id = info["id"].as_str().unwrap_or_default();
     DeviceRow {
-        id: info["id"].as_str().unwrap_or_default().into(),
+        id: id.into(),
+        network: id.starts_with("net:"),
         name: info["name"].as_str().unwrap_or_default().into(),
         detail: tf(
             "layout.leds",
@@ -244,7 +246,13 @@ fn row(device: &Value) -> DeviceRow {
         flip_y: orientation.flip_y,
         report: if device["hardware_verified"] == false {
             let ids = info["usb_vid"].as_u64().zip(info["usb_pid"].as_u64());
-            report_url(info["name"].as_str().unwrap_or_default(), ids).into()
+            // The name of a network strip is the user's own text.
+            let name = if id.starts_with("net:") {
+                "vendor"
+            } else {
+                "name"
+            };
+            report_url(info[name].as_str().unwrap_or_default(), ids).into()
         } else {
             SharedString::default()
         },

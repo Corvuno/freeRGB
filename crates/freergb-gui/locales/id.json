@@ -1404,5 +1404,12 @@
   "startup.allow": "Pakai perangkat keras lagi mulai start berikutnya",
   "settings.server": "Izinkan program yang dibuat untuk OpenRGB mengontrol freeRGB",
   "settings.server.hint": "Selama ini aktif, program apa pun di komputer ini dapat mengubah lampu. Warnanya tetap ada sampai Anda memilih efek.",
-  "settings.server.clients": "Terhubung: {names}"
+  "settings.server.clients": "Terhubung: {names}",
+  "network.add": "Tambahkan lampu jaringan",
+  "network.hint": "Untuk WLED, LIFX dan pengontrol LED lain di jaringan Anda.",
+  "network.address": "Alamat IP",
+  "network.universe": "Universe pertama",
+  "network.white": "Strip memiliki LED putih",
+  "network.error.address": "Masukkan alamat di jaringan Anda sendiri, misalnya 192.168.1.50.",
+  "network.error.taken": "Lampu ini sudah ada dalam daftar."
 }

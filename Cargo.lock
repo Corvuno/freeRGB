@@ -2361,6 +2361,7 @@ dependencies = [
  "freergb-control",
  "freergb-core",
  "freergb-effects",
+ "freergb-net",
  "freergb-session",
  "freergb-update",
  "serde",

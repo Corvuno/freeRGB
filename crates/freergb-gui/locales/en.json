@@ -1404,5 +1404,12 @@
   "startup.allow": "Use hardware again from the next start",
   "settings.server": "Let programs made for OpenRGB control freeRGB",
   "settings.server.hint": "While this is on, any program on this computer can change the lights. Its colours stay until you choose an effect.",
-  "settings.server.clients": "Connected: {names}"
+  "settings.server.clients": "Connected: {names}",
+  "network.add": "Add network light",
+  "network.hint": "For WLED, LIFX and other LED controllers in your network.",
+  "network.address": "IP address",
+  "network.universe": "First universe",
+  "network.white": "The strip has white LEDs",
+  "network.error.address": "Enter an address in your own network, such as 192.168.1.50.",
+  "network.error.taken": "This light is already on the list."
 }

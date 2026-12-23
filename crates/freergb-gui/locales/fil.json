@@ -1404,5 +1404,12 @@
   "startup.allow": "Gamitin muli ang hardware sa susunod na pagsisimula",
   "settings.server": "Hayaang kontrolin ng mga program na ginawa para sa OpenRGB ang freeRGB",
   "settings.server.hint": "Habang naka-on ito, maaaring baguhin ng anumang program sa computer na ito ang mga ilaw. Mananatili ang mga kulay nito hanggang pumili ka ng effect.",
-  "settings.server.clients": "Nakakonekta: {names}"
+  "settings.server.clients": "Nakakonekta: {names}",
+  "network.add": "Magdagdag ng network light",
+  "network.hint": "Para sa WLED, LIFX at iba pang LED controller sa iyong network.",
+  "network.address": "IP address",
+  "network.universe": "Unang universe",
+  "network.white": "May mga puting LED ang strip",
+  "network.error.address": "Maglagay ng address sa sarili mong network, gaya ng 192.168.1.50.",
+  "network.error.taken": "Nasa listahan na ang ilaw na ito."
 }

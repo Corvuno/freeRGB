@@ -1409,5 +1409,12 @@
   "startup.allow": "Voltar a usar o hardware na próxima inicialização",
   "settings.server": "Permitir que programas feitos para o OpenRGB controlem o freeRGB",
   "settings.server.hint": "Enquanto isto estiver ativado, qualquer programa neste computador pode mudar as luzes. As cores dele permanecem até você escolher um efeito.",
-  "settings.server.clients": "Conectados: {names}"
+  "settings.server.clients": "Conectados: {names}",
+  "network.add": "Adicionar luz de rede",
+  "network.hint": "Para WLED, LIFX e outros controladores de LED na sua rede.",
+  "network.address": "Endereço IP",
+  "network.universe": "Primeiro universo",
+  "network.white": "A fita tem LEDs brancos",
+  "network.error.address": "Digite um endereço da sua própria rede, por exemplo 192.168.1.50.",
+  "network.error.taken": "Esta luz já está na lista."
 }

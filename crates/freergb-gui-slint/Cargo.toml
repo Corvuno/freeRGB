@@ -26,6 +26,7 @@ freergb-client.workspace = true
 freergb-control.workspace = true
 freergb-core.workspace = true
 freergb-effects.workspace = true
+freergb-net.workspace = true
 freergb-session.workspace = true
 freergb-update.workspace = true
 serde.workspace = true

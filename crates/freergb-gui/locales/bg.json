@@ -1404,5 +1404,12 @@
   "startup.allow": "Разреши хардуера от следващото стартиране",
   "settings.server": "Позволяване на програми, създадени за OpenRGB, да управляват freeRGB",
   "settings.server.hint": "Докато това е включено, всяка програма на този компютър може да променя осветлението. Цветовете ѝ остават, докато не изберете ефект.",
-  "settings.server.clients": "Свързани: {names}"
+  "settings.server.clients": "Свързани: {names}",
+  "network.add": "Добавяне на мрежово осветление",
+  "network.hint": "За WLED, LIFX и други LED контролери във вашата мрежа.",
+  "network.address": "IP адрес",
+  "network.universe": "Първа вселена (Universe)",
+  "network.white": "Лентата има бели светодиоди",
+  "network.error.address": "Въведете адрес от собствената си мрежа, например 192.168.1.50.",
+  "network.error.taken": "Това осветление вече е в списъка."
 }

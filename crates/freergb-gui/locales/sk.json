@@ -1414,5 +1414,12 @@
   "startup.allow": "Znova používať hardvér od ďalšieho spustenia",
   "settings.server": "Umožniť programom vytvoreným pre OpenRGB ovládať freeRGB",
   "settings.server.hint": "Kým je táto voľba zapnutá, osvetlenie môže meniť akýkoľvek program v tomto počítači. Jeho farby zostanú, kým nevyberiete efekt.",
-  "settings.server.clients": "Pripojené: {names}"
+  "settings.server.clients": "Pripojené: {names}",
+  "network.add": "Pridať sieťové svetlo",
+  "network.hint": "Pre WLED, LIFX a ďalšie LED ovládače vo vašej sieti.",
+  "network.address": "IP adresa",
+  "network.universe": "Prvé univerzum",
+  "network.white": "Pásik má biele LED",
+  "network.error.address": "Zadajte adresu z vlastnej siete, napríklad 192.168.1.50.",
+  "network.error.taken": "Toto svetlo už je v zozname."
 }

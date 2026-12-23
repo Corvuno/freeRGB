@@ -127,10 +127,12 @@ export component LabelledEntry inherits VerticalLayout {
     in property <bool> enabled: true;
     in property <bool> on-commit;
     callback edited(string);
+    callback accepted();
+    public function focus-input() { entry.focus-input(); }
     spacing: 6px;
     alignment: start;
     Txt { text: root.label; font-size: Theme.text-sm; overflow: elide; }
-    Entry {
+    entry := Entry {
         label: root.label;
         placeholder: root.placeholder;
         source: root.source;
@@ -138,6 +140,7 @@ export component LabelledEntry inherits VerticalLayout {
         enabled: root.enabled;
         on-commit: root.on-commit;
         edited(v) => { root.edited(v); }
+        accepted => { root.accepted(); }
     }
 }
 

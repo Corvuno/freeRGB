@@ -1404,5 +1404,12 @@
   "startup.allow": "اگلے آغاز سے ہارڈویئر دوبارہ استعمال کریں",
   "settings.server": "OpenRGB کے لیے بنے پروگراموں کو freeRGB کنٹرول کرنے دیں",
   "settings.server.hint": "جب تک یہ آن ہے، اس کمپیوٹر کا کوئی بھی پروگرام لائٹس بدل سکتا ہے۔ اس کے رنگ تب تک برقرار رہتے ہیں جب تک آپ کوئی ایفیکٹ منتخب نہ کریں۔",
-  "settings.server.clients": "منسلک: {names}"
+  "settings.server.clients": "منسلک: {names}",
+  "network.add": "نیٹ ورک لائٹ شامل کریں",
+  "network.hint": "آپ کے نیٹ ورک میں WLED، LIFX اور دیگر LED کنٹرولرز کے لیے۔",
+  "network.address": "IP پتہ",
+  "network.universe": "پہلی یونیورس",
+  "network.white": "پٹی میں سفید LED ہیں",
+  "network.error.address": "اپنے نیٹ ورک کا پتہ درج کریں، مثلاً 192.168.1.50۔",
+  "network.error.taken": "یہ لائٹ پہلے سے فہرست میں ہے۔"
 }

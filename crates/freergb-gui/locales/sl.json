@@ -1414,5 +1414,12 @@
   "startup.allow": "Znova uporabi strojno opremo od naslednjega zagona",
   "settings.server": "Dovoli programom za OpenRGB, da upravljajo freeRGB",
   "settings.server.hint": "Ko je to vklopljeno, lahko kateri koli program v tem računalniku spreminja luči. Njegove barve ostanejo, dokler ne izberete učinka.",
-  "settings.server.clients": "Povezano: {names}"
+  "settings.server.clients": "Povezano: {names}",
+  "network.add": "Dodaj omrežno luč",
+  "network.hint": "Za WLED, LIFX in druge krmilnike LED v vašem omrežju.",
+  "network.address": "Naslov IP",
+  "network.universe": "Prvo vesolje (Universe)",
+  "network.white": "Trak ima bele LED-diode",
+  "network.error.address": "Vnesite naslov iz svojega omrežja, na primer 192.168.1.50.",
+  "network.error.taken": "Ta luč je že na seznamu."
 }

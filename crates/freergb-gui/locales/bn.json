@@ -1404,5 +1404,12 @@
   "startup.allow": "পরের বার চালু হলে হার্ডওয়্যার ব্যবহার করুন",
   "settings.server": "OpenRGB-এর জন্য তৈরি প্রোগ্রামগুলোকে freeRGB নিয়ন্ত্রণ করতে দিন",
   "settings.server.hint": "এটি চালু থাকলে এই কম্পিউটারের যেকোনো প্রোগ্রাম আলো বদলাতে পারে। আপনি কোনো ইফেক্ট বেছে না নেওয়া পর্যন্ত সেটির রং থেকে যায়।",
-  "settings.server.clients": "সংযুক্ত: {names}"
+  "settings.server.clients": "সংযুক্ত: {names}",
+  "network.add": "নেটওয়ার্ক লাইট যোগ করুন",
+  "network.hint": "আপনার নেটওয়ার্কের WLED, LIFX ও অন্যান্য LED কন্ট্রোলারের জন্য।",
+  "network.address": "IP ঠিকানা",
+  "network.universe": "প্রথম ইউনিভার্স",
+  "network.white": "স্ট্রিপে সাদা LED আছে",
+  "network.error.address": "আপনার নিজের নেটওয়ার্কের একটি ঠিকানা লিখুন, যেমন 192.168.1.50।",
+  "network.error.taken": "এই লাইটটি ইতিমধ্যে তালিকায় আছে।"
 }

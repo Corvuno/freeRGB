@@ -1404,5 +1404,12 @@
   "startup.allow": "Bruk maskinvare igjen fra neste start",
   "settings.server": "La programmer laget for OpenRGB styre freeRGB",
   "settings.server.hint": "Når dette er på, kan alle programmer på denne datamaskinen endre lysene. Fargene blir værende til du velger en effekt.",
-  "settings.server.clients": "Tilkoblet: {names}"
+  "settings.server.clients": "Tilkoblet: {names}",
+  "network.add": "Legg til nettverkslys",
+  "network.hint": "For WLED, LIFX og andre LED-kontrollere i nettverket ditt.",
+  "network.address": "IP-adresse",
+  "network.universe": "Første univers",
+  "network.white": "Stripen har hvite LED-er",
+  "network.error.address": "Skriv inn en adresse i ditt eget nettverk, for eksempel 192.168.1.50.",
+  "network.error.taken": "Dette lyset er allerede på listen."
 }

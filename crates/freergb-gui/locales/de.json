@@ -1404,5 +1404,12 @@
   "startup.allow": "Hardware ab dem nächsten Start wieder verwenden",
   "settings.server": "Programme für OpenRGB dürfen freeRGB steuern",
   "settings.server.hint": "Solange das an ist, kann jedes Programm auf diesem Computer das Licht ändern. Die Farben bleiben, bis du einen Effekt wählst.",
-  "settings.server.clients": "Verbunden: {names}"
+  "settings.server.clients": "Verbunden: {names}",
+  "network.add": "Netzwerk-Licht hinzufügen",
+  "network.hint": "Für WLED, LIFX und andere LED-Controller in deinem Netzwerk.",
+  "network.address": "IP-Adresse",
+  "network.universe": "Erstes Universum",
+  "network.white": "Der Streifen hat weiße LEDs",
+  "network.error.address": "Gib eine Adresse aus deinem eigenen Netzwerk ein, zum Beispiel 192.168.1.50.",
+  "network.error.taken": "Dieses Licht steht schon auf der Liste."
 }

@@ -1414,5 +1414,12 @@
   "startup.allow": "Знову використовувати обладнання з наступного запуску",
   "settings.server": "Дозволити програмам для OpenRGB керувати freeRGB",
   "settings.server.hint": "Поки це увімкнено, будь-яка програма на цьому комп’ютері може змінювати підсвічування. Її кольори зберігаються, доки ви не виберете ефект.",
-  "settings.server.clients": "Підключено: {names}"
+  "settings.server.clients": "Підключено: {names}",
+  "network.add": "Додати мережевий світильник",
+  "network.hint": "Для WLED, LIFX та інших LED-контролерів у вашій мережі.",
+  "network.address": "IP-адреса",
+  "network.universe": "Перший всесвіт (Universe)",
+  "network.white": "Стрічка має білі світлодіоди",
+  "network.error.address": "Введіть адресу зі своєї мережі, наприклад 192.168.1.50.",
+  "network.error.taken": "Цей світильник уже є у списку."
 }

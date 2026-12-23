@@ -1404,5 +1404,12 @@
   "startup.allow": "पुढील सुरुवातीपासून हार्डवेअर पुन्हा वापरा",
   "settings.server": "OpenRGB साठी बनवलेल्या प्रोग्रामना freeRGB नियंत्रित करू द्या",
   "settings.server.hint": "हे चालू असताना, या संगणकावरील कोणताही प्रोग्राम दिवे बदलू शकतो. तुम्ही इफेक्ट निवडेपर्यंत त्याचे रंग तसेच राहतात.",
-  "settings.server.clients": "कनेक्ट केलेले: {names}"
+  "settings.server.clients": "कनेक्ट केलेले: {names}",
+  "network.add": "नेटवर्क लाइट जोडा",
+  "network.hint": "तुमच्या नेटवर्कमधील WLED, LIFX आणि इतर LED कंट्रोलरसाठी.",
+  "network.address": "IP पत्ता",
+  "network.universe": "पहिले युनिव्हर्स",
+  "network.white": "पट्टीमध्ये पांढरे LED आहेत",
+  "network.error.address": "तुमच्या स्वतःच्या नेटवर्कमधील पत्ता टाका, जसे 192.168.1.50.",
+  "network.error.taken": "ही लाइट आधीच यादीत आहे."
 }

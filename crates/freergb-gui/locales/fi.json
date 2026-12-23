@@ -1404,5 +1404,12 @@
   "startup.allow": "Käytä laitteita taas seuraavasta käynnistyksestä alkaen",
   "settings.server": "Salli OpenRGB:lle tehtyjen ohjelmien ohjata freeRGB:tä",
   "settings.server.hint": "Kun tämä on käytössä, mikä tahansa tämän tietokoneen ohjelma voi muuttaa valoja. Sen värit pysyvät, kunnes valitset tehosteen.",
-  "settings.server.clients": "Yhdistetty: {names}"
+  "settings.server.clients": "Yhdistetty: {names}",
+  "network.add": "Lisää verkkovalo",
+  "network.hint": "WLED-, LIFX- ja muille verkkosi LED-ohjaimille.",
+  "network.address": "IP-osoite",
+  "network.universe": "Ensimmäinen universumi",
+  "network.white": "Nauhassa on valkoiset LEDit",
+  "network.error.address": "Anna oman verkkosi osoite, esimerkiksi 192.168.1.50.",
+  "network.error.taken": "Tämä valo on jo luettelossa."
 }

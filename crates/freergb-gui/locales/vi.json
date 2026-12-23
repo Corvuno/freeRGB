@@ -1404,5 +1404,12 @@
   "startup.allow": "Dùng lại phần cứng từ lần khởi động tiếp theo",
   "settings.server": "Cho phép các chương trình viết cho OpenRGB điều khiển freeRGB",
   "settings.server.hint": "Khi tùy chọn này đang bật, mọi chương trình trên máy tính này đều có thể thay đổi đèn. Màu của chương trình đó được giữ cho đến khi bạn chọn một hiệu ứng.",
-  "settings.server.clients": "Đã kết nối: {names}"
+  "settings.server.clients": "Đã kết nối: {names}",
+  "network.add": "Thêm đèn mạng",
+  "network.hint": "Dành cho WLED, LIFX và các bộ điều khiển LED khác trong mạng của bạn.",
+  "network.address": "Địa chỉ IP",
+  "network.universe": "Universe đầu tiên",
+  "network.white": "Dải LED có đèn LED trắng",
+  "network.error.address": "Nhập một địa chỉ trong mạng của bạn, ví dụ 192.168.1.50.",
+  "network.error.taken": "Đèn này đã có trong danh sách."
 }

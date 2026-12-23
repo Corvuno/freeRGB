@@ -1414,5 +1414,12 @@
   "startup.allow": "Używaj sprzętu ponownie od następnego uruchomienia",
   "settings.server": "Pozwól programom stworzonym dla OpenRGB sterować freeRGB",
   "settings.server.hint": "Gdy ta opcja jest włączona, każdy program na tym komputerze może zmieniać oświetlenie. Jego kolory pozostają, dopóki nie wybierzesz efektu.",
-  "settings.server.clients": "Połączono: {names}"
+  "settings.server.clients": "Połączono: {names}",
+  "network.add": "Dodaj światło sieciowe",
+  "network.hint": "Dla WLED, LIFX i innych sterowników LED w Twojej sieci.",
+  "network.address": "Adres IP",
+  "network.universe": "Pierwsze uniwersum",
+  "network.white": "Taśma ma białe diody LED",
+  "network.error.address": "Podaj adres z własnej sieci, na przykład 192.168.1.50.",
+  "network.error.taken": "To światło jest już na liście."
 }

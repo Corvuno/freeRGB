@@ -2,16 +2,18 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
+use crate::live;
 use crate::scene;
 use crate::targets::{self, Owns, Span, Target, ZoneLeds};
 use crate::ui::{EffectTile, Field, LayerRow, Lighting, Shape, StageDevice};
-use freergb_core::{AudioFeatures, Canvas, Region, Rgb};
+use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb};
 use freergb_effects::layers::{BlendMode, Layer};
 use freergb_effects::{Effect, EffectContext, EffectSpec};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -51,6 +53,8 @@ struct State {
     brightness_edited: Option<Instant>,
     layer: usize,
     sources: Vec<scene::Source>,
+    /// LED positions per device id, as far as the service told them.
+    places: BTreeMap<String, Vec<(f32, f32)>>,
     scene: scene::Scene,
     colors: Vec<Rc<VecModel<slint::Color>>>,
     tiles: Vec<Tile>,
@@ -106,6 +110,7 @@ pub fn init(ctx: &Ctx) {
         brightness_edited: None,
         layer: 0,
         sources: Vec::new(),
+        places: BTreeMap::new(),
         scene: scene::Scene::default(),
         colors: Vec::new(),
         tiles,
@@ -458,6 +463,7 @@ fn sources(devices: &Value) -> Vec<scene::Source> {
             name: d["info"]["name"].as_str().unwrap_or_default().to_owned(),
             kind: d["info"]["kind"].as_str().unwrap_or("Other").to_owned(),
             leds: d["leds"].as_u64().unwrap_or(0) as usize,
+            places: Vec::new(),
             region: serde_json::from_value(d["region"].clone()).unwrap_or(Region::FULL),
             orientation: serde_json::from_value(d["orientation"].clone()).unwrap_or_default(),
             brightness: d["brightness"].as_f64().unwrap_or(1.0) as f32,
@@ -637,8 +643,15 @@ fn set_strings(
 }
 
 fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
-    let next = sources(devices);
+    let mut next = sources(devices);
     let mut s = state.borrow_mut();
+    let mut unknown = Vec::new();
+    for source in &mut next {
+        match s.places.get(&source.id).filter(|p| p.len() == source.leds) {
+            Some(places) => source.places = places.clone(),
+            None => unknown.push(source.id.clone()),
+        }
+    }
     // Frame counters change every second; rebuild only for real changes.
     if next == s.sources {
         return;
@@ -688,6 +701,28 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     g.set_scene_width(s.scene.w.max(1.0));
     g.set_scene_height(s.scene.h.max(1.0));
     g.set_devices(ModelRc::new(VecModel::from(rows)));
+    drop(s);
+    for id in unknown {
+        load_places(ctx, state, id);
+    }
+}
+
+/// Asks where the LEDs of a device are, so the preview can match them.
+fn load_places(ctx: &Ctx, state: &Shared, id: String) {
+    let state = state.clone();
+    let params = json!({ "id": id });
+    ctx.call("devices.layout", params, move |ctx, reply| {
+        // An older service does not know this; then the order of the LEDs counts.
+        let Some(layout) = reply
+            .ok()
+            .and_then(|l| serde_json::from_value::<LedLayout>(l).ok())
+        else {
+            return;
+        };
+        let places = (0..layout.len()).filter_map(|i| layout.normalized_pos(i));
+        state.borrow_mut().places.insert(id, places.collect());
+        show_devices(ctx, &state, &ctx.slice("devices"));
+    });
 }
 
 /// Moves the demo audio signal, so sound effects are recognisable previews.
@@ -742,6 +777,7 @@ fn animate(ctx: &Ctx, state: &Shared) {
     let ui = ctx.ui();
     let minimized = ui.window().is_minimized() || !ui.window().is_visible();
     ctx.set_hidden(minimized);
+    live::want_frames(!minimized && ctx.page() == 0);
     if minimized || !matches!(ctx.page(), 0 | 1) {
         return;
     }
@@ -764,12 +800,18 @@ fn animate(ctx: &Ctx, state: &Shared) {
         let run = s.runs.iter().find(|r| r.spec == *spec);
         run.map(|r| &r.canvas)
     };
+    let live = live::frames();
     let colors: Vec<Vec<Rgb>> = s
         .scene
         .devices
         .iter()
-        .map(|d| scene::colors(d, &s.canvas, s.owns.get(&d.id), find, brightness))
+        .map(|d| {
+            // What the device shows; simulated only while the service does not say.
+            let real = live.get(&d.id).and_then(|c| scene::real_colors(d, c));
+            real.unwrap_or_else(|| scene::colors(d, &s.canvas, s.owns.get(&d.id), find, brightness))
+        })
         .collect();
+    drop(live);
     for (model, colors) in s.colors.iter().zip(&colors) {
         for (i, c) in colors.iter().enumerate() {
             // An unlit LED stays visible as a dark cap.

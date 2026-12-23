@@ -1409,5 +1409,12 @@
   "startup.allow": "שימוש חוזר בחומרה מההפעלה הבאה",
   "settings.server": "לאפשר לתוכנות שנועדו ל-OpenRGB לשלוט ב-freeRGB",
   "settings.server.hint": "כשהאפשרות פעילה, כל תוכנה במחשב הזה יכולה לשנות את התאורה. הצבעים שלה נשארים עד שתבחר אפקט.",
-  "settings.server.clients": "מחוברים: {names}"
+  "settings.server.clients": "מחוברים: {names}",
+  "network.add": "הוספת תאורת רשת",
+  "network.hint": "עבור WLED, LIFX ובקרי LED אחרים ברשת שלך.",
+  "network.address": "כתובת IP",
+  "network.universe": "היקום הראשון (Universe)",
+  "network.white": "ברצועה יש נורות LED לבנות",
+  "network.error.address": "יש להזין כתובת מהרשת שלך, למשל 192.168.1.50.",
+  "network.error.taken": "התאורה הזו כבר ברשימה."
 }

@@ -1404,5 +1404,12 @@
   "startup.allow": "Tumia maunzi tena kuanzia mwanzo ujao",
   "settings.server": "Ruhusu programu zilizotengenezwa kwa OpenRGB kudhibiti freeRGB",
   "settings.server.hint": "Hili likiwa limewashwa, programu yoyote kwenye kompyuta hii inaweza kubadilisha taa. Rangi zake hubaki hadi uchague athari.",
-  "settings.server.clients": "Zilizounganishwa: {names}"
+  "settings.server.clients": "Zilizounganishwa: {names}",
+  "network.add": "Ongeza taa ya mtandao",
+  "network.hint": "Kwa WLED, LIFX na vidhibiti vingine vya LED kwenye mtandao wako.",
+  "network.address": "Anwani ya IP",
+  "network.universe": "Universe ya kwanza",
+  "network.white": "Utepe una LED nyeupe",
+  "network.error.address": "Weka anwani ya mtandao wako mwenyewe, kwa mfano 192.168.1.50.",
+  "network.error.taken": "Taa hii tayari iko kwenye orodha."
 }

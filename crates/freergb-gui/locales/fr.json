@@ -1409,5 +1409,12 @@
   "startup.allow": "Réutiliser le matériel dès le prochain démarrage",
   "settings.server": "Autoriser les programmes conçus pour OpenRGB à contrôler freeRGB",
   "settings.server.hint": "Tant que cette option est activée, n'importe quel programme de cet ordinateur peut modifier l'éclairage. Ses couleurs restent jusqu'à ce que vous choisissiez un effet.",
-  "settings.server.clients": "Connectés : {names}"
+  "settings.server.clients": "Connectés : {names}",
+  "network.add": "Ajouter un éclairage réseau",
+  "network.hint": "Pour WLED, LIFX et les autres contrôleurs LED de votre réseau.",
+  "network.address": "Adresse IP",
+  "network.universe": "Premier univers",
+  "network.white": "Le ruban a des LED blanches",
+  "network.error.address": "Saisissez une adresse de votre propre réseau, par exemple 192.168.1.50.",
+  "network.error.taken": "Cet éclairage est déjà dans la liste."
 }

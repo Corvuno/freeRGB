@@ -1,0 +1,73 @@
+// LED strips and lights on the network: one dialog to add, change and remove them.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Muted, Button, ButtonVariant } from "@freergb/kit.slint";
+import { SyncSelect, LabelledEntry, CheckRow, Modal } from "cooling_kit.slint";
+
+export struct AbsentRow { id: string, name: string, detail: string }
+
+export global Strips {
+    // The service knows network strips.
+    in property <bool> available;
+    // Strips on the list that are not among the devices.
+    in property <[AbsentRow]> absent;
+
+    in-out property <bool> open;
+    // Name of the strip being changed; empty while adding one.
+    in property <string> editing;
+    in property <[string]> kinds: ["WLED", "LIFX", "DDP", "E1.31 (sACN)"];
+    in-out property <int> kind;
+    in-out property <string> name;
+    in-out property <string> address;
+    in-out property <string> leds;
+    in-out property <string> universe;
+    in-out property <bool> white;
+    in property <bool> can-save;
+    in property <string> error;
+    callback add();
+    callback edit(string);
+    // Call after every change of a field.
+    callback changed();
+    callback save();
+    callback remove();
+}
+
+export component StripDialog inherits Modal {
+    dialog-width: 440px;
+    title: Strips.editing == "" ? Tr.t("network.add") : Strips.editing;
+    take-focus: false;
+    dismissed => { Strips.open = false; }
+    init => { address.focus-input(); }
+    if Strips.editing == "": Muted { text: Tr.t("network.hint"); wrap: word-wrap; }
+    SyncSelect { label: Tr.t("cooling.compositeCurvesSection.type"); options: Strips.kinds; source: Strips.kind; edited(i) => { Strips.kind = i; Strips.changed(); } }
+    address := LabelledEntry {
+        label: Tr.t("network.address");
+        placeholder: "192.168.1.50";
+        source: Strips.address;
+        edited(v) => { Strips.address = v; Strips.changed(); }
+        accepted => { Strips.save(); }
+    }
+    // WLED reports these itself; LIFX is a single light.
+    if Strips.kind >= 2: HorizontalLayout {
+        spacing: 12px;
+        LabelledEntry { preferred-width: 0px; horizontal-stretch: 1; label: Tr.t("devices.leds"); source: Strips.leds; edited(v) => { Strips.leds = v; Strips.changed(); } accepted => { Strips.save(); } }
+        if Strips.kind == 3: LabelledEntry { preferred-width: 0px; horizontal-stretch: 1; label: Tr.t("network.universe"); placeholder: "1"; source: Strips.universe; edited(v) => { Strips.universe = v; Strips.changed(); } accepted => { Strips.save(); } }
+    }
+    if Strips.kind >= 2: CheckRow { text: Tr.t("network.white"); source: Strips.white; edited(v) => { Strips.white = v; Strips.changed(); } }
+    LabelledEntry {
+        label: Tr.t("lighting.custom.namePlaceholder");
+        placeholder: Strips.kinds[Strips.kind];
+        source: Strips.name;
+        edited(v) => { Strips.name = v; Strips.changed(); }
+        accepted => { Strips.save(); }
+    }
+    if Strips.error != "": Text { text: Strips.error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+        if Strips.editing != "": Button { variant: ghost; icon: Icons.trash-2; text: Tr.t("cooling.channelBindings.remove"); clicked => { Strips.remove(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { text: Tr.t("setup.panel.cancel"); clicked => { Strips.open = false; } }
+        Button { variant: primary; text: Strips.editing == "" ? Tr.t("cooling.sensorsSection.add") : Tr.t("automation.save"); enabled: Strips.can-save; clicked => { Strips.save(); } }
+    }
+}

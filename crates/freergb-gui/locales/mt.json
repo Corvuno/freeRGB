@@ -1419,5 +1419,12 @@
   "startup.allow": "Erġa' uża l-ħardwer mill-bidu li jmiss",
   "settings.server": "Ħalli programmi magħmula għal OpenRGB jikkontrollaw freeRGB",
   "settings.server.hint": "Sakemm din tkun mixgħula, kull programm fuq dan il-kompjuter jista' jbiddel id-dwal. Il-kuluri tiegħu jibqgħu sakemm tagħżel effett.",
-  "settings.server.clients": "Konnessi: {names}"
+  "settings.server.clients": "Konnessi: {names}",
+  "network.add": "Żid dawl tan-network",
+  "network.hint": "Għal WLED, LIFX u kontrolluri LED oħra fin-network tiegħek.",
+  "network.address": "Indirizz IP",
+  "network.universe": "L-ewwel univers",
+  "network.white": "L-istrixxa għandha LEDs bojod",
+  "network.error.address": "Daħħal indirizz fin-network tiegħek, pereżempju 192.168.1.50.",
+  "network.error.taken": "Dan id-dawl diġà qiegħed fil-lista."
 }

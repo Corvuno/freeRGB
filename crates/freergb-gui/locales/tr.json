@@ -1404,5 +1404,12 @@
   "startup.allow": "Sonraki başlatmadan itibaren donanımı yeniden kullan",
   "settings.server": "OpenRGB için yapılmış programların freeRGB'yi kontrol etmesine izin ver",
   "settings.server.hint": "Bu açıkken, bu bilgisayardaki herhangi bir program ışıkları değiştirebilir. Siz bir efekt seçene kadar o programın renkleri kalır.",
-  "settings.server.clients": "Bağlı: {names}"
+  "settings.server.clients": "Bağlı: {names}",
+  "network.add": "Ağ ışığı ekle",
+  "network.hint": "Ağınızdaki WLED, LIFX ve diğer LED denetleyicileri için.",
+  "network.address": "IP adresi",
+  "network.universe": "İlk evren (Universe)",
+  "network.white": "Şeritte beyaz LED'ler var",
+  "network.error.address": "Kendi ağınızdan bir adres girin, örneğin 192.168.1.50.",
+  "network.error.taken": "Bu ışık zaten listede."
 }

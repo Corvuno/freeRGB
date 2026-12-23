@@ -1409,5 +1409,12 @@
   "startup.allow": "Folosește din nou hardware-ul de la următoarea pornire",
   "settings.server": "Permite programelor create pentru OpenRGB să controleze freeRGB",
   "settings.server.hint": "Cât timp opțiunea este activată, orice program de pe acest computer poate schimba luminile. Culorile lui rămân până când alegi un efect.",
-  "settings.server.clients": "Conectate: {names}"
+  "settings.server.clients": "Conectate: {names}",
+  "network.add": "Adaugă o lumină de rețea",
+  "network.hint": "Pentru WLED, LIFX și alte controlere LED din rețeaua ta.",
+  "network.address": "Adresă IP",
+  "network.universe": "Primul univers",
+  "network.white": "Banda are LED-uri albe",
+  "network.error.address": "Introdu o adresă din propria rețea, de exemplu 192.168.1.50.",
+  "network.error.taken": "Această lumină este deja în listă."
 }

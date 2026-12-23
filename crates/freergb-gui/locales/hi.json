@@ -1404,5 +1404,12 @@
   "startup.allow": "अगली शुरुआत से हार्डवेयर का फिर उपयोग करें",
   "settings.server": "OpenRGB के लिए बने प्रोग्रामों को freeRGB नियंत्रित करने दें",
   "settings.server.hint": "जब तक यह चालू है, इस कंप्यूटर का कोई भी प्रोग्राम लाइटें बदल सकता है। जब तक आप कोई इफेक्ट नहीं चुनते, उसके रंग बने रहते हैं।",
-  "settings.server.clients": "कनेक्टेड: {names}"
+  "settings.server.clients": "कनेक्टेड: {names}",
+  "network.add": "नेटवर्क लाइट जोड़ें",
+  "network.hint": "आपके नेटवर्क के WLED, LIFX और अन्य LED कंट्रोलर के लिए।",
+  "network.address": "IP पता",
+  "network.universe": "पहला यूनिवर्स",
+  "network.white": "स्ट्रिप में सफ़ेद LED हैं",
+  "network.error.address": "अपने नेटवर्क का कोई पता डालें, जैसे 192.168.1.50।",
+  "network.error.taken": "यह लाइट पहले से सूची में है।"
 }

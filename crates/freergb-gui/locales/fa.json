@@ -1404,5 +1404,12 @@
   "startup.allow": "استفاده دوباره از سخت‌افزار از شروع بعدی",
   "settings.server": "به برنامه‌های ساخته‌شده برای OpenRGB اجازه دهید freeRGB را کنترل کنند",
   "settings.server.hint": "تا وقتی این گزینه روشن است، هر برنامه‌ای در این رایانه می‌تواند نورها را تغییر دهد. رنگ‌های آن باقی می‌مانند تا زمانی که افکتی انتخاب کنید.",
-  "settings.server.clients": "متصل: {names}"
+  "settings.server.clients": "متصل: {names}",
+  "network.add": "افزودن چراغ شبکه",
+  "network.hint": "برای WLED، LIFX و دیگر کنترلرهای LED در شبکهٔ شما.",
+  "network.address": "نشانی IP",
+  "network.universe": "نخستین یونیورس",
+  "network.white": "نوار LED سفید دارد",
+  "network.error.address": "یک نشانی از شبکهٔ خودتان وارد کنید، مانند 192.168.1.50.",
+  "network.error.taken": "این چراغ از قبل در فهرست است."
 }

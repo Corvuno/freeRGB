@@ -1404,5 +1404,12 @@
   "startup.allow": "次回の起動からハードウェアを再び使用する",
   "settings.server": "OpenRGB 向けのプログラムに freeRGB の操作を許可",
   "settings.server.hint": "オンの間は、このコンピューター上のどのプログラムでもライトを変更できます。その色はエフェクトを選ぶまで残ります。",
-  "settings.server.clients": "接続中: {names}"
+  "settings.server.clients": "接続中: {names}",
+  "network.add": "ネットワークライトを追加",
+  "network.hint": "ネットワーク上のWLED、LIFXやその他のLEDコントローラー用です。",
+  "network.address": "IPアドレス",
+  "network.universe": "最初のユニバース",
+  "network.white": "白色LED付きのテープ",
+  "network.error.address": "自分のネットワーク内のアドレスを入力してください(例: 192.168.1.50)。",
+  "network.error.taken": "このライトはすでにリストにあります。"
 }

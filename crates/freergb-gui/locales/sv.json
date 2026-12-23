@@ -1404,5 +1404,12 @@
   "startup.allow": "Använd maskinvaran igen från nästa start",
   "settings.server": "Låt program gjorda för OpenRGB styra freeRGB",
   "settings.server.hint": "När detta är på kan alla program på den här datorn ändra belysningen. Programmets färger ligger kvar tills du väljer en effekt.",
-  "settings.server.clients": "Anslutna: {names}"
+  "settings.server.clients": "Anslutna: {names}",
+  "network.add": "Lägg till nätverkslampa",
+  "network.hint": "För WLED, LIFX och andra LED-styrenheter i ditt nätverk.",
+  "network.address": "IP-adress",
+  "network.universe": "Första universum",
+  "network.white": "Listen har vita lysdioder",
+  "network.error.address": "Ange en adress i ditt eget nätverk, till exempel 192.168.1.50.",
+  "network.error.taken": "Den här lampan finns redan i listan."
 }

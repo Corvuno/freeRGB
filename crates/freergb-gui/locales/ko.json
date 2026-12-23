@@ -1404,5 +1404,12 @@
   "startup.allow": "다음 시작부터 하드웨어 다시 사용",
   "settings.server": "OpenRGB용 프로그램이 freeRGB를 제어하도록 허용",
   "settings.server.hint": "이 옵션이 켜져 있으면 이 컴퓨터의 모든 프로그램이 조명을 바꿀 수 있습니다. 효과를 선택할 때까지 해당 색상이 유지됩니다.",
-  "settings.server.clients": "연결됨: {names}"
+  "settings.server.clients": "연결됨: {names}",
+  "network.add": "네트워크 조명 추가",
+  "network.hint": "네트워크에 있는 WLED, LIFX 및 기타 LED 컨트롤러용입니다.",
+  "network.address": "IP 주소",
+  "network.universe": "첫 번째 유니버스",
+  "network.white": "스트립에 흰색 LED가 있음",
+  "network.error.address": "내 네트워크의 주소를 입력하세요(예: 192.168.1.50).",
+  "network.error.taken": "이 조명은 이미 목록에 있습니다."
 }

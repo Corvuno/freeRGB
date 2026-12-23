@@ -1409,5 +1409,12 @@
   "startup.allow": "Torna a utilitzar el maquinari a partir del pròxim inici",
   "settings.server": "Permet que els programes fets per a OpenRGB controlin freeRGB",
   "settings.server.hint": "Mentre això estigui activat, qualsevol programa d'aquest ordinador pot canviar els llums. Els seus colors es mantenen fins que triïs un efecte.",
-  "settings.server.clients": "Connectats: {names}"
+  "settings.server.clients": "Connectats: {names}",
+  "network.add": "Afegeix un llum de xarxa",
+  "network.hint": "Per a WLED, LIFX i altres controladors LED de la teva xarxa.",
+  "network.address": "Adreça IP",
+  "network.universe": "Primer univers",
+  "network.white": "La tira té LED blancs",
+  "network.error.address": "Introdueix una adreça de la teva xarxa, com ara 192.168.1.50.",
+  "network.error.taken": "Aquest llum ja és a la llista."
 }

@@ -1404,5 +1404,12 @@
   "startup.allow": "ใช้ฮาร์ดแวร์อีกครั้งตั้งแต่การเริ่มครั้งถัดไป",
   "settings.server": "อนุญาตให้โปรแกรมที่สร้างสำหรับ OpenRGB ควบคุม freeRGB",
   "settings.server.hint": "ขณะที่เปิดตัวเลือกนี้ โปรแกรมใดก็ได้ในคอมพิวเตอร์เครื่องนี้สามารถเปลี่ยนไฟได้ สีของโปรแกรมจะคงอยู่จนกว่าคุณจะเลือกเอฟเฟ็กต์",
-  "settings.server.clients": "เชื่อมต่อแล้ว: {names}"
+  "settings.server.clients": "เชื่อมต่อแล้ว: {names}",
+  "network.add": "เพิ่มไฟเครือข่าย",
+  "network.hint": "สำหรับ WLED, LIFX และตัวควบคุม LED อื่น ๆ ในเครือข่ายของคุณ",
+  "network.address": "ที่อยู่ IP",
+  "network.universe": "ยูนิเวิร์สแรก",
+  "network.white": "แถบไฟมี LED สีขาว",
+  "network.error.address": "ป้อนที่อยู่ในเครือข่ายของคุณเอง เช่น 192.168.1.50",
+  "network.error.taken": "ไฟนี้อยู่ในรายการแล้ว"
 }

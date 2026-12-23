@@ -1404,5 +1404,12 @@
   "startup.allow": "Kasuta riistvara uuesti alates järgmisest käivitusest",
   "settings.server": "Luba OpenRGB jaoks tehtud programmidel juhtida freeRGB-d",
   "settings.server.hint": "Kui see on sisse lülitatud, saab iga selle arvuti programm valgustust muuta. Selle värvid jäävad püsima, kuni valid efekti.",
-  "settings.server.clients": "Ühendatud: {names}"
+  "settings.server.clients": "Ühendatud: {names}",
+  "network.add": "Lisa võrguvalgusti",
+  "network.hint": "WLED-i, LIFX-i ja teiste sinu võrgu LED-kontrollerite jaoks.",
+  "network.address": "IP-aadress",
+  "network.universe": "Esimene universum",
+  "network.white": "Ribal on valged LED-id",
+  "network.error.address": "Sisesta oma võrgu aadress, näiteks 192.168.1.50.",
+  "network.error.taken": "See valgusti on juba loendis."
 }

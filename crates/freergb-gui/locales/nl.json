@@ -1404,5 +1404,12 @@
   "startup.allow": "Hardware weer gebruiken vanaf de volgende start",
   "settings.server": "Programma's voor OpenRGB freeRGB laten bedienen",
   "settings.server.hint": "Zolang dit aan staat, kan elk programma op deze computer de verlichting wijzigen. De kleuren blijven staan totdat je een effect kiest.",
-  "settings.server.clients": "Verbonden: {names}"
+  "settings.server.clients": "Verbonden: {names}",
+  "network.add": "Netwerklamp toevoegen",
+  "network.hint": "Voor WLED, LIFX en andere ledcontrollers in je netwerk.",
+  "network.address": "IP-adres",
+  "network.universe": "Eerste universe",
+  "network.white": "De strip heeft witte leds",
+  "network.error.address": "Voer een adres in je eigen netwerk in, bijvoorbeeld 192.168.1.50.",
+  "network.error.taken": "Deze lamp staat al in de lijst."
 }

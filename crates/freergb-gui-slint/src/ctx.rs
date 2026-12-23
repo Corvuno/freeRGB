@@ -50,7 +50,7 @@ pub fn on_ui(f: impl FnOnce(&Ctx) + Send + 'static) {
 fn wanted(page: i32) -> &'static [&'static str] {
     match page {
         0 => &["custom_effects", "marketplace"],
-        1 => &["layouts", "mainboard_rgb", "keyboard_reactive"],
+        1 => &["layouts", "mainboard_rgb", "keyboard_reactive", "network"],
         2 => &["profiles", "automation", "cooling_profiles"],
         3 => &[
             "providers",
@@ -86,6 +86,11 @@ fn wanted(page: i32) -> &'static [&'static str] {
 
 static HIDDEN: AtomicBool = AtomicBool::new(false);
 
+/// Whether the window is minimized or closed to the tray.
+pub fn hidden() -> bool {
+    HIDDEN.load(Ordering::Relaxed)
+}
+
 impl Ctx {
     pub fn new(ui: &AppWindow) -> Self {
         let (jobs, job_rx) = queue::channel();
@@ -103,6 +108,7 @@ impl Ctx {
             page: Cell::new(0),
         }));
         CTX.set(Some(ctx.clone()));
+        crate::live::start(wake.clone());
         std::thread::Builder::new()
             .name("api-queue".into())
             .spawn(move || {

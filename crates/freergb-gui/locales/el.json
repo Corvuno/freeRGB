@@ -1404,5 +1404,12 @@
   "startup.allow": "Χρήση του υλικού ξανά από την επόμενη εκκίνηση",
   "settings.server": "Να επιτρέπεται σε προγράμματα για το OpenRGB να ελέγχουν το freeRGB",
   "settings.server.hint": "Όσο αυτό είναι ενεργό, οποιοδήποτε πρόγραμμα σε αυτόν τον υπολογιστή μπορεί να αλλάζει τον φωτισμό. Τα χρώματά του παραμένουν μέχρι να επιλέξετε ένα εφέ.",
-  "settings.server.clients": "Συνδεδεμένα: {names}"
+  "settings.server.clients": "Συνδεδεμένα: {names}",
+  "network.add": "Προσθήκη φωτός δικτύου",
+  "network.hint": "Για WLED, LIFX και άλλους ελεγκτές LED στο δίκτυό σας.",
+  "network.address": "Διεύθυνση IP",
+  "network.universe": "Πρώτο universe",
+  "network.white": "Η ταινία έχει λευκά LED",
+  "network.error.address": "Εισαγάγετε μια διεύθυνση του δικού σας δικτύου, π.χ. 192.168.1.50.",
+  "network.error.taken": "Αυτό το φως υπάρχει ήδη στη λίστα."
 }

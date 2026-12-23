@@ -11,6 +11,7 @@ mod headers;
 mod i18n;
 mod keyboard;
 mod lighting;
+mod live;
 mod macros;
 mod marketplace;
 mod models;
@@ -23,6 +24,7 @@ mod screen;
 mod sensors;
 mod settings;
 mod startup;
+mod strips;
 mod targets;
 
 #[allow(unsafe_code, clippy::all)]
@@ -49,6 +51,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     settings::init(&ctx);
     lighting::init(&ctx);
     devices::init(&ctx);
+    strips::init(&ctx);
     profiles::init(&ctx);
     headers::init(&ctx);
     keyboard::init(&ctx);

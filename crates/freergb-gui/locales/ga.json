@@ -1419,5 +1419,12 @@
   "startup.allow": "Úsáid crua-earraí arís ón gcéad tosú eile",
   "settings.server": "Lig do chláir a rinneadh le haghaidh OpenRGB freeRGB a rialú",
   "settings.server.hint": "Fad atá sé seo ar siúl, is féidir le haon chlár ar an ríomhaire seo na soilse a athrú. Fanann a chuid dathanna go dtí go roghnaíonn tú maisíocht.",
-  "settings.server.clients": "Ceangailte: {names}"
+  "settings.server.clients": "Ceangailte: {names}",
+  "network.add": "Cuir solas líonra leis",
+  "network.hint": "Do WLED, LIFX agus do rialaitheoirí LED eile ar do líonra.",
+  "network.address": "Seoladh IP",
+  "network.universe": "An chéad universe",
+  "network.white": "Tá LEDanna bána ar an stiall",
+  "network.error.address": "Cuir isteach seoladh ar do líonra féin, mar shampla 192.168.1.50.",
+  "network.error.taken": "Tá an solas seo ar an liosta cheana."
 }

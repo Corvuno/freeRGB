@@ -25,8 +25,8 @@ pub struct Device {
     pub h: f32,
     pub bodies: Vec<Shape>,
     pub leds: Vec<Shape>,
-    /// LEDs of the real device; the drawing may show more or fewer.
-    pub count: usize,
+    /// Which LED of the real device each drawn one stands for.
+    pub real: Vec<usize>,
     pub region: Region,
     pub orientation: Orientation,
     pub brightness: f32,
@@ -223,10 +223,49 @@ pub struct Source {
     pub name: String,
     pub kind: String,
     pub leds: usize,
+    /// Real positions (0..1) of the LEDs, once known.
+    pub places: Vec<(f32, f32)>,
     pub region: Region,
     pub orientation: Orientation,
     pub brightness: f32,
     pub online: bool,
+}
+
+/// The drawing may show more or fewer LEDs than there are, at other places. On
+/// a flat layout such as a keyboard the nearest real LED counts, else the order.
+fn real_leds(drawing: &Drawing, source: &Source) -> Vec<usize> {
+    let flat = |axis: fn(&(f32, f32)) -> f32| {
+        let first = source.places.first().map(axis);
+        source.places.iter().any(|p| Some(axis(p)) != first)
+    };
+    let by_place = flat(|p| p.0) && flat(|p| p.1);
+    let drawn = drawing.leds.len().max(1);
+    let nearest = |led: &Shape| {
+        let (x, y) = (
+            (led.x + led.w / 2.0) / drawing.w,
+            (led.y + led.h / 2.0) / drawing.h,
+        );
+        let far = |p: &(f32, f32)| (p.0 - x).powi(2) + (p.1 - y).powi(2);
+        let places = source.places.iter().enumerate();
+        places
+            .min_by(|a, b| far(a.1).total_cmp(&far(b.1)))
+            .map_or(0, |(i, _)| i)
+    };
+    let leds = drawing.leds.iter().enumerate();
+    leds.map(|(i, led)| {
+        if by_place {
+            nearest(led)
+        } else {
+            i * source.leds / drawn
+        }
+    })
+    .collect()
+}
+
+/// Colours the device really shows; `None` if they do not fit its LEDs.
+pub fn real_colors(device: &Device, shown: &[Rgb]) -> Option<Vec<Rgb>> {
+    let leds = device.real.iter();
+    leds.map(|i| shown.get(*i).copied()).collect()
 }
 
 /// Packs the devices in rows; tries several row widths and keeps the one that
@@ -266,7 +305,7 @@ pub fn arrange(sources: &[Source], aspect: f32) -> Scene {
                     h: d.h,
                     bodies: d.bodies.clone(),
                     leds: d.leds.clone(),
-                    count: s.leds,
+                    real: real_leds(d, s),
                     region: s.region,
                     orientation: s.orientation,
                     brightness: s.brightness,
@@ -308,7 +347,6 @@ pub fn colors<'a>(
             (led.y + led.h / 2.0) / device.h,
         )
     };
-    let real = |drawn: usize| (drawn * device.count / device.leds.len().max(1)) as u16;
     // Canvas, span and the area that an effect with `Span::Target` fills.
     let mut sources = vec![(main, Span::Canvas, Region::FULL); device.leds.len()];
     if let Some(own) = own {
@@ -320,7 +358,7 @@ pub fn colors<'a>(
                 continue;
             };
             let members: Vec<usize> = (0..device.leds.len())
-                .filter(|i| zone.leds.contains(&real(*i)))
+                .filter(|i| zone.leds.iter().any(|l| usize::from(*l) == device.real[*i]))
                 .collect();
             let (mut left, mut top, mut right, mut bottom) = (1.0f32, 1.0f32, 0.0f32, 0.0f32);
             for led in members.iter().map(|i| &device.leds[*i]) {
@@ -433,6 +471,7 @@ mod tests {
             name: kind.into(),
             kind: kind.into(),
             leds,
+            places: Vec::new(),
             region: Region::FULL,
             orientation: Orientation::default(),
             brightness: 1.0,
@@ -501,5 +540,22 @@ mod tests {
         assert!(c[..20].iter().all(|c| *c == Rgb::GREEN));
         assert!(c[20..40].iter().all(|c| *c == Rgb::RED));
         assert!(c[40..].iter().all(|c| *c == Rgb::GREEN));
+    }
+
+    #[test]
+    fn drawn_leds_show_the_nearest_real_one_or_follow_the_order() {
+        let mut strip = source("LightingController", 4);
+        strip.places = vec![(0.1, 0.5), (0.4, 0.5), (0.6, 0.5), (0.9, 0.5)];
+        let mut board = source("Keyboard", 4);
+        // Real order is not the drawn order: bottom row first.
+        board.places = vec![(0.2, 0.9), (0.8, 0.9), (0.2, 0.1), (0.8, 0.1)];
+        let scene = arrange(&[strip, board], 2.4);
+        assert_eq!(scene.devices[0].real, [0, 1, 2, 3]);
+        let keys = &scene.devices[1].real;
+        assert_eq!((keys[0], keys[14]), (2, 3), "Escape and the last top key");
+        let shown = [Rgb::RED, Rgb::RED, Rgb::GREEN, Rgb::RED];
+        let c = real_colors(&scene.devices[1], &shown).unwrap();
+        assert_eq!((c[0], c[14]), (Rgb::GREEN, Rgb::RED));
+        assert_eq!(real_colors(&scene.devices[1], &shown[..2]), None);
     }
 }

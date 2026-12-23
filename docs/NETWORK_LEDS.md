@@ -8,7 +8,10 @@ or strip has been done yet.
 
 ## Add a strip
 
-There is no page in the GUI yet. `network.set` replaces the whole list:
+In the app: **Devices** > **Add network light**. The gear on its card changes or
+removes it.
+
+From the command line, `network.set` replaces the whole list:
 
 ```
 freergb ctl network.set '{"devices":[

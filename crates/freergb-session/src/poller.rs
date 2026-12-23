@@ -1,8 +1,8 @@
 //! Polls daemon state and emits only the slices that changed.
 //!
-//! The daemon has no push channel yet, so this mirrors the Classic GUI's 1 s
-//! poll, but slows down while the window is hidden or minimized and lets the
-//! frontend skip slices no visible view needs.
+//! Polls once a second, slower while the window is hidden or minimized, and
+//! lets the frontend skip slices no visible view needs. A frontend that follows
+//! the daemon's event stream can wake the poller earlier.
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -57,6 +57,7 @@ pub const OPTIONAL: &[(&str, &str)] = &[
     ("macro_device_keys", "macros.device_keys.get"),
     ("marketplace", "marketplace.status"),
     ("automation", "automation.get"),
+    ("network", "network.get"),
 ];
 
 #[derive(Clone, Serialize, PartialEq, Debug)]

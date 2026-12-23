@@ -1404,5 +1404,12 @@
   "startup.allow": "Hardver használata újra a következő indítástól",
   "settings.server": "Az OpenRGB-hez készült programok vezérelhetik a freeRGB-t",
   "settings.server.hint": "Amíg ez be van kapcsolva, a számítógép bármely programja módosíthatja a világítást. A színei megmaradnak, amíg nem választasz effektust.",
-  "settings.server.clients": "Csatlakoztatva: {names}"
+  "settings.server.clients": "Csatlakoztatva: {names}",
+  "network.add": "Hálózati fény hozzáadása",
+  "network.hint": "WLED-hez, LIFX-hez és a hálózatod más LED-vezérlőihez.",
+  "network.address": "IP-cím",
+  "network.universe": "Első univerzum",
+  "network.white": "A szalagon fehér LED-ek is vannak",
+  "network.error.address": "Adj meg egy címet a saját hálózatodból, például: 192.168.1.50.",
+  "network.error.taken": "Ez a fény már szerepel a listán."
 }
