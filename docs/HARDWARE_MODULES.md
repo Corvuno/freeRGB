@@ -595,3 +595,9 @@ collection (interface 0, usage 1/2) through hidapi from the daemon.
   ported.
 * No sandbox: a module runs with the user's privileges (but never needs device
   permissions). Authenticity rests on the signing key.
+* Corsair mice (`corsair-peripheral`): while the module runs, the DPI and sniper
+  buttons are under software control (`07 04 02`, as OpenRGB does) and may not
+  act, because freeRGB does not handle their events. A normal end (device
+  released, module disabled, service stopped) sends `07 04 01` and hands them
+  back. After a crash, replug the mouse. Affected: Glaive, Harpoon, Ironclaw,
+  M65, Nightsword, Sabre and Scimitar models. Not tested on hardware.
