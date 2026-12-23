@@ -26,6 +26,15 @@ pub fn reg_value(output: &str, value: &str) -> Option<String> {
     })
 }
 
+/// Percent and text of a `PROGRESS:<percent>:<text>` line. Windows PowerShell
+/// writes in the console code page, so the line need not be valid UTF-8.
+pub fn progress(line: &[u8]) -> Option<(f32, String)> {
+    let line = String::from_utf8_lossy(line);
+    let (percent, text) = line.trim_end().strip_prefix("PROGRESS:")?.split_once(':')?;
+    let percent: f32 = percent.trim().parse().unwrap_or(0.0);
+    Some((percent.clamp(0.0, 100.0), text.to_owned()))
+}
+
 /// What this setup does with the installation it found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -201,6 +210,17 @@ pub fn parse_cli(args: &[String]) -> Cli {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn progress_survives_text_in_another_code_page() {
+        // "geprüft" as code page 850 writes it, between two steps.
+        let output = b"PROGRESS:5:Checking\r\nwerden gepr\x81ft\r\nPROGRESS:15:Verifying\r\n";
+        let steps: Vec<_> = output.split(|b| *b == b'\n').filter_map(progress).collect();
+        assert_eq!(
+            steps,
+            [(5.0, "Checking".into()), (15.0, "Verifying".into())]
+        );
+    }
 
     #[test]
     fn chooses_the_action_by_version() {

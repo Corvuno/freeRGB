@@ -222,7 +222,36 @@ fn reg_read(key: &str, value: &str) -> Option<String> {
     let out = hidden(Command::new(system_tool("reg.exe")).args(["query", key, "/v", value]))
         .output()
         .ok()?;
-    policy::reg_value(&String::from_utf8_lossy(&out.stdout), value)
+    let text = policy::reg_value(&String::from_utf8_lossy(&out.stdout), value)?;
+    // reg.exe writes in the console code page: "Müller" is not readable as UTF-8.
+    if text.contains(char::REPLACEMENT_CHARACTER) {
+        reg_read_unicode(key, value)
+    } else {
+        Some(text)
+    }
+}
+
+#[cfg(windows)]
+fn reg_read_unicode(key: &str, value: &str) -> Option<String> {
+    let (hive, path) = key.split_once('\\')?;
+    let hive = match hive {
+        "HKLM" => "HKEY_LOCAL_MACHINE",
+        "HKCU" => "HKEY_CURRENT_USER",
+        other => other,
+    };
+    let quoted = |s: &str| s.replace('\'', "''");
+    let script = format!(
+        "[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;\
+         [Console]::Out.Write([Microsoft.Win32.Registry]::GetValue('{hive}\\{}','{}',''))",
+        quoted(path),
+        quoted(value)
+    );
+    let out = hidden(Command::new(powershell()).args(["-NoProfile", "-Command", &script]))
+        .output()
+        .ok()?;
+    let text = String::from_utf8(out.stdout).ok()?;
+    let text = text.trim_start_matches('\u{feff}').trim();
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 #[cfg(windows)]
@@ -562,13 +591,9 @@ fn mainboard(opts: &Options, tmp: &Path, report: &dyn Fn(f32, String)) -> Notice
     };
     if let Some(out) = child.stdout.take() {
         // Lines "PROGRESS:<percent>:<text>" drive the progress bar.
-        for line in io::BufReader::new(out).lines().map_while(Result::ok) {
-            if let Some((pct, text)) = line
-                .strip_prefix("PROGRESS:")
-                .and_then(|r| r.split_once(':'))
-            {
-                let pct: f32 = pct.trim().parse().unwrap_or(0.0);
-                report(0.78 + 0.2 * pct.clamp(0.0, 100.0) / 100.0, text.to_string());
+        for line in io::BufReader::new(out).split(b'\n').map_while(Result::ok) {
+            if let Some((percent, text)) = policy::progress(&line) {
+                report(0.78 + 0.2 * percent / 100.0, text);
             }
         }
     }
@@ -975,7 +1000,7 @@ fn data_dirs() -> Vec<PathBuf> {
             )
         })
         .map(PathBuf::from)
-        .filter(|p| p.is_absolute());
+        .filter(|p| p.is_absolute() && p.is_dir());
     match profile {
         Some(p) => vec![
             p.join("AppData\\Roaming\\freeRGB"),
@@ -1175,7 +1200,8 @@ pub struct Competitor {
 /// Scans the uninstall entries of HKLM/HKCU (64 and 32 bit) for known products.
 #[cfg(windows)]
 pub fn scan_competitors() -> Vec<Competitor> {
-    let script = "foreach($h in 'HKLM','HKCU'){foreach($p in 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',\
+    let script = "[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;\
+        foreach($h in 'HKLM','HKCU'){foreach($p in 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',\
         'Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall'){\
         Get-ChildItem -LiteralPath \"${h}:\\$p\" -ErrorAction SilentlyContinue | ForEach-Object {\
         $v=Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue;\
@@ -1187,7 +1213,8 @@ pub fn scan_competitors() -> Vec<Competitor> {
         return Vec::new();
     };
     let mut found: Vec<Competitor> = Vec::new();
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in text.trim_start_matches('\u{feff}').lines() {
         let parts: Vec<&str> = line.split('\t').collect();
         let [hive, key, name, publisher, command] = parts[..] else {
             continue;

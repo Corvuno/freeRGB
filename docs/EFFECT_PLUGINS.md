@@ -58,7 +58,8 @@ frame run in the child, including during installation. JSON-line IPC has API 1,
 strict fields, monotonic request IDs, one outstanding request and a 768 KiB
 message limit. Load uses a three-second deadline and render uses 250 ms,
 including write/flush/read. Wrong IDs/versions, invalid JSON, oversized replies,
-EOF and timeouts fault the child. Shutdown kills and reaps it, waiting at most
+EOF and timeouts fault the child. A running effect is then restarted once in the
+background while the last picture stays; a second fault within a minute ends it. Shutdown kills and reaps it, waiting at most
 one second after termination. OS process creation itself is outside the deadline.
 
 ## Installation and trust
@@ -104,7 +105,7 @@ Disabled IDs persist in `disabled.json`; `marketplace.status` includes
 activate it automatically. The marketplace offers Enable/Disable controls.
 `marketplace.uninstall` now also accepts the active package. Disable/removal
 invalidates a live selection at the next frame and restores the previous daemon
-effect. A runtime fault does the same when no healthy child rollback is available.
+effect. A repeated runtime fault does the same when no healthy child rollback is available.
 With no previous effect, the daemon uses black. The fallback selection is saved
 through existing state persistence and the runtime error remains visible until
 a successful selection. Files are retained after uninstall as before, but cannot

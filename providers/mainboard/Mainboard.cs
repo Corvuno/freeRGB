@@ -385,7 +385,7 @@ internal static class Mainboard
     private static int Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
-        if (args.Length == 6 && args[0] == "--request-control-authorization") return NativeControlBroker.RequestAuthorization(args);
+        if (NativeControlBroker.IsAuthorizationRequest(args)) return NativeControlBroker.RequestAuthorization(args);
         if ((args.Length == 1 || args.Length == 2) && args[0] == "--control-relay") return NativeControlBroker.Relay(args.Length == 2 ? args[1] : null);
         if (args.Length == 2 && args[0] == "--request-background-config") return NativeControlBroker.RequestBackgroundConfiguration(args);
         if (args.Length == 2 && args[0] == "--background") return NativeControlBroker.Background(args[1]);

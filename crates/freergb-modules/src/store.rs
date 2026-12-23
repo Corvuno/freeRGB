@@ -138,11 +138,17 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 impl Store {
+    /// Opens the store at the start of the service, before anything downloads.
     pub fn open(root: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(&root)?;
         let store = Self { root };
         store.cleanup();
         Ok(store)
+    }
+
+    /// A store that is in use already: running downloads stay untouched.
+    pub fn existing(root: PathBuf) -> Self {
+        Self { root }
     }
 
     pub fn root(&self) -> &Path {

@@ -125,6 +125,9 @@ async fn serve_named(
     }
 }
 
+#[cfg(unix)]
+const ACCEPT_RETRY: std::time::Duration = std::time::Duration::from_millis(200);
+
 /// Exit code of a daemon that found another one running.
 pub const ALREADY_RUNNING: i32 = 4;
 
@@ -209,8 +212,16 @@ pub async fn serve(
     let listener = bind_socket(&path, claim)?;
     tracing::info!(socket = %path.display(), "API listening");
     loop {
-        let (stream, _) = listener.accept().await?;
-        tokio::spawn(serve_conn(stream, engine.clone(), shutdown.clone()));
+        match listener.accept().await {
+            Ok((stream, _)) => {
+                tokio::spawn(serve_conn(stream, engine.clone(), shutdown.clone()));
+            }
+            // Too many open files or an aborted client must not end the service.
+            Err(error) => {
+                tracing::warn!(%error, "client not accepted");
+                tokio::time::sleep(ACCEPT_RETRY).await;
+            }
+        }
     }
 }
 

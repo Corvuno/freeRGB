@@ -6,6 +6,9 @@ use freergb_core::Rgb;
 use freergb_effects::EffectSpec;
 use serde_json::{json, Value};
 
+/// Longest wait for confirmed fan returns; clients give up after 3 s.
+const REVOKE_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
 pub const API_VERSION: u32 = 1;
 
 /// Outcome of one request: the response line and whether the daemon should
@@ -665,7 +668,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             let fan = params["fan_id"].as_str();
             lock(engine)
                 .gpu
-                .release(fan)
+                .release_and_forget(fan)
                 .map(|released| json!({"released": released}))
                 .map_err(|e| (-32006, e))
         }
@@ -800,18 +803,26 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 .map_err(invalid_params)
         }
         "safety.revoke" => {
-            let mut engine = lock(engine);
             // Lock new starts first, but attempt every release even if persistence fails.
+            let mut engine = lock(engine);
             let mut errors = Vec::new();
             if let Err(error) = engine.onboarding.revoke_safety() {
                 errors.push(format!("consent persistence: {error}"));
             }
             engine.cooling_assignments.forget_all();
+            let sessions = engine.cooling_sessions.begin_drain();
+            let plugins = engine.cooling_plugins.begin_drain();
+            let hwmon = engine.hwmon.release(None).map(|_| ());
+            let gpu = engine.gpu.release_and_forget(None).map(|_| ());
+            // The confirmations may take long. Lighting, sensors and fan curves
+            // need the engine meanwhile, and the caller an answer within 3 s.
+            drop(engine);
+            let deadline = std::time::Instant::now() + REVOKE_WAIT;
             for (backend, result) in [
-                ("sessions", engine.cooling_sessions.stop_all_and_drain()),
-                ("hwmon", engine.hwmon.release(None).map(|_| ())),
-                ("gpu", engine.gpu.release(None).map(|_| ())),
-                ("plugins", engine.cooling_plugins.release_all_and_drain()),
+                ("sessions", sessions.wait(deadline)),
+                ("hwmon", hwmon),
+                ("gpu", gpu),
+                ("plugins", plugins.wait(deadline)),
             ] {
                 if let Err(error) = result {
                     errors.push(format!("{backend}: {error}"));
@@ -1190,16 +1201,11 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .as_bool()
             .ok_or_else(|| invalid_params("paused:boolean required"))
             .and_then(|paused| {
-                // Interactive session first (explicit firmware return), then the
+                // Live sessions first (explicit firmware return), then the
                 // background channels in the protected service.
                 let helper = {
                     let mut engine = lock(engine);
-                    if paused {
-                        let status = engine.cooling_sessions.status();
-                        if let Some(job) = status.job_id {
-                            let _ = engine.cooling_sessions.stop(job);
-                        }
-                    }
+                    engine.set_cooling_paused(paused);
                     // GPU fans return to driver auto (or resume) alongside.
                     if let Err(error) = engine.gpu.set_paused(paused) {
                         tracing::warn!(%error, "GPU fan pause incomplete");
@@ -1219,9 +1225,10 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                         return Ok(json!({"paused": state}));
                     }
                 }
-                let helper = helper.ok_or_else(|| {
-                    (-32006, "Fan control requires the optional mainboard service".to_owned())
-                })?;
+                // Without the service, the fans above were all there are.
+                let Some(helper) = helper else {
+                    return Ok(json!({"paused": paused}));
+                };
                 crate::background::set_paused(&helper, paused)
                     .map(|state| json!({"paused": state}))
                     .map_err(|e| (-32006, e))
@@ -1372,6 +1379,34 @@ mod tests {
         assert!(!lock(&engine).onboarding.safety_acknowledged());
         std::fs::remove_file(path).unwrap();
         std::fs::remove_dir(gpu_state).unwrap();
+    }
+
+    #[test]
+    fn safety_revoke_leaves_the_engine_free_while_a_session_returns_its_fan() {
+        use std::time::{Duration, Instant};
+        let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+        engine.cooling_sessions = crate::cooling_sessions::CoolingSessions::stuck_for_test();
+        let engine = Arc::new(Mutex::new(engine));
+        let begun = Instant::now();
+        let revoke = std::thread::spawn({
+            let engine = engine.clone();
+            move || call(&engine, r#"{"id":1,"method":"safety.revoke"}"#)
+        });
+        let mut longest = Duration::ZERO;
+        while !revoke.is_finished() {
+            let asked = Instant::now();
+            drop(lock(&engine));
+            longest = longest.max(asked.elapsed());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let reply = revoke.join().unwrap();
+        assert!(begun.elapsed() < Duration::from_secs(3), "client deadline");
+        assert!(longest < Duration::from_secs(1), "blocked for {longest:?}");
+        // Not confirmed, so not reported as done.
+        assert!(reply["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("still being returned"));
     }
 
     #[test]

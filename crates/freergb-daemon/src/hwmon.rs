@@ -17,6 +17,7 @@
 //!   the header to 100% immediately;
 //! * readback after each write; if the driver/BIOS takes the header back
 //!   (`pwmN_enable` no longer manual) we re-assert once, then fault and restore;
+//!   a minute in manual mode earns the next re-assert (resume from suspend);
 //! * a stalled tachometer (0 RPM while commanded >= 40%) faults the channel.
 use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
 use crate::mainboard::{BoardIdentity, Channel, ProviderSummary, SensorEntry};
@@ -37,6 +38,8 @@ const STALE_MS: u64 = 5000;
 const FAN_FLOOR: f32 = freergb_control::fan_support::SAFE_FAN_FLOOR as f32;
 /// Consecutive 1 s ticks with 0 RPM at >= floor duty before a stall faults.
 const STALL_TICKS: u32 = 6;
+/// Ticks in manual mode after which a takeback counts as a new event.
+const SETTLED_TICKS: u32 = 60;
 const MAX_ASSIGNMENTS: usize = 32;
 
 /// Chips whose drivers usually only report (no `pwmN_enable`), for display.
@@ -303,6 +306,13 @@ pub struct Original {
     pub pwm_path: PathBuf,
     pub enable: i64,
     pub raw: u8,
+    /// `Chip::id` of the header: `pwm_path` contains the hwmonN number, which
+    /// belongs to another chip after a restart. Empty in older journals.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub chip: String,
+    /// Start of the computer in which the state was captured.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub boot: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -332,6 +342,8 @@ struct Active {
     controller: CurveController,
     stall: u32,
     reasserted: bool,
+    /// Consecutive ticks in which the header was still in manual mode.
+    settled: u32,
     /// Manual mode honours its duty only while a fresh temperature and a live
     /// loop vouch for it (`freergb_control::manual_interlock`).
     interlock: freergb_control::manual_interlock::ManualInterlock,
@@ -346,6 +358,9 @@ struct Shared {
     chips: Vec<Chip>,
     scanned: Option<Instant>,
     active: BTreeMap<String, Active>,
+    /// Saved assignments that are not running: not resumed or faulted. They
+    /// stay saved for the next start until the user changes the header.
+    dormant: BTreeMap<String, Assignment>,
     status: BTreeMap<String, ChannelStatus>,
     unrestricted: bool,
     paused: bool,
@@ -407,6 +422,7 @@ impl HwmonProvider {
                 chips: Vec::new(),
                 scanned: None,
                 active: BTreeMap::new(),
+                dormant: BTreeMap::new(),
                 status: BTreeMap::new(),
                 unrestricted: false,
                 paused: false,
@@ -449,7 +465,7 @@ impl HwmonProvider {
         }
         if let Some(journal) = self.journal_path() {
             // An unreadable journal or an I/O fault blocks control entirely.
-            let unresolved = recover_journal(&journal)?;
+            let unresolved = recover_journal(&journal, &scan(&self.root), &boot())?;
             lock(&self.shared).unresolved = unresolved;
         }
         self.started = true;
@@ -457,8 +473,14 @@ impl HwmonProvider {
         lock(&self.shared).chips = scan(&self.root);
         lock(&self.shared).scanned = Some(Instant::now());
         if let Some(config) = self.load_config() {
-            if safety_confirmed && config.board == self.board {
-                for assignment in config.assignments {
+            if config.board == self.board {
+                // First, because every successful assignment saves the file.
+                lock(&self.shared).dormant = config
+                    .assignments
+                    .iter()
+                    .map(|a| (a.channel_id.clone(), a.clone()))
+                    .collect();
+                for assignment in config.assignments.into_iter().filter(|_| safety_confirmed) {
                     if let Err(error) = self.assign(assignment.clone()) {
                         tracing::warn!(channel = %assignment.channel_id, %error, "saved hwmon assignment not resumed");
                     }
@@ -520,14 +542,21 @@ impl HwmonProvider {
         let Some(path) = self.config_path() else {
             return Ok(());
         };
+        let assignments = {
+            let shared = lock(&self.shared);
+            shared
+                .active
+                .values()
+                .map(|a| &a.assignment)
+                .chain(shared.dormant.values())
+                .take(MAX_ASSIGNMENTS)
+                .cloned()
+                .collect()
+        };
         let config = Config {
             version: 1,
             board: self.board.clone(),
-            assignments: lock(&self.shared)
-                .active
-                .values()
-                .map(|a| a.assignment.clone())
-                .collect(),
+            assignments,
         };
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -583,6 +612,8 @@ impl HwmonProvider {
             pwm_path: chip.dir.join(format!("pwm{index}")),
             enable: pwm.enable.ok_or("pwm_enable unreadable")?,
             raw: pwm.raw.ok_or("pwm value unreadable")?,
+            chip: chip.id.clone(),
+            boot: boot(),
         };
         let id = assignment.channel_id.clone();
         if shared
@@ -613,6 +644,7 @@ impl HwmonProvider {
                 controller: CurveController::default(),
                 stall: 0,
                 reasserted: false,
+                settled: 0,
                 interlock: Default::default(),
             },
         );
@@ -633,6 +665,7 @@ impl HwmonProvider {
             let _ = write_journal(self.journal_path().as_deref(), &shared);
             return Err(error);
         }
+        shared.dormant.remove(&id);
         mark_manual(&mut shared, &id);
         tick(&mut shared);
         drop(shared);
@@ -647,6 +680,9 @@ impl HwmonProvider {
             Some(_) => Vec::new(),
             None => shared.active.keys().cloned().collect(),
         };
+        shared
+            .dormant
+            .retain(|id, _| channel_id.is_some_and(|released| released != id));
         let mut errors = Vec::new();
         for id in &ids {
             if let Some(active) = shared.active.remove(id) {
@@ -927,6 +963,7 @@ fn fault(shared: &mut Shared, id: &str, message: String) {
         if restored.is_err() {
             shared.unresolved.push(active.original.clone());
         }
+        shared.dormant.insert(id.to_owned(), active.assignment);
         tracing::warn!(channel = id, %message, ?restored, "hwmon channel returned to firmware");
         let message = match restored {
             Ok(()) => format!("{message}; returned to firmware control"),
@@ -1084,9 +1121,15 @@ fn control_step(shared: &mut Shared) -> bool {
                 continue;
             }
             active.reasserted = true;
+            active.settled = 0;
             if let Err(e) = write_attr(&enable_path(&active.original.pwm_path), 1) {
                 faulted.push((id, e));
                 continue;
+            }
+        } else {
+            active.settled = active.settled.saturating_add(1);
+            if active.settled >= SETTLED_TICKS {
+                active.reasserted = false;
             }
         }
         // Written every tick: some firmware silently overwrites the duty.
@@ -1193,6 +1236,26 @@ pub(crate) fn journal_file(state_dir: &Path) -> PathBuf {
     state_dir.join("hwmon-control-journal.json")
 }
 
+/// Identifies the current start of the computer; empty if unknown.
+fn boot() -> String {
+    freergb_desktop::boot_identity().unwrap_or_default()
+}
+
+/// Finds the header of a journal entry under its present path. `None` if the
+/// computer was restarted since and the firmware already controls the header.
+fn relocate(mut original: Original, chips: &[Chip], boot: &str) -> Option<Original> {
+    if original.chip.is_empty() {
+        return Some(original);
+    }
+    let restarted = original.boot != boot;
+    let present = chips.iter().find(|c| c.id == original.chip);
+    if let (Some(chip), Some(name)) = (present, original.pwm_path.file_name()) {
+        original.pwm_path = chip.dir.join(name);
+    }
+    let manual = || present.is_some() && read_i64(&enable_path(&original.pwm_path)) == Some(1);
+    (!restarted || manual()).then_some(original)
+}
+
 /// Only sysfs pwm attributes are ever written from the journal.
 fn journal_path_allowed(original: &Original) -> bool {
     original.pwm_path.starts_with("/sys/")
@@ -1236,7 +1299,7 @@ pub(crate) fn emergency_return(original: &Original, first: bool) -> Result<(), S
 /// Restores headers a previous (crashed) daemon left in manual mode. Headers
 /// that cannot be restored stay journaled and are returned as unresolved. An
 /// unreadable journal is kept as `.corrupt` and blocks the provider.
-fn recover_journal(path: &Path) -> Result<Vec<Original>, String> {
+fn recover_journal(path: &Path, chips: &[Chip], boot: &str) -> Result<Vec<Original>, String> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -1256,6 +1319,9 @@ fn recover_journal(path: &Path) -> Result<Vec<Original>, String> {
     };
     let mut unresolved = Vec::new();
     for original in originals {
+        let Some(original) = relocate(original, chips, boot) else {
+            continue;
+        };
         if !journal_path_allowed(&original) {
             unresolved.push(original);
             continue;
@@ -1669,6 +1735,8 @@ mod tests {
             pwm_path: f.root.join("class/hwmon0/pwm1"),
             enable: 5,
             raw: 128,
+            chip: String::new(),
+            boot: String::new(),
         }];
         std::fs::write(
             f.root.join("state/hwmon-control-journal.json"),
@@ -1833,6 +1901,8 @@ mod tests {
             pwm_path: f.root.join("class/hwmon0/pwm1"),
             enable: 5,
             raw: 128,
+            chip: String::new(),
+            boot: String::new(),
         };
         f.set("pwm1", "90");
         emergency_return(&original, true).unwrap();
@@ -1855,5 +1925,124 @@ mod tests {
         let mut p = HwmonProvider::default();
         assert!(p.start(false, false).unwrap_err().contains("--no-hardware"));
         assert_eq!(p.summary().status, "disabled");
+    }
+
+    /// Ticks as the worker does: the scan sees what the last tick wrote.
+    fn run_ticks(p: &HwmonProvider, count: u32) {
+        for _ in 0..count {
+            let mut shared = lock(&p.shared);
+            shared.chips = scan(&p.root);
+            shared.scanned = Some(Instant::now());
+            tick(&mut shared);
+        }
+    }
+
+    #[test]
+    fn every_resume_from_suspend_may_reset_the_header_once() {
+        let f = Fixture::new("suspend");
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        p.assign(manual_70(&p)).unwrap();
+        for _ in 0..3 {
+            f.set("pwm1_enable", "5");
+            run_ticks(&p, 1 + SETTLED_TICKS);
+            assert_eq!(f.read("pwm1_enable"), "1");
+        }
+        // Firmware that insists still wins.
+        for _ in 0..2 {
+            f.set("pwm1_enable", "5");
+            run_ticks(&p, 1);
+        }
+        assert_eq!(f.read("pwm1_enable"), "5");
+        assert_eq!(p.view()["status"][0]["state"], "faulted");
+    }
+
+    fn saved(f: &Fixture) -> Vec<String> {
+        let bytes = std::fs::read(f.root.join("state/hwmon-cooling.json")).unwrap();
+        serde_json::from_slice::<Config>(&bytes)
+            .unwrap()
+            .assignments
+            .into_iter()
+            .map(|a| a.channel_id)
+            .collect()
+    }
+
+    #[test]
+    fn a_header_that_does_not_resume_keeps_its_saved_assignment() {
+        let f = Fixture::new("dormant");
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        let first = manual_70(&p);
+        let second = Assignment {
+            channel_id: channel_id(&chip_id(&p), 2),
+            ..first.clone()
+        };
+        p.assign(first.clone()).unwrap();
+        p.assign(second.clone()).unwrap();
+        drop(p);
+        // At the next start another tool holds the first header.
+        f.set("pwm1_enable", "1");
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        assert_eq!(f.read("pwm2_enable"), "1", "the second one resumed");
+        assert_eq!(saved(&f).len(), 2);
+        drop(p);
+        f.set("pwm1_enable", "5");
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        assert_eq!(p.view()["assignments"].as_array().unwrap().len(), 2);
+        // A faulted header stays saved; a released one does not.
+        fault(&mut lock(&p.shared), &first.channel_id, "test".into());
+        p.release(Some(&second.channel_id)).unwrap();
+        assert_eq!(saved(&f), std::slice::from_ref(&first.channel_id));
+        p.release(Some(&first.channel_id)).unwrap();
+        assert!(saved(&f).is_empty());
+    }
+
+    // sysfs identifies the chip by a symbolic link, which this test needs.
+    #[cfg(unix)]
+    #[test]
+    fn crash_recovery_finds_the_header_after_the_numbers_changed() {
+        let f = Fixture::new("renumbered");
+        let class = f.root.join("class");
+        let other = |enable: &str| {
+            std::fs::create_dir_all(class.join("hwmon0")).unwrap();
+            for (name, value) in [("name", "it8792"), ("pwm1", "90"), ("pwm1_enable", enable)] {
+                std::fs::write(class.join("hwmon0").join(name), value).unwrap();
+            }
+        };
+        // The chip's identity is its device, as in sysfs.
+        std::fs::create_dir_all(f.root.join("device")).unwrap();
+        std::os::unix::fs::symlink(f.root.join("device"), class.join("hwmon0/device")).unwrap();
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        p.assign(manual_70(&p)).unwrap();
+        std::mem::forget(p); // power cut
+        std::fs::remove_file(f.root.join("state/hwmon-cooling.json")).unwrap();
+        std::fs::rename(class.join("hwmon0"), class.join("hwmon1")).unwrap();
+        other("2");
+        let journal = f.root.join("state/hwmon-control-journal.json");
+        let entry = std::fs::read(&journal).unwrap();
+        let read = |name: &str| std::fs::read_to_string(class.join(name)).unwrap();
+
+        f.provider().start(true, true).unwrap();
+        assert_eq!(read("hwmon0/pwm1").trim(), "90", "not our header");
+        assert_eq!(read("hwmon1/pwm1_enable").trim(), "5");
+        assert!(!journal.exists());
+
+        // After a restart the firmware has the header, or its driver is gone.
+        let restarted = String::from_utf8(entry)
+            .unwrap()
+            .replace(&boot(), "earlier");
+        std::fs::write(&journal, &restarted).unwrap();
+        std::fs::write(class.join("hwmon1/pwm1"), "200").unwrap();
+        f.provider().start(true, true).unwrap();
+        assert_eq!(read("hwmon1/pwm1").trim(), "200", "left to the firmware");
+        std::fs::remove_dir_all(class.join("hwmon1")).unwrap();
+        std::fs::write(&journal, &restarted).unwrap();
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        assert!(!journal.exists());
+        p.release(None).unwrap();
     }
 }

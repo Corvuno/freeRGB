@@ -37,6 +37,9 @@ freergb-daemon ──┼─ freergb-protocols ── freergb-device-api ── f
   and briefly locks the engine.
 * State: effect and brightness are saved to `%APPDATA%\freeRGB\state.json` (Linux:
   `$XDG_CONFIG_HOME/freergb/state.json`) on every change and restored on start (`--no-state` disables).
+  At start every intact settings file is copied to `<file>.bak`; a damaged one is
+  kept as `<file>.damaged` and replaced by that copy (`settings_files.rs`). Safety
+  consent, unlocks and assigned fans are never restored this way.
 * Exit (Ctrl+C or `daemon.shutdown`): stop render thread, `Engine::shutdown` returns
   every device to hardware mode.
 * Process plugins reuse device workers/latest-frame slots/backoff. Each proxy owns a

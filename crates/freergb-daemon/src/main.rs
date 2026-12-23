@@ -276,7 +276,8 @@ fn main() -> Result<()> {
         });
     if !args.no_hardware {
         // GPU fans: discovery is read-only; a fan is written only after
-        // cooling.gpu.set. Journaled fans from a crash return to driver auto.
+        // cooling.gpu.set, or for a saved assignment with acknowledgement of the
+        // current safety notice. Journaled fans from a crash return first.
         let state_dir = (!args.no_state)
             .then(state::default_path)
             .flatten()
@@ -289,6 +290,7 @@ fn main() -> Result<()> {
             engine.gpu.set_guard(guard.clone());
         }
         engine.gpu.start();
+        engine.gpu.resume(engine.onboarding.safety_acknowledged());
     }
     #[cfg(windows)]
     if !args.no_hardware {
@@ -467,11 +469,20 @@ fn simulated_fans_only() -> bool {
 /// orderly shutdown as Ctrl+C.
 async fn terminated() {
     #[cfg(unix)]
-    if let Ok(mut signal) =
-        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
     {
-        signal.recv().await;
-        return;
+        use tokio::signal::unix::{signal, SignalKind};
+        // At the end of a session systemd sends SIGHUP right after SIGTERM. The
+        // handler stays, so it cannot kill the process while it releases devices.
+        if let (Ok(mut terminate), Ok(mut hangup)) = (
+            signal(SignalKind::terminate()),
+            signal(SignalKind::hangup()),
+        ) {
+            tokio::select! {
+                _ = terminate.recv() => {}
+                _ = hangup.recv() => {}
+            }
+            return;
+        }
     }
     #[cfg(windows)]
     {

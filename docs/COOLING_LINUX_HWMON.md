@@ -74,7 +74,13 @@ Without it, headers are listed read-only.
   drives 100% immediately.
 * **Readback and takeback.** The duty is written every second and read back.
   When the driver or BIOS switches the header out of manual mode, freeRGB
-  re-asserts it once; the second time the header faults and returns to firmware.
+  re-asserts it once; a second time
+  within a minute the header faults and returns to firmware. After a minute in
+  manual mode the header may be re-asserted again, so every suspend/resume counts
+  on its own. A header that faults or cannot resume keeps its saved assignment for
+  the next start until it is released or assigned anew.
+* The recovery journal names the chip and the boot. After a reboot, when Linux may
+  have numbered the chips differently, an entry is applied to the same chip only.
 * **Stall.** A paired tachometer at 0 RPM for 6 s while commanded ≥ 40% faults
   the header (not when fan stop is allowed).
 * **No foreign takeover.** A header already in manual mode (`pwmN_enable=1`,

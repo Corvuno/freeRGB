@@ -15,6 +15,7 @@ use freergb_effects::{Effect, EffectSpec};
 use freergb_plugins::{Access, Manifest, ProcessDevice};
 use serde::Serialize;
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -229,7 +230,7 @@ pub struct Engine {
     pub openrgb: crate::openrgb::OpenRgb,
     pub network: crate::network::Network,
     pub openrgb_server: crate::openrgb_server::OpenRgbServer,
-    light_test: Option<(std::collections::BTreeSet<String>, Instant)>,
+    light_test: Option<(BTreeSet<String>, Instant)>,
     workers: Vec<Worker>,
     spec: EffectSpec,
     effect: Box<dyn Effect>,
@@ -237,6 +238,9 @@ pub struct Engine {
     canvas: Canvas,
     brightness: f32,
     started: Instant,
+    /// User pause of all fan control (`cooling.fans.pause`); not persisted.
+    cooling_paused: bool,
+    live_cooling: LiveCooling,
     ticks: u64,
     target_fps: u32,
     fps_window: (Instant, u64, f64),
@@ -477,6 +481,8 @@ impl Engine {
             canvas: Canvas::new(CANVAS_W, CANVAS_H),
             brightness: 1.0,
             started: now,
+            cooling_paused: false,
+            live_cooling: LiveCooling::default(),
             ticks: 0,
             target_fps: target_fps.clamp(1, 240),
             fps_window: (now, 0, 0.0),
@@ -836,6 +842,7 @@ impl Engine {
     /// there.
     pub fn with_state_file(mut self, path: PathBuf) -> Self {
         if let Some(parent) = path.parent() {
+            crate::settings_files::repair(parent);
             let file = parent.join("screen-capture.json");
             if let Some(settings) = std::fs::read_to_string(&file)
                 .ok()
@@ -1884,6 +1891,9 @@ impl Engine {
         &mut self,
         mut request: crate::cooling_sessions::StartRequest,
     ) -> Result<u64, String> {
+        if self.cooling_paused {
+            return Err("Fan control is paused".into());
+        }
         request.composite_feed = Some(self.controls.composite_feed.clone());
         // Remember what the user asked for (RPM ranges stay RPM), not the resolution.
         let asked = request.clone();
@@ -1908,9 +1918,43 @@ impl Engine {
         Ok(job)
     }
 
-    /// Resumes remembered assignments once the channel inventory is known
-    /// (called periodically; does nothing after the first decision).
+    /// Pauses the live sessions and plugin channels, or resumes the ones that
+    /// ran before the pause. The other backends have their own pause.
+    pub fn set_cooling_paused(&mut self, paused: bool) {
+        self.cooling_plugins.set_paused(paused);
+        if self.cooling_paused == paused {
+            return;
+        }
+        self.cooling_paused = paused;
+        if paused {
+            if self.live_cooling.restart_at.is_none() {
+                self.live_cooling.running = self.active_controls();
+            }
+            if let Err(error) = self.cooling_sessions.stop_all() {
+                tracing::warn!(%error, "cooling sessions not paused completely");
+            }
+        } else {
+            self.live_cooling.restart(Instant::now());
+        }
+    }
+
+    fn active_controls(&self) -> BTreeSet<String> {
+        self.cooling_sessions
+            .active()
+            .into_iter()
+            .filter_map(|j| j.control_id)
+            .collect()
+    }
+
+    /// Resumes remembered assignments once the channel inventory is known, and
+    /// again after a suspend or pause ended them (called every second).
     pub fn resume_cooling(&mut self) {
+        if self.cooling_paused {
+            return;
+        }
+        let active = self.active_controls();
+        let ended = self.live_cooling.step(active, Instant::now());
+        self.cooling_assignments.resume_again(ended);
         self.start_pending_profile_channels();
         if !self.cooling_sessions.status().available {
             if self.cooling_service.boot_pending() {
@@ -2246,7 +2290,7 @@ impl Engine {
                 .map(|a| (a.control_id.clone(), a))
                 .collect();
             self.profile_pending.clear();
-            let mut busy = std::collections::BTreeSet::new();
+            let mut busy = BTreeSet::new();
             for job in self.cooling_sessions.active() {
                 let (Some(id), Some(control)) = (job.job_id, job.control_id) else {
                     continue;
@@ -2301,7 +2345,7 @@ impl Engine {
         if self.profile_pending.is_empty() {
             return;
         }
-        let busy: std::collections::BTreeSet<_> = self
+        let busy: BTreeSet<_> = self
             .cooling_sessions
             .active()
             .into_iter()
@@ -2463,6 +2507,10 @@ impl Engine {
         if let Err(error) = self.gpu.release(None) {
             tracing::warn!(%error, "GPU fans not released on shutdown");
         }
+        // Not left to `Drop`: other threads still hold the engine when the
+        // process ends.
+        self.cooling_plugins.shutdown();
+        self.cooling_sessions.shutdown(SESSION_RETURN);
         for w in &self.workers {
             w.stop.store(true, Ordering::SeqCst);
             w.slot.1.notify_one();
@@ -2474,6 +2522,55 @@ impl Engine {
         }
         // Last: the workers above still restore modes over this connection.
         self.openrgb.shutdown();
+    }
+}
+
+/// How long shutdown waits for the live sessions to return their channels.
+/// Later the worker's own lease does it.
+const SESSION_RETURN: Duration = Duration::from_secs(5);
+
+/// Notices live sessions that a suspend of the computer ended: their leases
+/// expire, and the protected worker returns the channels to firmware.
+#[derive(Default)]
+struct LiveCooling {
+    running: BTreeSet<String>,
+    seen: Option<Instant>,
+    restart_at: Option<Instant>,
+}
+
+impl LiveCooling {
+    /// Longer than any session lease; the caller steps every second.
+    const GAP: Duration = Duration::from_secs(5);
+    /// Sensors and drivers need a moment after waking up.
+    const SETTLE: Duration = Duration::from_secs(10);
+    const PATIENCE: Duration = Duration::from_secs(30);
+
+    fn restart(&mut self, at: Instant) {
+        self.restart_at = Some(at);
+        self.seen = None;
+    }
+
+    /// Returns the channels to start again.
+    fn step(&mut self, active: BTreeSet<String>, now: Instant) -> BTreeSet<String> {
+        let gap = self
+            .seen
+            .replace(now)
+            .is_some_and(|at| now.saturating_duration_since(at) >= Self::GAP);
+        if gap {
+            self.restart_at = Some(now + Self::SETTLE);
+        }
+        let Some(at) = self.restart_at else {
+            self.running = active;
+            return BTreeSet::new();
+        };
+        // A session that still returns its channel would refuse the new one.
+        if now < at || (!self.running.is_disjoint(&active) && now < at + Self::PATIENCE) {
+            return BTreeSet::new();
+        }
+        self.restart_at = None;
+        let ended = &self.running - &active;
+        self.running = active;
+        ended
     }
 }
 
@@ -3113,6 +3210,32 @@ mod tests {
         assert!(slow_log.total() <= 5, "slow got {}", slow_log.total());
         assert!(e.devices()[1].dropped > 0);
         e.shutdown();
+    }
+
+    #[test]
+    fn a_suspend_restarts_the_channels_that_ran_before_it() {
+        let set = |ids: &[&str]| {
+            ids.iter()
+                .map(|id| (*id).to_owned())
+                .collect::<BTreeSet<_>>()
+        };
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        let mut live = LiveCooling::default();
+        assert!(live.step(set(&["a", "b"]), at(0)).is_empty());
+        assert!(live.step(set(&["a"]), at(1)).is_empty(), "b was stopped");
+        // An hour asleep; a survives a moment, then its lease has expired.
+        assert!(live.step(set(&["a"]), at(3600)).is_empty());
+        for s in 3601..3610 {
+            assert!(live.step(set(&[]), at(s)).is_empty());
+        }
+        assert_eq!(live.step(set(&[]), at(3610)), set(&["a"]));
+        assert!(live.step(set(&["a"]), at(3611)).is_empty());
+        // Nothing to do if every session survived.
+        assert!(live.step(set(&["a"]), at(3700)).is_empty());
+        for s in 3701..3760 {
+            assert!(live.step(set(&["a"]), at(s)).is_empty());
+        }
     }
 }
 #[test]

@@ -15,8 +15,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const RULES_FILE: &str = "application-profiles.json";
-const HOTKEYS_FILE: &str = "hotkeys.json";
+pub(crate) const RULES_FILE: &str = "application-profiles.json";
+pub(crate) const HOTKEYS_FILE: &str = "hotkeys.json";
 const CONSENT_FILE: &str = "automation.json";
 const FILE_LIMIT: u64 = 128 * 1024;
 

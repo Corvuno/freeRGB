@@ -27,6 +27,20 @@ const COMMUNITY_OFF: &str = "Online community features are turned off. Enable th
 mod cancellation_tests {
     use super::*;
     #[test]
+    fn a_damaged_store_does_not_take_all_effects_away() {
+        let root = std::env::temp_dir().join(format!("freergb-damaged-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        for name in ["installed.json", "disabled.json", "trusted-catalog.json"] {
+            std::fs::write(root.join(name), b"{\"torn").unwrap();
+            let manager = Manager::new(root.clone()).expect(name);
+            assert!(!manager.view().catalog.is_empty(), "{name}");
+            assert!(manager.view().error.unwrap().contains(name));
+            assert!(root.join(name).with_extension("damaged").exists());
+            assert!(Manager::new(root.clone()).unwrap().view().error.is_none());
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn cancellation_preserves_installed_index_and_retry_clears_flag() {
         let root = std::env::temp_dir().join(format!(
             "freergb-cancel-test-{}-{}",
@@ -275,6 +289,32 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+/// A file of the store, `None` if it is missing or damaged. A damaged one is
+/// set aside, so it neither blocks all effects nor is overwritten unseen.
+fn stored_json<T: serde::de::DeserializeOwned>(
+    path: &Path,
+    limit: usize,
+    damaged: &mut Option<String>,
+    check: impl Fn(&T) -> Result<()>,
+) -> Option<T> {
+    if !path.exists() {
+        return None;
+    }
+    let parsed = read(path, limit)
+        .and_then(|bytes| serde_json::from_slice::<T>(&bytes).map_err(|e| e.to_string()))
+        .and_then(|value| check(&value).map(|()| value));
+    match parsed {
+        Ok(value) => Some(value),
+        Err(error) => {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            *damaged = Some(format!(
+                "The effect store was reset, {name} is damaged: {error}"
+            ));
+            let _ = std::fs::rename(path, path.with_extension("damaged"));
+            None
+        }
+    }
+}
 fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let tmp = path.with_extension("tmp");
     let mut file = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
@@ -401,11 +441,13 @@ impl Manager {
     }
     fn open(root: PathBuf, source: Source, bundled: bool) -> Result<Arc<Self>> {
         std::fs::create_dir_all(root.join("packages")).map_err(|e| e.to_string())?;
-        let proof_path = root.join("trusted-catalog.json");
-        let proof: Option<crate::trust::Proof> = if bundled && proof_path.exists() {
-            Some(
-                serde_json::from_slice(&read(&proof_path, 512 * 1024)?)
-                    .map_err(|e| e.to_string())?,
+        let mut damaged = None;
+        let proof: Option<crate::trust::Proof> = if bundled {
+            stored_json(
+                &root.join("trusted-catalog.json"),
+                512 * 1024,
+                &mut damaged,
+                |proof: &crate::trust::Proof| proof.verify().map(|_| ()),
             )
         } else {
             None
@@ -423,24 +465,26 @@ impl Manager {
                 effects: Vec::new(),
             }
         };
-        let disabled = if root.join("disabled.json").exists() {
-            serde_json::from_slice(&read(&root.join("disabled.json"), 16 * 1024)?)
-                .map_err(|e| e.to_string())?
-        } else {
-            BTreeSet::new()
-        };
-        let index = root.join("installed.json");
-        let installed: BTreeMap<String, Entry> = if index.exists() {
-            serde_json::from_slice(&read(&index, 512 * 1024)?).map_err(|e| e.to_string())?
-        } else {
-            BTreeMap::new()
-        };
-        for (id, e) in &installed {
-            e.validate()?;
-            if id != &e.id {
-                return Err("Invalid installed effect index".into());
-            }
-        }
+        let disabled = stored_json(&root.join("disabled.json"), 16 * 1024, &mut damaged, |_| {
+            Ok(())
+        })
+        .unwrap_or_default();
+        let installed: BTreeMap<String, Entry> = stored_json(
+            &root.join("installed.json"),
+            512 * 1024,
+            &mut damaged,
+            |installed: &BTreeMap<String, Entry>| {
+                installed.iter().try_for_each(|(id, e)| {
+                    e.validate()?;
+                    if id == &e.id {
+                        Ok(())
+                    } else {
+                        Err("Invalid installed effect index".into())
+                    }
+                })
+            },
+        )
+        .unwrap_or_default();
         // Local effect development must never send ratings or download receipts.
         let (ratings_client, ratings_error) = match if matches!(source, Source::Directory(_)) {
             Ok(None)
@@ -481,7 +525,7 @@ impl Manager {
                 disabled,
                 installed,
                 job: None,
-                error: None,
+                error: damaged,
                 failure: None,
                 ratings,
                 ratings_attempt: None,

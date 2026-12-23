@@ -148,8 +148,8 @@ internal sealed class NativeControlBroker : IDisposable
                 var authorization=Authorization(requested);
                 stage="worker_start";
                 string controlId=(string)authorization["control_id"];
+                suspended=controlId; // Before the call: a failed suspend must also be undone.
                 if (SuspendBackground != null) SuspendBackground(controlId);
-                suspended=controlId;
                 authorization.Remove("control_id");
                 authorization.Remove("expires_utc");
                 string binding=Convert.ToBase64String(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(authorization)));
@@ -304,10 +304,13 @@ internal sealed class NativeControlBroker : IDisposable
             return process.ExitCode;
         }
     }
+    // Flag, control, temperature, rpm, critical, minimum; tiered requests append tier and role.
+    internal static bool IsAuthorizationRequest(string[] args)
+    { return (args.Length == 6 || args.Length == 8) && args[0] == "--request-control-authorization"; }
     internal static int RequestAuthorization(string[] args)
     {
         // Legacy: control temperature rpm critical minimum. Tiered appends: tier role.
-        if (args.Length != 6 && args.Length != 8) return 2;
+        if (!IsAuthorizationRequest(args)) return 2;
         if (!NativeSources.IsChannel(args[1]) || !NativeSources.IsTemperatureList(args[2]) || !NativeSources.IsChannel(args[3])) return 2;
         int critical,minimum;
         if (!Int32.TryParse(args[4],out critical) || critical < 40 || critical > 100 ||

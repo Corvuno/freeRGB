@@ -765,8 +765,9 @@ is non-zero on any daemon error.
   `{paused, released}`. Pausing hands every real device back to hardware mode
   (as with conflicting RGB software); `diagnostics.get` lists `"Paused by you"`
   under `conflicts` meanwhile.
-* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops an active interactive
-  session and pauses/resumes all background channels in the protected service
+* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops every interactive
+  session and cooling plugin (resuming starts them again), hwmon and GPU fans, and
+  pauses/resumes all background channels in the protected service
   (`freergb-mainboard.exe --background pause|resume|status`, broker pipe
   records `background pause|resume|status`). The service status file reports
   `paused`.
