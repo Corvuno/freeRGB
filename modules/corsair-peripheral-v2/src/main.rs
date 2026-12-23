@@ -30,5 +30,7 @@ fn main() {
         println!("{}", serde_json::to_string_pretty(&devices).unwrap());
         return;
     }
-    freergb_module_api::sdk::run(freergb_module_corsair_peripheral_v2::CorsairPeripheralV2);
+    freergb_module_api::sdk::run(
+        freergb_module_corsair_peripheral_v2::CorsairPeripheralV2::default(),
+    );
 }

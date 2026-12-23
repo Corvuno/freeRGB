@@ -21,18 +21,22 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
+    // Only wired mice on the hardware-controller handler are claimed. The
+    // simulation covers their open, probe, software-mode and colour framing.
+    let claimed = d.filter(|x| {
+        x.handler == "DetectCorsairV2HardwareControllers"
+            && crate::session::MICE.iter().any(|m| m.pid == x.pid)
+    });
     Identification {
-        // Detector inventory is not a protocol implementation: the upstream V2
-        // protocol needs StartTransaction/SubmitData/EndTransaction framing with
-        // the hardware/software controller split, per-key layouts and read
-        // validation; the audited branch version sent fabricated packets.
-        supported: false,
+        supported: claimed.is_some(),
         model: d.map(|x| x.name.into()),
-        kind: d.map(|_| DeviceKind::Accessory),
-        reason: Some(if d.is_some() {
-            "Corsair V2 detector is inventoried but its transaction protocol is not ported".into()
+        kind: d.map(|_| DeviceKind::Mouse),
+        reason: if claimed.is_some() {
+            None
+        } else if d.is_some() {
+            Some("Corsair V2 detector is inventoried but its protocol is not ported".into())
         } else {
-            "no Corsair V2 HID detector for this interface".into()
-        }),
+            Some("no Corsair V2 HID detector for this interface".into())
+        },
     }
 }

@@ -4517,10 +4517,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b7e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Dark Core RGB SE (Wired)",
@@ -4528,10 +4528,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b4b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Harpoon Wireless (Wired)",
@@ -4542,7 +4542,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Ironclaw Wireless (Wired)",
@@ -4553,7 +4553,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Ironclaw Wireless SE",
@@ -4564,7 +4564,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Ironclaw Wireless SE (Wired)",
@@ -4575,7 +4575,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K100 MX Red",
@@ -4586,7 +4586,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K100 RGB Optical",
@@ -4597,7 +4597,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K100 RGB Optical",
@@ -4608,7 +4608,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K55 RGB PRO",
@@ -4619,7 +4619,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K57 RGB (Wired)",
@@ -4630,7 +4630,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K60 RGB PRO",
@@ -4641,7 +4641,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K60 RGB PRO Low Profile",
@@ -4652,7 +4652,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K60 RGB PRO SE",
@@ -4663,7 +4663,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K60 RGB PRO TKL Black",
@@ -4674,7 +4674,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K60 RGB PRO TKL White",
@@ -4685,7 +4685,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K70 Core RGB",
@@ -4718,7 +4718,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K70 RGB PRO V2",
@@ -4729,7 +4729,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K70 RGB TKL",
@@ -4740,7 +4740,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K70 RGB TKL Champion Series",
@@ -4751,7 +4751,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair K95 RGB PLATINUM XT",
@@ -4762,7 +4762,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Katar Pro",
@@ -4770,10 +4770,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b93",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Katar Pro V2",
@@ -4781,10 +4781,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bba",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Katar Pro XT",
@@ -4792,10 +4792,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bac",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair M55 RGB PRO",
@@ -4806,7 +4806,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair M65 RGB Ultra Wired",
@@ -4817,7 +4817,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair M65 RGB Ultra Wireless (Wired)",
@@ -4825,10 +4825,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bb5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair M75 Gaming Mouse",
@@ -4836,10 +4836,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bf0",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair M75 Wireless",
@@ -4850,7 +4850,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair M75 Wireless (Wired)",
@@ -4861,7 +4861,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair MM700",
@@ -4872,7 +4872,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair MM700 3XL",
@@ -4883,7 +4883,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Scimitar Elite RGB",
@@ -4891,10 +4891,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1be3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Slipstream Wireless Receiver HW",
@@ -4905,7 +4905,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Slipstream Wireless Receiver HW",
@@ -4916,7 +4916,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Slipstream Wireless Receiver SW",
@@ -4927,7 +4927,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its transaction protocol is not ported"
+   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
   },
   {
    "name": "Corsair Vengeance RGB DRAM",

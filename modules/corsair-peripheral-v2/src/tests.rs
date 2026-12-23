@@ -32,12 +32,40 @@ fn info_for(row: usize) -> InterfaceInfo {
     }
 }
 
+fn is_claimed_mouse(row: usize) -> bool {
+    let d = &crate::devices_table::DETECTORS[row];
+    d.handler == "DetectCorsairV2HardwareControllers"
+        && crate::session::MICE.iter().any(|m| m.pid == d.pid)
+}
+
 #[test]
-fn no_device_is_claimed_as_supported() {
+fn only_the_eight_simulated_mice_are_claimed() {
+    let mut claimed = 0;
     for row in 0..crate::devices_table::DETECTORS.len() {
         let id = crate::table::identify(&info_for(row));
-        assert!(!id.supported, "row {} must not claim support", row);
-        assert!(id.reason.as_deref().unwrap().contains("not ported"));
+        assert_eq!(id.supported, is_claimed_mouse(row), "row {}", row);
+        if id.supported {
+            claimed += 1;
+            assert_eq!(id.kind, Some(freergb_module_api::DeviceKind::Mouse));
+            assert!(id.reason.is_none());
+        } else {
+            assert!(id.reason.is_some());
+        }
+    }
+    assert_eq!(claimed, crate::session::MICE.len());
+}
+
+#[test]
+fn every_mouse_in_the_table_has_a_detector_row() {
+    for m in crate::session::MICE {
+        assert!(
+            crate::devices_table::DETECTORS
+                .iter()
+                .any(|d| d.pid == m.pid && d.handler == "DetectCorsairV2HardwareControllers"),
+            "{} (PID {:04X}) has no hardware detector row",
+            m.name,
+            m.pid
+        );
     }
 }
 
@@ -68,9 +96,11 @@ fn unsupported_initialize_fails_without_io() {
             panic!("no device I/O may happen for unsupported devices")
         }
     }
-    let mut m = crate::CorsairPeripheralV2;
+    let mut m = crate::CorsairPeripheralV2::default();
     let mut h = Fake;
-    assert!(m.initialize(&info_for(0), &mut h).is_err());
-    assert!(m.initialize(&info_for(35), &mut h).is_err());
+    let unclaimed = (0..crate::devices_table::DETECTORS.len())
+        .find(|r| !is_claimed_mouse(*r))
+        .unwrap();
+    assert!(m.initialize(&info_for(unclaimed), &mut h).is_err());
     assert!(m.frame(&[], &mut h).is_err());
 }
