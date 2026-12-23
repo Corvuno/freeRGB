@@ -29,10 +29,12 @@ dark-project
 dream-cheeky
 drgb
 evision-keyboard
+gaizonggai
 gamesir
 gigabyte-aorus-laptop
 gigabyte-aorus-mouse
 hp-omen-30l
+hyperx-alloy-origins
 hyperx-alloy-origins-core
 hyperx-keyboard
 hyperx-microphone
