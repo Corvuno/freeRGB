@@ -112,3 +112,25 @@ fn unverified_serial_is_refused_without_io() {
         .is_err());
     assert!(h.writes.is_empty());
 }
+
+#[test]
+fn more_than_48_leds_per_port_is_refused_without_io() {
+    let mut m = crate::CoolerMasterArgb::default();
+    m.probe(&iface(), &mut Serial("A202105291658")).unwrap();
+    let zones = vec![Zone {
+        name: "ARGB 1".into(),
+        leds: 49,
+    }];
+    let mut h = Rec::default();
+    assert!(m
+        .initialize_with_zones(&iface(), Some(&zones), &mut h)
+        .is_err());
+    assert!(h.writes.is_empty());
+    let zones = vec![Zone {
+        name: "ARGB 1".into(),
+        leds: 48,
+    }];
+    assert!(m
+        .initialize_with_zones(&iface(), Some(&zones), &mut h)
+        .is_ok());
+}

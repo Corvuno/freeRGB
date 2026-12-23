@@ -92,10 +92,10 @@ impl Module for CoolerMasterArgb {
         }
         self.counts = zones.iter().map(|z| z.leds).collect();
         for (port, z) in zones.iter().enumerate() {
-            if z.leds > 255 {
+            if z.leds > report::MAX_LEDS_PER_PORT {
                 return Err(ModuleError::new(
                     ErrorCode::Unsupported,
-                    "too many LEDs on a port",
+                    "more than 48 LEDs on an ARGB port",
                 ));
             }
             h.write(&report::led_count(port, z.leds as u8))

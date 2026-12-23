@@ -63,9 +63,13 @@ pack() {
     cmp -s "modules/$id/COPYING" modules/razer-chroma/COPYING || die "$id: COPYING is not the full GPL-2.0 text"
     exe=target/release/freergb-module-$id$suffix
     "$exe" --list-devices > "$out/devices.json"
+    # A module that ships a read-only identity probe policy keeps it in its package (docs/HARDWARE_MODULES.md).
+    local probe=()
+    if [ -f "modules/$id/probe-policy.json" ]; then probe=(--probe-policy "modules/$id/probe-policy.json"); fi
     "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
       --target "$target" --executable "$exe" --devices "$out/devices.json" \
       --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
+      "${probe[@]}" \
       --out "$out/freergb-module-$id-$(version "$id")-$target.zip"
   done
   rm "$out/devices.json"

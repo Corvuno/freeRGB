@@ -5,6 +5,8 @@ pub const PACKET_LEN: usize = 65;
 /// upstream `cm_argb_port_index_to_id`: ARGB ports 0..=3 map to header ids 1, 2, 4, 8.
 pub const PORT_ID: [u8; 4] = [0x01, 0x02, 0x04, 0x08];
 pub const PORTS: usize = 4;
+/// Upstream `CMARGBController` sets `leds_max = 48` for each ARGB port.
+pub const MAX_LEDS_PER_PORT: usize = 48;
 
 /// upstream `SetPortMode` with mode `CM_ARGB_MODE_DIRECT`: `0x80, 0x01, 0x01, 0x02` and zone 2.
 pub fn enable_direct() -> [u8; PACKET_LEN] {
