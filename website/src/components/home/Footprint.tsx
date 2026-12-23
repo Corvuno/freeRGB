@@ -6,8 +6,7 @@ const installer = data.release?.assets.find((a) => /windows.*setup\.exe$/i.test(
 
 type Part = number | string
 const stats: { parts: Part[]; unit: string; label: string; decimals?: number }[] = [
-  { parts: [11], unit: "MB", label: "Background service" },
-  { parts: [44], unit: "MB", label: "Window, when open (software rendering)" },
+  { parts: [11], unit: "MB", label: "Background service alone, on Linux" },
   ...(installer ? [{ parts: [Math.round((installer.size / 1024 / 1024) * 10) / 10], unit: "MB", label: "Windows installer", decimals: 1 }] : []),
 ]
 
@@ -24,7 +23,7 @@ export function Footprint() {
           The service runs in the background. The window only opens when you need it.
         </p>
       </div>
-      <dl data-stats="" className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
+      <dl data-stats="" className="mt-10 grid grid-cols-2 gap-4">
         {stats.map((s) => (
           /* dt stays first for valid markup; flex-col-reverse puts the value on top so all numbers line up. */
           <div key={s.label} data-stat="" className="flex flex-col-reverse justify-end rounded-card border bg-card p-5">
@@ -47,8 +46,8 @@ export function Footprint() {
         ))}
       </dl>
       <p className="mt-4 max-w-2xl text-small text-subtle-foreground">
-        Memory measured on Linux with beta.9 and one simulated device. Windows and GPU rendering on real hardware were not
-        measured.
+        Service measured with beta.9 and one simulated device. On one Windows PC, beta.10 took about 134 MB for the open
+        window and 103 MB for everything in the background, including motherboard sensors.
       </p>
     </section>
   )
