@@ -44,12 +44,12 @@ static mut FIELD: [[f32; 3]; FIELD_W * FIELD_H] = [[0.; 3]; FIELD_W * FIELD_H];
 static mut PARAMS: [f32; 3] = [1., 0.8, 0.5];
 /// Deep, middle and bright purple, then the two extra colours and the pale one.
 static mut COLORS: [[f32; 3]; 6] = [
-    [0.33, 0., 0.74],
-    [0.42, 0., 1.],
-    [0.65, 0., 1.],
-    [1., 0.63, 0.],
-    [0., 0.78, 0.63],
-    [0.94, 0.92, 1.],
+    [0.071, 0.004, 0.176],
+    [0.231, 0.024, 0.596],
+    [0.333, 0.047, 0.557],
+    [0.929, 0.643, 0.176],
+    [0.392, 0.773, 0.635],
+    [0.937, 0.922, 0.996],
 ];
 
 struct Layer {

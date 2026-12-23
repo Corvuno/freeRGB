@@ -32,7 +32,7 @@ mod bundled_tests {
         for entry in embedded
             .effects
             .iter()
-            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.1.0"))
+            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.2.0"))
         {
             let bytes = bundled(&entry.id).expect("every bundled entry has its package");
             verified(entry, bytes).unwrap();
@@ -403,7 +403,7 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
         "poison" => Some(include_bytes!(
-            "../../../effects/packages/poison-1.1.0.wasm"
+            "../../../effects/packages/poison-1.2.0.wasm"
         )),
         _ => None,
     }
@@ -417,6 +417,48 @@ fn with_bundled(mut catalog: Catalog) -> Result<Catalog> {
         }
     }
     Ok(catalog)
+}
+/// Whether this build ships `entry` or a signed catalog stored with it does.
+fn vouched(dir: &Path, entry: &Entry, embedded: &Catalog) -> Result<bool> {
+    if embedded.effects.contains(entry) {
+        return Ok(true);
+    }
+    let path = dir.join(format!("{}.proof.json", entry.version));
+    if !path.exists() {
+        return Ok(false);
+    }
+    let proof: crate::trust::Proof =
+        serde_json::from_slice(&read(&path, 512 * 1024)?).map_err(|e| e.to_string())?;
+    Ok(proof.verify()?.effects.contains(entry))
+}
+/// Replaces effects that came with an earlier build and that nothing vouches
+/// for any more by the version of this build. New permissions need a question,
+/// so an effect that asks for more stays as it is.
+fn replace_outdated(root: &Path, installed: &mut BTreeMap<String, Entry>) -> Result<()> {
+    let embedded = Catalog::parse(include_bytes!("../../../effects/catalog.json"))?;
+    let mut next = installed.clone();
+    for (id, old) in installed.iter() {
+        let dir = root.join("packages").join(id);
+        let new = embedded.effects.iter().find(|e| &e.id == id);
+        let (Some(new), Some(bytes)) = (new, bundled(id)) else {
+            continue;
+        };
+        if vouched(&dir, old, &embedded).unwrap_or(true)
+            || new.permissions.iter().any(|p| !old.permissions.contains(p))
+        {
+            continue;
+        }
+        verified(new, bytes)?;
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        atomic(&dir.join(format!("{}.wasm", new.version)), bytes)?;
+        atomic(&dir.join(format!("{}.json", new.version)), &json(new)?)?;
+        next.insert(id.clone(), new.clone());
+    }
+    if next != *installed {
+        atomic(&root.join("installed.json"), &json(&next)?)?;
+        *installed = next;
+    }
+    Ok(())
 }
 /// A checked installation, ready to start.
 pub(crate) struct Package {
@@ -467,7 +509,7 @@ impl Manager {
             BTreeSet::new()
         };
         let index = root.join("installed.json");
-        let installed: BTreeMap<String, Entry> = if index.exists() {
+        let mut installed: BTreeMap<String, Entry> = if index.exists() {
             serde_json::from_slice(&read(&index, 512 * 1024)?).map_err(|e| e.to_string())?
         } else {
             BTreeMap::new()
@@ -478,6 +520,11 @@ impl Manager {
                 return Err("Invalid installed effect index".into());
             }
         }
+        let replaced = if bundled {
+            replace_outdated(&root, &mut installed)
+        } else {
+            Ok(())
+        };
         // Local effect development must never send ratings or download receipts.
         let (ratings_client, ratings_error) = match if matches!(source, Source::Directory(_)) {
             Ok(None)
@@ -518,7 +565,7 @@ impl Manager {
                 disabled,
                 installed,
                 job: None,
-                error: None,
+                error: replaced.err(),
                 failure: None,
                 ratings,
                 ratings_attempt: None,
@@ -1055,6 +1102,21 @@ impl Manager {
         let values = entry.values(parameters)?;
         let keys = entry.parameters.iter().map(|p| p.key.clone());
         Ok(keys.zip(values).collect())
+    }
+    /// The version to run for a setup that names `version`: that one, or the
+    /// installed one if it is gone and the installed one takes the settings.
+    pub fn usable_version(
+        &self,
+        id: &str,
+        version: &str,
+        parameters: &BTreeMap<String, f64>,
+    ) -> Option<String> {
+        if self.stored(id, version).is_ok() {
+            return None;
+        }
+        let installed = self.lock().installed.get(id)?.version.clone();
+        self.values(id, &installed, parameters).ok()?;
+        (installed != version).then_some(installed)
     }
     pub(crate) fn package(
         &self,

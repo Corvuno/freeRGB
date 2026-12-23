@@ -5,8 +5,8 @@
     "description": "Layers of purple smoke, light and dark, with two more colours and ripples flowing through.",
     "category": "Ambient",
     "preview": [
-      "#4a08f0",
-      "#ffa000"
+      "#3b0698",
+      "#eda42d"
     ],
     "parameters": [
       {
@@ -38,7 +38,7 @@
         "label": "Deep purple",
         "min": 0,
         "max": 16777215,
-        "default": 5570749,
+        "default": 1179949,
         "step": 1
       },
       {
@@ -46,7 +46,7 @@
         "label": "Purple",
         "min": 0,
         "max": 16777215,
-        "default": 6947071,
+        "default": 3868312,
         "step": 1
       },
       {
@@ -54,7 +54,7 @@
         "label": "Bright purple",
         "min": 0,
         "max": 16777215,
-        "default": 10879231,
+        "default": 5573774,
         "step": 1
       },
       {
@@ -62,7 +62,7 @@
         "label": "Extra colour 1",
         "min": 0,
         "max": 16777215,
-        "default": 16752640,
+        "default": 15574061,
         "step": 1
       },
       {
@@ -70,7 +70,7 @@
         "label": "Extra colour 2",
         "min": 0,
         "max": 16777215,
-        "default": 51360,
+        "default": 6604194,
         "step": 1
       },
       {
@@ -78,7 +78,7 @@
         "label": "Light layer",
         "min": 0,
         "max": 16777215,
-        "default": 15789055,
+        "default": 15723518,
         "step": 1
       },
       {
@@ -94,10 +94,10 @@
         "label": "Ripple colour",
         "min": 0,
         "max": 16777215,
-        "default": 15789055,
+        "default": 15723518,
         "step": 1
       }
     ],
-    "version": "1.1.0"
+    "version": "1.2.0"
   }
 ]

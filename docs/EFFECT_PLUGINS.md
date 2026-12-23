@@ -147,3 +147,10 @@ Tests use temporary files and synthetic guests, with no hardware writes.
    later trapping replacement rolls back.
 4. Confirm normal packaged daemon self-hosting on the owner's release build.
    Real LED output and interactive GUI acceptance remain unverified here.
+
+## Updating a bundled effect
+
+A published version never changes, so new defaults or code need a new version. At startup the service
+replaces an installed effect that neither this build nor a stored signed catalog lists by the version
+this build ships, unless that one asks for more permissions. Saved settings of the old version move
+to the installed one if it knows all of them.

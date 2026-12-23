@@ -916,7 +916,7 @@ impl Engine {
         self.device_gamma = s.device_gamma;
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
-        self.device_effects = s.device_effects;
+        self.device_effects = self.moved_all(s.device_effects);
         self.lighting_paused = s.lighting_paused;
         self.profiles_dir = crate::profiles::dir_for_state(&path);
         self.state_path = Some(path);
@@ -978,7 +978,7 @@ impl Engine {
             w.correction.gamma = gamma;
         }
         self.apply_placement(s.device_regions, s.device_orientations);
-        self.device_effects = s.device_effects;
+        self.device_effects = self.moved_all(s.device_effects);
         self.running.retain(|r| r.error().is_none());
         self.set_effect(s.effect);
     }
@@ -1251,6 +1251,35 @@ impl Engine {
     }
 
     /// Starts an installed effect package; `None` for built-in effects.
+    /// Settings saved with a version of a package that is gone move to the
+    /// installed one, so an update keeps them.
+    fn moved(&self, mut spec: EffectSpec) -> EffectSpec {
+        if let (
+            EffectSpec::Marketplace {
+                id,
+                version,
+                parameters,
+            },
+            Some(manager),
+        ) = (&mut spec, &self.marketplace)
+        {
+            if let Some(usable) = manager.usable_version(id, version, parameters) {
+                *version = usable;
+            }
+        }
+        spec
+    }
+
+    fn moved_all(&self, mut assignments: Assignments) -> Assignments {
+        for device in assignments.values_mut() {
+            let zones = device.zones.iter_mut().map(|z| &mut z.effect);
+            for spec in device.effect.iter_mut().chain(zones) {
+                *spec = self.moved(spec.clone());
+            }
+        }
+        assignments
+    }
+
     fn load_package(
         &self,
         spec: &EffectSpec,
@@ -1304,9 +1333,10 @@ impl Engine {
     /// away. Nothing changes when this fails.
     pub fn set_device_effect(
         &mut self,
-        change: device_effects::Change,
+        mut change: device_effects::Change,
     ) -> Result<(), device_effects::SetError> {
         use device_effects::SetError;
+        change.effect = change.effect.map(|spec| self.moved(spec));
         let Some(w) = self.workers.iter().find(|w| w.id.0 == change.id) else {
             return Err(SetError::NotFound(format!(
                 "no device with id {:?}",
@@ -1467,6 +1497,7 @@ impl Engine {
 
     pub fn try_set_effect(&mut self, spec: EffectSpec) -> Result<(), String> {
         spec.validate()?;
+        let spec = self.moved(spec);
         let fault = freergb_effect_host::runtime::WasmEffect::fault();
         let prepared = self.load_package(&spec, &fault)?;
         // Do not acknowledge an activation that cannot survive restart.
@@ -2778,14 +2809,14 @@ mod tests {
         e.marketplace = Some(manager);
         let poison = |parameters: &[(&str, f64)]| EffectSpec::Marketplace {
             id: "poison".into(),
-            version: "1.1.0".into(),
+            version: "1.2.0".into(),
             parameters: parameters
                 .iter()
                 .map(|(k, v)| ((*k).to_owned(), *v))
                 .collect(),
         };
         let spec = poison(&[("speed", 1.0)]);
-        assert_eq!(e.needs_of(&spec).ripple, Some(Rgb::new(0xf0, 0xeb, 0xff)));
+        assert_eq!(e.needs_of(&spec).ripple, Some(Rgb::new(0xef, 0xeb, 0xfe)));
         let quiet = poison(&[("key_ripple", 0.0)]);
         assert_eq!(e.needs_of(&quiet).ripple, None);
         let start = Instant::now().checked_sub(Duration::from_secs(8)).unwrap();
@@ -2797,6 +2828,62 @@ mod tests {
         assert_eq!(elapsed(&poison(&[("speed", 2.0)])), Some(4.0));
         assert_eq!(elapsed(&poison(&[("speed", 0.5)])), Some(16.0));
         assert_eq!(elapsed(&EffectSpec::Solid { color: Rgb::RED }), None);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_build_with_a_newer_package_keeps_the_saved_settings() {
+        use freergb_effect_host::marketplace::Manager;
+        let root = std::env::temp_dir().join(format!("freergb-moved-{}", std::process::id()));
+        let store = root.join("effects-store");
+        let manager = Manager::new(store.clone()).unwrap();
+        manager.install("poison").unwrap();
+        assert!(wait_until(|| !manager.busy()));
+        drop(manager);
+        // What an earlier build left behind: its own version, vouched for by nobody.
+        let packages = store.join("packages/poison");
+        for file in [
+            packages.join("1.2.0.json"),
+            packages.join("1.2.0.wasm"),
+            store.join("installed.json"),
+        ] {
+            let mut bytes = std::fs::read(&file).unwrap();
+            if file.extension().is_some_and(|e| e == "json") {
+                let text = String::from_utf8(bytes).unwrap();
+                bytes = text.replace("1.2.0", "1.1.0").into_bytes();
+            }
+            std::fs::remove_file(&file).unwrap();
+            let name = file.file_name().unwrap().to_str().unwrap();
+            std::fs::write(file.with_file_name(name.replace("1.2.0", "1.1.0")), bytes).unwrap();
+        }
+        let poison = |version: &str| EffectSpec::Marketplace {
+            id: "poison".into(),
+            version: version.into(),
+            parameters: [("deep".to_owned(), 255.0), ("speed".to_owned(), 2.0)].into(),
+        };
+        let mut state = state::State {
+            effect: poison("1.1.0"),
+            ..state::State::default()
+        };
+        let own = device_effects::DeviceEffects {
+            effect: Some(poison("1.1.0")),
+            ..Default::default()
+        };
+        state.device_effects.insert("board".into(), own);
+        let path = root.join("state.json");
+        state::save(&path, &state).unwrap();
+
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
+        e.marketplace = Some(Manager::new(store).unwrap());
+        let e = e.with_state_file(path);
+        assert_eq!(e.effect(), &poison("1.2.0"));
+        assert_eq!(e.device_effects["board"].effect, Some(poison("1.2.0")));
+        // A version nobody has, with settings the installed one does not know.
+        let mut unknown = poison("0.1.0");
+        if let EffectSpec::Marketplace { parameters, .. } = &mut unknown {
+            parameters.insert("other".into(), 1.0);
+        }
+        assert_eq!(e.moved(unknown.clone()), unknown);
         let _ = std::fs::remove_dir_all(root);
     }
 
