@@ -43,7 +43,7 @@ const copy = {
   legendTitle: "Status labels",
 }
 
-const STATUS_KEY: Record<DeviceStatus, "supported" | "blocked" | "missing"> = { s: "supported", b: "blocked", n: "missing" }
+const STATUS_KEY: Record<DeviceStatus, "supported" | "module" | "blocked" | "missing"> = { s: "supported", m: "module", b: "blocked", n: "missing" }
 
 export function StatusBadge({ status, className }: { status: DeviceStatus; className?: string }) {
   const key = STATUS_KEY[status]
@@ -171,13 +171,14 @@ function ResultCards({ rows }: { rows: Device[] }) {
 export function StatusLegend() {
   const items: { status: DeviceStatus; help: string }[] = [
     { status: "s", help: devicesPage.statusHelp.supported },
+    { status: "m", help: devicesPage.statusHelp.module },
     { status: "b", help: devicesPage.statusHelp.blocked },
     { status: "n", help: devicesPage.statusHelp.missing },
   ]
   return (
     <div className="mt-10">
       <h3 className="text-h3">{copy.legendTitle}</h3>
-      <dl className="mt-4 grid gap-3 md:grid-cols-3">
+      <dl className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {items.map((item) => (
           <div key={item.status} className="rounded-card border p-4">
             <dt>

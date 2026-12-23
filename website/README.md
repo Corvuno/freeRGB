@@ -47,25 +47,16 @@ never call a device or board confirmed or tested.
 
 ## Screenshots
 
-The app screenshots come from `docs/screenshots`, captured from the desktop demo
-build with `scripts/capture-screenshots.mjs`. After refreshing them, regenerate the AVIF/WebP variants:
+The app screenshots come from `docs/screenshots`. After refreshing them,
+regenerate the AVIF/WebP variants:
 
 ```bash
 npm install --no-save sharp
 node build/optimize-images.mjs
 ```
 
-## Website with the desktop demo
+## Assembled site
 
 `npm run build:site` runs `../scripts/build-website.mjs`, which also builds the
-desktop app's browser demo into `dist/demo/` and the admin panel into
-`dist/admin/`. Set `BASE_PATH` (for example `/freeRGB/`) when the site is served
-from a sub-path:
-
-```bash
-npm ci --prefix ../apps/desktop
-BASE_PATH=/freeRGB/ npm run build:site
-BASE_PATH=/freeRGB/ npm run preview
-```
-
-Details: [WEB_DEMO.md](../docs/WEB_DEMO.md).
+admin panel into `dist/admin/`. Set `BASE_PATH` (for example `/freeRGB/`) when
+the site is served from a sub-path.

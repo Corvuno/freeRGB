@@ -1,6 +1,6 @@
 import devicesData from "virtual:devices"
 
-export type DeviceStatus = "s" | "b" | "n"
+export type DeviceStatus = "s" | "m" | "b" | "n"
 export type StatusFilter = "supported" | "unsupported" | "all"
 
 export type Device = {
@@ -27,7 +27,7 @@ const TRANSPORT_LABELS: Record<string, string> = {
 
 export const transportLabel = (transport: string) => TRANSPORT_LABELS[transport] ?? transport
 
-const STATUS_ORDER: Record<DeviceStatus, number> = { s: 0, b: 1, n: 2 }
+const STATUS_ORDER: Record<DeviceStatus, number> = { s: 0, m: 1, b: 2, n: 3 }
 
 // Plain code-unit comparison keeps the order identical in Node (SSR) and every browser.
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -65,7 +65,8 @@ export function queryWords(query: string) {
 
 export function matchesStatus(device: Device, filter: StatusFilter) {
   if (filter === "all") return true
-  return filter === "supported" ? device.status === "s" : device.status !== "s"
+  const supported = device.status === "s" || device.status === "m"
+  return filter === "supported" ? supported : !supported
 }
 
 /** Devices that match every query word and the connection filter, ignoring the status filter. */

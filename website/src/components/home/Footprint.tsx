@@ -1,15 +1,13 @@
 import data from "virtual:release"
 
-// Measured values from docs/GUI_MODERNIZATION.md ("Memory tuning (release build, 2026-10-20)"
-// and the backend measurement above it). Update both together.
+// Measured values from docs/PERFORMANCE.md, "Memory of the service and the window".
+// Update both together.
 const installer = data.release?.assets.find((a) => /windows.*setup\.exe$/i.test(a.name))
 
 type Part = number | string
 const stats: { parts: Part[]; unit: string; label: string; decimals?: number }[] = [
-  { parts: [38], unit: "MB", label: "Background service (Rust) memory" },
-  { parts: ["~", 0.2], unit: "%", label: "CPU while idle", decimals: 1 },
-  { parts: [73, "–", 78], unit: "MB", label: "App window open, incl. WebView2" },
-  { parts: [7, "–", 8], unit: "MB", label: "Window minimized" },
+  { parts: [11], unit: "MB", label: "Background service" },
+  { parts: [44], unit: "MB", label: "Window, when open (software rendering)" },
   ...(installer ? [{ parts: [Math.round((installer.size / 1024 / 1024) * 10) / 10], unit: "MB", label: "Windows installer", decimals: 1 }] : []),
 ]
 
@@ -27,7 +25,7 @@ export function Footprint() {
           you need it.
         </p>
       </div>
-      <dl data-stats="" className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <dl data-stats="" className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
         {stats.map((s) => (
           /* dt stays first for valid markup; flex-col-reverse puts the value on top so all numbers line up. */
           <div key={s.label} data-stat="" className="flex flex-col-reverse justify-end rounded-card border bg-card p-5">
@@ -49,6 +47,10 @@ export function Footprint() {
           </div>
         ))}
       </dl>
+      <p className="mt-4 max-w-2xl text-small text-subtle-foreground">
+        Memory measured on Linux with beta.9 and one simulated device. Windows and GPU rendering on real hardware were not
+        measured.
+      </p>
     </section>
   )
 }

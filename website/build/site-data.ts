@@ -36,18 +36,21 @@ function readJson(path: string) {
 }
 
 // Device rows: [name, family, transport, ids, status, module]. Status codes:
-// s = supported (implemented or hardware-verified; one label, see content/site.ts), b = blocked, n = not ported.
+// s = built in, m = hardware module (implemented or hardware-verified; see content/site.ts), b = blocked, n = not ported.
 function devices() {
   const matrix = readJson("docs/openrgb-compatibility.json") as {
     devices: { name: string; family: string; transport: string; ids: string | null; implementation: string; status: string }[]
   }
-  const code = (status: string) => (status === "hardware-verified" || status === "implemented" ? "s" : status.startsWith("blocked") ? "b" : "n")
+  const code = (status: string, implementation: string) =>
+    status === "hardware-verified" || status === "implemented"
+      ? implementation.startsWith("module:") ? "m" : "s"
+      : status.startsWith("blocked") ? "b" : "n"
   const rows = matrix.devices.map((d) => [
     d.name,
     d.family.replace(/Controller$/, ""),
     d.transport,
     d.ids ?? "",
-    code(d.status),
+    code(d.status, d.implementation),
     d.implementation.replace(/^(module|native):/, ""),
   ])
   return { rows }

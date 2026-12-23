@@ -11,7 +11,7 @@ const sharp = require(process.env.SHARP_PATH || "sharp")
 const src = fileURLToPath(new URL("../../docs/screenshots/", import.meta.url))
 const out = fileURLToPath(new URL("../src/assets/screens/", import.meta.url))
 const widths = [640, 960, 1600]
-const names = ["lighting", "layout", "cooling", "monitoring", "profiles", "devices", "macros", "marketplace", "settings"]
+const names = ["lighting", "devices", "cooling", "monitoring", "profiles"]
 
 mkdirSync(out, { recursive: true })
 for (const name of names) {

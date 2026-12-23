@@ -22,7 +22,7 @@ const copy = {
   faqMore: "More answers are in the user guide.",
   faqMoreLink: "Open the user guide",
   ctaTitle: "Try it on your PC",
-  ctaText: "Beta builds for Windows 10 and 11, source builds for Linux. Read the beta notice on the download page before you install.",
+  ctaText: "Beta builds for Windows and Linux, for testing only and at your own risk.",
   ctaGuide: "Read the user guide",
 }
 

@@ -26,11 +26,26 @@ the memory is one canvas per different effect.
 Most of the CPU time does not depend on the number of devices: going from 1 to
 50 devices adds about 5 % of one core.
 
+## Memory of the service and the window
+
+Measured 2026-12-23 with a release build of 0.1.0-beta.9 (commit 9569820) on the
+same kind of cloud VM, without a GPU, in Xvfb at 1280x850. One virtual device, no
+modules. Resident memory (`VmRSS`) 15 s after the window opened, three runs.
+
+| Process | Resident memory (MiB) |
+|---|---:|
+| `freergbd` | 10.0-11.4 |
+| `freergb-gui`, software renderer (`FREERGB_SOFTWARE_RENDERER=1`) | 43.5-44.1 |
+| `freergb-gui`, default renderer on emulated graphics (llvmpipe) | 168.5-191.9 |
+
+The last row mostly measures the emulated graphics driver. The default renderer
+on a real GPU and Windows were not measured.
+
 ## What this does not cover
 
 - Real hardware. Simulated devices accept a frame at once, so USB/HID transfer
   time and the cost of vendor protocols and hardware modules are not included.
-- The GUI, which is a separate process.
+- The GUI, which is a separate process (memory: see above).
 - Windows. The script reads `/proc` and runs on Linux only.
 - Audio, screen and marketplace effects.
 - Other programs. OpenRGB, SignalRGB and FanControl have not been measured here,

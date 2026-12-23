@@ -50,11 +50,9 @@ privacy"); see [PRIVACY.md](PRIVACY.md) (draft).
 ## 3. Lighting
 
 - **Lighting**: pick an effect, adjust colour, speed, direction and scale, and
-  set the global brightness. Eleven built-in effects exist, plus layered custom
-  effects.
-- **Effects per device** (service only, no control in the window yet): single
-  devices or parts of them, such as one fan, can show a different effect while
-  the rest follows the main one. See [LOCAL_API.md](LOCAL_API.md#effects-per-device-and-zone).
+  set the global brightness. 31 effects are built in, plus layered custom effects.
+- **Effects per device**: single devices or parts of them, such as one fan, can
+  show a different effect while the rest follows the main one. See [LOCAL_API.md](LOCAL_API.md#effects-per-device-and-zone).
 - **Layout**: drag devices onto the shared canvas so an effect flows across the
   whole desk instead of repeating on every device.
 - **Audio reactive** and **screen ambience** effects use local capture on
@@ -104,8 +102,8 @@ Profiles live in `%APPDATA%\freeRGB\profiles\`. Copy the folder to back it up.
   rollback on real systems are still owner acceptance items
   ([UPDATES.md](UPDATES.md)).
 - **Linux**: the daemon, CLI, capture helper (audio, screen, evdev keyboard),
-  udev rules and a systemd user service exist, and .deb, .rpm and AppImage
-  packages can be built with `packaging/linux/build.sh`. Everything is verified
+  udev rules and a systemd user service exist. .deb and AppImage packages are
+  published with releases; .rpm can be built with `packaging/linux/build.sh`. Everything is verified
   with fixtures and CI only; real Linux hardware and package installation
   acceptance remain open. See the Linux section of [INSTALL.md](INSTALL.md).
 
