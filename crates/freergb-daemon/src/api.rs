@@ -1978,7 +1978,7 @@ mod tests {
         assert_eq!(r["error"]["code"], json!(-32004));
         let r = call(
             &e,
-            r#"{"id":3,"method":"devices.set_brightness","params":{"id":"virtual:dimmed","value":2}}"#,
+            r#"{"id":3,"method":"devices.set_brightness","params":{"id":"virtual:dimmed","value":2.5}}"#,
         );
         assert_eq!(r["error"]["code"], json!(-32602));
         assert_eq!(
