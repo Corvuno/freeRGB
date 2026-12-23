@@ -1,0 +1,129 @@
+// Import of a FanControl configuration: one confirmation per fan, on purpose
+// without a "confirm all".
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Txt, Muted, Button, ButtonVariant, Tone, Separator } from "@freergb/kit.slint";
+import { SyncSelect, LabelledEntry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
+
+export struct ImportTemperature { source: string, options: [string], picked: int }
+export struct ImportFan {
+    name: string,
+    channel: string,
+    // Why this fan cannot be imported; empty when it can.
+    problem: string,
+    notes: string,
+    choose: bool,
+    control: int, controls: [string],
+    rpm: int, rpms: [string],
+    // Temperatures of the file that do not exist here.
+    temperatures: [ImportTemperature],
+    ready: bool,
+    confirmed: bool,
+}
+
+export global FanImport {
+    in property <bool> open;
+    in property <bool> choosing;
+    in property <[ImportFan]> fans;
+    in property <[string]> left-out;
+    in property <string> name;
+    in property <bool> can-import;
+    in property <string> error;
+    // Set once the profile is saved.
+    in property <string> done;
+    in property <[string]> report;
+    in property <bool> can-activate;
+    callback choose-file();
+    callback close();
+    callback confirm(int, bool);
+    callback pick-channel(int, string, int);
+    callback pick-temperature(string, int);
+    callback set-name(string);
+    callback import();
+    callback activate();
+}
+
+component FanLine inherits VerticalLayout {
+    in property <int> index;
+    in property <ImportFan> data;
+    spacing: 8px;
+    VerticalLayout {
+        spacing: 2px;
+        Txt { text: root.data.name; font-weight: Theme.medium; color: root.data.problem == "" ? Theme.foreground : Theme.muted-foreground; overflow: elide; }
+        if root.data.problem != "": Muted { text: root.data.problem; wrap: word-wrap; }
+        if root.data.problem == "" && root.data.channel != "": Muted { text: root.data.channel; wrap: word-wrap; }
+        if root.data.problem == "" && root.data.notes != "": Muted { text: root.data.notes; wrap: word-wrap; }
+    }
+    if root.data.problem == "" && root.data.choose: HorizontalLayout {
+        spacing: 12px;
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.fanOutput"); options: root.data.controls; source: root.data.control; edited(i) => { FanImport.pick-channel(root.index, "control", i); } }
+        SyncSelect { preferred-width: 0px; label: Tr.t("cooling.liveSession.matchingFanRpm"); options: root.data.rpms; source: root.data.rpm; edited(i) => { FanImport.pick-channel(root.index, "fan", i); } }
+    }
+    if root.data.problem == "": VerticalLayout {
+        spacing: 8px;
+        for row in root.data.temperatures: SyncSelect {
+            label: Tr.t("cooling.liveSession.temperatureSource") + " (" + row.source + ")";
+            options: row.options;
+            source: row.picked;
+            edited(picked) => { FanImport.pick-temperature(row.source, picked); }
+        }
+    }
+    if root.data.problem == "": CheckRow {
+        text: Tr.t("cooling.live.confirmFan");
+        enabled: root.data.ready;
+        source: root.data.confirmed;
+        edited(v) => { FanImport.confirm(root.index, v); }
+    }
+}
+
+export component ImportDialog inherits Modal {
+    dialog-width: 620px;
+    title: Tr.t("cooling.fancontrol.title");
+    dismissed => { FanImport.close(); }
+    Muted { text: FanImport.done == "" ? Tr.t("cooling.fancontrol.text") : FanImport.done; wrap: word-wrap; vertical-stretch: 0; }
+    if FanImport.done == "": Rectangle {
+        vertical-stretch: 1;
+        preferred-height: min(440px, list.preferred-height);
+        min-height: 100px;
+        Flickable {
+            content-width: self.width;
+            content-height: list.preferred-height;
+            list := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 14px;
+                for fan[i] in FanImport.fans: VerticalLayout {
+                    spacing: 14px;
+                    if i > 0: Separator { }
+                    FanLine { index: i; data: fan; }
+                }
+                if FanImport.fans.length == 0: Txt { text: Tr.t("cooling.fancontrol.none"); }
+                if FanImport.left-out.length > 0: more := Disclosure {
+                    title: Tr.t("cooling.fancontrol.leftOut");
+                    if more.open: VerticalLayout {
+                        spacing: 4px;
+                        for line in FanImport.left-out: Muted { text: line; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+    if FanImport.done == "" && FanImport.fans.length > 0: LabelledEntry {
+        label: Tr.t("cooling.fanOverview.profileName");
+        source: FanImport.name;
+        edited(v) => { FanImport.set-name(v); }
+    }
+    if FanImport.error != "": Text { text: FanImport.error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
+    if FanImport.done != "": VerticalLayout {
+        spacing: 6px;
+        for line in FanImport.report: Muted { text: line; wrap: word-wrap; }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        vertical-stretch: 0;
+        Button { text: FanImport.done == "" ? Tr.t("cooling.liveSession.cancel") : Tr.t("common.done"); clicked => { FanImport.close(); } }
+        if FanImport.done == "" && FanImport.fans.length > 0: Button { variant: primary; text: Tr.t("cooling.fancontrol.import"); enabled: FanImport.can-import; clicked => { FanImport.import(); } }
+        if FanImport.done != "" && FanImport.can-activate: Button { variant: primary; text: Tr.t("cooling.background.activate"); clicked => { FanImport.activate(); } }
+    }
+}

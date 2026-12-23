@@ -515,7 +515,7 @@ pub fn channels(list: &Value, kind: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn board_temperatures(list: &Value) -> Vec<(String, String)> {
+pub fn board_temperatures(list: &Value) -> Vec<(String, String)> {
     items(list)
         .filter(|s| s["provider"] == "mainboard.lhm" && s["sensor"]["unit"] == "°C")
         .filter_map(|s| {

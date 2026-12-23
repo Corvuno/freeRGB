@@ -59,6 +59,8 @@ pub const ALLOWED: &[&str] = &[
     "devices.set_region",
     "devices.set_brightness",
     "devices.set_orientation",
+    "cooling.fancontrol.preview",
+    "cooling.fancontrol.import",
     "device_effects.list",
     "device_effects.zones",
     "device_effects.set",

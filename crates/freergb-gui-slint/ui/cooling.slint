@@ -3,6 +3,7 @@ import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator } from "@freergb/kit.slint";
 import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
 import { FansSection } from "cooling_fans.slint";
+import { ImportDialog, FanImport } from "cooling_import.slint";
 import { ExpertTab } from "cooling_expert.slint";
 
 export struct CurvePointRow { temperature: float, duty: float, label: string }
@@ -525,5 +526,6 @@ export component CoolingPage inherits Rectangle {
     }
     if Cooling.notice-open: SafetyDialog { width: 100%; height: 100%; }
     if Cooling.naming: NameDialog { width: 100%; height: 100%; }
+    if FanImport.open: ImportDialog { width: 100%; height: 100%; }
     if Cooling.asking: AskDialog { width: 100%; height: 100%; }
 }

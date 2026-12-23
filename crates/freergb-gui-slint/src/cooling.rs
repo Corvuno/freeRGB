@@ -5,6 +5,7 @@
 mod curve;
 mod expert;
 mod fans;
+mod import;
 mod safety;
 
 use crate::ctx::Ctx;
@@ -262,6 +263,7 @@ pub fn init(ctx: &Ctx) {
     curve::init(ctx, &shared);
     fans::init(ctx, &shared);
     expert::init(ctx, &shared);
+    import::init(ctx, &shared);
     init_notice(ctx, &shared);
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_answer(move |yes| answer(&c, &s, yes));

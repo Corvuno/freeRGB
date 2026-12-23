@@ -1,6 +1,7 @@
 // Live fan control: motherboard headers on Linux (hwmon) and sessions of the
 // protected Windows service. Every action here is an explicit click; limits,
 // fail-safes and authorization belong to the daemon.
+import { FanImport } from "cooling_import.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Badge, Tone, Separator, FocusRing } from "@freergb/kit.slint";
@@ -274,6 +275,10 @@ export component FansSection inherits VerticalLayout {
         if Fans.background: background := Disclosure {
             title: Tr.t("cooling.background.title");
             if background.open: BackgroundForm { }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { small: true; text: Tr.t("cooling.fancontrol.open"); enabled: Fans.connected && !FanImport.choosing; clicked => { FanImport.choose-file(); } }
         }
     }
     if Fans.background && !Fans.live: Section {
