@@ -1,7 +1,16 @@
 # freeRGB 0.1.0-beta.9
 
-Beta on top of [0.1.0-beta.8](RELEASE_NOTES_0.1.0-beta.8.md). Most hardware support
-has **not** been tested on real devices.
+> [!WARNING]
+> **Test version. For testing only, and at your own risk.**
+>
+> - freeRGB is unfinished beta software. Do not rely on it for a computer you need.
+> - Most of it was tested **only in simulation, not on real hardware**.
+> - An earlier beta froze a laptop at startup. The cause is not proven, and the
+>   protection added here was not tested on a real computer.
+> - Fan and pump control can overheat or damage hardware if something goes wrong.
+> - There is no warranty. Save your work and make a backup before you install it.
+
+Beta on top of [0.1.0-beta.8](https://github.com/leotrax3d/freeRGB/blob/main/docs/RELEASE_NOTES_0.1.0-beta.8.md).
 
 ## Install this version by hand once
 
