@@ -64,7 +64,7 @@ for the website.
 - `modules/<id>`: one separate process per controller family, mostly ported from OpenRGB.
 - `providers/`: C# helpers for Windows motherboard and keyboard access.
 - `effects/`: WASM effect packages, run by `crates/freergb-effect-host`.
-- `website/`, `apps/admin/`, `appwrite/`, `supabase/`: website and optional online services.
+- `website/`, `apps/admin/`, `appwrite/`: website and optional online services.
 - `vendor/glib`: patched dependency. Do not edit it; CI checks it against upstream.
 
 The former Tauri/React app (`apps/desktop`) has been removed. Docs or scripts that

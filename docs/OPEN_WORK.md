@@ -1,6 +1,6 @@
 # Open work (2026-12-22)
 
-What is left, carried over from the [November list](archive/OPEN_WORK_2026-11-09.md)
+What is left, carried over from the November list
 after removing finished items and everything specific to the deleted Tauri client.
 Reported bugs are tracked in the [GitHub issues](https://github.com/leotrax3d/freeRGB/issues).
 

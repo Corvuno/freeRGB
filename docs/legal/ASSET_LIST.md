@@ -13,6 +13,10 @@ records or exclusion before release. The owner is one private natural person,
 strictly non-commercial; catalog wording "freeRGB Team" does not identify the legal
 publisher or establish authorship.
 
+Removed from the tree since then and still listed below as inspected:
+`apps/desktop/`, `logo.png`, the LEGACY artwork in the root of `assets/`, and
+`skills/shadcn/`.
+
 ## Evidence keys (author / licence / provenance)
 
 | Key | Credited author | Licence evidence | Repository provenance and open points |
