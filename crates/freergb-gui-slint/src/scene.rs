@@ -566,6 +566,38 @@ impl Look {
     }
 }
 
+/// The name of the icon for a device (`Kinds.icon`). Like the drawing it looks
+/// at the product name where the service knows no kind.
+pub fn icon_kind(kind: &str, name: &str, vendor: &str) -> String {
+    const GAMEPADS: [&str; 4] = ["dualshock", "dualsense", "gamepad", "xbox"];
+    let lower = name.to_lowercase();
+    if GAMEPADS.iter().any(|part| lower.contains(part)) {
+        return "Gamepad".into();
+    }
+    let source = Source {
+        name: name.into(),
+        vendor: vendor.into(),
+        kind: kind.into(),
+        id: String::new(),
+        leds: 0,
+        places: Vec::new(),
+        region: Region::FULL,
+        orientation: Orientation::default(),
+        brightness: 1.0,
+        online: true,
+    };
+    match Look::of(&source) {
+        Look::Laptop => "Laptop",
+        Look::Mat => "Mousemat",
+        Look::Lamp => "Lamp",
+        Look::Mainboard => "Mainboard",
+        Look::Card => "GraphicsCard",
+        Look::Fans => "FanHub",
+        _ => kind,
+    }
+    .into()
+}
+
 fn draw(look: Look, leds: usize) -> Drawing {
     let mut drawing = match look {
         Look::Laptop => laptop(),

@@ -1,7 +1,7 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Slider, Input, PageHeader, Scroll, Badge, Tone,
-    EmptyState, Tabs, Progress, TipSpot, DeleteButton } from "@freergb/kit.slint";
+    EmptyState, Tabs, Progress, TipSpot, IconMark, DeleteButton } from "@freergb/kit.slint";
 import { HeadersTab } from "headers.slint";
 import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
@@ -25,11 +25,15 @@ export enum Turn { clockwise, mirror-x, mirror-y }
 export struct SetupRow {
     key: string, name: string, kind: string, phase: string, tone: Tone, hint: string,
     progress: float, can-start: bool, can-retry: bool, can-forget: bool, report: string,
+    // Empty when the name says it already.
+    vendor: string,
 }
 
 export global Devices {
     in property <[DeviceRow]> rows;
     in property <[SetupRow]> setup;
+    // Something on the page has not been tested on real hardware.
+    in property <bool> untested;
     in-out property <int> tab;
     in-out property <int> picked: 0;
     in property <image> canvas;
@@ -52,7 +56,9 @@ export global Kinds {
     public pure function icon(kind: string) -> image {
         return kind == "Keyboard" || kind == "keyboard" ? Icons.keyboard : kind == "Mouse" || kind == "mouse" ? Icons.mouse
             : kind == "FanHub" || kind == "Cooler" ? Icons.fan : kind == "Memory" ? Icons.memory-stick
-            : kind == "Headset" || kind == "headset" ? Icons.headphones : kind == "LightingController" ? Icons.lightbulb : Icons.cpu;
+            : kind == "Headset" || kind == "headset" ? Icons.headphones : kind == "LightingController" ? Icons.lightbulb
+            : kind == "Gamepad" ? Icons.gamepad-2 : kind == "Mousemat" ? Icons.rectangle-horizontal : kind == "Laptop" ? Icons.laptop
+            : kind == "Lamp" ? Icons.lamp-desk : kind == "Mainboard" ? Icons.circuit-board : kind == "GraphicsCard" ? Icons.gpu : Icons.cpu;
     }
 }
 
@@ -65,13 +71,51 @@ export component KindIcon inherits Rectangle {
     Icon { size: 20px; color: Theme.muted-foreground; source: Kinds.icon(root.kind); }
 }
 
+// Marks a device nobody has tested yet; the page explains the sign once.
 component Untested inherits HorizontalLayout {
     in property <string> report;
-    spacing: 8px;
-    Muted { text: Tr.t("devices.untested"); wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+    spacing: 4px;
     VerticalLayout {
         alignment: center;
-        Button { small: true; variant: ghost; icon: Icons.external-link; text: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
+        IconMark { icon: Icons.flask-conical; label: Tr.t("devices.untested"); }
+    }
+    VerticalLayout {
+        alignment: center;
+        Button { small: true; variant: ghost; icon: Icons.message-square-warning; label: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
+    }
+}
+
+// One line of a list: what it is, and at the end what can be done.
+component ListRow inherits Rectangle {
+    in property <string> kind;
+    in property <string> name;
+    in property <string> detail;
+    in property <string> note;
+    in property <bool> first;
+    vertical-stretch: 0;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { size: 18px; color: Theme.muted-foreground; source: Kinds.icon(root.kind); } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Txt { text: root.name; font-weight: Theme.medium; overflow: elide; }
+                if root.detail != "": Muted { text: root.detail; overflow: elide; vertical-alignment: center; }
+            }
+            if root.note != "": Muted { text: root.note; wrap: word-wrap; }
+        }
+        @children
+        // Rows without a button are as tall as the others.
+        Rectangle { width: 0px; min-height: 30px; }
     }
 }
 
@@ -123,6 +167,7 @@ component DeviceCard inherits Card {
             }
             // Connected is the normal case and needs no words.
             if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
+            if root.data.report != "": Untested { report: root.data.report; }
             VerticalLayout {
                 alignment: center;
                 Button { small: true; variant: ghost; icon: Icons.flashlight; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
@@ -134,7 +179,6 @@ component DeviceCard inherits Card {
             }
         }
         if root.data.sensors.length > 0: Sensors { sensors: root.data.sensors; }
-        if root.data.report != "": Untested { report: root.data.report; }
         if root.data.fault != "": Text { text: root.data.fault; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
         HorizontalLayout {
             spacing: 12px;
@@ -150,27 +194,19 @@ component DeviceCard inherits Card {
     }
 }
 
-component SetupCard inherits Card {
+component SetupLine inherits ListRow {
     in property <SetupRow> data;
-    vertical-stretch: 0;
-    HorizontalLayout {
-        padding: 16px;
-        spacing: 12px;
-        KindIcon { kind: root.data.kind; }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 3px;
-            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
-            Muted { text: root.data.hint; wrap: word-wrap; }
-            if root.data.report != "": Untested { report: root.data.report; }
-            if root.data.progress >= 0: Progress { value: root.data.progress; }
-        }
-        VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
-        if root.data.can-start: VerticalLayout { alignment: center; Button { variant: primary; small: true; text: Tr.t("setup.wizard.setUp"); clicked => { Devices.setup-start(root.data.key); } } }
-        if root.data.can-retry: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("setup.card.retry"); clicked => { Devices.setup-retry(root.data.key); } } }
-        if root.data.can-forget: VerticalLayout { alignment: center; DeleteButton { question: Tr.t("setup.card.forgetConfirm"); label: Tr.named("setup.card.forget", root.data.name); clicked => { Devices.setup-forget(root.data.key); } } }
-    }
+    kind: root.data.kind;
+    name: root.data.name;
+    detail: root.data.vendor;
+    note: root.data.hint;
+    if root.data.report != "": Untested { report: root.data.report; }
+    if root.data.progress >= 0: VerticalLayout { alignment: center; Progress { width: 96px; value: root.data.progress; } }
+    // Ready is the normal case and needs no words.
+    if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
+    if root.data.can-start: VerticalLayout { alignment: center; Button { variant: primary; small: true; text: Tr.t("setup.wizard.setUp"); clicked => { Devices.setup-start(root.data.key); } } }
+    if root.data.can-retry: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("setup.card.retry"); clicked => { Devices.setup-retry(root.data.key); } } }
+    if root.data.can-forget: VerticalLayout { alignment: center; DeleteButton { question: Tr.t("setup.card.forgetConfirm"); label: Tr.named("setup.card.forget", root.data.name); clicked => { Devices.setup-forget(root.data.key); } } }
 }
 
 // Moves one device on the stage while the pointer is held.
@@ -331,23 +367,13 @@ component LayoutTab inherits HorizontalLayout {
 }
 
 // A strip on the list that is not driven right now.
-component AbsentStrip inherits Card {
+component AbsentStrip inherits ListRow {
     in property <AbsentRow> data;
-    vertical-stretch: 0;
-    HorizontalLayout {
-        padding: 16px;
-        spacing: 12px;
-        KindIcon { kind: "LightingController"; }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 1px;
-            Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
-            Muted { text: root.data.detail; overflow: elide; }
-        }
-        VerticalLayout { alignment: center; Badge { text: Tr.t("devices.status.disconnected"); } }
-        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.pencil; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } } }
-    }
+    kind: "LightingController";
+    name: root.data.name;
+    detail: root.data.detail;
+    VerticalLayout { alignment: center; Badge { text: Tr.t("devices.status.disconnected"); } }
+    VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.pencil; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } } }
 }
 
 export component DevicesPage inherits Rectangle {
@@ -385,8 +411,25 @@ export component DevicesPage inherits Rectangle {
                 }
             }
             if Devices.rows.length == 0 && Strips.absent.length == 0: EmptyState { icon: Icons.plug; title: Tr.t("devices.empty.title"); text: Tr.t("devices.empty.text"); }
-            for row in Devices.setup: SetupCard { data: row; }
-            for strip in Strips.absent: AbsentStrip { data: strip; }
+            if Strips.absent.length > 0: Card {
+                vertical-stretch: 0;
+                VerticalLayout { for strip[i] in Strips.absent: AbsentStrip { data: strip; first: i == 0; } }
+            }
+            if Devices.setup.length > 0: VerticalLayout {
+                vertical-stretch: 0;
+                spacing: 8px;
+                Txt { text: Tr.t("setup.extras.modules"); font-weight: Theme.medium; }
+                Card {
+                    vertical-stretch: 0;
+                    VerticalLayout { for row[i] in Devices.setup: SetupLine { data: row; first: i == 0; } }
+                }
+            }
+            if Devices.untested: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                VerticalLayout { alignment: center; Icon { size: 14px; color: Theme.muted-foreground; source: Icons.flask-conical; } }
+                Muted { text: Tr.t("devices.untested"); }
+            }
             KeyboardSection { }
         }
         if Devices.tab == 1 && Devices.rows.length > 0: LayoutTab { vertical-stretch: 1; }

@@ -140,6 +140,7 @@ pub fn init(ctx: &Ctx) {
         "devices" => {
             let busy = edited.get().is_some_and(|at| at.elapsed() < EDIT_GRACE);
             show(&rows, value, busy);
+            show_untested(ctx);
         }
         "layouts" => {
             let names: Vec<SharedString> = value
@@ -236,6 +237,7 @@ pub fn report_url(name: &str, usb: Option<(u64, u64)>) -> String {
 
 fn row(device: &Value) -> DeviceRow {
     let info = &device["info"];
+    let text = |key: &str| info[key].as_str().unwrap_or_default();
     let kind = info["kind"].as_str().unwrap_or("Other");
     let (status, tone, fault) = match &device["status"] {
         Value::String(s) if s == "Connected" => ("devices.status.connected", Tone::Success, None),
@@ -280,7 +282,7 @@ fn row(device: &Value) -> DeviceRow {
         )
         .into(),
         slot: 0,
-        kind: kind.into(),
+        kind: scene::icon_kind(kind, text("name"), text("vendor")).into(),
         status: t(status).into(),
         tone,
         fault: fault
@@ -399,7 +401,6 @@ pub fn setup_row(card: &Value) -> Option<SetupRow> {
                 known
             }
         }
-        "unsupported" => t("setup.card.cannot"),
         "detected" if is("installed") => t("setup.card.installed"),
         "detected" => card["download_size"]
             .as_u64()
@@ -409,8 +410,11 @@ pub fn setup_row(card: &Value) -> Option<SetupRow> {
                     &[("size", &format!("{:.1} MB", size as f64 / 1e6))],
                 )
             }),
-        _ => text("vendor").to_owned(),
+        // The state says it all.
+        _ => String::new(),
     };
+    let (name, vendor) = (text("name"), text("vendor"));
+    let named = name.to_lowercase().starts_with(&vendor.to_lowercase());
     let total = card["progress"]["total"].as_f64().unwrap_or(0.0);
     let progress = if phase == "downloading" && total > 0.0 {
         (card["progress"]["done"].as_f64().unwrap_or(0.0) / total) as f32
@@ -419,8 +423,9 @@ pub fn setup_row(card: &Value) -> Option<SetupRow> {
     };
     Some(SetupRow {
         key: text("key").into(),
-        name: text("name").into(),
-        kind: text("kind").into(),
+        name: name.into(),
+        vendor: if named { "" } else { vendor }.into(),
+        kind: scene::icon_kind(text("kind"), name, vendor).into(),
         phase: t(&format!("setup.phase.{phase}")).into(),
         tone,
         hint: hint.into(),
@@ -428,8 +433,9 @@ pub fn setup_row(card: &Value) -> Option<SetupRow> {
         can_start: supported && phase == "detected",
         can_retry: supported && phase == "failed",
         can_forget: is("configured"),
-        report: if supported && card["hardware_verified"] == false {
-            report_url(text("name"), usb_ids(text("key"))).into()
+        // A device that is ready has its own card, which carries the note.
+        report: if supported && phase != "ready" && card["hardware_verified"] == false {
+            report_url(name, usb_ids(text("key"))).into()
         } else {
             SharedString::default()
         },
@@ -446,6 +452,16 @@ fn show_setup(ctx: &Ctx, status: &Value) {
     ctx.ui()
         .global::<Devices>()
         .set_setup(ModelRc::new(VecModel::from(rows)));
+    show_untested(ctx);
+}
+
+/// The note on untested hardware appears once, below the lists.
+fn show_untested(ctx: &Ctx) {
+    let ui = ctx.ui();
+    let g = ui.global::<Devices>();
+    let untested = g.get_rows().iter().any(|row| !row.report.is_empty())
+        || g.get_setup().iter().any(|row| !row.report.is_empty());
+    g.set_untested(untested);
 }
 
 #[cfg(test)]
@@ -570,5 +586,24 @@ mod tests {
         assert!(card(json!("razer-chroma"), "detected").can_start);
         assert!(!card(Value::Null, "unsupported").can_start);
         assert!(card(json!("razer-chroma"), "failed").can_retry);
+    }
+
+    #[test]
+    fn module_rows_say_only_what_is_not_obvious() {
+        let row = |name: &str, vendor: &str, phase: &str| {
+            setup_row(&json!({
+                "key": "usb:054c:05c4:if0", "name": name, "vendor": vendor, "kind": "Other",
+                "phase": phase, "module": "m", "configured": true, "hardware_verified": false,
+            }))
+            .unwrap()
+        };
+        let ready = row("Sony DualShock 4", "Sony", "ready");
+        assert_eq!((ready.vendor.as_str(), ready.hint.as_str()), ("", ""));
+        assert_eq!(ready.kind, "Gamepad");
+        // Its device card carries the note on untested hardware.
+        assert_eq!(ready.report, "");
+        let waiting = row("Void Elite", "Corsair", "waiting");
+        assert_eq!(waiting.vendor, "Corsair");
+        assert_ne!(waiting.report, "");
     }
 }
