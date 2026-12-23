@@ -1432,6 +1432,7 @@
   "layout.order.click": "Ein Lüfter leuchtet in deinem Computer. Klicke denselben hier an.",
   "layout.order.start": "Reihenfolge finden",
   "layout.order.done": "Jeder Lüfter ist an seinem Platz",
+  "layout.group.hint": "Mehrere Teile wählst du mit Strg + Klick oder einem Rahmen darum. Sie bewegen sich zusammen.",
   "mainboardRgb.parts.up": "Früher am Kabel",
   "mainboardRgb.parts.down": "Später am Kabel",
   "mainboardRgb.parts.remove": "Entfernen",

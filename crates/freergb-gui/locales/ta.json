@@ -1432,6 +1432,7 @@
   "layout.order.click": "One fan is lit in your computer. Click the same one here.",
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
+  "layout.group.hint": "பல பாகங்களைத் தேர்ந்தெடுக்க Ctrl + கிளிக் செய்யவும் அல்லது சுற்றி பெட்டி இழுக்கவும். அவை ஒன்றாக நகரும்.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
