@@ -2,7 +2,7 @@ import { AboutSlint } from "std-widgets.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Onboarding } from "onboarding.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator, Info } from "@freergb/kit.slint";
 
 export struct PluginRow { id: string, name: string, detail: string, state: string, tone: Tone, running: bool, allowed: bool }
 
@@ -46,12 +46,18 @@ export global Settings {
 component Row inherits HorizontalLayout {
     in property <string> title;
     in property <string> description;
+    in property <string> hint;
     spacing: 16px;
     VerticalLayout {
         horizontal-stretch: 1;
         alignment: center;
         spacing: 2px;
-        Txt { text: root.title; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Txt { text: root.title; }
+            if root.hint != "": Info { text: root.hint; }
+        }
         if root.description != "": Muted { text: root.description; wrap: word-wrap; }
     }
     @children
@@ -68,6 +74,7 @@ export component SettingsPage inherits VerticalLayout {
                     alignment: center;
                     Tabs {
                         options: [Tr.t("settings.theme.system"), Tr.t("settings.theme.light"), Tr.t("settings.theme.dark")];
+                        icons: [Icons.monitor, Icons.sun, Icons.moon];
                         selected <=> Settings.theme;
                         picked(i) => { Settings.set-theme(i); }
                     }
@@ -76,7 +83,7 @@ export component SettingsPage inherits VerticalLayout {
             Separator { }
             Row {
                 title: Tr.t("settings.language.label");
-                description: Tr.t("settings.language.hint");
+                hint: Tr.t("settings.language.hint");
                 VerticalLayout {
                     alignment: center;
                     Select { width: 240px; label: Tr.t("settings.language.label"); options: Settings.languages; selected <=> Settings.language; picked(i) => { Settings.set-language(i); } }
@@ -85,7 +92,8 @@ export component SettingsPage inherits VerticalLayout {
         }
         Section {
             title: Tr.t("settings.updates");
-            description: Settings.update-message != "" ? Settings.update-message : Tr.t("settings.updates.hint");
+            description: Settings.update-message;
+            hint: Tr.t("settings.updates.hint");
             HorizontalLayout {
                 alignment: start;
                 spacing: 8px;
@@ -106,11 +114,12 @@ export component SettingsPage inherits VerticalLayout {
             HorizontalLayout {
                 spacing: 16px;
                 Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("settings.setup.locked"); wrap: word-wrap; horizontal-stretch: 1; }
-                if Onboarding.acknowledged: VerticalLayout { alignment: center; Button { variant: destructive; text: Tr.t("settings.setup.withdraw"); clicked => { Onboarding.revoke(); } } }
+                if Onboarding.acknowledged: VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.withdraw"); clicked => { Onboarding.revoke(); } } }
             }
         }
         if Settings.openrgb-available || Settings.server-available: Section {
-            if Settings.openrgb-available: SwitchRow { title: Tr.t("settings.openrgb"); description: Tr.t("settings.openrgb.hint"); checked <=> Settings.openrgb-on; toggled(v) => { Settings.set-openrgb(v); } }
+            title: "OpenRGB";
+            if Settings.openrgb-available: SwitchRow { title: Tr.t("settings.openrgb"); hint: Tr.t("settings.openrgb.hint"); checked <=> Settings.openrgb-on; toggled(v) => { Settings.set-openrgb(v); } }
             if Settings.openrgb-on: HorizontalLayout { alignment: start; Badge { text: Settings.openrgb-state; tone: Settings.openrgb-tone; } }
             if Settings.openrgb-on && Settings.openrgb-problem != "": Muted { text: Settings.openrgb-problem; wrap: word-wrap; }
             for device in Settings.openrgb-on ? Settings.openrgb-devices : []: Row { title: device.name; description: device.detail; }
@@ -118,9 +127,8 @@ export component SettingsPage inherits VerticalLayout {
             if Settings.server-available: SwitchRow { title: Tr.t("settings.server"); description: Tr.t("settings.server.hint"); checked <=> Settings.server-on; toggled(v) => { Settings.set-server(v); } }
             if Settings.server-on && Settings.server-state != "": Muted { text: Settings.server-state; wrap: word-wrap; }
         }
-        Section {
+        if Settings.plugins.length > 0: Section {
             title: Tr.t("settings.plugins");
-            description: Settings.plugins.length == 0 ? Tr.t("settings.plugins.none") : "";
             for plugin in Settings.plugins: Row {
                 title: plugin.name;
                 description: plugin.detail;
@@ -137,7 +145,7 @@ export component SettingsPage inherits VerticalLayout {
             Row { title: Tr.t("settings.about.service"); Muted { text: Settings.service; } }
             Muted { text: Tr.t("settings.about.disclaimer"); wrap: word-wrap; }
             Muted { text: Tr.t("settings.about.risk"); wrap: word-wrap; }
-            HorizontalLayout { alignment: start; AboutSlint { width: 180px; height: 90px; } }
+            HorizontalLayout { alignment: start; AboutSlint { width: 124px; height: 90px; } }
         }
     }
 }

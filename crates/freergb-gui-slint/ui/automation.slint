@@ -60,18 +60,19 @@ component SaveBar inherits HorizontalLayout {
 
 export component AppRules inherits Scroll {
     Section {
-        Muted { text: Tr.t("automation.apps.text"); wrap: word-wrap; }
         if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
-        SwitchRow {
+        // Without a rule there is nothing to switch on.
+        if Automation.rules-enabled || Automation.rules.length > 0: SwitchRow {
             title: Tr.t("automation.apps.enable");
+            hint: Tr.t("automation.apps.text");
             description: Automation.foreground;
             enabled: Automation.rules-enabled || (Automation.supported && !Automation.rules-dirty && Automation.rules.length > 0);
             checked <=> Automation.rules-enabled;
             toggled(v) => { Automation.enable-rules(v); }
         }
         if Automation.rules-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.rules-error; }
-        Separator { }
-        if Automation.rules.length == 0: Muted { text: Tr.t("automation.apps.none"); wrap: word-wrap; }
+        if Automation.rules.length > 0: Separator { }
+        if Automation.rules.length == 0: Muted { text: Tr.t("automation.apps.text"); wrap: word-wrap; }
         if Automation.rules.length > 0: HorizontalLayout {
             spacing: 8px;
             Column { text: Tr.t("macros.shortcutsPanel.program"); width: 210px; }
@@ -125,17 +126,17 @@ export component AppRules inherits Scroll {
 
 export component Shortcuts inherits Scroll {
     Section {
-        Muted { text: Tr.t("automation.shortcuts.text"); wrap: word-wrap; }
         if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
-        SwitchRow {
+        if Automation.shortcuts-enabled || Automation.shortcuts.length > 0: SwitchRow {
             title: Tr.t("automation.shortcuts.enable");
+            hint: Tr.t("automation.shortcuts.text");
             enabled: Automation.shortcuts-enabled || (Automation.supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
             checked <=> Automation.shortcuts-enabled;
             toggled(v) => { Automation.enable-shortcuts(v); }
         }
         if Automation.shortcuts-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.shortcuts-error; }
-        Separator { }
-        if Automation.shortcuts.length == 0: Muted { text: Tr.t("macros.shortcutsPanel.nothingSavedYet"); }
+        if Automation.shortcuts.length > 0: Separator { }
+        if Automation.shortcuts.length == 0: Muted { text: Tr.t("automation.shortcuts.text"); wrap: word-wrap; }
         for row[i] in Automation.shortcuts: VerticalLayout {
             spacing: 6px;
             HorizontalLayout {

@@ -3,6 +3,8 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
+use crate::lighting::{sources, STAGE_ASPECT};
+use crate::scene;
 use crate::ui::{DeviceRow, Devices, SensorRow, SetupRow, Tone, Turn};
 use freergb_core::{Orientation, Region};
 use serde_json::{json, Value};
@@ -51,12 +53,32 @@ pub fn init(ctx: &Ctx) {
         let id = row.id.to_string();
         model.set_row_data(index as usize, row);
         if commit {
+            stack_labels(&model);
             c.act(
                 "devices.set_region",
                 json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
                 "",
             );
         }
+    });
+
+    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    g.on_arrange(move || {
+        at.set(Some(Instant::now()));
+        for (id, r) in arranged(&c.slice("devices")) {
+            let row = model.iter().position(|row| row.id == id);
+            let Some((i, mut row)) = row.and_then(|i| Some((i, model.row_data(i)?))) else {
+                continue;
+            };
+            (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
+            model.set_row_data(i, row);
+            c.act(
+                "devices.set_region",
+                json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
+                "",
+            );
+        }
+        stack_labels(&model);
     });
 
     let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
@@ -114,7 +136,7 @@ pub fn init(ctx: &Ctx) {
     ctx.on_slice(move |ctx, slice, value| match slice {
         "devices" => {
             let busy = edited.get().is_some_and(|at| at.elapsed() < EDIT_GRACE);
-            show(ctx, &rows, value, busy);
+            show(&rows, value, busy);
         }
         "layouts" => {
             let names: Vec<SharedString> = value
@@ -142,6 +164,31 @@ fn fit(x: f32, y: f32, w: f32, h: f32) -> Region {
         y: y.clamp(0.0, 1.0 - h),
         w,
         h,
+    }
+}
+
+/// Places every device where the lighting preview draws it, so an effect runs
+/// over them the way the picture shows.
+fn arranged(devices: &Value) -> Vec<(String, Region)> {
+    let scene = scene::arrange(&sources(devices), STAGE_ASPECT);
+    let place = |d: scene::Device| {
+        let (w, h) = (scene.w, scene.h);
+        (d.id, fit(d.x / w, d.y / h, d.w / w, d.h / h))
+    };
+    scene.devices.into_iter().map(place).collect()
+}
+
+/// Names of devices that start at the same spot are listed below each other.
+fn stack_labels(model: &VecModel<DeviceRow>) {
+    let mut placed: Vec<(f32, f32)> = Vec::new();
+    for (i, mut row) in model.iter().enumerate() {
+        let near = |p: &&(f32, f32)| (p.0 - row.x).abs() < 0.12 && (p.1 - row.y).abs() < 0.05;
+        let slot = placed.iter().filter(near).count() as i32;
+        placed.push((row.x, row.y));
+        if row.slot != slot {
+            row.slot = slot;
+            model.set_row_data(i, row);
+        }
     }
 }
 
@@ -205,11 +252,12 @@ fn row(device: &Value) -> DeviceRow {
         .flatten()
         .map(|s| SensorRow {
             name: s["name"].as_str().unwrap_or_default().into(),
+            unit: crate::sensors::unit(s["unit"].as_str().unwrap_or_default()).into(),
             value: s["value"]
                 .as_f64()
                 .map_or_else(
                     || "–".to_owned(),
-                    |v| format!("{v:.0} {}", s["unit"].as_str().unwrap_or_default()),
+                    |v| crate::sensors::with_unit(v, s["unit"].as_str().unwrap_or_default()),
                 )
                 .into(),
         })
@@ -228,6 +276,7 @@ fn row(device: &Value) -> DeviceRow {
             ],
         )
         .into(),
+        slot: 0,
         kind: kind.into(),
         status: t(status).into(),
         tone,
@@ -259,22 +308,9 @@ fn row(device: &Value) -> DeviceRow {
     }
 }
 
-fn show(ctx: &Ctx, model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
+fn show(model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
     let list = devices.as_array().map(Vec::as_slice).unwrap_or_default();
     let mut next: Vec<_> = list.iter().map(row).collect();
-    let connected = list
-        .iter()
-        .filter(|d| d["status"] == "Connected")
-        .count()
-        .to_string();
-    let total = list.len().to_string();
-    ctx.ui().global::<Devices>().set_summary(
-        tf(
-            "devices.summary",
-            &[("connected", &connected), ("total", &total)],
-        )
-        .into(),
-    );
     let same_ids = model.row_count() == next.len()
         && next
             .iter()
@@ -282,12 +318,14 @@ fn show(ctx: &Ctx, model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
             .all(|(i, n)| model.row_data(i).is_some_and(|o| o.id == n.id));
     if !same_ids {
         model.set_vec(next);
+        stack_labels(model);
         return;
     }
     for (i, new) in next.iter_mut().enumerate() {
         let Some(old) = model.row_data(i) else {
             continue;
         };
+        new.slot = old.slot;
         if busy {
             // Do not pull a slider or rectangle back while the user moves it.
             new.brightness = old.brightness;
@@ -319,6 +357,9 @@ fn show(ctx: &Ctx, model: &VecModel<DeviceRow>, devices: &Value, busy: bool) {
         {
             model.set_row_data(i, new.clone());
         }
+    }
+    if !busy {
+        stack_labels(model);
     }
 }
 
@@ -419,6 +460,41 @@ mod tests {
             assert!(r.is_valid(), "{r:?}");
             assert!(r.x + r.w <= 1.0001 && r.y + r.h <= 1.0001, "{r:?}");
         }
+    }
+
+    #[test]
+    fn arranging_gives_every_device_its_own_place() {
+        let device = |id: &str, kind: &str, leds: u32| {
+            json!({
+                "info": {"id": id, "name": id, "kind": kind}, "leds": leds, "status": "Connected",
+            })
+        };
+        let places = arranged(&json!([
+            device("k", "Keyboard", 104),
+            device("m", "Mouse", 2),
+            device("s", "LightingController", 42),
+        ]));
+        assert_eq!(places.len(), 3);
+        for (i, (id, a)) in places.iter().enumerate() {
+            assert!(a.is_valid(), "{id} {a:?}");
+            for (other, b) in &places[i + 1..] {
+                let apart =
+                    a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+                assert!(apart, "{id} {a:?} covers {other} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn names_at_the_same_spot_are_listed_below_each_other() {
+        let at = |x| DeviceRow {
+            x,
+            ..DeviceRow::default()
+        };
+        let model = VecModel::from(vec![at(0.0), at(0.0), at(0.5), at(0.0)]);
+        stack_labels(&model);
+        let slots: Vec<_> = model.iter().map(|row| row.slot).collect();
+        assert_eq!(slots, [0, 1, 0, 2]);
     }
 
     #[test]

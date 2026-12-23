@@ -510,7 +510,7 @@ export component CoolingPage inherits Rectangle {
                 alignment: center;
                 Button {
                     variant: ghost;
-                    icon: Cooling.tab == 0 ? Icons.settings : Icons.x;
+                    icon: Cooling.tab == 0 ? Icons.wrench : Icons.x;
                     label: Cooling.tab == 0 ? Tr.t("cooling.tab.expert") : Tr.t("nav.cooling");
                     clicked => { Cooling.tab = Cooling.tab == 0 ? 1 : 0; }
                 }

@@ -1,6 +1,7 @@
 // Keyboard reactions: keys glow over the current effect when pressed.
 import { Theme, Tr } from "@freergb/theme.slint";
-import { Txt, Muted, Button, ButtonVariant, Section, SliderField, SwitchRow, ColorField, Separator } from "@freergb/kit.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Txt, Muted, Button, Section, SliderField, SwitchRow, ColorField, Separator } from "@freergb/kit.slint";
 
 export struct KeyboardDevice { id: string, label: string, selected: bool, selectable: bool }
 
@@ -34,16 +35,21 @@ component Toggle inherits SwitchRow {
 }
 
 export component KeyboardSection inherits Section {
-    title: Tr.t("settings.kbd.title");
-    description: Keyboard.available ? Tr.t("settings.kbd.intro") : Tr.t("settings.kbd.unavailable");
-    if Keyboard.available: VerticalLayout {
+    if !Keyboard.available: Muted { text: Tr.t("settings.kbd.unavailable"); wrap: word-wrap; }
+    if Keyboard.available: Toggle {
+        title: Tr.t("settings.kbd.title");
+        hint: Tr.t("settings.kbd.intro");
+        value: Keyboard.on;
+        // Off applies at once: nothing listens to the keys any more.
+        toggled(v) => { if (v) { Keyboard.set-enabled(true); } else { Keyboard.disable(); } }
+    }
+    if Keyboard.available && Keyboard.on: VerticalLayout {
         spacing: 14px;
-        Toggle { title: Tr.t("settings.kbd.enable"); value: Keyboard.on; toggled(v) => { Keyboard.set-enabled(v); } }
         HorizontalLayout {
             spacing: 24px;
             ColorField {
-                width: 220px;
-                label: Tr.t("settings.kbd.colorAria");
+                width: 180px;
+                label: Tr.t("settings.kbd.color");
                 value: Keyboard.color;
                 changed(c) => { Keyboard.set-color(c); }
             }
@@ -55,11 +61,10 @@ export component KeyboardSection inherits Section {
                 minimum: 50;
                 maximum: 5000;
                 step: 50;
-                value-text: Math.round(self.value) + " ms";
+                value-text: Math.round(self.value);
                 changed(v) => { Keyboard.set-fade(v); }
             }
         }
-        Toggle { title: Tr.t("settings.kbd.iso"); value: Keyboard.iso; toggled(v) => { Keyboard.set-iso(v); } }
         Separator { }
         if Keyboard.devices.length == 0: Muted { text: Tr.t("settings.kbd.none"); }
         for device in Keyboard.devices: Toggle {
@@ -68,15 +73,15 @@ export component KeyboardSection inherits Section {
             enabled: device.selectable;
             toggled(v) => { Keyboard.set-device(device.id, v); }
         }
-        Muted { text: Keyboard.status; wrap: word-wrap; }
-        if Keyboard.problem != "": Txt { text: Keyboard.problem; color: Theme.warning; wrap: word-wrap; font-size: Theme.text-sm; }
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: start;
-            Button { variant: Keyboard.dirty ? ButtonVariant.primary : ButtonVariant.outline; text: Tr.t("settings.kbd.save"); clicked => { Keyboard.apply(); } }
-            Button { text: Tr.t("settings.kbd.preview"); enabled: !Keyboard.dirty && Keyboard.has-targets; clicked => { Keyboard.preview(); } }
-            Button { text: Tr.t("settings.kbd.disable"); clicked => { Keyboard.disable(); } }
-            if Keyboard.dirty: Button { variant: ghost; text: Tr.t("settings.kbd.reset"); clicked => { Keyboard.discard(); } }
-        }
+        Toggle { title: Tr.t("settings.kbd.iso"); value: Keyboard.iso; toggled(v) => { Keyboard.set-iso(v); } }
+        if Keyboard.status != "": Muted { text: Keyboard.status; wrap: word-wrap; }
+    }
+    if Keyboard.problem != "": Txt { text: Keyboard.problem; color: Theme.warning; wrap: word-wrap; font-size: Theme.text-sm; }
+    if Keyboard.available && (Keyboard.on || Keyboard.dirty): HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        if Keyboard.dirty: Button { variant: primary; icon: Icons.save; text: Tr.t("settings.kbd.save"); clicked => { Keyboard.apply(); } }
+        if Keyboard.dirty: Button { variant: ghost; text: Tr.t("settings.kbd.reset"); clicked => { Keyboard.discard(); } }
+        if !Keyboard.dirty: Button { icon: Icons.play; text: Tr.t("settings.kbd.preview"); enabled: Keyboard.has-targets; clicked => { Keyboard.preview(); } }
     }
 }

@@ -159,16 +159,15 @@ fn show(ctx: &Ctx, page: &Page) {
             .to_owned();
     }
     g.set_problem(problem.into());
-    g.set_status(
-        tf(
-            "settings.kbd.capture",
-            &[(
-                "state",
-                state["status"]["state"].as_str().unwrap_or("unavailable"),
-            )],
-        )
-        .into(),
-    );
+    // Only an unusual state is worth a line.
+    let state_name = state["status"]["state"].as_str().unwrap_or("unavailable");
+    let usual = matches!(state_name, "running" | "starting" | "disabled");
+    let status = if usual {
+        String::new()
+    } else {
+        tf("settings.kbd.capture", &[("state", state_name)])
+    };
+    g.set_status(status.into());
     let rows: Vec<_> = state["devices"]
         .as_array()
         .into_iter()

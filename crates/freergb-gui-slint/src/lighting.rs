@@ -5,7 +5,7 @@ use crate::i18n::{t, tf};
 use crate::live;
 use crate::scene;
 use crate::targets::{self, Owns, Span, Target, ZoneLeds};
-use crate::ui::{EffectTile, Field, LayerRow, Lighting, Shape, StageDevice};
+use crate::ui::{EffectTile, Field, LayerRow, Lighting, Part, Shape, StageDevice};
 use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb};
 use freergb_effects::layers::{BlendMode, Layer};
 use freergb_effects::{Effect, EffectContext, EffectSpec};
@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 /// Local edits win over polled values for this long.
 const EDIT_GRACE: Duration = Duration::from_millis(1500);
 const FRAME: Duration = Duration::from_millis(50);
-const STAGE_ASPECT: f32 = 2.5;
+pub const STAGE_ASPECT: f32 = 1.9;
 
 struct Tile {
     name: &'static str,
@@ -57,6 +57,8 @@ struct State {
     places: BTreeMap<String, Vec<(f32, f32)>>,
     scene: scene::Scene,
     colors: Vec<Rc<VecModel<slint::Color>>>,
+    /// Colours of the current glow image; none after the scene changed.
+    glowing: Option<Vec<Vec<Rgb>>>,
     tiles: Vec<Tile>,
     tile_model: Rc<VecModel<EffectTile>>,
     hovered: String,
@@ -113,6 +115,7 @@ pub fn init(ctx: &Ctx) {
         places: BTreeMap::new(),
         scene: scene::Scene::default(),
         colors: Vec::new(),
+        glowing: None,
         tiles,
         tile_model: Rc::default(),
         hovered: String::new(),
@@ -210,7 +213,13 @@ pub fn init(ctx: &Ctx) {
     let c = ctx.clone();
     g.on_set_on(move |on| ctx_pause(&c, !on));
     let s = state.clone();
-    g.on_hovered(move |name| s.borrow_mut().hovered = name.into());
+    g.on_hovered(move |name| {
+        let mut s = s.borrow_mut();
+        if !s.hovered.is_empty() {
+            show_tiles(&mut s);
+        }
+        s.hovered = name.into();
+    });
 
     g.on_apply_saved(handler!(|ctx, state, name| {
         let state = state.clone();
@@ -408,8 +417,8 @@ fn installed_effects(status: &Value) -> Vec<(&str, &str, [slint::Color; 2])> {
         .collect()
 }
 
-fn gradient_image([from, to]: [slint::Color; 2]) -> slint::Image {
-    let mut canvas = Canvas::new(48, 20);
+fn gradient_image([from, to]: [slint::Color; 2], quiet: bool) -> slint::Image {
+    let mut canvas = Canvas::new(TILE.0, TILE.1);
     let (w, h) = (canvas.width(), canvas.height());
     for x in 0..w {
         let at = x as f32 / (w - 1) as f32;
@@ -423,7 +432,7 @@ fn gradient_image([from, to]: [slint::Color; 2]) -> slint::Image {
             canvas.set(x, y, rgb);
         }
     }
-    scene::canvas_image(&canvas)
+    scene::tile_image(&canvas, quiet)
 }
 
 fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
@@ -444,7 +453,7 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
             name: id.into(),
             label: name.into(),
             hint: "".into(),
-            preview: gradient_image(preview),
+            preview: gradient_image(preview, id != active),
             active: id == active,
         })
         .collect();
@@ -453,7 +462,7 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
         .set_installed(ModelRc::new(VecModel::from(tiles)));
 }
 
-fn sources(devices: &Value) -> Vec<scene::Source> {
+pub fn sources(devices: &Value) -> Vec<scene::Source> {
     devices
         .as_array()
         .into_iter()
@@ -630,6 +639,10 @@ fn show_target(ctx: &Ctx, state: &Shared) {
     }
 }
 
+fn rows<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(items.collect::<Vec<_>>()))
+}
+
 /// Replaces a list only when it differs, so an open menu stays as it is.
 fn set_strings(
     old: ModelRc<SharedString>,
@@ -658,18 +671,13 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     }
     s.scene = scene::arrange(&next, STAGE_ASPECT);
     s.sources = next;
-    let shapes = |shapes: &[scene::Shape]| {
-        let shapes: Vec<Shape> = shapes
-            .iter()
-            .map(|s| Shape {
-                x: s.x,
-                y: s.y,
-                w: s.w,
-                h: s.h,
-                r: s.r,
-            })
-            .collect();
-        ModelRc::new(VecModel::from(shapes))
+    s.glowing = None;
+    let shape = |s: &scene::Shape| Shape {
+        x: s.x,
+        y: s.y,
+        w: s.w,
+        h: s.h,
+        r: s.r,
     };
     s.colors = s
         .scene
@@ -677,7 +685,7 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
         .iter()
         .map(|d| Rc::new(VecModel::from(vec![slint::Color::default(); d.leds.len()])))
         .collect();
-    let rows: Vec<StageDevice> = s
+    let devices: Vec<StageDevice> = s
         .scene
         .devices
         .iter()
@@ -689,8 +697,12 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
             y: d.y,
             w: d.w,
             h: d.h,
-            bodies: shapes(&d.bodies),
-            leds: shapes(&d.leds),
+            bodies: rows(d.bodies.iter().map(|(part, s)| Part {
+                kind: *part as i32,
+                shape: shape(s),
+            })),
+            leds: rows(d.leds.iter().map(shape)),
+            emitter: d.emitter as i32,
             colors: colors.clone().into(),
             online: d.online,
             own: s.owns.contains_key(&d.id),
@@ -700,7 +712,7 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     let g = ui.global::<Lighting>();
     g.set_scene_width(s.scene.w.max(1.0));
     g.set_scene_height(s.scene.h.max(1.0));
-    g.set_devices(ModelRc::new(VecModel::from(rows)));
+    g.set_devices(ModelRc::new(VecModel::from(devices)));
     drop(s);
     for id in unknown {
         load_places(ctx, state, id);
@@ -737,8 +749,28 @@ fn demo_audio(audio: &Mutex<AudioFeatures>, seconds: f32) {
     a.level = 0.25 + 0.6 * beat;
 }
 
-fn tile_preview(tile: &mut Tile, at: Duration) -> slint::Image {
-    let mut canvas = Canvas::new(48, 20);
+/// Pixels of the picture on an effect tile, enough for a sharp HiDPI screen.
+const TILE: (usize, usize) = (168, 96);
+
+/// Seconds that the picture shows from left to right, for effects that change
+/// over time only and would otherwise be a plain area.
+fn time_axis(effect: &str) -> Option<f32> {
+    match effect {
+        "breathing" => Some(3.0),
+        "color_cycle" => Some(10.0),
+        "audio_pulse" => Some(2.0),
+        _ => None,
+    }
+}
+
+fn tile_preview(
+    tile: &mut Tile,
+    at: Duration,
+    audio: &Mutex<AudioFeatures>,
+    quiet: bool,
+) -> slint::Image {
+    let (w, h) = TILE;
+    let mut canvas = Canvas::new(w, h);
     if tile.name == "screen_ambience" {
         // Needs the live screen; show a sunset instead of a black tile.
         canvas.paint(|x, y| {
@@ -749,10 +781,34 @@ fn tile_preview(tile: &mut Tile, at: Duration) -> slint::Image {
             );
             Rgb::new(r as u8, g as u8, b as u8)
         });
+    } else if let Some(span) = time_axis(tile.name) {
+        let mut moment = Canvas::new(1, 1);
+        for x in 0..w {
+            // The colour cycle shows one colour after the other, not a rainbow.
+            let step = if tile.name == "color_cycle" {
+                x * 4 / w * w / 4
+            } else {
+                x
+            };
+            let then = at + Duration::from_secs_f32(span * step as f32 / w as f32);
+            demo_audio(audio, then.as_secs_f32());
+            tile.effect.render(then, &mut moment);
+            let color = moment.get(0, 0).unwrap_or_default();
+            for y in 0..h {
+                canvas.set(x, y, color);
+            }
+        }
+        demo_audio(audio, at.as_secs_f32());
+    } else if tile.name == "twinkle" {
+        // Single LEDs would be too small to see.
+        const PITCH: usize = 8;
+        let mut leds = Canvas::new(w / PITCH, h / PITCH);
+        tile.effect.render(at, &mut leds);
+        canvas = scene::dots(&leds, PITCH);
     } else {
         tile.effect.render(at, &mut canvas);
     }
-    scene::canvas_image(&canvas)
+    scene::tile_image(&canvas, quiet)
 }
 
 fn show_tiles(s: &mut State) {
@@ -765,11 +821,23 @@ fn show_tiles(s: &mut State) {
             name: tile.name.into(),
             label: label(tile.name).into(),
             hint: "".into(),
-            preview: tile_preview(tile, Duration::from_millis(1500)),
+            preview: tile_preview(
+                tile,
+                Duration::from_millis(1500),
+                &s.audio,
+                tile.name != active,
+            ),
             active: tile.name == active,
         })
         .collect();
-    s.tile_model.set_vec(rows);
+    if s.tile_model.row_count() != rows.len() {
+        s.tile_model.set_vec(rows);
+        return;
+    }
+    // In place, so the tile below the pointer stays the same element.
+    for (i, row) in rows.into_iter().enumerate() {
+        s.tile_model.set_row_data(i, row);
+    }
 }
 
 /// One frame of the stage and of the tile under the pointer.
@@ -822,10 +890,14 @@ fn animate(ctx: &Ctx, state: &Shared) {
             }
         }
     }
-    g.set_glow(scene::glow(&s.scene, &colors));
+    // Steady light keeps its glow image.
+    if s.glowing.as_ref() != Some(&colors) {
+        g.set_glow(scene::glow(&s.scene, &colors));
+        s.glowing = Some(colors);
+    }
     if let Some(i) = s.tiles.iter().position(|tile| tile.name == s.hovered) {
         if let Some(mut row) = s.tile_model.row_data(i) {
-            row.preview = tile_preview(&mut s.tiles[i], at);
+            row.preview = tile_preview(&mut s.tiles[i], at, &s.audio, false);
             s.tile_model.set_row_data(i, row);
         }
     }

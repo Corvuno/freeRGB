@@ -1,13 +1,14 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Switch, SwitchRow, Input, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, Progress } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Switch, SwitchRow, Input, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, Progress, Info, TipSpot, DeleteButton } from "@freergb/kit.slint";
 
 export struct EffectCard {
     id: string,
     name: string,
     description: string,
     author: string,
-    meta: string,
+    category: string,
+    version: string,
     preview-a: color,
     preview-b: color,
     installed: bool,
@@ -27,7 +28,6 @@ export global Marketplace {
     in property <bool> loading: true;
     in property <bool> available;
     in property <[EffectCard]> cards;
-    in property <string> installed-count;
     in property <bool> busy;
     in property <bool> checking;
     in property <string> error;
@@ -71,115 +71,97 @@ component ErrorBox inherits Rectangle {
 
 component Tile inherits Card {
     in property <EffectCard> data;
-    property <bool> on: data.enabled;
-    changed on => { enable.checked = self.on; }
-    height: 270px;
+    height: 162px;
     border-color: data.active ? Theme.foreground : Theme.border;
     accessible-role: groupbox;
     accessible-label: data.name;
     VerticalLayout {
-        padding: 1px;
-        Rectangle {
-            height: 72px;
-            border-top-left-radius: Theme.radius-card - 1px;
-            border-top-right-radius: Theme.radius-card - 1px;
-            background: @linear-gradient(100deg, root.data.preview-a 0%, root.data.preview-b 100%);
+        padding: 14px;
+        spacing: 7px;
+        HorizontalLayout {
+            height: 40px;
+            spacing: 12px;
             Rectangle {
-                x: 10px;
-                y: parent.height - self.height - 8px;
-                width: meta.preferred-width + 16px;
-                height: 20px;
-                border-radius: Theme.radius-sm;
-                background: #000000a0;
-                meta := Text { text: root.data.meta; color: white; font-size: Theme.text-xs; vertical-alignment: center; horizontal-alignment: center; }
+                width: 40px;
+                border-radius: Theme.radius;
+                background: @linear-gradient(135deg, root.data.preview-a 0%, root.data.preview-b 100%);
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+                Muted { text: root.data.category; font-size: Theme.text-xs; overflow: elide; }
+            }
+            if root.data.active: VerticalLayout { alignment: center; Badge { text: Tr.t("market.active"); tone: success; } }
+            VerticalLayout { alignment: center; Info { text: root.data.author + "\n" + root.data.version; } }
+            if root.data.installed: VerticalLayout {
+                alignment: center;
+                Switch {
+                    property <bool> value: root.data.enabled;
+                    init => { self.checked = self.value; }
+                    changed value => { self.checked = self.value; }
+                    enabled: !Marketplace.busy;
+                    label: Tr.named(root.data.enabled ? "market.disableAria" : "market.enableAria", root.data.name);
+                    toggled(v) => { Marketplace.set-enabled(root.data.id, v); }
+                }
             }
         }
-        VerticalLayout {
-            padding: 16px;
-            padding-top: 12px;
-            spacing: 6px;
-            HorizontalLayout {
-                spacing: 8px;
-                height: 22px;
-                Txt { text: root.data.name; font-size: Theme.text-lg; font-weight: Theme.medium; overflow: elide; horizontal-stretch: 1; }
-                if root.data.active: Badge { text: Tr.t("market.active"); tone: success; }
-                if root.data.installed && !root.data.enabled: Badge { text: Tr.t("market.disabled"); }
-                VerticalLayout {
-                    alignment: center;
-                    visible: root.data.installed;
-                    width: root.data.installed ? 36px : 0px;
-                    enable := Switch {
-                        checked: root.data.enabled;
-                        enabled: !Marketplace.busy && root.data.installed;
-                        label: Tr.named(root.data.enabled ? "market.disableAria" : "market.enableAria", root.data.name);
-                        toggled(v) => { Marketplace.set-enabled(root.data.id, v); }
-                    }
-                }
-            }
-            Muted { text: root.data.description; wrap: word-wrap; overflow: elide; height: 52px; vertical-alignment: top; }
-            // An update that also reads something needs the space below for that.
-            Muted {
-                property <bool> updating: root.data.update && root.data.reads != "";
-                text: self.updating ? root.data.update-text : root.data.author;
-                color: self.updating ? Theme.warning : Theme.muted-foreground;
+        Muted { text: root.data.description; wrap: word-wrap; overflow: elide; height: 34px; vertical-alignment: top; }
+        // What the effect may read, an update or the progress of an installation.
+        Rectangle {
+            height: 16px;
+            if root.data.working: VerticalLayout { alignment: center; Progress { value: root.data.progress; } }
+            if !root.data.working: Text {
+                width: parent.width;
+                text: root.data.reads != "" ? root.data.reads : root.data.update-text;
+                color: root.data.reads != "" ? Theme.muted-foreground : Theme.warning;
                 font-size: Theme.text-xs;
                 overflow: elide;
-                height: 16px;
             }
-            Rectangle {
-                height: 30px;
-                if root.data.working: VerticalLayout {
-                    spacing: 6px;
-                    alignment: center;
-                    Muted { text: root.data.progress-text; font-size: Theme.text-xs; }
-                    Progress { value: root.data.progress; }
-                }
-                if !root.data.working && root.data.reads != "": Muted { width: parent.width; height: parent.height; text: root.data.reads; font-size: Theme.text-xs; wrap: word-wrap; vertical-alignment: center; }
-                if !root.data.working && root.data.update && root.data.reads == "": Muted { width: parent.width; height: parent.height; text: root.data.update-text; color: Theme.warning; overflow: elide; }
+            if !root.data.working && root.data.reads != "": TipSpot { text: root.data.reads; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            height: 30px;
+            if root.data.working: Muted { text: root.data.progress-text; font-size: Theme.text-xs; }
+            if root.data.working && root.data.cancellable: Button { small: true; icon: Icons.x; text: Tr.t("market.cancel"); clicked => { Marketplace.cancel(); } }
+            if !root.data.working && (!root.data.installed || root.data.update): Button {
+                small: true;
+                variant: root.data.update ? ButtonVariant.primary : ButtonVariant.outline;
+                icon: Icons.download;
+                text: root.data.update ? Tr.t("market.update") : Tr.t("market.install");
+                label: self.text + " " + root.data.name + (root.data.update ? ", " + root.data.update-text : "");
+                enabled: !Marketplace.busy;
+                clicked => { Marketplace.install(root.data.id); }
             }
-            HorizontalLayout {
-                spacing: 8px;
-                height: 30px;
-                if root.data.working && root.data.cancellable: Button { small: true; icon: Icons.x; text: Tr.t("market.cancel"); clicked => { Marketplace.cancel(); } }
-                if !root.data.working && (!root.data.installed || root.data.update): Button {
-                    small: true;
-                    variant: secondary;
-                    icon: Icons.download;
-                    text: root.data.update ? Tr.t("market.update") : Tr.t("market.install");
-                    label: self.text + " " + root.data.name;
-                    enabled: !Marketplace.busy;
-                    clicked => { Marketplace.install(root.data.id); }
-                }
-                if !root.data.working && root.data.installed && !root.data.active: Button {
-                    small: true;
-                    icon: Icons.play;
-                    text: Tr.t("market.activate");
-                    label: self.text + " " + root.data.name;
-                    enabled: !Marketplace.busy && root.data.enabled;
-                    clicked => { Marketplace.activate(root.data.id); }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                if !root.data.working && root.data.installed: Button {
-                    small: true;
-                    variant: ghost;
-                    icon: Icons.trash-2;
-                    label: Tr.named("market.uninstall", root.data.name);
-                    enabled: !Marketplace.busy;
-                    clicked => { Marketplace.uninstall(root.data.id); }
-                }
+            if !root.data.working && root.data.installed && !root.data.active: Button {
+                small: true;
+                icon: Icons.play;
+                text: Tr.t("market.activate");
+                label: self.text + " " + root.data.name;
+                enabled: !Marketplace.busy && root.data.enabled;
+                clicked => { Marketplace.activate(root.data.id); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if !root.data.working && root.data.installed: DeleteButton {
+                question: Tr.t("common.deleteConfirm");
+                label: Tr.named("market.uninstall", root.data.name);
+                enabled: !Marketplace.busy;
+                clicked => { Marketplace.uninstall(root.data.id); }
             }
         }
     }
 }
 
 component Grid inherits Rectangle {
-    property <int> columns: max(1, Math.floor((self.width + 16px) / 316px));
+    property <int> columns: max(1, Math.floor((self.width + 16px) / 296px));
     property <length> cell: (self.width - (columns - 1) * 16px) / columns;
-    height: Math.ceil(Marketplace.cards.length / columns) * 286px - 16px;
+    height: Math.ceil(Marketplace.cards.length / columns) * 178px - 16px;
     vertical-stretch: 0;
     for card[i] in Marketplace.cards: Tile {
         x: mod(i, root.columns) * (root.cell + 16px);
-        y: Math.floor(i / root.columns) * 286px;
+        y: Math.floor(i / root.columns) * 178px;
         width: root.cell;
         data: card;
     }
@@ -188,10 +170,9 @@ component Grid inherits Rectangle {
 export component MarketplacePage inherits VerticalLayout {
     PageHeader {
         title: Tr.t("nav.marketplace");
-        description: Tr.t("nav.marketplace.hint");
         if Marketplace.available: VerticalLayout {
             alignment: center;
-            Button { variant: primary; icon: Icons.refresh-cw; text: Tr.t("market.check"); enabled: !Marketplace.busy; clicked => { Marketplace.refresh(); } }
+            Button { icon: Icons.refresh-cw; label: Tr.t("market.check"); enabled: !Marketplace.busy; clicked => { Marketplace.refresh(); } }
         }
     }
     if Marketplace.available: HorizontalLayout {
@@ -212,7 +193,7 @@ export component MarketplacePage inherits VerticalLayout {
             selected <=> Marketplace.filter;
             picked => { Marketplace.changed-view(); }
         }
-        Muted { text: Marketplace.installed-count; horizontal-stretch: 1; horizontal-alignment: right; overflow: elide; }
+        Rectangle { horizontal-stretch: 1; }
     }
     Scroll {
         if !Marketplace.connected: EmptyState { icon: Icons.plug; title: Tr.t("shell.offline.title"); }

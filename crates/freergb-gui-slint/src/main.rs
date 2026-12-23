@@ -88,9 +88,10 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
     let shell = ui.global::<Shell>();
     let connected = ctx.slice("connection")["connected"] == true;
     let diagnostics = ctx.slice("diagnostics");
+    shell.set_offline(!connected);
     if !connected {
         shell.set_hardware_held(false);
-        shell.set_banner(t("shell.offline.title").into());
+        shell.set_banner("".into());
         return;
     }
     let held = diagnostics["hardware_held"] == true;

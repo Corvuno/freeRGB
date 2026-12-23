@@ -39,6 +39,110 @@ export component FocusRing inherits Rectangle {
     }
 }
 
+// The tooltip on screen. Slint's own `Tooltip` runs out of the window at its
+// edges; this one is placed by `TipLayer`, which every window has once, on top.
+export global Tips {
+    in-out property <string> text;
+    // Middle and vertical extent of what the text belongs to.
+    in-out property <length> x;
+    in-out property <length> top;
+    in-out property <length> bottom;
+    in-out property <bool> shown;
+}
+
+// Shows `text` after `active` held for a moment. Fills its parent.
+export component TipFor inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    property <bool> open;
+    width: 100%;
+    height: 100%;
+    changed active => {
+        if (!root.active && root.open) { root.open = false; Tips.shown = false; }
+    }
+    Timer {
+        interval: 450ms;
+        running: root.active && !root.open && root.text != "";
+        triggered => {
+            root.open = true;
+            Tips.text = root.text;
+            Tips.x = root.absolute-position.x + root.width / 2;
+            Tips.top = root.absolute-position.y;
+            Tips.bottom = root.absolute-position.y + root.height;
+            Tips.shown = true;
+        }
+    }
+}
+
+// The same for something that is not a control itself.
+export component TipSpot inherits TouchArea {
+    in property <string> text;
+    width: 100%;
+    height: 100%;
+    TipFor { text: root.text; active: root.has-hover; }
+}
+
+export component TipLayer inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    // The element may have gone while its tooltip was open.
+    Timer { interval: 12s; running: Tips.shown; triggered => { Tips.shown = false; } }
+    if Tips.shown: Rectangle {
+        width: min(300px, measure.preferred-width + 20px);
+        height: words.preferred-height + 14px;
+        x: clamp(Tips.x - self.width / 2, 8px, root.width - self.width - 8px);
+        y: Tips.bottom + 6px + self.height > root.height - 4px ? Tips.top - self.height - 6px : Tips.bottom + 6px;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.popover;
+        drop-shadow-blur: 10px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000040;
+        words := Text {
+            x: 10px;
+            y: 7px;
+            width: parent.width - 20px;
+            text: Tips.text;
+            color: Theme.foreground;
+            font-size: Theme.text-xs;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        // Measures the text on one line; the visible one wraps.
+        measure := Text { visible: false; text: Tips.text; font-size: Theme.text-xs; }
+    }
+}
+
+// An icon that carries a value or state, named by its tooltip.
+export component IconMark inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <color> ink: Theme.muted-foreground;
+    in property <length> size: 16px;
+    width: size;
+    height: size;
+    accessible-role: image;
+    accessible-label: label;
+    Icon { source: root.icon; color: root.ink; size: root.size; }
+    TipSpot { text: root.label; }
+}
+
+// Explanation behind an icon: shown on hover and on keyboard focus.
+export component Info inherits Rectangle {
+    in property <string> text;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    accessible-role: button;
+    accessible-label: text;
+    Icon { size: 15px; source: Icons.info; color: touch.has-hover ? Theme.foreground : Theme.muted-foreground; }
+    touch := TouchArea { mouse-cursor: help; }
+    scope := FocusScope { focus-on-click: false; }
+    FocusRing { shown: scope.has-focus; radius: 10px; }
+    TipFor { text: root.text; active: touch.has-hover || scope.has-focus; }
+}
+
 export enum ButtonVariant { primary, secondary, outline, ghost, destructive }
 
 export component Button inherits Rectangle {
@@ -104,6 +208,35 @@ export component Button inherits Rectangle {
         }
     }
     FocusRing { shown: scope.has-focus; }
+    if root.icon-only: TipFor { text: root.label; active: (touch.has-hover && !touch.pressed) || scope.has-focus; }
+}
+
+// Trash icon that asks once more on the button itself before it deletes.
+export component DeleteButton inherits Rectangle {
+    in property <string> label;
+    // "Delete?" in the language of the application.
+    in property <string> question;
+    in property <bool> enabled: true;
+    callback clicked;
+    property <bool> asking;
+    height: 30px;
+    width: inner.preferred-width;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    inner := HorizontalLayout {
+        Button {
+            small: true;
+            variant: root.asking ? ButtonVariant.destructive : ButtonVariant.ghost;
+            icon: root.asking ? @image-url("") : Icons.trash-2;
+            text: root.asking ? root.question : "";
+            label: root.asking ? root.question + " " + root.label : root.label;
+            enabled: root.enabled;
+            clicked => {
+                if (root.asking) { root.asking = false; root.clicked(); } else { root.asking = true; }
+            }
+        }
+    }
+    Timer { interval: 4s; running: root.asking; triggered => { root.asking = false; } }
 }
 
 export component Card inherits Rectangle {
@@ -117,6 +250,8 @@ export component Card inherits Rectangle {
 export component Section inherits Card {
     in property <string> title;
     in property <string> description;
+    // Longer explanation, shown on demand behind an icon next to the title.
+    in property <string> hint;
     in property <length> gap: 14px;
     vertical-stretch: 0;
     VerticalLayout {
@@ -124,12 +259,18 @@ export component Section inherits Card {
         spacing: root.gap;
         if root.title != "": VerticalLayout {
             spacing: 4px;
-            Text {
-                text: root.title;
-                color: Theme.foreground;
-                font-size: Theme.text-lg;
-                font-weight: Theme.medium;
-                accessible-role: text;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: root.title;
+                    color: Theme.foreground;
+                    font-size: Theme.text-lg;
+                    font-weight: Theme.medium;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+                if root.hint != "": Info { text: root.hint; }
             }
             if root.description != "": Muted { text: root.description; wrap: word-wrap; }
         }
@@ -329,6 +470,7 @@ export component Switch inherits Rectangle {
 export component SwitchRow inherits HorizontalLayout {
     in property <string> title;
     in property <string> description;
+    in property <string> hint;
     in-out property <bool> checked;
     in property <bool> enabled: true;
     callback toggled(bool);
@@ -337,7 +479,12 @@ export component SwitchRow inherits HorizontalLayout {
         horizontal-stretch: 1;
         spacing: 2px;
         alignment: center;
-        Txt { text: root.title; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Txt { text: root.title; wrap: word-wrap; }
+            if root.hint != "": Info { text: root.hint; }
+        }
         if root.description != "": Muted { text: root.description; wrap: word-wrap; }
     }
     VerticalLayout {
@@ -502,6 +649,8 @@ export component Select inherits Rectangle {
 // Segmented control (shadcn Tabs).
 export component Tabs inherits Rectangle {
     in property <[string]> options;
+    // One per option, or none.
+    in property <[image]> icons;
     in-out property <int> selected;
     callback picked(int);
     height: 36px;
@@ -524,6 +673,11 @@ export component Tabs inherits Rectangle {
             HorizontalLayout {
                 padding-left: 12px;
                 padding-right: 12px;
+                spacing: 7px;
+                if i < root.icons.length: VerticalLayout {
+                    alignment: center;
+                    Icon { size: 15px; source: root.icons[i]; color: i == root.selected ? Theme.foreground : Theme.muted-foreground; }
+                }
                 Text {
                     text: option;
                     color: i == root.selected ? Theme.foreground : Theme.muted-foreground;
@@ -561,6 +715,7 @@ export component Progress inherits Rectangle {
 export component Scroll inherits Rectangle {
     in property <length> pad: 28px;
     in property <length> pad-top: 4px;
+    in property <length> pad-end: pad;
     vertical-stretch: 1;
     flick := Flickable {
         width: 100%;
@@ -570,7 +725,7 @@ export component Scroll inherits Rectangle {
         content := VerticalLayout {
             width: parent.width;
             padding-left: root.pad;
-            padding-right: root.pad;
+            padding-right: root.pad-end;
             padding-top: root.pad-top;
             padding-bottom: 28px;
             spacing: 16px;
@@ -596,27 +751,30 @@ export component Scroll inherits Rectangle {
     }
 }
 
+// Same height on every page and tab, so nothing jumps while switching.
 export component PageHeader inherits HorizontalLayout {
     in property <string> title;
-    in property <string> description;
+    in property <string> hint;
     padding-left: 28px;
     padding-right: 28px;
     padding-top: 24px;
     padding-bottom: 16px;
     spacing: 12px;
+    height: 76px;
     vertical-stretch: 0;
-    VerticalLayout {
+    HorizontalLayout {
         horizontal-stretch: 1;
-        alignment: center;
-        spacing: 3px;
+        alignment: start;
+        spacing: 10px;
         Text {
             text: root.title;
             color: Theme.foreground;
             font-size: Theme.text-title;
             font-weight: Theme.medium;
             letter-spacing: -0.4px;
+            vertical-alignment: center;
         }
-        if root.description != "": Muted { text: root.description; overflow: elide; font-size: Theme.text; }
+        if root.hint != "": VerticalLayout { alignment: center; Info { text: root.hint; } }
     }
     @children
 }
@@ -635,7 +793,7 @@ export component EmptyState inherits Rectangle {
         alignment: center;
         HorizontalLayout { alignment: center; Icon { size: 24px; source: root.icon; color: Theme.muted-foreground; } }
         Txt { text: root.title; font-weight: Theme.medium; horizontal-alignment: center; }
-        Muted { text: root.text; wrap: word-wrap; horizontal-alignment: center; }
+        if root.text != "": Muted { text: root.text; wrap: word-wrap; horizontal-alignment: center; }
     }
 }
 

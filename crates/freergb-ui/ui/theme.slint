@@ -27,6 +27,9 @@ export global Theme {
     // The preview stage is a dark room in both themes, so light looks like light.
     out property <color> stage: #050506;
 
+    // The desk below the drawn devices: neutral, so only their light has colour.
+    out property <color> desk: dark ? #111113 : #ececef;
+
     out property <length> radius-sm: 6px;
     out property <length> radius: 8px;
     out property <length> radius-card: 12px;

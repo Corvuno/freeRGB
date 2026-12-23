@@ -1,7 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Badge, Tone } from "@freergb/kit.slint";
+import { TipLayer, Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Badge, Tone } from "@freergb/kit.slint";
 import { Lighting, Screen, LightingPage } from "lighting.slint";
 import { Devices, DevicesPage } from "devices.slint";
 import { Cooling, CoolingPage } from "cooling.slint";
@@ -29,6 +29,8 @@ export global Shell {
     in-out property <int> page;
     // Banner above every page: other RGB software running, service offline.
     in property <string> banner;
+    // The service does not answer; only the settings make sense then.
+    in property <bool> offline;
     // Hardware stays closed after two starts the computer did not survive.
     in property <bool> hardware-held;
     callback allow-hardware();
@@ -111,7 +113,7 @@ export component AppWindow inherits Window {
                     Txt { text: "freeRGB"; font-weight: Theme.medium; font-size: Theme.text-lg; }
                 }
                 NavItem { icon: Icons.lightbulb; text: Tr.t("nav.lighting"); page: 0; }
-                NavItem { icon: Icons.keyboard; text: Tr.t("nav.devices"); page: 1; }
+                NavItem { icon: Icons.computer; text: Tr.t("nav.devices"); page: 1; }
                 NavItem { icon: Icons.bookmark; text: Tr.t("nav.profiles"); page: 2; }
                 Rectangle { height: 12px; }
                 NavItem { icon: Icons.fan; text: Tr.t("nav.cooling"); page: 3; }
@@ -137,13 +139,22 @@ export component AppWindow inherits Window {
                     if Shell.hardware-held: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("startup.allow"); clicked => { Shell.allow-hardware(); } } }
                 }
             }
-            if Shell.page == 0: LightingPage { vertical-stretch: 1; }
-            if Shell.page == 1: DevicesPage { vertical-stretch: 1; }
-            if Shell.page == 2: ProfilesPage { vertical-stretch: 1; }
-            if Shell.page == 3: CoolingPage { vertical-stretch: 1; }
-            if Shell.page == 4: MonitoringPage { vertical-stretch: 1; }
-            if Shell.page == 5: MacrosPage { vertical-stretch: 1; }
-            if Shell.page == 6: MarketplacePage { vertical-stretch: 1; }
+            if Shell.offline && Shell.page != 7: VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                padding: 28px;
+                spacing: 8px;
+                HorizontalLayout { alignment: center; Icon { size: 28px; source: Icons.plug; color: Theme.muted-foreground; } }
+                Txt { text: Tr.t("shell.offline.title"); font-size: Theme.text-lg; font-weight: Theme.medium; horizontal-alignment: center; accessible-role: text; }
+                Muted { text: Tr.t("shell.offline.hint"); horizontal-alignment: center; wrap: word-wrap; accessible-role: text; }
+            }
+            if Shell.page == 0 && !Shell.offline: LightingPage { vertical-stretch: 1; }
+            if Shell.page == 1 && !Shell.offline: DevicesPage { vertical-stretch: 1; }
+            if Shell.page == 2 && !Shell.offline: ProfilesPage { vertical-stretch: 1; }
+            if Shell.page == 3 && !Shell.offline: CoolingPage { vertical-stretch: 1; }
+            if Shell.page == 4 && !Shell.offline: MonitoringPage { vertical-stretch: 1; }
+            if Shell.page == 5 && !Shell.offline: MacrosPage { vertical-stretch: 1; }
+            if Shell.page == 6 && !Shell.offline: MarketplacePage { vertical-stretch: 1; }
             if Shell.page == 7: SettingsPage { vertical-stretch: 1; }
         }
     }
@@ -172,4 +183,6 @@ export component AppWindow inherits Window {
             Txt { text: Shell.toast; wrap: word-wrap; font-size: Theme.text-sm; accessible-role: text; }
         }
     }
+
+    TipLayer { }
 }

@@ -91,6 +91,20 @@ pub fn number(value: f64, unit: &str) -> String {
     }
 }
 
+/// One spelling for a unit that drivers write in several ways.
+pub fn unit(unit: &str) -> &str {
+    if unit.eq_ignore_ascii_case("rpm") {
+        "RPM"
+    } else {
+        unit
+    }
+}
+
+/// Short form for lists, such as `1180 RPM`.
+pub fn with_unit(value: f64, name: &str) -> String {
+    format!("{value:.0} {}", unit(name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,16 +1,18 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Slider, SliderField, Input, PageHeader, Scroll, Badge, Tone,
-    EmptyState, Tabs, Progress, Separator } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Slider, Input, PageHeader, Scroll, Badge, Tone,
+    EmptyState, Tabs, Progress, TipSpot, DeleteButton } from "@freergb/kit.slint";
 import { HeadersTab } from "headers.slint";
 import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
 
-export struct SensorRow { name: string, value: string }
+export struct SensorRow { name: string, value: string, unit: string }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
     fault: string, brightness: float, sensors: [SensorRow],
     x: float, y: float, w: float, h: float,
+    // Place of the name below those of other devices at the same spot.
+    slot: int,
     // Mirrored in the device's own directions first, then turned clockwise.
     rotation: int, flip-x: bool, flip-y: bool,
     // Link for a fault report on devices nobody has tested yet, else empty.
@@ -27,13 +29,13 @@ export struct SetupRow {
 export global Devices {
     in property <[DeviceRow]> rows;
     in property <[SetupRow]> setup;
-    in property <string> summary;
     in-out property <int> tab;
     in-out property <int> picked: 0;
     in property <image> canvas;
     callback set-brightness(string, float);
     callback set-region(int, float, float, float, float, bool);
     callback turn(int, Turn);
+    callback arrange();
     in property <[string]> layouts;
     in property <bool> can-save-layouts;
     callback save-layout(string);
@@ -45,19 +47,21 @@ export global Devices {
     callback setup-forget(string);
 }
 
+export global Kinds {
+    public pure function icon(kind: string) -> image {
+        return kind == "Keyboard" || kind == "keyboard" ? Icons.keyboard : kind == "Mouse" || kind == "mouse" ? Icons.mouse
+            : kind == "FanHub" || kind == "Cooler" ? Icons.fan : kind == "Memory" ? Icons.memory-stick
+            : kind == "Headset" || kind == "headset" ? Icons.headphones : kind == "LightingController" ? Icons.lightbulb : Icons.cpu;
+    }
+}
+
 export component KindIcon inherits Rectangle {
     in property <string> kind;
     width: 40px;
     height: 40px;
     border-radius: Theme.radius;
     background: Theme.muted;
-    Icon {
-        size: 20px;
-        color: Theme.muted-foreground;
-        source: kind == "Keyboard" || kind == "keyboard" ? Icons.keyboard : kind == "Mouse" || kind == "mouse" ? Icons.mouse
-            : kind == "FanHub" || kind == "Cooler" ? Icons.fan : kind == "Memory" ? Icons.memory-stick
-            : kind == "Headset" || kind == "headset" ? Icons.headphones : kind == "LightingController" ? Icons.lightbulb : Icons.cpu;
-    }
+    Icon { size: 20px; color: Theme.muted-foreground; source: Kinds.icon(root.kind); }
 }
 
 component Untested inherits HorizontalLayout {
@@ -67,6 +71,36 @@ component Untested inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         Button { small: true; variant: ghost; icon: Icons.external-link; text: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
+    }
+}
+
+// Readings side by side; the icon says what is measured, its tooltip which one.
+component Sensors inherits Rectangle {
+    in property <[SensorRow]> sensors;
+    property <int> columns: max(1, floor((self.width + 8px) / 108px));
+    property <length> cell: (self.width - (columns - 1) * 8px) / columns;
+    height: ceil(sensors.length / columns) * 36px - 8px;
+    vertical-stretch: 0;
+    for sensor[i] in root.sensors: Rectangle {
+        x: mod(i, root.columns) * (root.cell + 8px);
+        y: floor(i / root.columns) * 36px;
+        width: root.cell;
+        height: 28px;
+        border-radius: Theme.radius-sm;
+        background: Theme.muted;
+        accessible-role: text;
+        accessible-label: sensor.name + ": " + sensor.value;
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 14px; color: Theme.muted-foreground; source: sensor.unit == "°C" ? Icons.thermometer : sensor.unit == "RPM" ? Icons.fan : sensor.unit == "%" ? Icons.gauge : Icons.activity; }
+            }
+            Txt { text: sensor.value; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; accessible-role: none; }
+        }
+        TipSpot { text: sensor.name; }
     }
 }
 
@@ -86,26 +120,24 @@ component DeviceCard inherits Card {
                 Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
                 Muted { text: root.data.detail; overflow: elide; }
             }
-            VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
+            // Connected is the normal case and needs no words.
+            if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
             VerticalLayout {
                 alignment: center;
-                Button { small: true; variant: ghost; icon: Icons.zap; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
+                Button { small: true; variant: ghost; icon: Icons.flashlight; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
             }
             // Only devices the user entered have settings.
             if root.data.network: VerticalLayout {
                 alignment: center;
-                Button { small: true; variant: ghost; icon: Icons.settings; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } }
+                Button { small: true; variant: ghost; icon: Icons.pencil; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } }
             }
         }
-        for sensor in root.data.sensors: HorizontalLayout {
-            Muted { text: sensor.name; horizontal-stretch: 1; overflow: elide; }
-            Txt { text: sensor.value; font-size: Theme.text-sm; }
-        }
+        if root.data.sensors.length > 0: Sensors { sensors: root.data.sensors; }
         if root.data.report != "": Untested { report: root.data.report; }
         if root.data.fault != "": Text { text: root.data.fault; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
         HorizontalLayout {
             spacing: 12px;
-            VerticalLayout { alignment: center; Icon { source: Icons.sun; color: Theme.muted-foreground; } }
+            VerticalLayout { alignment: center; Icon { source: Icons.sun-dim; color: Theme.muted-foreground; } }
             slider := Slider {
                 label: Tr.t("lighting.brightness");
                 value: root.data.brightness;
@@ -136,120 +168,157 @@ component SetupCard inherits Card {
         VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
         if root.data.can-start: VerticalLayout { alignment: center; Button { variant: primary; small: true; text: Tr.t("setup.wizard.setUp"); clicked => { Devices.setup-start(root.data.key); } } }
         if root.data.can-retry: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("setup.card.retry"); clicked => { Devices.setup-retry(root.data.key); } } }
-        if root.data.can-forget: VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.t("setup.card.forgetConfirm"); clicked => { Devices.setup-forget(root.data.key); } } }
+        if root.data.can-forget: VerticalLayout { alignment: center; DeleteButton { question: Tr.t("setup.card.forgetConfirm"); label: Tr.named("setup.card.forget", root.data.name); clicked => { Devices.setup-forget(root.data.key); } } }
+    }
+}
+
+// Moves one device on the stage while the pointer is held.
+component Mover inherits TouchArea {
+    in property <int> index;
+    in property <DeviceRow> data;
+    in property <length> stage-width;
+    in property <length> stage-height;
+    callback grabbed;
+    mouse-cursor: self.pressed ? grabbing : grab;
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down) { Devices.picked = root.index; root.grabbed(); }
+        if (e.kind == PointerEventKind.up) { Devices.set-region(root.index, root.data.x, root.data.y, root.data.w, root.data.h, true); }
+    }
+    moved => {
+        if (self.pressed) {
+            Devices.set-region(root.index, root.data.x + (self.mouse-x - self.pressed-x) / root.stage-width,
+                root.data.y + (self.mouse-y - self.pressed-y) / root.stage-height, root.data.w, root.data.h, false);
+        }
     }
 }
 
 component LayoutTab inherits HorizontalLayout {
+    property <DeviceRow> d: Devices.rows[Devices.picked];
     padding-left: 28px;
     padding-right: 28px;
+    padding-top: 4px;
     padding-bottom: 28px;
     spacing: 16px;
     room := Rectangle {
         horizontal-stretch: 1;
         border-radius: Theme.radius-card;
-        background: Theme.stage;
-        border-width: 1px;
-        border-color: Theme.border;
+        background: Theme.desk;
         clip: true;
+        // The running effect, spread the way the devices pick it up.
         Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: smooth; opacity: 0.35; }
         for d[i] in Devices.rows: Rectangle {
-            property <bool> active: i == Devices.picked;
             x: d.x * room.width;
             y: d.y * room.height;
             width: d.w * room.width;
             height: d.h * room.height;
             border-radius: Theme.radius;
-            background: #09090b.with-alpha(0.72);
-            border-width: active ? 2px : 1px;
-            border-color: active ? #fafafa : #71717a;
-            accessible-role: button;
-            accessible-label: d.name;
-            accessible-action-default => { Devices.picked = i; }
-            Text { x: 10px; y: 8px; width: parent.width - 20px; text: d.name; color: #fafafa; font-size: Theme.text-sm; font-weight: Theme.medium; overflow: elide; }
-            // Points to the top of the device once it no longer is at the top.
-            if d.rotation != 0 || d.flip-y: Icon {
-                x: 10px;
-                y: 28px;
-                source: Icons.arrow-up;
-                color: #a1a1aa;
-                transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg;
-            }
-            move := TouchArea {
-                mouse-cursor: self.pressed ? grabbing : grab;
-                pointer-event(e) => {
-                    if (e.kind == PointerEventKind.down) { Devices.picked = i; keys.focus(); }
-                    if (e.kind == PointerEventKind.up) { Devices.set-region(i, d.x, d.y, d.w, d.h, true); }
-                }
-                moved => {
-                    if (self.pressed) {
-                        Devices.set-region(i, d.x + (self.mouse-x - self.pressed-x) / room.width,
-                            d.y + (self.mouse-y - self.pressed-y) / room.height, d.w, d.h, false);
-                    }
-                }
-            }
+            border-width: 1px;
+            border-color: Theme.foreground.with-alpha(0.35);
+            background: Theme.background.with-alpha(0.25);
+            Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+        }
+        // The chosen device lies above the others, so it can always be moved.
+        if Devices.picked < Devices.rows.length: Rectangle {
+            x: root.d.x * room.width;
+            y: root.d.y * room.height;
+            width: root.d.w * room.width;
+            height: root.d.h * room.height;
+            border-radius: Theme.radius;
+            border-width: 2px;
+            border-color: Theme.primary;
+            background: Theme.primary.with-alpha(0.08);
+            Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
             Rectangle {
-                x: parent.width - 16px; y: parent.height - 16px;
-                width: 12px; height: 12px;
+                x: parent.width - 18px;
+                y: parent.height - 18px;
+                width: 12px;
+                height: 12px;
                 border-radius: 3px;
-                background: parent.active ? #fafafa : #71717a;
+                background: Theme.primary;
                 TouchArea {
-                    x: -4px; y: -4px; width: 20px; height: 20px;
+                    x: -6px;
+                    y: -6px;
+                    width: 24px;
+                    height: 24px;
                     mouse-cursor: nwse-resize;
                     pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) { Devices.picked = i; }
-                        if (e.kind == PointerEventKind.up) { Devices.set-region(i, d.x, d.y, d.w, d.h, true); }
+                        if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
                     }
                     moved => {
                         if (self.pressed) {
-                            Devices.set-region(i, d.x, d.y, d.w + (self.mouse-x - self.pressed-x) / room.width,
-                                d.h + (self.mouse-y - self.pressed-y) / room.height, false);
+                            Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + (self.mouse-x - self.pressed-x) / room.width,
+                                root.d.h + (self.mouse-y - self.pressed-y) / room.height, false);
                         }
                     }
                 }
             }
         }
+        for d[i] in Devices.rows: Rectangle {
+            property <bool> active: i == Devices.picked;
+            width: min(name.preferred-width, room.width - 16px);
+            x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
+            y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
+            height: 28px;
+            border-radius: Theme.radius-sm;
+            background: active ? Theme.primary : Theme.popover;
+            border-width: active ? 0px : 1px;
+            border-color: Theme.border;
+            accessible-role: button;
+            accessible-label: d.name;
+            accessible-action-default => { Devices.picked = i; }
+            name := HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                spacing: 7px;
+                VerticalLayout { alignment: center; Icon { size: 14px; source: Kinds.icon(d.kind); color: active ? Theme.primary-foreground : Theme.muted-foreground; } }
+                Text { text: d.name; color: active ? Theme.primary-foreground : Theme.foreground; font-size: Theme.text-xs; font-weight: Theme.medium; vertical-alignment: center; overflow: elide; }
+                // Points to the top of the device once it no longer is at the top.
+                if d.rotation != 0 || d.flip-y: VerticalLayout {
+                    alignment: center;
+                    Icon { size: 14px; source: Icons.arrow-up; color: active ? Theme.primary-foreground : Theme.muted-foreground; transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg; }
+                }
+            }
+            Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+        }
         keys := FocusScope {
             focus-on-click: false;
+            function shift(x: float, y: float) { Devices.set-region(Devices.picked, root.d.x + x, root.d.y + y, root.d.w, root.d.h, true); }
+            function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
             key-pressed(e) => {
                 if (Devices.picked >= Devices.rows.length) { return reject; }
-                if (e.text == Key.LeftArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x - 0.01, Devices.rows[Devices.picked].y, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
-                if (e.text == Key.RightArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x + 0.01, Devices.rows[Devices.picked].y, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
-                if (e.text == Key.UpArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x, Devices.rows[Devices.picked].y - 0.01, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
-                if (e.text == Key.DownArrow) { Devices.set-region(Devices.picked, Devices.rows[Devices.picked].x, Devices.rows[Devices.picked].y + 0.01, Devices.rows[Devices.picked].w, Devices.rows[Devices.picked].h, true); return accept; }
+                // Shift changes the size instead of the place.
+                if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
+                if (e.text == Key.RightArrow) { if (e.modifiers.shift) { grow(0.01, 0); } else { shift(0.01, 0); } return accept; }
+                if (e.text == Key.UpArrow) { if (e.modifiers.shift) { grow(0, -0.01); } else { shift(0, -0.01); } return accept; }
+                if (e.text == Key.DownArrow) { if (e.modifiers.shift) { grow(0, 0.01); } else { shift(0, 0.01); } return accept; }
                 reject
             }
         }
+        FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
     }
     VerticalLayout {
-        width: 284px;
+        width: 268px;
         alignment: start;
         spacing: 16px;
         if Devices.picked < Devices.rows.length: Section {
-            property <DeviceRow> d: Devices.rows[Devices.picked];
-            title: d.name;
-            description: d.detail;
-            SliderField { label: Tr.t("layout.left"); value: d.x; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, v, d.y, d.w, d.h, true); } }
-            SliderField { label: Tr.t("layout.top"); value: d.y; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, v, d.w, d.h, true); } }
-            SliderField { label: Tr.t("layout.width"); minimum: 0.05; value: d.w; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, d.y, v, d.h, true); } }
-            SliderField { label: Tr.t("layout.height"); minimum: 0.05; value: d.h; value-text: Math.round(self.value * 100) + " %"; changed(v) => { Devices.set-region(Devices.picked, d.x, d.y, d.w, v, true); } }
+            title: root.d.name;
             HorizontalLayout {
                 spacing: 8px;
                 Button { icon: Icons.rotate-cw; label: Tr.t("layout.turn"); clicked => { Devices.turn(Devices.picked, Turn.clockwise); } }
                 Button { icon: Icons.flip-horizontal-2; label: Tr.t("layout.mirrorX"); clicked => { Devices.turn(Devices.picked, Turn.mirror-x); } }
                 Button { icon: Icons.flip-vertical-2; label: Tr.t("layout.mirrorY"); clicked => { Devices.turn(Devices.picked, Turn.mirror-y); } }
+                Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
                 Rectangle { horizontal-stretch: 1; }
             }
-            Button { text: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
         }
         if Devices.can-save-layouts && Devices.rows.length > 0: Section {
             title: Tr.t("layout.saved");
-            description: Tr.t("layout.saved.hint");
+            hint: Tr.t("layout.saved.hint");
             for name in Devices.layouts: HorizontalLayout {
                 spacing: 4px;
                 Button { small: true; variant: ghost; icon: Icons.bookmark; text: name; label: Tr.named("profileview.load", name); clicked => { Devices.load-layout(name); } }
                 Rectangle { horizontal-stretch: 1; }
-                Button { small: true; variant: ghost; icon: Icons.trash-2; label: Tr.named("profileview.delete", name); clicked => { Devices.delete-layout(name); } }
+                DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("profileview.delete", name); clicked => { Devices.delete-layout(name); } }
             }
             HorizontalLayout {
                 spacing: 8px;
@@ -276,7 +345,7 @@ component AbsentStrip inherits Card {
             Muted { text: root.data.detail; overflow: elide; }
         }
         VerticalLayout { alignment: center; Badge { text: Tr.t("devices.status.disconnected"); } }
-        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.settings; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } } }
+        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.pencil; label: root.data.name + " · " + Tr.t("nav.settings"); clicked => { Strips.edit(root.data.id); } } }
     }
 }
 
@@ -284,7 +353,11 @@ export component DevicesPage inherits Rectangle {
     VerticalLayout {
         PageHeader {
             title: Tr.t("devices.title");
-            description: Devices.tab == 0 ? Devices.summary : Devices.tab == 2 ? Tr.t("mainboardRgb.hint") : "";
+            hint: Devices.tab == 1 ? Tr.t("layout.description") : "";
+            if Devices.tab == 1 && Devices.rows.length > 0: VerticalLayout {
+                alignment: center;
+                Button { icon: Icons.layout-dashboard; text: Tr.t("layout.arrange"); clicked => { Devices.arrange(); } }
+            }
             if Devices.tab == 0 && Strips.available: VerticalLayout {
                 alignment: center;
                 Button { icon: Icons.plus; text: Tr.t("network.add"); clicked => { Strips.add(); } }
@@ -316,7 +389,8 @@ export component DevicesPage inherits Rectangle {
             for strip in Strips.absent: AbsentStrip { data: strip; }
             KeyboardSection { }
         }
-        if Devices.tab == 1: LayoutTab { vertical-stretch: 1; }
+        if Devices.tab == 1 && Devices.rows.length > 0: LayoutTab { vertical-stretch: 1; }
+        if Devices.tab == 1 && Devices.rows.length == 0: Scroll { EmptyState { icon: Icons.plug; title: Tr.t("layout.empty.title"); text: Tr.t("layout.empty.text"); } }
         if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
     }
     if Strips.open: StripDialog { width: 100%; height: 100%; }

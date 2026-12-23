@@ -98,8 +98,9 @@ fn card(sensor: &Sensor, live: bool, state: &State) -> SensorCard {
             .value
             .map_or_else(|| "–".to_owned(), |v| sensors::number(v, &sensor.unit))
             .into(),
-        unit: sensor.unit.as_str().into(),
-        range: range(&state.history, &key, &sensor.unit).into(),
+        unit: sensors::unit(&sensor.unit).into(),
+        low: range(&state.history, &key, &sensor.unit).0.into(),
+        high: range(&state.history, &key, &sensor.unit).1.into(),
         key: key.into(),
         badge: badge.into(),
         tone,
@@ -112,16 +113,13 @@ fn card(sensor: &Sensor, live: bool, state: &State) -> SensorCard {
     }
 }
 
-fn range(history: &Histories, key: &str, unit: &str) -> String {
-    history.range(key).map_or(String::new(), |(low, high)| {
-        format!(
-            "{} {} · {} {}",
-            t("cooling.liveSession.min"),
-            sensors::number(low, unit),
-            t("cooling.liveSession.max"),
-            sensors::number(high, unit)
-        )
-    })
+/// Lowest and highest recorded reading; empty before the first one.
+fn range(history: &Histories, key: &str, unit: &str) -> (String, String) {
+    history
+        .range(key)
+        .map_or_else(Default::default, |(low, high)| {
+            (sensors::number(low, unit), sensors::number(high, unit))
+        })
 }
 
 fn duration(seconds: u64) -> String {
@@ -202,7 +200,7 @@ fn rule_rows(alerts: &Alerts, all: &[Sensor]) -> Vec<RuleRow> {
             RuleRow {
                 device: sensor.map_or(rule.device.as_str(), |s| &s.device).into(),
                 sensor: sensor.map_or(rule.sensor.as_str(), |s| &s.name).into(),
-                unit: rule.unit.as_str().into(),
+                unit: sensors::unit(&rule.unit).into(),
                 minimum: plain(rule.minimum).into(),
                 maximum: plain(rule.maximum).into(),
                 hysteresis: plain(rule.hysteresis).into(),
@@ -233,7 +231,8 @@ fn show(ctx: &Ctx, state: &mut State) {
             let key = custom_key(&name);
             let ok = live && value.is_some();
             SensorCard {
-                range: range(&state.history, &key, "°C").into(),
+                low: range(&state.history, &key, "°C").0.into(),
+                high: range(&state.history, &key, "°C").1.into(),
                 key: key.into(),
                 name: name.into(),
                 device: error.into(),

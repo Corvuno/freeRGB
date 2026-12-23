@@ -3,6 +3,7 @@ import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Select, SliderField, ColorField, SwitchRow, Input, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, Separator, Banner, Toggle } from "@freergb/kit.slint";
 import { Field } from "lighting.slint";
 import { Shortcuts } from "automation.slint";
+import { SyncSelect } from "cooling_kit.slint";
 
 export struct StepRow {
     kind: string,
@@ -271,7 +272,7 @@ component Step inherits Rectangle {
                 Toggle { text: "Ctrl"; checked: root.data.ctrl; clicked => { Macros.set-modifier(root.index, "ctrl", !root.data.ctrl); } }
                 Toggle { text: "Alt"; checked: root.data.alt; clicked => { Macros.set-modifier(root.index, "alt", !root.data.alt); } }
                 Toggle { text: "Shift"; checked: root.data.shift; clicked => { Macros.set-modifier(root.index, "shift", !root.data.shift); } }
-                Toggle { text: "Meta"; checked: root.data.meta; clicked => { Macros.set-modifier(root.index, "meta", !root.data.meta); } }
+                Toggle { text: Platform.os == OperatingSystemType.windows ? "Win" : "Super"; checked: root.data.meta; clicked => { Macros.set-modifier(root.index, "meta", !root.data.meta); } }
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -362,9 +363,9 @@ component Editor inherits Section {
             Muted { text: Tr.t("macros.macrosView.repeat"); }
             HorizontalLayout {
                 spacing: 6px;
-                Button { text: "−"; label: Tr.t("macros.macrosView.repeat") + " −"; enabled: Macros.repeat > 1; clicked => { Macros.set-repeat(Macros.repeat - 1); } }
+                Button { icon: Icons.minus; label: Tr.t("macros.macrosView.repeat") + " −"; enabled: Macros.repeat > 1; clicked => { Macros.set-repeat(Macros.repeat - 1); } }
                 Txt { width: 40px; text: Macros.repeat + "×"; horizontal-alignment: center; accessible-role: AccessibleRole.text; }
-                Button { text: "+"; label: Tr.t("macros.macrosView.repeat") + " +"; enabled: Macros.repeat < 20; clicked => { Macros.set-repeat(Macros.repeat + 1); } }
+                Button { icon: Icons.plus; label: Tr.t("macros.macrosView.repeat") + " +"; enabled: Macros.repeat < 20; clicked => { Macros.set-repeat(Macros.repeat + 1); } }
             }
         }
     }
@@ -379,14 +380,16 @@ component Editor inherits Section {
     HorizontalLayout {
         spacing: 8px;
         alignment: start;
-        Select {
-            width: 180px;
-            horizontal-stretch: 0;
-            label: Tr.t("macros.macrosView.stepToAdd");
+        // Choosing the kind of step adds it.
+        SyncSelect {
+            width: 220px;
+            show-label: false;
+            label: Tr.t("macros.macrosView.addStep");
+            placeholder: Tr.t("macros.macrosView.addStep") + "…";
             options: Macros.step-types;
-            selected <=> Macros.add-type;
+            enabled: Macros.steps.length < 128;
+            edited(i) => { Macros.add-type = i; Macros.add-step(); }
         }
-        Button { icon: Icons.plus; text: Tr.t("macros.macrosView.addStep"); enabled: Macros.steps.length < 128; clicked => { Macros.add-step(); } }
     }
     if Macros.problem != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Macros.problem; }
     Separator { }
@@ -414,8 +417,8 @@ component Editor inherits Section {
 component DeviceKeys inherits Scroll {
     Section {
         title: Tr.t("macros.deviceKeysPanel.deviceMacroKeys");
-        description: Tr.t("macros.deviceKeysPanel.assignMappedF6F10KeysTypingKeys");
-        Banner { tone: warning; icon: Icons.info; text: Tr.t("macros.deviceKeysPanel.physicalSourceIdentityAwaitsOwnerVerificationAnonymous"); }
+        hint: Tr.t("macros.deviceKeysPanel.assignMappedF6F10KeysTypingKeys");
+        Banner { tone: warning; icon: Icons.info; text: Tr.t("macros.deviceKeysPanel.sourceNotice"); }
         if Macros.devices.length == 0: Muted { text: Tr.t("macros.deviceKeysPanel.noDevices"); wrap: word-wrap; }
         if Macros.devices.length > 0: HorizontalLayout {
             spacing: 8px;
@@ -441,7 +444,6 @@ component DeviceKeys inherits Scroll {
 export component MacrosPage inherits VerticalLayout {
     PageHeader {
         title: Tr.t("nav.macros");
-        description: Tr.t("nav.macros.hint");
         VerticalLayout {
             alignment: center;
             Tabs {
@@ -487,6 +489,7 @@ export component MacrosPage inherits VerticalLayout {
         }
         Scroll {
             pad: 20px;
+            pad-end: 28px;
             if Macros.running != "": Banner {
                 icon: Icons.zap;
                 text: Tr.named("macros.running", Macros.running);

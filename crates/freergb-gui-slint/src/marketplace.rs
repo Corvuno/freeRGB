@@ -109,12 +109,8 @@ fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
                     text(publisher, "id")
                 )
                 .into(),
-                meta: format!(
-                    "{} · {}",
-                    text(package, "category"),
-                    text(package, "version")
-                )
-                .into(),
+                category: text(package, "category").into(),
+                version: text(package, "version").into(),
                 preview_a: hex_color(package["preview"][0].as_str()),
                 preview_b: hex_color(package["preview"][1].as_str()),
                 installed: local.is_some(),
@@ -191,13 +187,6 @@ fn show(ctx: &Ctx, model: &Rc<VecModel<EffectCard>>) {
     } else {
         model.set_vec(next);
     }
-    g.set_installed_count(
-        tf(
-            "market.installedCount",
-            &[("n", &list(&packages["installed"]).len().to_string())],
-        )
-        .into(),
-    );
     let job = &packages["job"];
     g.set_busy(!job.is_null());
     g.set_checking(job["action"] == "refresh");

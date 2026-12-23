@@ -244,8 +244,8 @@ export component HeadersTab inherits VerticalLayout {
                 picked(i) => { Headers.set-fans(i + 1); }
             }
         }
-        Muted { text: Tr.t("mainboardRgb.help"); wrap: word-wrap; }
-        Muted { text: Tr.t("mainboardRgb.mainboardRgb.headersWith0LedsKeepTheirFirmware"); wrap: word-wrap; }
+        if Headers.enabled && Headers.controllers.length > 0: Muted { text: Tr.t("mainboardRgb.help"); wrap: word-wrap; }
+        if Headers.enabled && Headers.controllers.length > 0: Muted { text: Tr.t("mainboardRgb.mainboardRgb.headersWith0LedsKeepTheirFirmware"); wrap: word-wrap; }
     }
     // Stays in view while the list scrolls.
     if Headers.available && Headers.dirty: Rectangle {

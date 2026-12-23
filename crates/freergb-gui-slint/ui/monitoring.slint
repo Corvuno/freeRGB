@@ -1,10 +1,12 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, Badge, Tone, EmptyState, IconMark } from "@freergb/kit.slint";
 import { Entry, LabelledEntry, Notice, Disclosure, JsonEdit } from "cooling_kit.slint";
 
 export struct SensorCard {
-    key: string, device: string, name: string, value: string, unit: string, range: string,
+    key: string, device: string, name: string, value: string, unit: string,
+    // Lowest and highest value so far.
+    low: string, high: string,
     badge: string, tone: Tone, live: bool,
     // 0 no rule possible, 1 can be added, 2 has a rule
     rule: int,
@@ -43,6 +45,17 @@ export global Monitoring {
     callback save-report(bool);
 }
 
+// Lowest or highest value of a sensor.
+component Bound inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> value;
+    spacing: 3px;
+    padding-left: 4px;
+    VerticalLayout { alignment: center; IconMark { size: 13px; icon: root.icon; label: root.label + " " + root.value; } }
+    Muted { text: root.value; font-size: Theme.text-xs; accessible-role: none; }
+}
+
 component SensorTile inherits Card {
     in property <SensorCard> data;
     accessible-role: groupbox;
@@ -53,7 +66,11 @@ component SensorTile inherits Card {
         spacing: 6px;
         HorizontalLayout {
             height: 36px;
-            spacing: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 18px; color: Theme.muted-foreground; source: root.data.unit == "°C" ? Icons.thermometer : root.data.unit == "RPM" ? Icons.fan : root.data.unit == "%" ? Icons.gauge : Icons.activity; }
+            }
             VerticalLayout {
                 horizontal-stretch: 1;
                 Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
@@ -65,7 +82,7 @@ component SensorTile inherits Card {
                 Button {
                     small: true;
                     variant: root.data.rule == 2 ? ButtonVariant.secondary : ButtonVariant.ghost;
-                    icon: Icons.triangle-alert;
+                    icon: Icons.bell;
                     label: Tr.t("monitoring.alerts.add") + " " + root.data.name;
                     clicked => { Monitoring.add-rule(root.data.key); }
                 }
@@ -76,7 +93,9 @@ component SensorTile inherits Card {
             spacing: 6px;
             Text { text: root.data.value; color: root.data.live ? Theme.foreground : Theme.muted-foreground; font-size: 26px; font-weight: Theme.medium; vertical-alignment: center; }
             Muted { text: root.data.unit; font-size: Theme.text; }
-            Muted { text: root.data.range; font-size: Theme.text-xs; horizontal-stretch: 1; horizontal-alignment: right; overflow: elide; }
+            Rectangle { horizontal-stretch: 1; }
+            if root.data.low != "": Bound { icon: Icons.arrow-down-to-line; label: Tr.t("cooling.liveSession.min"); value: root.data.low; }
+            if root.data.low != "": Bound { icon: Icons.arrow-up-to-line; label: Tr.t("cooling.liveSession.max"); value: root.data.high; }
         }
         plot := Rectangle {
             vertical-stretch: 1;
@@ -102,13 +121,13 @@ component SensorGrid inherits Rectangle {
     in property <[SensorCard]> cards;
     property <int> columns: max(1, floor((self.width + 16px) / 276px));
     property <length> cell: (self.width - (columns - 1) * 16px) / columns;
-    height: ceil(cards.length / columns) * 184px - 16px;
+    height: ceil(cards.length / columns) * 164px - 16px;
     vertical-stretch: 0;
     for card[i] in root.cards: SensorTile {
         x: mod(i, root.columns) * (root.cell + 16px);
-        y: floor(i / root.columns) * 184px;
+        y: floor(i / root.columns) * 164px;
         width: root.cell;
-        height: 168px;
+        height: 148px;
         data: card;
     }
 }
@@ -171,7 +190,6 @@ component Stats inherits Rectangle {
 export component MonitoringPage inherits VerticalLayout {
     PageHeader {
         title: Tr.t("monitoring.title");
-        description: Tr.t("monitoring.description");
         VerticalLayout {
             alignment: center;
             Tabs {
@@ -197,7 +215,7 @@ export component MonitoringPage inherits VerticalLayout {
     }
     if Monitoring.tab == 1: Scroll {
         Notice { tone: neutral; text: Tr.t("monitoring.alerts.text"); }
-        if Monitoring.rules.length == 0: EmptyState { icon: Icons.triangle-alert; title: Tr.t("monitoring.alerts.none"); text: Tr.t("monitoring.alerts.noneText"); }
+        if Monitoring.rules.length == 0: EmptyState { icon: Icons.bell; title: Tr.t("monitoring.alerts.none"); text: Tr.t("monitoring.alerts.noneText"); }
         for rule[i] in Monitoring.rules: RuleCard { index: i; data: rule; }
         if Monitoring.rules-error != "": Text { text: Monitoring.rules-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
         if Monitoring.rules.length > 0 || Monitoring.rules-dirty: HorizontalLayout {
@@ -214,14 +232,13 @@ export component MonitoringPage inherits VerticalLayout {
         }
         Section {
             title: Tr.t("monitoring.diag");
-            description: Tr.t("monitoring.diag.text");
+            hint: Tr.t("monitoring.diag.text") + "\n\n" + Tr.t("monitoring.diag.fanHint");
             HorizontalLayout {
                 spacing: 8px;
                 alignment: start;
                 Button { variant: primary; icon: Icons.download; text: Monitoring.saving ? Tr.t("monitoring.diag.saving") : Tr.t("monitoring.diag.save"); enabled: Monitoring.connected && !Monitoring.saving; clicked => { Monitoring.save-report(false); } }
                 Button { text: Tr.t("monitoring.diag.fan"); enabled: Monitoring.connected && !Monitoring.saving; clicked => { Monitoring.save-report(true); } }
             }
-            Muted { text: Tr.t("monitoring.diag.fanHint"); wrap: word-wrap; }
             if Monitoring.report-path != "": HorizontalLayout {
                 spacing: 8px;
                 VerticalLayout { alignment: center; Icon { source: Icons.circle-check; color: Theme.success; } }

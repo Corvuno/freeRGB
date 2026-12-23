@@ -58,6 +58,8 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 
 /// Translated state, or the daemon's word if there is no text for it.
 pub fn state_label(state: &str) -> String {
+    // A provider says "ready", a session "idle".
+    let state = if state == "ready" { "idle" } else { state };
     let key = format!("cooling.state.{state}");
     let label = t(&key);
     if label == key {

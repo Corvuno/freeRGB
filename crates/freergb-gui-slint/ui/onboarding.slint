@@ -235,7 +235,7 @@ export component OnboardingPage inherits Rectangle {
         HorizontalLayout {
             spacing: 12px;
             Feature { icon: Icons.triangle-alert; title: Tr.t("onboarding.welcome.safetyTitle"); text: Tr.t("onboarding.welcome.safetyText"); }
-            Feature { icon: Icons.lightbulb; title: Tr.t("onboarding.welcome.devicesTitle"); text: Tr.t("onboarding.welcome.devicesText"); }
+            Feature { icon: Icons.computer; title: Tr.t("onboarding.welcome.devicesTitle"); text: Tr.t("onboarding.welcome.devicesText"); }
             Feature { icon: Icons.fan; title: Tr.t("onboarding.welcome.fansTitle"); text: Tr.t("onboarding.welcome.fansText"); }
         }
         Actions { Button { variant: primary; text: Tr.t("onboarding.welcome.start"); clicked => { Onboarding.step = 1; } } }

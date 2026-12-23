@@ -82,7 +82,7 @@ component GraphEditor inherits Section {
         }
         Rectangle { horizontal-stretch: 1; }
         if root.state.dirty: Button { variant: ghost; text: Tr.t("cooling.channelBindings.discardEdits"); clicked => { CoolingExpert.discard(root.area); } }
-        Button { text: root.save-text; enabled: root.state.can-save; clicked => { CoolingExpert.save(root.area); } }
+        if root.state.dirty: Button { variant: primary; icon: Icons.save; text: root.save-text; enabled: root.state.can-save; clicked => { CoolingExpert.save(root.area); } }
     }
     if root.has-json: json := Disclosure {
         title: Tr.t("cooling.expert.json");
@@ -145,7 +145,7 @@ export component ExpertTab inherits VerticalLayout {
     GraphEditor {
         area: 0;
         title: Tr.t("cooling.sensorsSection.customTemperatureSources");
-        description: Tr.t("cooling.sensorsSection.combineRealTemperatureReadingsIntoNewSources");
+        hint: Tr.t("cooling.sensorsSection.combineRealTemperatureReadingsIntoNewSources");
         cards: CoolingExpert.sensors;
         state: CoolingExpert.sensors-state;
         kinds: CoolingExpert.sensor-kinds;
@@ -154,7 +154,7 @@ export component ExpertTab inherits VerticalLayout {
     GraphEditor {
         area: 1;
         title: Tr.t("cooling.liveSession.compositeCurve");
-        description: Tr.t("cooling.compositeCurvesSection.buildCurvesFromOtherCurvesConstantValues");
+        hint: Tr.t("cooling.compositeCurvesSection.buildCurvesFromOtherCurvesConstantValues");
         cards: CoolingExpert.curves;
         state: CoolingExpert.curves-state;
         kinds: CoolingExpert.curve-kinds;
@@ -163,7 +163,7 @@ export component ExpertTab inherits VerticalLayout {
     GraphEditor {
         area: 2;
         title: Tr.t("cooling.channelBindings.physicalChannelAnnotations");
-        description: Tr.t("cooling.channelBindings.nameAPhysicalHeaderAndAssignIts");
+        hint: Tr.t("cooling.channelBindings.nameAPhysicalHeaderAndAssignIts");
         cards: CoolingExpert.bindings;
         state: CoolingExpert.bindings-state;
         kinds: CoolingExpert.assignable;
@@ -173,7 +173,7 @@ export component ExpertTab inherits VerticalLayout {
     if CoolingExpert.unrestricted-known: UnrestrictedSection { locked: root.locked; }
     Section {
         title: Tr.t("monitoring.board.providers");
-        description: Tr.t("cooling.expert.pairing");
+        hint: Tr.t("cooling.expert.pairing");
         if CoolingExpert.providers.length == 0: Muted { text: Tr.t("monitoring.board.noStatus"); }
         for provider in CoolingExpert.providers: ProviderLine { data: provider; }
         if CoolingExpert.channels.length > 0: Separator { }
