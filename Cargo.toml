@@ -129,6 +129,7 @@ members = [
     "modules/hyperx-alloy-origins-core",
     "modules/hyperx-alloy-origins-60-65",
     "modules/hyperx-alloy-elite-2",
+    "modules/hyperx-origins-2-65",
     "modules/hyperx-eve-1800",
     "modules/hyperx-microphone",
     "modules/hyperx-microphone-v2",

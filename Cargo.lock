@@ -2890,6 +2890,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-hyperx-origins-2-65"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-instant-mouse"
 version = "0.1.0"
 dependencies = [

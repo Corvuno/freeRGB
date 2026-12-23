@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 788, blocked: 1, not-implemented: 1351.
+hardware-verified: 2, implemented: 789, blocked: 1, not-implemented: 1350.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 788, blocked: 1, not-implemented: 1351.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 788 | 0 | 385 |
+| USB HID | 1175 | 2 | 789 | 0 | 384 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -120,7 +120,7 @@ hardware-verified: 2, implemented: 788, blocked: 1, not-implemented: 1351.
 | `HPOmen30LController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hp-omen-30l |
 | `HPOmenLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `HyperXDRAMController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
-| `HyperXKeyboardController` | USB HID | 13 | 0 | 12 | 0 | 1 | module:hyperx-alloy-elite-2, module:hyperx-keyboard, module:hyperx-alloy-origins, module:hyperx-alloy-origins-60-65, module:hyperx-alloy-origins-core, module:hyperx-eve-1800 |
+| `HyperXKeyboardController` | USB HID | 13 | 0 | 13 | 0 | 0 | module:hyperx-alloy-elite-2, module:hyperx-keyboard, module:hyperx-alloy-origins, module:hyperx-alloy-origins-60-65, module:hyperx-alloy-origins-core, module:hyperx-eve-1800, module:hyperx-origins-2-65 |
 | `HyperXMicrophoneController` | USB HID | 8 | 0 | 8 | 0 | 0 | module:hyperx-microphone |
 | `HyperXMicrophoneV2Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyperx-microphone-v2 |
 | `HyperXMouseController` | USB HID | 12 | 0 | 12 | 0 | 0 | module:hyperx-mouse |
@@ -1319,7 +1319,7 @@ hardware-verified: 2, implemented: 788, blocked: 1, not-implemented: 1351.
 | HyperX Alloy Origins Core | `HyperXKeyboardController` | USB HID | 0951:16e6 | module:hyperx-alloy-origins-core | direct colour | implemented |
 | HyperX Alloy Origins Core (HP) | `HyperXKeyboardController` | USB HID | 03f0:098f | module:hyperx-alloy-origins-core | direct colour | implemented |
 | HyperX Eve 1800 (HP) | `HyperXKeyboardController` | USB HID | 03f0:08c2 | module:hyperx-eve-1800 | direct colour | implemented |
-| HyperX Origins 2 65 (HP) | `HyperXKeyboardController` | USB HID | 03f0:0cc2 | — | — | not-implemented |
+| HyperX Origins 2 65 (HP) | `HyperXKeyboardController` | USB HID | 03f0:0cc2 | module:hyperx-origins-2-65 | direct colour | implemented |
 | HyperX DuoCast | `HyperXMicrophoneController` | USB HID | 03f0:098c | module:hyperx-microphone | direct colour | implemented |
 | HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 0951:171f | module:hyperx-microphone | direct colour | implemented |
 | HyperX Quadcast S | `HyperXMicrophoneController` | USB HID | 03f0:0f8b | module:hyperx-microphone | direct colour | implemented |

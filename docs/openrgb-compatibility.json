@@ -11975,10 +11975,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "03f0:0cc2",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Origins 2 65 (HP) is inventoried but its origins2 protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-origins-2-65",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX DuoCast",
