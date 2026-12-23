@@ -650,6 +650,35 @@ profile holds `channels` (background curves, at most 8), optional `assignments`
   each side). On another board or after a remap every `confirmed_fan` is
   cleared.
 
+### FanControl import
+
+Takes a FanControl `userConfig.json` (`document`, as text or object). It only
+ever writes a new cooling profile; it never activates one or starts a fan.
+
+* `cooling.fancontrol.preview {document}` ->
+  `{fans:[{fan, name, mode:"curve"|"manual"|"composite"|null, problem, notes,
+  suggested_control_id, suggested_rpm_id, temperatures:{"<id in file>":
+  "<id here>"|null}, curve}], unknown}`. Writes nothing. Disabled controls are
+  not listed. Suggestions are not confirmations.
+* `cooling.fancontrol.import {document, name, fans:[{fan, control_id, rpm_id,
+  confirmed_fan}], temperatures?:{"<id in file>":"<id here>"}}` ->
+  `{name, imported:[control_id], skipped:[{fan,name,reason}], notes, unknown,
+  not_ready:[{control_id,reason}]}`. Only fans listed with `confirmed_fan:true`
+  are imported; the user must confirm each one. `name` must be unused, also by
+  the boot profile, application rules and shortcuts. `name` is `null` and nothing
+  is saved when no fan could be imported. `not_ready` lists channels that
+  activation would refuse today (safety notice, channel test). The profile also
+  holds the current live channels, background curves and composite curves, so
+  activating it does not drop them.
+
+Imported: graph, linear, flat, trigger, mix (maximum, average, named minimum or
+sum) and sync curves, manual speeds, offsets and the down hysteresis. Speeds are
+at least 40 %, falling curves hold the higher speed, and 85 C requests 100 %.
+Not imported, and reported: pumps, graphics card fans, auto and RPM curves,
+custom sensors, mix numbers 1 and 3 (their meaning is not documented), fan stop,
+start speed. Response times and step rates are ignored. Tested only with our
+own example files.
+
 ## Cooling service (additive, 2026-11-04)
 
 * `cooling.service.get` -> `{mode:"login"|"service", boot_profile, headless,

@@ -1,0 +1,213 @@
+{
+  "__VERSION__": "209",
+  "Main": {
+    "Controls": [
+      {
+        "Name": "Fan #1",
+        "NickName": "Front",
+        "Identifier": "/lpc/nct6701d/0/control/0",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "CPU graph"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/0"
+        }
+      },
+      {
+        "Name": "Fan #2",
+        "NickName": "Rear",
+        "Identifier": "/lpc/nct6701d/0/control/1",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "Low flat"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/1"
+        }
+      },
+      {
+        "Name": "Fan #3",
+        "NickName": "Top",
+        "Identifier": "/lpc/nct6701d/0/control/2",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "Hottest"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/2"
+        }
+      },
+      {
+        "Name": "Fan #4",
+        "NickName": "Side",
+        "Identifier": "/lpc/nct6701d/0/control/3",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "Auto"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/3"
+        }
+      },
+      {
+        "Name": "Fan #5",
+        "NickName": "AIO Pump",
+        "Identifier": "/lpc/nct6701d/0/control/4",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "Low flat"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/4"
+        }
+      },
+      {
+        "Name": "Fan #6",
+        "NickName": "Bottom",
+        "Identifier": "/lpc/nct6701d/0/control/5",
+        "Enable": true,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": {
+          "Name": "Follow case"
+        },
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/5"
+        }
+      },
+      {
+        "Name": "Fan #7",
+        "NickName": "Unused",
+        "Identifier": "/lpc/nct6701d/0/control/6",
+        "Enable": false,
+        "IsHidden": false,
+        "ManualControl": false,
+        "ManualControlValue": 50,
+        "SelectedFanCurve": null,
+        "SelectedOffset": 0,
+        "SelectedStart": 0,
+        "SelectedStop": 0,
+        "MinimumPercent": 0,
+        "PairedFanSensor": {
+          "Identifier": "/lpc/nct6701d/0/fan/6"
+        }
+      }
+    ],
+    "FanSpeeds": [],
+    "FanCurves": [
+      {
+        "Name": "CPU graph",
+        "CommandMode": 0,
+        "SelectedTempSource": {
+          "Identifier": "/amdcpu/0/temperature/2"
+        },
+        "Points": [
+          "30,20",
+          "60,70",
+          "70,60",
+          "95,100"
+        ],
+        "HysteresisConfig": {
+          "HysteresisValueDown": 2
+        }
+      },
+      {
+        "Name": "Low flat",
+        "CommandMode": 0,
+        "Percent": 25
+      },
+      {
+        "Name": "Board line",
+        "CommandMode": 0,
+        "SelectedTempSource": {
+          "Identifier": "/lpc/nct6701d/0/temperature/1"
+        },
+        "MinimumTemperature": 35,
+        "MaximumTemperature": 65,
+        "MinimumFanSpeed": 40,
+        "MaximumFanSpeed": 100
+      },
+      {
+        "Name": "Hottest",
+        "CommandMode": 0,
+        "SelectedFanCurves": [
+          {
+            "Name": "CPU graph"
+          },
+          {
+            "Name": "Board line"
+          }
+        ],
+        "SelectedMixFunction": 0
+      },
+      {
+        "Name": "Auto",
+        "CommandMode": 0,
+        "SelectedTempSource": {
+          "Identifier": "/amdcpu/0/temperature/2"
+        },
+        "Step": 2,
+        "Deadband": 3,
+        "IdleTemperature": 50,
+        "MinFanSpeed": 20,
+        "MaxFanSpeed": 100,
+        "LoadTemperature": 75
+      },
+      {
+        "Name": "Follow case",
+        "CommandMode": 0,
+        "SelectedControl": {
+          "Identifier": "/lpc/nct6701d/0/control/2"
+        },
+        "SelectedOffset": -10,
+        "Proportional": false
+      }
+    ],
+    "CustomSensors": [
+      {
+        "Name": "Mixed"
+      }
+    ]
+  }
+}

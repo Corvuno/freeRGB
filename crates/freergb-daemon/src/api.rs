@@ -207,6 +207,15 @@ fn custom_effect_call(
     }
 }
 
+/// The `userConfig.json` of FanControl, as text or as an object.
+fn fancontrol_document(params: &Value) -> Result<String, (i64, String)> {
+    match &params["document"] {
+        Value::String(text) => Ok(text.clone()),
+        Value::Null => Err(invalid_params("document required")),
+        document => Ok(document.to_string()),
+    }
+}
+
 /// `profiles.*` methods. Errors: -32602 bad name, -32004 not found,
 /// -32003 profiles disabled (`--no-state`), -32000 I/O.
 fn profile_call(
@@ -875,6 +884,27 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 .map_err(invalid_params)?;
             Ok(json!({"name": name, "report": report}))
         })(),
+        "cooling.fancontrol.preview" => fancontrol_document(&params).and_then(|document| {
+            lock(engine)
+                .preview_fancontrol(&document)
+                .map(|preview| json!(preview))
+                .map_err(invalid_params)
+        }),
+        "cooling.fancontrol.import" => (|| -> Result<Value, (i64, String)> {
+            let document = fancontrol_document(&params)?;
+            let name = params["name"]
+                .as_str()
+                .ok_or_else(|| invalid_params("name required"))?;
+            let fans: Vec<crate::fancontrol_import::Confirmation> =
+                serde_json::from_value(params["fans"].clone()).map_err(invalid_params)?;
+            let temperatures = match &params["temperatures"] {
+                Value::Null => Default::default(),
+                map => serde_json::from_value(map.clone()).map_err(invalid_params)?,
+            };
+            lock(engine)
+                .import_fancontrol(&document, name, &fans, &temperatures)
+                .map_err(invalid_params)
+        })(),
         "cooling.support.get" => {
             let engine = lock(engine);
             Ok(engine.fan_support.view(
@@ -1206,6 +1236,47 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fancontrol_import_saves_a_profile_but_starts_nothing() {
+        let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+        let base = "/lpc/nct6701d/0";
+        engine.mainboard.load_for_test(&serde_json::json!({
+            "version":1,"status":"ready","message":"fixture","hardware":[{"id":base,"name":"Fixture","sensors":[
+                {"id":format!("{base}/control/0"),"name":"Fan #1","kind":"control","value":40.0,"age_ms":0,"control_available":true},
+                {"id":format!("{base}/fan/0"),"name":"Fan #1","kind":"fan","value":900.0,"age_ms":0,"control_available":false},
+                {"id":"/amdcpu/0/temperature/2","name":"Tctl","kind":"temperature","value":40.0,"age_ms":0,"control_available":false}]}]
+        }));
+        let engine = Arc::new(Mutex::new(engine));
+        let document = include_str!("../tests/fixtures/fancontrol.json");
+        let request = serde_json::json!({"id":1,"method":"cooling.fancontrol.import","params":{
+            "document":document,"name":"FanControl","fans":[{"fan":format!("{base}/control/0"),
+            "control_id":format!("{base}/control/0"),"rpm_id":format!("{base}/fan/0"),"confirmed_fan":true}]}})
+        .to_string();
+        let reply = call(&engine, &request);
+        assert_eq!(reply["result"]["name"], "FanControl", "{reply}");
+        // The safety notice is not acknowledged: activation would refuse.
+        assert_eq!(reply["result"]["not_ready"].as_array().unwrap().len(), 1);
+        {
+            let engine = lock(&engine);
+            assert!(engine.cooling_sessions.active().is_empty());
+            assert!(engine.cooling_assignments.requests().is_empty());
+            assert_eq!(engine.cooling_profiles.active(), None);
+            let saved = engine.cooling_profiles.get("FanControl").unwrap();
+            assert_eq!(saved.assignments.as_ref().unwrap().len(), 1);
+        }
+        // An existing profile is never replaced.
+        assert_eq!(call(&engine, &request)["error"]["code"], -32602);
+        // Without confirmed fans nothing is saved, and a document is required.
+        let empty = call(&engine, r#"{"id":2,"method":"cooling.fancontrol.preview"}"#);
+        assert_eq!(empty["error"]["code"], -32602);
+        let mut unconfirmed: serde_json::Value = serde_json::from_str(&request).unwrap();
+        unconfirmed["params"]["name"] = "Other".into();
+        unconfirmed["params"]["fans"] = serde_json::json!([]);
+        let reply = call(&engine, &unconfirmed.to_string());
+        assert!(reply["result"]["name"].is_null(), "{reply}");
+        assert!(lock(&engine).cooling_profiles.get("Other").is_none());
+    }
+
     #[test]
     fn safety_revoke_reports_persistence_failure_but_still_releases() {
         use crate::gpu_cooling::{simulated::SimulatedGpu, GpuAssignment, GpuCooling, GpuMode};

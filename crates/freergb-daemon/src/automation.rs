@@ -164,6 +164,17 @@ fn read<T: DeserializeOwned + Default>(path: &Path) -> Result<T, String> {
 }
 
 impl Automation {
+    /// Whether an application rule or shortcut would activate this cooling profile.
+    pub fn refers_to_cooling(&self, name: &str) -> bool {
+        let name = Some(name);
+        self.rules
+            .iter()
+            .any(|r| r.cooling_profile.as_deref() == name)
+            || self
+                .bindings
+                .iter()
+                .any(|b| b.cooling_profile.as_deref() == name)
+    }
     /// Loads rules, shortcuts and consent from `directory` (the files earlier
     /// GUI versions wrote there keep working) and saves changes to it.
     pub fn with_directory(mut self, directory: PathBuf) -> Self {

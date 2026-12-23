@@ -223,6 +223,13 @@ impl Default for MainboardProvider {
 }
 
 impl MainboardProvider {
+    /// Inventory without a helper process.
+    #[cfg(test)]
+    pub(crate) fn load_for_test(&mut self, snapshot: &serde_json::Value) {
+        let parsed = Snapshot::parse(snapshot.to_string().as_bytes()).expect("test snapshot");
+        self.cache.lock().unwrap().snapshot = Some((parsed, Instant::now()));
+    }
+
     pub fn start(
         &mut self,
         helper: PathBuf,

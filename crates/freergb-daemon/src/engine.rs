@@ -1967,6 +1967,100 @@ impl Engine {
         })
     }
 
+    fn import_inventory(&self) -> crate::fancontrol_import::Inventory {
+        let channels = self.mainboard.channels();
+        let controls = channels
+            .iter()
+            .filter(|c| c.kind == "control" && c.control_available);
+        crate::fancontrol_import::Inventory {
+            pumps: controls
+                .clone()
+                .filter(|c| {
+                    self.channel_bindings.role(&c.id)
+                        == Some(freergb_control::channels::ChannelRole::Pump)
+                })
+                .map(|c| c.sensor_id.clone())
+                .collect(),
+            controls: controls
+                .map(|c| (c.sensor_id.clone(), c.name.clone()))
+                .collect(),
+            temperatures: self
+                .mainboard
+                .sensors()
+                .into_iter()
+                .filter(|s| s.sensor.id.contains("/temperature/"))
+                .map(|s| (s.sensor.id, s.device_id))
+                .collect(),
+        }
+    }
+
+    pub fn preview_fancontrol(
+        &self,
+        document: &str,
+    ) -> Result<crate::fancontrol_import::Preview, String> {
+        crate::fancontrol_import::preview(document, &self.import_inventory())
+    }
+
+    /// Saves the confirmed fans of a FanControl file as a new cooling profile.
+    /// Nothing is activated; running channels, background curves and the
+    /// composite set stay as they are and are carried into the profile.
+    pub fn import_fancontrol(
+        &mut self,
+        document: &str,
+        name: &str,
+        fans: &[crate::fancontrol_import::Confirmation],
+        temperatures: &std::collections::BTreeMap<String, String>,
+    ) -> Result<Value, String> {
+        // A name something already refers to could start without the user.
+        if self.cooling_profiles.get(name).is_some()
+            || self.cooling_service.config.boot_profile.as_deref() == Some(name)
+            || self.automation.refers_to_cooling(name)
+        {
+            return Err("This profile name is already in use; choose a new one".into());
+        }
+        let mut profile = self.capture_profile()?;
+        let mut set = profile.curve_set.take().unwrap_or_default();
+        let converted = crate::fancontrol_import::convert(
+            document,
+            fans,
+            temperatures,
+            &self.import_inventory(),
+            set.nodes.keys().cloned().collect(),
+        )?;
+        if converted.assignments.is_empty() {
+            return Ok(json!({
+                "name": null, "imported": [], "skipped": converted.skipped,
+                "notes": converted.notes, "unknown": converted.unknown, "not_ready": [],
+            }));
+        }
+        // Say now what activation would refuse.
+        let mut not_ready = Vec::new();
+        for request in &converted.assignments {
+            let result = self
+                .cooling_policy(&request.control_id)
+                .and_then(|policy| request.clone().plan(&policy).map(|_| ()));
+            if let Err(reason) = result {
+                not_ready.push(json!({"control_id": request.control_id, "reason": reason}));
+            }
+        }
+        let imported: Vec<_> = converted
+            .assignments
+            .iter()
+            .map(|a| a.control_id.clone())
+            .collect();
+        set.nodes.extend(converted.nodes.nodes);
+        profile.curve_set = Some(set);
+        let mut assignments = profile.assignments.take().unwrap_or_default();
+        assignments.retain(|a| !imported.contains(&a.control_id));
+        assignments.extend(converted.assignments);
+        profile.assignments = Some(assignments);
+        self.cooling_profiles.save(name, profile)?;
+        Ok(json!({
+            "name": name, "imported": imported, "skipped": converted.skipped,
+            "notes": converted.notes, "unknown": converted.unknown, "not_ready": not_ready,
+        }))
+    }
+
     /// Switches to a saved profile. Every channel passes the normal policy
     /// before anything changes; live channels outside the profile return to
     /// firmware, unchanged ones keep running; background curves go to the
