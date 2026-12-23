@@ -21446,10 +21446,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0ce6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
+   "implementation": "module:sony-gamepad",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Sony DualSense Edge",
@@ -21457,10 +21457,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0df2",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
+   "implementation": "module:sony-gamepad",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Sony DualShock 4",
@@ -21468,10 +21468,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:05c4",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
+   "implementation": "module:sony-gamepad",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Sony DualShock 4",
@@ -21479,10 +21479,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:09cc",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
+   "implementation": "module:sony-gamepad",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Sony DualShock 4",
@@ -21490,10 +21490,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "054c:0ba0",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sony-gamepad: Sony USB/Bluetooth initialization and complete report lifecycle are not ported"
+   "implementation": "module:sony-gamepad",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "SRGBMods LED Controller v1",

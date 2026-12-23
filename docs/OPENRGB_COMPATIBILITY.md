@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 891, blocked: 1, not-implemented: 1248.
+hardware-verified: 2, implemented: 896, blocked: 1, not-implemented: 1243.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 891, blocked: 1, not-implemented: 1248.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 891 | 0 | 282 |
+| USB HID | 1175 | 2 | 896 | 0 | 277 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -200,7 +200,7 @@ hardware-verified: 2, implemented: 891, blocked: 1, not-implemented: 1248.
 | `SkydimoHIDController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:skydimo-hid |
 | `SkydimoSerialController` | USB serial | 1 | 0 | 0 | 0 | 1 | — |
 | `SkyloongController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `SonyGamepadController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
+| `SonyGamepadController` | USB HID | 5 | 0 | 5 | 0 | 0 | module:sony-gamepad |
 | `SRGBmodsController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `SteelSeriesController` | USB HID | 76 | 0 | 76 | 0 | 0 | module:steelseries |
 | `StreamDeckController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -2180,11 +2180,11 @@ hardware-verified: 2, implemented: 891, blocked: 1, not-implemented: 1248.
 | Skydimo SK0902 | `SkydimoHIDController` | USB HID | 1a86:e316 | module:skydimo-hid | direct colour | implemented |
 | Skydimo Serial | `SkydimoSerialController` | USB serial | 1a86:7523 | — | — | not-implemented |
 | Skyloong GK104 Pro | `SkyloongController` | USB HID | 1ea7:0907 | — | — | not-implemented |
-| Sony DualSense | `SonyGamepadController` | USB HID | 054c:0ce6 | — | — | not-implemented |
-| Sony DualSense Edge | `SonyGamepadController` | USB HID | 054c:0df2 | — | — | not-implemented |
-| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:05c4 | — | — | not-implemented |
-| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:09cc | — | — | not-implemented |
-| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:0ba0 | — | — | not-implemented |
+| Sony DualSense | `SonyGamepadController` | USB HID | 054c:0ce6 | module:sony-gamepad | direct colour | implemented |
+| Sony DualSense Edge | `SonyGamepadController` | USB HID | 054c:0df2 | module:sony-gamepad | direct colour | implemented |
+| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:05c4 | module:sony-gamepad | direct colour | implemented |
+| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:09cc | module:sony-gamepad | direct colour | implemented |
+| Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:0ba0 | module:sony-gamepad | direct colour | implemented |
 | SRGBMods LED Controller v1 | `SRGBmodsController` | USB HID | 16d0:1205 | — | — | not-implemented |
 | SRGBmods Pico LED Controller | `SRGBmodsController` | USB HID | 16d0:1123 | — | — | not-implemented |
 | Acer Predator Gaming Mouse (Rival 300) | `SteelSeriesController` | USB HID | 1038:1714 | module:steelseries | direct colour | implemented |

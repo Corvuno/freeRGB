@@ -6,5 +6,5 @@ fn main() {
         println!("[]");
         return;
     }
-    freergb_module_api::sdk::run(freergb_module_sony_gamepad::A);
+    freergb_module_api::sdk::run(freergb_module_sony_gamepad::SonyGamepad::default());
 }
