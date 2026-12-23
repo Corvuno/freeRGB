@@ -8,6 +8,7 @@ members = [
     "crates/freergb-device-api",
     "crates/freergb-protocols",
     "crates/freergb-openrgb",
+    "crates/freergb-net",
     "crates/freergb-effects",
     "crates/freergb-hid",
     "crates/freergb-cli",
@@ -147,6 +148,7 @@ freergb-device-api = { path = "crates/freergb-device-api" }
 freergb-protocols = { path = "crates/freergb-protocols" }
 freergb-effects = { path = "crates/freergb-effects" }
 freergb-openrgb = { path = "crates/freergb-openrgb" }
+freergb-net = { path = "crates/freergb-net" }
 freergb-hid = { path = "crates/freergb-hid" }
 freergb-client = { path = "crates/freergb-client" }
 freergb-session = { path = "crates/freergb-session" }

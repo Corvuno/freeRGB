@@ -232,3 +232,12 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
 * Details and limits: [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md).
 * The server side uses the same source. It also reads 1051 and 1052, answers 150 and 200
   with empty lists and sends 100. Tested with unit tests and openrgb-python 0.3.8.
+
+## E1.31, DDP and WLED (network LED strips)
+
+* DDP: <http://www.3waylabs.com/ddp/> (header, flags, data type, port 4048).
+* E1.31: ANSI E1.31 data packet (root, framing and DMP layers, port 5568, unicast). The
+  offsets were checked against a public transcription of the packet layout; the standard
+  itself (<https://tsp.esta.org>) could not be opened while writing this.
+* WLED: <https://kno.wled.ge/interfaces/json-api/> (`/json/info`).
+* Tests: hand-written byte fixtures and loopback receivers. No controller, no hardware.

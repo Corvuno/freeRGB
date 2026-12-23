@@ -187,6 +187,7 @@ pub struct Engine {
     /// Hardware module setup service (absent with --no-modules).
     pub modules: Option<Arc<freergb_modules::setup::Manager>>,
     pub openrgb: crate::openrgb::OpenRgb,
+    pub network: crate::network::Network,
     pub openrgb_server: crate::openrgb_server::OpenRgbServer,
     light_test: Option<(std::collections::BTreeSet<String>, Instant)>,
     workers: Vec<Worker>,
@@ -417,6 +418,7 @@ impl Engine {
             startup: Default::default(),
             mainboard_rgb: Default::default(),
             openrgb: Default::default(),
+            network: Default::default(),
             openrgb_server: Default::default(),
             cooling_assignments: Default::default(),
             recorded_test_job: None,
@@ -478,7 +480,10 @@ impl Engine {
         self.lighting_paused = paused;
         self.persist();
         if paused {
-            let released = self.release_hardware() + self.remove_devices(crate::openrgb::is_device);
+            let released = self.release_hardware()
+                + self.remove_devices(|id| {
+                    crate::openrgb::is_device(id) || crate::network::is_device(id)
+                });
             let mut conflicts = self.conflicts.clone();
             if !conflicts.contains(&PAUSED_BY_USER) {
                 conflicts.push(PAUSED_BY_USER);
@@ -823,6 +828,7 @@ impl Engine {
                 .with_file(parent.join("openrgb-server.json"));
             self.automation =
                 std::mem::take(&mut self.automation).with_directory(parent.to_path_buf());
+            self.network = std::mem::take(&mut self.network).with_file(parent.join("network.json"));
         }
         let s = state::load(&path);
         self.set_effect(s.effect);

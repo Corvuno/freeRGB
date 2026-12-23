@@ -2259,6 +2259,7 @@ dependencies = [
  "freergb-hid",
  "freergb-module-api",
  "freergb-modules",
+ "freergb-net",
  "freergb-openrgb",
  "freergb-plugins",
  "freergb-protocols",
@@ -3347,6 +3348,17 @@ dependencies = [
  "tracing",
  "winreg",
  "zip",
+]
+
+[[package]]
+name = "freergb-net"
+version = "0.1.0-beta.8"
+dependencies = [
+ "freergb-core",
+ "freergb-device-api",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

@@ -149,6 +149,9 @@ Close SignalRGB, iCUE, Synapse, OpenRGB and G HUB (also from the tray), then
 restart freeRGB. Check **Devices** for a conflict message. Replug USB devices
 and try another USB port without a hub.
 
+LED strips on WLED, DDP or E1.31 controllers are described in
+[LED strips on the network](NETWORK_LEDS.md).
+
 freeRGB can also use devices through OpenRGB, which then stays open. See
 [Devices through OpenRGB](OPENRGB_CLIENT.md).
 

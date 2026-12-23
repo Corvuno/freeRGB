@@ -758,6 +758,8 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 let released = engine.remove_devices(|id| is_mainboard_device(&id.0));
                 Ok(json!({"saved": true, "released": released}))
             }),
+        "network.get" => Ok(lock(engine).network.view()),
+        "network.set" => crate::network::set(engine, &params).map_err(invalid_params),
         "startup.allow_hardware" => {
             lock(engine).startup.allow();
             Ok(json!(true))

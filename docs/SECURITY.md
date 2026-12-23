@@ -23,6 +23,8 @@
   checked at start and on every hot-plug scan. `SignalRgbService.exe` alone is not a conflict.
 * OpenRGB connection (off by default): one outgoing TCP connection to `127.0.0.1`. While connected,
   freeRGB opens only devices OpenRGB does not list; see [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md).
+* Network LED strips (none by default): UDP colour data and, for WLED, one HTTP read, only to
+  local addresses the user entered; see [NETWORK_LEDS.md](NETWORK_LEDS.md).
 * Audio and screen capture run only while an audio or screen effect is active and stop when
   another effect is selected. Only derived data leaves the capture thread (8 band levels,
   a 64×36 colour grid); nothing is stored or transmitted.

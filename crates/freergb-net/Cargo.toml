@@ -1,0 +1,17 @@
+[package]
+name = "freergb-net"
+description = "E1.31 (sACN), DDP and WLED output, written from the protocol descriptions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+freergb-core.workspace = true
+freergb-device-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

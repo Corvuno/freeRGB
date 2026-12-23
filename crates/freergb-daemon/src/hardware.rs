@@ -46,6 +46,9 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         conflicts.iter().any(|c| *c != crate::openrgb::PRODUCT),
     );
     share.adjust(&mut conflicts);
+    // OpenRGB alone does not block strips the user entered here.
+    let others = conflicts.iter().any(|c| *c != crate::openrgb::PRODUCT);
+    crate::network::sync(engine, others);
     {
         let mut e = lock(engine);
         if e.conflicts() != conflicts.as_slice() {

@@ -322,6 +322,7 @@ fn main() -> Result<()> {
     if !args.no_hardware {
         // Connects only if switched on (openrgb.set); off by default.
         engine.openrgb.allow();
+        engine.network.allow();
     }
     engine
         .configure_plugins(manifests, !args.no_hardware)
