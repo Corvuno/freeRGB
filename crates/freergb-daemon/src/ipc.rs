@@ -5,7 +5,7 @@
 //!   LocalSystem and administrators.
 //! * Unix: socket `$XDG_RUNTIME_DIR/freergb.sock` (fallback `/tmp`), mode 0600.
 
-use crate::{api, SharedEngine};
+use crate::{api, events, SharedEngine};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::sync::Notify;
@@ -65,6 +65,10 @@ where
         let _ = w.flush().await;
         if reply.shutdown {
             shutdown.notify_one();
+        }
+        if let Some(subscription) = reply.subscription {
+            events::stream(engine.clone(), subscription, &mut reader, &mut w).await;
+            break;
         }
     }
 }

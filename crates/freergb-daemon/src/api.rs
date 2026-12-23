@@ -13,6 +13,8 @@ pub const API_VERSION: u32 = 1;
 pub struct Reply {
     pub line: String,
     pub shutdown: bool,
+    /// Set after `events.subscribe`: the connection now only carries events.
+    pub subscription: Option<crate::events::Subscription>,
 }
 
 fn error(id: Value, code: i64, msg: impl Into<String>) -> Value {
@@ -160,6 +162,31 @@ fn module_call(
 
 fn invalid_params(e: impl std::fmt::Display) -> (i64, String) {
     (-32602, format!("invalid params: {e}"))
+}
+
+/// `frames.push`: colours from another program, shown until they expire.
+fn push_frame(engine: &SharedEngine, params: &Value) -> Result<Value, (i64, String)> {
+    use crate::external::Push;
+
+    match crate::external::parse(params).map_err(invalid_params)? {
+        Push::Canvas { canvas, hold } => {
+            lock(engine)
+                .external
+                .set_canvas(canvas, std::time::Instant::now() + hold);
+        }
+        Push::Device { id, pixels, hold } => {
+            let mut engine = lock(engine);
+            let layout = engine
+                .device_layout(&id)
+                .ok_or((-32004, "device not found".to_owned()))?;
+            let frame =
+                crate::external::device_frame(&pixels, layout.len()).map_err(invalid_params)?;
+            engine
+                .external
+                .set_device(id, frame, std::time::Instant::now() + hold);
+        }
+    }
+    Ok(json!(true))
 }
 
 /// `custom_effects.*`: the effect editor's library (same storage rules as profiles).
@@ -372,6 +399,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             return Reply {
                 line: error(Value::Null, -32700, format!("parse error: {e}")).to_string(),
                 shutdown: false,
+                subscription: None,
             }
         }
     };
@@ -380,10 +408,12 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         return Reply {
             line: error(id, -32600, "missing method").to_string(),
             shutdown: false,
+            subscription: None,
         };
     };
     let params = req.get("params").cloned().unwrap_or(Value::Null);
     let mut shutdown = false;
+    let mut subscription = None;
 
     let result: Result<Value, (i64, String)> = match method {
         "community.inbox" | "community.thread" | "community.reply" => {
@@ -470,6 +500,26 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             "daemon_version": env!("CARGO_PKG_VERSION"),
         })),
         "devices.list" => Ok(json!(lock(engine).devices())),
+        "devices.layout" => params["id"]
+            .as_str()
+            .ok_or_else(|| invalid_params("expected device id"))
+            .and_then(|id| {
+                lock(engine)
+                    .device_layout(id)
+                    .map(|layout| json!(layout))
+                    .ok_or((-32004, "device not found".into()))
+            }),
+        "events.subscribe" => crate::events::Subscription::new(engine, &params).map(|s| {
+            let described = s.describe();
+            subscription = Some(s);
+            described
+        }),
+        "frames.push" => push_frame(engine, &params),
+        "frames.release" => match &params["device"] {
+            Value::Null => Ok(json!({"released": lock(engine).external.release(None)})),
+            Value::String(id) => Ok(json!({"released": lock(engine).external.release(Some(id))})),
+            _ => Err(invalid_params("device must be an id")),
+        },
         "macros.device_keys.get" | "macros.device_keys.save" | "macros.device_keys.enable" => lock(engine).device_macro_call(method, &params).map_err(invalid_params),
         "keyboard.reactive.get" => Ok(lock(engine).keyboard_reactive()),
         "keyboard.reactive.disable" => Ok(lock(engine).keyboard.disable()),
@@ -1231,6 +1281,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
     Reply {
         line: resp.to_string(),
         shutdown,
+        subscription,
     }
 }
 

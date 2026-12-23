@@ -136,6 +136,123 @@ pub fn call(method: &str, params: Value) -> Result<Value, ClientError> {
     Ok(resp.get("result").cloned().unwrap_or(Value::Null))
 }
 
+/// Larger than any event of the current topics; a longer line means a broken peer.
+const EVENT_LIMIT: usize = RESPONSE_LIMIT;
+
+/// An open `events.subscribe` connection. Dropping it unsubscribes.
+pub struct Subscription<S = Stream> {
+    reader: BufReader<S>,
+    buffer: Vec<u8>,
+    runtime: tokio::runtime::Runtime,
+    /// The daemon's answer: accepted topics and limits.
+    pub info: Value,
+}
+
+#[cfg(windows)]
+pub type Stream = tokio::net::windows::named_pipe::NamedPipeClient;
+#[cfg(unix)]
+pub type Stream = tokio::net::UnixStream;
+
+/// One line, bounded. Cancel safe: a partial line stays in `buffer`.
+async fn read_line<S: AsyncRead + Unpin>(
+    reader: &mut BufReader<S>,
+    buffer: &mut Vec<u8>,
+) -> Result<Value, ClientError> {
+    loop {
+        let available = reader.fill_buf().await?;
+        if available.is_empty() {
+            return Err(ClientError::Io(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "daemon closed the event stream",
+            )));
+        }
+        let end = available.iter().position(|b| *b == b'\n');
+        let take = end.map_or(available.len(), |i| i + 1);
+        if buffer.len() + take > EVENT_LIMIT {
+            return Err(invalid("event exceeds size limit"));
+        }
+        buffer.extend_from_slice(&available[..take]);
+        reader.consume(take);
+        if end.is_some() {
+            let value = serde_json::from_slice(buffer);
+            buffer.clear();
+            return Ok(value?);
+        }
+    }
+}
+
+/// Subscribes to `topics` (see `docs/LOCAL_API.md`); `frame_rate` applies to
+/// the `frames` topic. Blocking, like [`call`].
+pub fn subscribe(topics: &[&str], frame_rate: Option<u32>) -> Result<Subscription, ClientError> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let mut params = json!({ "topics": topics });
+    if let Some(rate) = frame_rate {
+        params["frame_rate"] = json!(rate);
+    }
+    let mut request = serde_json::to_vec(
+        &json!({"jsonrpc":"2.0","id":1,"method":"events.subscribe","params":params}),
+    )?;
+    request.push(b'\n');
+    let (reader, info) = runtime.block_on(timed(
+        async {
+            let stream = connect().await?;
+            handshake(stream, &request).await
+        },
+        DEADLINE,
+    ))?;
+    Ok(Subscription {
+        reader,
+        buffer: Vec::new(),
+        runtime,
+        info,
+    })
+}
+
+async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
+    mut stream: S,
+    request: &[u8],
+) -> Result<(BufReader<S>, Value), ClientError> {
+    stream.write_all(request).await?;
+    stream.flush().await?;
+    let mut reader = BufReader::new(stream);
+    let mut reply = read_line(&mut reader, &mut Vec::new()).await?;
+    if let Some(error) = reply.get("error") {
+        return Err(ClientError::Rpc {
+            code: error["code"].as_i64().unwrap_or(0),
+            message: error["message"].as_str().unwrap_or("").to_owned(),
+        });
+    }
+    Ok((reader, reply["result"].take()))
+}
+
+impl<S: AsyncRead + Unpin> Subscription<S> {
+    /// Waits up to `timeout` for the next `(topic, data)`; `None` if nothing
+    /// changed in that time. An error ends the subscription.
+    pub fn next_event(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<Option<(String, Value)>, ClientError> {
+        let (reader, buffer) = (&mut self.reader, &mut self.buffer);
+        let message = self.runtime.block_on(async {
+            tokio::time::timeout(timeout, read_line(reader, buffer))
+                .await
+                .ok()
+        });
+        let Some(message) = message else {
+            return Ok(None);
+        };
+        let mut message = message?;
+        let topic = message["params"]["topic"]
+            .as_str()
+            .filter(|_| message["method"] == "events.changed")
+            .ok_or_else(|| invalid("unexpected event message"))?
+            .to_owned();
+        Ok(Some((topic, message["params"]["data"].take())))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,6 +309,38 @@ mod tests {
                 matches!(error,ClientError::Io(ref error) if error.kind()==io::ErrorKind::TimedOut)
             );
         }
+    }
+    #[test]
+    fn events_survive_a_timeout_in_the_middle_of_a_line() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let (client, mut server) = tokio::io::duplex(1024);
+        let mut subscription = Subscription {
+            reader: BufReader::new(client),
+            buffer: Vec::new(),
+            runtime,
+            info: Value::Null,
+        };
+        let other = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let line =
+            b"{\"method\":\"events.changed\",\"params\":{\"topic\":\"lighting\",\"data\":7}}\n";
+        other.block_on(server.write_all(&line[..20])).unwrap();
+        assert!(subscription
+            .next_event(Duration::from_millis(10))
+            .unwrap()
+            .is_none());
+        other.block_on(server.write_all(&line[20..])).unwrap();
+        let (topic, data) = subscription
+            .next_event(Duration::from_secs(1))
+            .unwrap()
+            .unwrap();
+        assert_eq!((topic.as_str(), data), ("lighting", json!(7)));
+        drop(server);
+        assert!(subscription.next_event(Duration::from_secs(1)).is_err());
     }
     #[tokio::test]
     async fn oversized_unterminated_response_is_bounded() {

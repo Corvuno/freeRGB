@@ -22,6 +22,8 @@ pub mod custom_effects;
 pub mod device_effects;
 pub mod device_macros;
 pub mod engine;
+pub mod events;
+pub mod external;
 pub mod fan_coverage;
 pub mod fan_guard;
 pub mod fan_support;

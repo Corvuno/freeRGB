@@ -98,6 +98,12 @@ enum Cmd {
         /// JSON params object.
         params: Option<String>,
     },
+    /// Print changes reported by freergbd until interrupted, one JSON per line.
+    Watch {
+        /// lighting, devices, sensors, cooling, frames.
+        #[arg(default_values_t = ["lighting".to_owned(), "devices".to_owned()])]
+        topics: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -177,6 +183,7 @@ fn main() -> Result<()> {
         }
         Cmd::Ctl { method, params } => ctl(&method, params.as_deref()),
         Cmd::Cooling(args) => cooling::run(args),
+        Cmd::Watch { topics } => watch(&topics),
         Cmd::StopInstalledDaemon { directory } => {
             let expected = directory.join(if cfg!(windows) {
                 "freergbd.exe"
@@ -467,6 +474,16 @@ fn ctl(method: &str, params: Option<&str>) -> Result<()> {
         bail!("daemon returned an error");
     }
     Ok(())
+}
+
+fn watch(topics: &[String]) -> Result<()> {
+    let topics: Vec<&str> = topics.iter().map(String::as_str).collect();
+    let mut events = freergb_client::subscribe(&topics, None)?;
+    loop {
+        if let Some((topic, data)) = events.next_event(Duration::from_secs(60))? {
+            println!("{}", serde_json::json!({"topic": topic, "data": data}));
+        }
+    }
 }
 
 fn discover(json: bool, all: bool) -> Result<()> {

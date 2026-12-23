@@ -47,6 +47,8 @@ struct View {
     frames: u64,
     dropped: u64,
     last_error: Option<String>,
+    /// Last frame handed to the worker; kept only while someone subscribes.
+    shown: Option<Frame>,
 }
 
 /// Newest pending frame for a worker (`None` = nothing new).
@@ -146,6 +148,10 @@ struct PreviousEffect {
 }
 
 pub struct Engine {
+    /// Frames pushed by other programs through the API.
+    pub external: crate::external::External,
+    /// Open `events.subscribe` connections.
+    pub subscribers: Arc<std::sync::atomic::AtomicUsize>,
     pub marketplace: Option<Arc<freergb_effect_host::marketplace::Manager>>,
     effect_fault: freergb_effect_host::runtime::Fault,
     activation_error: Option<String>,
@@ -384,6 +390,8 @@ impl Engine {
     pub fn new(spec: EffectSpec, target_fps: u32) -> Self {
         let now = Instant::now();
         let mut engine = Self {
+            external: Default::default(),
+            subscribers: Default::default(),
             marketplace: None,
             effect_fault: freergb_effect_host::runtime::WasmEffect::fault(),
             activation_error: None,
@@ -733,6 +741,7 @@ impl Engine {
             frames: 0,
             dropped: 0,
             last_error: None,
+            shown: None,
         }));
         let slot: Slot = Arc::new((Mutex::new(None), Condvar::new()));
         let stop = Arc::new(AtomicBool::new(false));
@@ -1488,6 +1497,8 @@ impl Engine {
             (ids, freergb_core::Rgb { r: v, g: v, b: v })
         });
 
+        self.external.expire(now);
+        let watched = self.subscribers.load(Ordering::Relaxed) > 0;
         for (index, w) in self.workers.iter().enumerate() {
             let (layout, key_map) = {
                 let v = guard(&w.view);
@@ -1511,6 +1522,13 @@ impl Engine {
             let plan = plans.get(index).and_then(Option::as_ref);
             if let Some(plan) = plan {
                 plan.apply(&self.running, &mut frame);
+            }
+            // Pushed frames also win over a device's own effects.
+            if let Some(pushed) = self
+                .external
+                .frame(&w.id.0, &layout, w.region, w.orientation)
+            {
+                frame = pushed;
             }
             self.keyboard.apply(&w.id.0, &key_map, &mut frame);
             if let Some((ids, color)) = &test_color {
@@ -1540,6 +1558,9 @@ impl Engine {
                 );
             }
             let frame = frame.corrected(&corr);
+            if watched {
+                guard(&w.view).shown = Some(frame.clone());
+            }
             let (lock, cv) = &*w.slot;
             if guard(lock).replace(frame).is_some() {
                 guard(&w.view).dropped += 1;
@@ -1554,6 +1575,32 @@ impl Engine {
             let fps = (self.ticks - ticks_then) as f64 / elapsed.as_secs_f64();
             self.fps_window = (now, self.ticks, fps);
         }
+    }
+
+    /// Colours last sent to each connected device (after brightness).
+    pub fn shown_frames(&self) -> Vec<(String, Frame)> {
+        self.workers
+            .iter()
+            .filter_map(|w| {
+                let v = guard(&w.view);
+                (v.status == DeviceStatus::Connected)
+                    .then(|| v.shown.clone())
+                    .flatten()
+                    .map(|frame| (w.id.0.clone(), frame))
+            })
+            .collect()
+    }
+
+    /// Where a device's LEDs are, for previews and `frames.push`.
+    pub fn device_layout(&self, id: &str) -> Option<LedLayout> {
+        self.workers
+            .iter()
+            .find(|w| w.id.0 == id)
+            .map(|w| guard(&w.view).layout.clone())
+    }
+
+    pub fn brightness(&self) -> f32 {
+        self.brightness
     }
 
     pub fn mainboard_rgb_view(&self) -> Value {

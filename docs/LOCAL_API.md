@@ -21,7 +21,8 @@ inside that deadline. Reply version/ID and result/error structure are validated.
 Async callers must use `spawn_blocking` for the blocking API.
 
 ## Protocol
-JSON-RPC 2.0, one request per line, one response per line (UTF-8, `\n`).
+JSON-RPC 2.0, one request per line, one response per line (UTF-8, `\n`). The one
+exception is a connection that has called `events.subscribe` (below).
 
 ```
 → {"jsonrpc":"2.0","id":1,"method":"color.set","params":{"color":"#00ff00"}}
@@ -37,6 +38,10 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `daemon.shutdown` | – | `true`; daemon releases devices and exits |
 | `daemon.shutdown_if` | `{expected_executable:absolute_path}` | `true` and shutdown only for a canonical executable-path match; `false` leaves another copy running; malformed relative/missing paths produce `-32602` |
 | `devices.list` | – | `[{info, status, brightness, region, orientation, hardware_verified, leds, frames, dropped, last_error}]`; `hardware_verified` is `false` when the device was only tested with simulated hardware, `null` for virtual devices and those driven by OpenRGB |
+| `devices.layout` | `{"id": "…"}` | `{width, height, leds:[{name, pos:[x,y]}]}` in frame order; `-32004` unknown device |
+| `events.subscribe` | `{"topics":[…], "frame_rate"?: 1..30}` | see [Events](#events) |
+| `frames.push` | `{"device"\|"canvas", "pixels", "hold_ms"?}` | `true`; see [External frames](#external-frames) |
+| `frames.release` | `{"device"?: "…"}` | `{released: n}`; without `device`, ends every override |
 | `cooling.status` | – | Hardware-control availability and reason (currently preview only) |
 | `cooling.sensors.get` / `cooling.sensors.save` | – / `{graph:{version:1,nodes:{...}}}` | Read/validate/save the custom Celsius source graph; evaluation and bounded history run in the daemon. See `CUSTOM_SENSORS.md`. |
 | `cooling.curves.list` | – | Map of curve names to definitions |
@@ -98,6 +103,54 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `profiles.load` | `{"name": "…"}` | `true`; applies and persists the profile |
 | `profiles.delete` | `{"name": "…"}` | `true` |
 
+## Events
+
+`events.subscribe` turns the connection into an event stream. After the normal
+reply, `{topics, frame_interval_ms, frames_push:{max_canvas, hold_ms}}`, the daemon
+sends notifications (no `id`) until the client closes the connection. Sending
+anything else on it also closes it; use a second connection for requests.
+
+```
+→ {"jsonrpc":"2.0","id":1,"method":"events.subscribe","params":{"topics":["lighting","frames"]}}
+← {"jsonrpc":"2.0","id":1,"result":{"topics":["lighting","frames"],"frame_interval_ms":66,…}}
+← {"jsonrpc":"2.0","method":"events.changed","params":{"topic":"lighting","data":{…}}}
+```
+
+The first event of each topic carries the current state, later ones are sent only
+after a change.
+
+| Topic | `data` | Checked every |
+|---|---|---|
+| `lighting` | `{effect, brightness, paused, conflicts}` | 200 ms |
+| `devices` | `devices.list` without `frames`, `dropped` and `sensors` | 200 ms |
+| `sensors` | as `monitoring.sensors.list`; a change of `age_ms` alone sends nothing | 1 s |
+| `cooling` | `{sessions}`: active jobs as in `cooling.sessions.list` | 200 ms |
+| `frames` | `{id: pixels\|null}` for devices whose colours changed (`rrggbb` per LED, after brightness); `null` once a device is gone | 1/`frame_rate` (default 15) |
+
+Intermediate states may be skipped: nothing is queued for a slow client, it gets
+the latest state once it reads again. A client that does not take a message for
+5 s is disconnected. At most 16 subscriptions exist at once (`-32005`). The render
+thread never waits for subscribers.
+
+The Rust client offers `freergb_client::subscribe`; `freergb watch [topics…]`
+prints events as JSON lines.
+
+## External frames
+
+`frames.push` shows colours from another program instead of the running effect.
+Give exactly one target:
+
+* `"device": "<id>"` with `pixels` for every LED of `devices.layout`, or
+* `"canvas": {"width": 1..160, "height": 1..100}` with `pixels` row by row; every
+  device samples its region of it. A device frame wins over the canvas.
+
+`pixels` is a hex string, `rrggbb` per colour, of exactly the required length.
+The frame stays for `hold_ms` (50..10000, default 1000) and then the effect takes
+over again, so a program that exits cannot leave lighting stuck. Push again before
+it expires to keep control. Only the newest frame per target is kept. Global and
+device brightness, keyboard reactions and the light test still apply. Nothing is
+persisted and no new hardware path is used.
+
 ### Effects per device and zone
 
 `effects.set` chooses the main effect, which every device shows. That stays the
@@ -153,8 +206,7 @@ channel identities explicitly labelled. No extra transport requests. Age continu
 to increase if frame delivery stops. See `COOLING.md` and `MACROS.md` for validation
 and current execution limits. New cooling/macro validation/storage errors currently
 use `-32602` and an explanatory message.
-`layouts.get|set`,
-`frames.push` (screen ambience / external plugins), event subscription for the GUI.
+`layouts.get|set`.
 
 ### Custom sensor readings
 
