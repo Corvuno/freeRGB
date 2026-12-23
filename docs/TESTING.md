@@ -544,6 +544,12 @@ Changes to `.github/workflows/ci.yml`:
   a release build would first show on `main`.
 - Runs on `main` are no longer cancelled.
 
+Second step, same day, for the Windows job (15.5 min: test 8.3, clippy 2.6):
+clippy moved to its own `windows clippy` job, and `Cargo.toml` optimizes
+`freergb-core`, `freergb-effect-host`, `sha2` and `curve25519-dalek` in dev and
+test builds. Debug assertions and overflow checks stay on. Locally the tests of
+the daemon, effect host and module host went from 165 s to 109 s.
+
 ## CI timings — 2026-11-05 (prompt 10)
 
 > The `desktop` job was removed together with the Tauri client in December 2026; the figures below predate that.

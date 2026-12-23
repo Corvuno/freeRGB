@@ -103,7 +103,9 @@ jobs:
       - name: fmt
         run: cargo fmt --all -- --check
 
+      # Windows runs clippy in the parallel `windows-clippy` job.
       - name: clippy
+        if: runner.os == 'Linux'
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: test
@@ -154,6 +156,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-mainboard-deployment.ps1
+
+  windows-clippy:
+    name: windows clippy
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+          components: clippy
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          shared-key: clippy
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   windows-release:
     name: windows release smoke
