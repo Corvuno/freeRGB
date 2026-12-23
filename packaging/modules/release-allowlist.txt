@@ -25,7 +25,6 @@ corsair-k55-pro-xt
 corsair-k65-mini
 corsair-lighting-node
 corsair-peripheral
-corsair-peripheral-v2
 creative-soundblaster-xg6
 cryorig-h7-quad-lumi
 dark-project
