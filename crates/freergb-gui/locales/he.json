@@ -1437,5 +1437,19 @@
   "network.yeelight": "תחילה יש להפעיל את \"LAN Control\" עבור המנורה באפליקציית Yeelight.",
   "flatpak.devices": "הגישה להתקנים דורשת צעד חד-פעמי: הדביקו את הפקודה במסוף.",
   "flatpak.copy": "העתקת הפקודה",
-  "flatpak.fans": "ב-Flatpak, ‏freeRGB רק מציג מאווררים ואינו שולט בהם. לשם כך השתמשו בחבילת ‎.deb או AUR."
+  "flatpak.fans": "ב-Flatpak, ‏freeRGB רק מציג מאווררים ואינו שולט בהם. לשם כך השתמשו בחבילת ‎.deb או AUR.",
+  "settings.backup.title": "גיבוי",
+  "settings.backup.save": "שמירת הגדרות",
+  "settings.backup.load": "טעינה",
+  "settings.backup.undo": "ביטול הטעינה האחרונה",
+  "settings.backup.contents": "בקובץ הזה",
+  "settings.backup.effects": "אפקטים שלי",
+  "settings.backup.network": "תאורת רשת",
+  "settings.backup.note": "פריטים בעלי אותו שם יוחלפו. הגדרות המאווררים רק מתווספות: אתם מפעילים אותן. קיצורי דרך וכללי יישומים יכובו.",
+  "settings.backup.saved": "ההגדרות נשמרו",
+  "settings.backup.loaded": "ההגדרות נטענו",
+  "settings.backup.undone": "ההגדרות הקודמות שוחזרו",
+  "settings.backup.partial": "לא ניתן היה לטעון הכול: {name}",
+  "settings.backup.damaged": "הקובץ פגום או שאינו גיבוי של freeRGB.",
+  "settings.backup.newer": "הקובץ מגרסה חדשה יותר של freeRGB. יש לעדכן תחילה."
 }

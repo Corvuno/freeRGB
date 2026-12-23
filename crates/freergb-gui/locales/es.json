@@ -1437,5 +1437,19 @@
   "network.yeelight": "Primero activa «LAN Control» para la lámpara en la aplicación Yeelight.",
   "flatpak.devices": "El acceso a los dispositivos requiere un paso único: pega el comando en un terminal.",
   "flatpak.copy": "Copiar comando",
-  "flatpak.fans": "En Flatpak, freeRGB solo muestra los ventiladores y no los controla. Para eso usa el paquete .deb o de AUR."
+  "flatpak.fans": "En Flatpak, freeRGB solo muestra los ventiladores y no los controla. Para eso usa el paquete .deb o de AUR.",
+  "settings.backup.title": "Copia de seguridad",
+  "settings.backup.save": "Guardar ajustes",
+  "settings.backup.load": "Cargar",
+  "settings.backup.undo": "Deshacer la carga",
+  "settings.backup.contents": "En este archivo",
+  "settings.backup.effects": "Efectos propios",
+  "settings.backup.network": "Luces de red",
+  "settings.backup.note": "Las entradas con el mismo nombre se sustituyen. Los ajustes de ventiladores solo se añaden: tú los activas. Los atajos y las reglas de aplicaciones se desactivan.",
+  "settings.backup.saved": "Ajustes guardados",
+  "settings.backup.loaded": "Ajustes cargados",
+  "settings.backup.undone": "Ajustes anteriores restaurados",
+  "settings.backup.partial": "No se pudo cargar todo: {name}",
+  "settings.backup.damaged": "El archivo está dañado o no es una copia de freeRGB.",
+  "settings.backup.newer": "El archivo es de una versión más reciente de freeRGB. Actualiza primero."
 }

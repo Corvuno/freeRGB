@@ -1442,5 +1442,19 @@
   "network.yeelight": "Najprv v aplikácii Yeelight zapnite pre lampu „LAN Control“.",
   "flatpak.devices": "Prístup k zariadeniam vyžaduje jednorazový krok: vložte príkaz do terminálu.",
   "flatpak.copy": "Kopírovať príkaz",
-  "flatpak.fans": "Vo Flatpaku freeRGB ventilátory iba zobrazuje, neovláda ich. Na to použite balík .deb alebo AUR."
+  "flatpak.fans": "Vo Flatpaku freeRGB ventilátory iba zobrazuje, neovláda ich. Na to použite balík .deb alebo AUR.",
+  "settings.backup.title": "Záloha",
+  "settings.backup.save": "Uložiť nastavenia",
+  "settings.backup.load": "Načítať",
+  "settings.backup.undo": "Vrátiť načítanie",
+  "settings.backup.contents": "V tomto súbore",
+  "settings.backup.effects": "Vlastné efekty",
+  "settings.backup.network": "Sieťové svetlá",
+  "settings.backup.note": "Položky s rovnakým názvom sa nahradia. Nastavenia ventilátorov sa len pridajú: zapnete ich sami. Skratky a pravidlá aplikácií sa vypnú.",
+  "settings.backup.saved": "Nastavenia uložené",
+  "settings.backup.loaded": "Nastavenia načítané",
+  "settings.backup.undone": "Predchádzajúce nastavenia obnovené",
+  "settings.backup.partial": "Nepodarilo sa načítať všetko: {name}",
+  "settings.backup.damaged": "Súbor je poškodený alebo to nie je záloha freeRGB.",
+  "settings.backup.newer": "Súbor pochádza z novšej verzie freeRGB. Najprv aktualizujte."
 }

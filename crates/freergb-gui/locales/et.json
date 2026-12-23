@@ -1432,5 +1432,19 @@
   "network.yeelight": "Lülita esmalt Yeelighti rakenduses lambi jaoks sisse „LAN Control“.",
   "flatpak.devices": "Seadmetele ligipääs vajab ühekordset sammu: kleebi käsk terminali.",
   "flatpak.copy": "Kopeeri käsk",
-  "flatpak.fans": "Flatpakis freeRGB ainult näitab ventilaatoreid ega juhi neid. Selleks kasuta .deb- või AUR-paketti."
+  "flatpak.fans": "Flatpakis freeRGB ainult näitab ventilaatoreid ega juhi neid. Selleks kasuta .deb- või AUR-paketti.",
+  "settings.backup.title": "Varukoopia",
+  "settings.backup.save": "Salvesta seaded",
+  "settings.backup.load": "Laadi",
+  "settings.backup.undo": "Võta laadimine tagasi",
+  "settings.backup.contents": "Selles failis",
+  "settings.backup.effects": "Oma efektid",
+  "settings.backup.network": "Võrgutuled",
+  "settings.backup.note": "Sama nimega kirjed asendatakse. Ventilaatorite seaded ainult lisatakse: lülitad need ise sisse. Kiirklahvid ja rakendusreeglid lülitatakse välja.",
+  "settings.backup.saved": "Seaded salvestatud",
+  "settings.backup.loaded": "Seaded laaditud",
+  "settings.backup.undone": "Eelmised seaded taastatud",
+  "settings.backup.partial": "Kõike ei saanud laadida: {name}",
+  "settings.backup.damaged": "Fail on rikutud või ei ole freeRGB varukoopia.",
+  "settings.backup.newer": "Fail pärineb freeRGB uuemast versioonist. Uuenda kõigepealt."
 }

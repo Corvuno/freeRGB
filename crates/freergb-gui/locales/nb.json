@@ -1432,5 +1432,19 @@
   "network.yeelight": "Slå først på «LAN Control» for lampen i Yeelight-appen.",
   "flatpak.devices": "Tilgang til enheter krever et engangssteg: lim inn kommandoen i en terminal.",
   "flatpak.copy": "Kopier kommando",
-  "flatpak.fans": "I Flatpak viser freeRGB bare viftene og styrer dem ikke. Bruk .deb- eller AUR-pakken til det."
+  "flatpak.fans": "I Flatpak viser freeRGB bare viftene og styrer dem ikke. Bruk .deb- eller AUR-pakken til det.",
+  "settings.backup.title": "Sikkerhetskopi",
+  "settings.backup.save": "Lagre innstillinger",
+  "settings.backup.load": "Last inn",
+  "settings.backup.undo": "Angre innlasting",
+  "settings.backup.contents": "I denne filen",
+  "settings.backup.effects": "Egne effekter",
+  "settings.backup.network": "Nettverkslys",
+  "settings.backup.note": "Oppføringer med samme navn erstattes. Vifteinnstillinger blir bare lagt til: du slår dem på selv. Snarveier og appregler slås av.",
+  "settings.backup.saved": "Innstillinger lagret",
+  "settings.backup.loaded": "Innstillinger lastet inn",
+  "settings.backup.undone": "Tidligere innstillinger gjenopprettet",
+  "settings.backup.partial": "Ikke alt kunne lastes inn: {name}",
+  "settings.backup.damaged": "Filen er skadet eller er ikke en freeRGB-sikkerhetskopi.",
+  "settings.backup.newer": "Filen kommer fra en nyere versjon av freeRGB. Oppdater først."
 }

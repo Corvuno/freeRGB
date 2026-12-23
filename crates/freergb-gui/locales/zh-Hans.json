@@ -1432,5 +1432,19 @@
   "network.yeelight": "请先在 Yeelight 应用中为该灯开启“LAN Control”(局域网控制)。",
   "flatpak.devices": "访问设备需要执行一次设置：将命令粘贴到终端中。",
   "flatpak.copy": "复制命令",
-  "flatpak.fans": "Flatpak 版 freeRGB 只能显示风扇，无法控制。如需控制请使用 .deb 或 AUR 软件包。"
+  "flatpak.fans": "Flatpak 版 freeRGB 只能显示风扇，无法控制。如需控制请使用 .deb 或 AUR 软件包。",
+  "settings.backup.title": "备份",
+  "settings.backup.save": "保存设置",
+  "settings.backup.load": "载入",
+  "settings.backup.undo": "撤销上次载入",
+  "settings.backup.contents": "此文件包含",
+  "settings.backup.effects": "自定义灯效",
+  "settings.backup.network": "网络灯具",
+  "settings.backup.note": "同名条目将被替换。风扇设置仅会添加，需由你自行启用。快捷键和应用规则将被关闭。",
+  "settings.backup.saved": "设置已保存",
+  "settings.backup.loaded": "设置已载入",
+  "settings.backup.undone": "已恢复之前的设置",
+  "settings.backup.partial": "部分内容无法载入：{name}",
+  "settings.backup.damaged": "文件已损坏或不是 freeRGB 备份。",
+  "settings.backup.newer": "此文件来自更新版本的 freeRGB，请先更新。"
 }

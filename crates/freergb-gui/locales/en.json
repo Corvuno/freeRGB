@@ -1432,5 +1432,19 @@
   "network.yeelight": "First turn on “LAN Control” for the lamp in the Yeelight app.",
   "flatpak.devices": "Device access needs a one-time step: paste the command into a terminal.",
   "flatpak.copy": "Copy command",
-  "flatpak.fans": "In the Flatpak, freeRGB only shows fans and cannot control them. Use the .deb or AUR package for that."
+  "flatpak.fans": "In the Flatpak, freeRGB only shows fans and cannot control them. Use the .deb or AUR package for that.",
+  "settings.backup.title": "Backup",
+  "settings.backup.save": "Save settings",
+  "settings.backup.load": "Load",
+  "settings.backup.undo": "Undo last load",
+  "settings.backup.contents": "In this file",
+  "settings.backup.effects": "Own effects",
+  "settings.backup.network": "Network lights",
+  "settings.backup.note": "Entries with the same name are replaced. You switch on fan profiles and shortcuts yourself.",
+  "settings.backup.saved": "Settings saved",
+  "settings.backup.loaded": "Settings loaded",
+  "settings.backup.undone": "Previous settings restored",
+  "settings.backup.partial": "Not everything could be loaded: {name}",
+  "settings.backup.damaged": "This file is damaged or is not a freeRGB backup.",
+  "settings.backup.newer": "This file comes from a newer version of freeRGB. Please update first."
 }

@@ -1432,5 +1432,19 @@
   "network.yeelight": "Ενεργοποιήστε πρώτα το «LAN Control» για τη λάμπα στην εφαρμογή Yeelight.",
   "flatpak.devices": "Η πρόσβαση σε συσκευές χρειάζεται ρύθμιση μία φορά: επικολλήστε την εντολή σε τερματικό.",
   "flatpak.copy": "Αντιγραφή εντολής",
-  "flatpak.fans": "Στο Flatpak το freeRGB μόνο εμφανίζει τους ανεμιστήρες, δεν τους ελέγχει. Για αυτό χρησιμοποιήστε το πακέτο .deb ή AUR."
+  "flatpak.fans": "Στο Flatpak το freeRGB μόνο εμφανίζει τους ανεμιστήρες, δεν τους ελέγχει. Για αυτό χρησιμοποιήστε το πακέτο .deb ή AUR.",
+  "settings.backup.title": "Αντίγραφο ασφαλείας",
+  "settings.backup.save": "Αποθήκευση ρυθμίσεων",
+  "settings.backup.load": "Φόρτωση",
+  "settings.backup.undo": "Αναίρεση φόρτωσης",
+  "settings.backup.contents": "Σε αυτό το αρχείο",
+  "settings.backup.effects": "Δικά μου εφέ",
+  "settings.backup.network": "Φώτα δικτύου",
+  "settings.backup.note": "Οι καταχωρίσεις με το ίδιο όνομα αντικαθίστανται. Οι ρυθμίσεις ανεμιστήρων μόνο προστίθενται: τις ενεργοποιείτε εσείς. Οι συντομεύσεις και οι κανόνες εφαρμογών απενεργοποιούνται.",
+  "settings.backup.saved": "Οι ρυθμίσεις αποθηκεύτηκαν",
+  "settings.backup.loaded": "Οι ρυθμίσεις φορτώθηκαν",
+  "settings.backup.undone": "Επαναφέρθηκαν οι προηγούμενες ρυθμίσεις",
+  "settings.backup.partial": "Δεν φορτώθηκαν όλα: {name}",
+  "settings.backup.damaged": "Το αρχείο είναι κατεστραμμένο ή δεν είναι αντίγραφο freeRGB.",
+  "settings.backup.newer": "Το αρχείο προέρχεται από νεότερη έκδοση του freeRGB. Κάντε πρώτα ενημέρωση."
 }

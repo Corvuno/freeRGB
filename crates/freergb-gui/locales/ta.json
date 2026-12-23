@@ -1432,5 +1432,19 @@
   "network.yeelight": "முதலில் Yeelight செயலியில் விளக்கிற்கு “LAN Control” ஐ இயக்கவும்.",
   "flatpak.devices": "சாதன அணுகலுக்கு ஒருமுறை செய்ய வேண்டிய படி உள்ளது: கட்டளையை முனையத்தில் ஒட்டவும்.",
   "flatpak.copy": "கட்டளையை நகலெடு",
-  "flatpak.fans": "Flatpak-இல் freeRGB விசிறிகளைக் காட்டும், கட்டுப்படுத்தாது. அதற்கு .deb அல்லது AUR தொகுப்பைப் பயன்படுத்தவும்."
+  "flatpak.fans": "Flatpak-இல் freeRGB விசிறிகளைக் காட்டும், கட்டுப்படுத்தாது. அதற்கு .deb அல்லது AUR தொகுப்பைப் பயன்படுத்தவும்.",
+  "settings.backup.title": "காப்புப்பிரதி",
+  "settings.backup.save": "அமைப்புகளைச் சேமி",
+  "settings.backup.load": "ஏற்று",
+  "settings.backup.undo": "கடைசி ஏற்றத்தைத் திரும்பப்பெறு",
+  "settings.backup.contents": "இந்தக் கோப்பில்",
+  "settings.backup.effects": "சொந்த விளைவுகள்",
+  "settings.backup.network": "வலையமைப்பு விளக்குகள்",
+  "settings.backup.note": "அதே பெயருள்ள உள்ளீடுகள் மாற்றப்படும். விசிறி அமைப்புகள் சேர்க்க மட்டுமே படும்: அவற்றை நீங்களே இயக்க வேண்டும். குறுக்குவழிகளும் செயலி விதிகளும் அணைக்கப்படும்.",
+  "settings.backup.saved": "அமைப்புகள் சேமிக்கப்பட்டன",
+  "settings.backup.loaded": "அமைப்புகள் ஏற்றப்பட்டன",
+  "settings.backup.undone": "முந்தைய அமைப்புகள் மீட்கப்பட்டன",
+  "settings.backup.partial": "அனைத்தையும் ஏற்ற முடியவில்லை: {name}",
+  "settings.backup.damaged": "கோப்பு சேதமடைந்துள்ளது அல்லது freeRGB காப்புப்பிரதி அல்ல.",
+  "settings.backup.newer": "கோப்பு freeRGB இன் புதிய பதிப்பிலிருந்து வந்தது. முதலில் புதுப்பிக்கவும்."
 }

@@ -1432,5 +1432,19 @@
   "network.yeelight": "I-on muna ang “LAN Control” para sa ilaw sa Yeelight app.",
   "flatpak.devices": "Kailangan ng isang beses na hakbang para sa access sa device: i-paste ang command sa terminal.",
   "flatpak.copy": "Kopyahin ang command",
-  "flatpak.fans": "Sa Flatpak, ipinapakita lang ng freeRGB ang mga fan at hindi kinokontrol. Gamitin ang .deb o AUR package para doon."
+  "flatpak.fans": "Sa Flatpak, ipinapakita lang ng freeRGB ang mga fan at hindi kinokontrol. Gamitin ang .deb o AUR package para doon.",
+  "settings.backup.title": "Backup",
+  "settings.backup.save": "I-save ang mga setting",
+  "settings.backup.load": "I-load",
+  "settings.backup.undo": "I-undo ang huling pag-load",
+  "settings.backup.contents": "Nasa file na ito",
+  "settings.backup.effects": "Sariling mga effect",
+  "settings.backup.network": "Mga ilaw sa network",
+  "settings.backup.note": "Papalitan ang mga entry na may parehong pangalan. Idinadagdag lang ang mga setting ng fan: ikaw ang magbubukas. Papatayin ang mga shortcut at tuntunin ng app.",
+  "settings.backup.saved": "Na-save ang mga setting",
+  "settings.backup.loaded": "Na-load ang mga setting",
+  "settings.backup.undone": "Naibalik ang dating mga setting",
+  "settings.backup.partial": "Hindi na-load ang lahat: {name}",
+  "settings.backup.damaged": "Sira ang file o hindi ito backup ng freeRGB.",
+  "settings.backup.newer": "Galing sa mas bagong bersyon ng freeRGB ang file. Mag-update muna."
 }

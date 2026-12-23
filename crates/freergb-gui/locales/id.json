@@ -1432,5 +1432,19 @@
   "network.yeelight": "Aktifkan dulu “LAN Control” untuk lampu di aplikasi Yeelight.",
   "flatpak.devices": "Akses perangkat memerlukan satu langkah sekali saja: tempel perintah di terminal.",
   "flatpak.copy": "Salin perintah",
-  "flatpak.fans": "Di Flatpak, freeRGB hanya menampilkan kipas dan tidak mengendalikannya. Untuk itu gunakan paket .deb atau AUR."
+  "flatpak.fans": "Di Flatpak, freeRGB hanya menampilkan kipas dan tidak mengendalikannya. Untuk itu gunakan paket .deb atau AUR.",
+  "settings.backup.title": "Cadangan",
+  "settings.backup.save": "Simpan pengaturan",
+  "settings.backup.load": "Muat",
+  "settings.backup.undo": "Urungkan pemuatan",
+  "settings.backup.contents": "Dalam berkas ini",
+  "settings.backup.effects": "Efek sendiri",
+  "settings.backup.network": "Lampu jaringan",
+  "settings.backup.note": "Entri bernama sama diganti. Pengaturan kipas hanya ditambahkan: Anda yang menyalakannya. Pintasan dan aturan aplikasi dimatikan.",
+  "settings.backup.saved": "Pengaturan disimpan",
+  "settings.backup.loaded": "Pengaturan dimuat",
+  "settings.backup.undone": "Pengaturan sebelumnya dipulihkan",
+  "settings.backup.partial": "Tidak semua bisa dimuat: {name}",
+  "settings.backup.damaged": "Berkas ini rusak atau bukan cadangan freeRGB.",
+  "settings.backup.newer": "Berkas ini dari versi freeRGB yang lebih baru. Perbarui dulu."
 }

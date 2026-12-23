@@ -1442,5 +1442,19 @@
   "network.yeelight": "Pirmiausia „Yeelight“ programėlėje įjunkite lempos „LAN Control“.",
   "flatpak.devices": "Prieigai prie įrenginių reikia vienkartinio veiksmo: įklijuokite komandą terminale.",
   "flatpak.copy": "Kopijuoti komandą",
-  "flatpak.fans": "„Flatpak“ versijoje freeRGB ventiliatorius tik rodo, bet nevaldo. Tam naudokite .deb arba AUR paketą."
+  "flatpak.fans": "„Flatpak“ versijoje freeRGB ventiliatorius tik rodo, bet nevaldo. Tam naudokite .deb arba AUR paketą.",
+  "settings.backup.title": "Atsarginė kopija",
+  "settings.backup.save": "Išsaugoti nustatymus",
+  "settings.backup.load": "Įkelti",
+  "settings.backup.undo": "Atšaukti įkėlimą",
+  "settings.backup.contents": "Šiame faile",
+  "settings.backup.effects": "Savi efektai",
+  "settings.backup.network": "Tinklo šviesos",
+  "settings.backup.note": "To paties pavadinimo įrašai pakeičiami. Ventiliatorių nustatymai tik pridedami: įjungiate juos patys. Spartieji klavišai ir programų taisyklės išjungiami.",
+  "settings.backup.saved": "Nustatymai išsaugoti",
+  "settings.backup.loaded": "Nustatymai įkelti",
+  "settings.backup.undone": "Ankstesni nustatymai atkurti",
+  "settings.backup.partial": "Nepavyko įkelti visko: {name}",
+  "settings.backup.damaged": "Failas sugadintas arba tai ne freeRGB atsarginė kopija.",
+  "settings.backup.newer": "Failas iš naujesnės freeRGB versijos. Pirmiausia atnaujinkite."
 }

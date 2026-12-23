@@ -1432,5 +1432,19 @@
   "network.yeelight": "Ota ensin Yeelight-sovelluksessa lampun ”LAN Control” käyttöön.",
   "flatpak.devices": "Laitteiden käyttö vaatii kertaluonteisen vaiheen: liitä komento päätteeseen.",
   "flatpak.copy": "Kopioi komento",
-  "flatpak.fans": "Flatpakissa freeRGB vain näyttää tuulettimet eikä ohjaa niitä. Käytä siihen .deb- tai AUR-pakettia."
+  "flatpak.fans": "Flatpakissa freeRGB vain näyttää tuulettimet eikä ohjaa niitä. Käytä siihen .deb- tai AUR-pakettia.",
+  "settings.backup.title": "Varmuuskopio",
+  "settings.backup.save": "Tallenna asetukset",
+  "settings.backup.load": "Lataa",
+  "settings.backup.undo": "Kumoa lataus",
+  "settings.backup.contents": "Tässä tiedostossa",
+  "settings.backup.effects": "Omat tehosteet",
+  "settings.backup.network": "Verkkovalot",
+  "settings.backup.note": "Samannimiset kohteet korvataan. Tuuletinasetukset vain lisätään: otat ne itse käyttöön. Pikanäppäimet ja sovellussäännöt poistetaan käytöstä.",
+  "settings.backup.saved": "Asetukset tallennettu",
+  "settings.backup.loaded": "Asetukset ladattu",
+  "settings.backup.undone": "Aiemmat asetukset palautettu",
+  "settings.backup.partial": "Kaikkea ei voitu ladata: {name}",
+  "settings.backup.damaged": "Tiedosto on vioittunut tai se ei ole freeRGB-varmuuskopio.",
+  "settings.backup.newer": "Tiedosto on uudemmasta freeRGB-versiosta. Päivitä ensin."
 }

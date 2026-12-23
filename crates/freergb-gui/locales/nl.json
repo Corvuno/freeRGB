@@ -1432,5 +1432,19 @@
   "network.yeelight": "Zet eerst 'LAN Control' voor de lamp aan in de Yeelight-app.",
   "flatpak.devices": "Voor toegang tot apparaten is eenmalig een stap nodig: plak de opdracht in een terminal.",
   "flatpak.copy": "Opdracht kopiëren",
-  "flatpak.fans": "In de Flatpak toont freeRGB ventilatoren alleen en regelt ze niet. Gebruik daarvoor het .deb- of AUR-pakket."
+  "flatpak.fans": "In de Flatpak toont freeRGB ventilatoren alleen en regelt ze niet. Gebruik daarvoor het .deb- of AUR-pakket.",
+  "settings.backup.title": "Back-up",
+  "settings.backup.save": "Instellingen opslaan",
+  "settings.backup.load": "Laden",
+  "settings.backup.undo": "Laden ongedaan maken",
+  "settings.backup.contents": "In dit bestand",
+  "settings.backup.effects": "Eigen effecten",
+  "settings.backup.network": "Netwerklampen",
+  "settings.backup.note": "Items met dezelfde naam worden vervangen. Ventilatorinstellingen worden alleen toegevoegd: je zet ze zelf aan. Sneltoetsen en app-regels worden uitgezet.",
+  "settings.backup.saved": "Instellingen opgeslagen",
+  "settings.backup.loaded": "Instellingen geladen",
+  "settings.backup.undone": "Vorige instellingen hersteld",
+  "settings.backup.partial": "Niet alles kon worden geladen: {name}",
+  "settings.backup.damaged": "Dit bestand is beschadigd of is geen freeRGB-back-up.",
+  "settings.backup.newer": "Dit bestand komt van een nieuwere versie van freeRGB. Werk eerst bij."
 }

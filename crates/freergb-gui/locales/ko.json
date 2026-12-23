@@ -1432,5 +1432,19 @@
   "network.yeelight": "먼저 Yeelight 앱에서 램프의 ‘LAN Control’을 켜세요.",
   "flatpak.devices": "장치에 접근하려면 한 번만 설정하면 됩니다. 명령을 터미널에 붙여 넣으세요.",
   "flatpak.copy": "명령 복사",
-  "flatpak.fans": "Flatpak에서는 freeRGB가 팬을 표시만 하고 제어하지 못합니다. 제어하려면 .deb 또는 AUR 패키지를 사용하세요."
+  "flatpak.fans": "Flatpak에서는 freeRGB가 팬을 표시만 하고 제어하지 못합니다. 제어하려면 .deb 또는 AUR 패키지를 사용하세요.",
+  "settings.backup.title": "백업",
+  "settings.backup.save": "설정 저장",
+  "settings.backup.load": "불러오기",
+  "settings.backup.undo": "불러오기 취소",
+  "settings.backup.contents": "이 파일의 내용",
+  "settings.backup.effects": "내 효과",
+  "settings.backup.network": "네트워크 조명",
+  "settings.backup.note": "이름이 같은 항목은 교체됩니다. 팬 설정은 추가만 되며 직접 켜야 합니다. 단축키와 앱 규칙은 꺼집니다.",
+  "settings.backup.saved": "설정을 저장했습니다",
+  "settings.backup.loaded": "설정을 불러왔습니다",
+  "settings.backup.undone": "이전 설정을 복원했습니다",
+  "settings.backup.partial": "일부를 불러오지 못했습니다: {name}",
+  "settings.backup.damaged": "파일이 손상되었거나 freeRGB 백업이 아닙니다.",
+  "settings.backup.newer": "더 새로운 freeRGB 버전의 파일입니다. 먼저 업데이트하세요."
 }

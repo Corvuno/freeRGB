@@ -5,9 +5,11 @@
 
 mod access;
 mod automation;
+mod backup;
 mod cooling;
 mod ctx;
 mod devices;
+mod dialog;
 mod effect_texts;
 mod headers;
 mod i18n;
@@ -71,6 +73,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     screen::init(&ctx);
     macros::init(&ctx);
     automation::init(&ctx);
+    backup::init(&ctx);
     marketplace::init(&ctx);
     cooling::init(&ctx);
     monitoring::init(&ctx);

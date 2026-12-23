@@ -31,6 +31,31 @@ exception is a connection that has called `events.subscribe` (below).
 
 CLI client: `freergb ctl <method> [params-json]`.
 
+## Settings backup
+
+One file holds lighting (profiles, layouts, own effects, keyboard and screen
+settings), cooling profiles and curves, macros, shortcuts and application rules,
+mainboard headers, network lights and the window options. `path` must be an
+absolute path to a `.json` file, because the file can exceed the request limit.
+
+| Method | Params | Result |
+|---|---|---|
+| `backup.export` | `{path, current_name?, app?}` | `{summary}`; the cooling setup in use is stored as a profile called `current_name` |
+| `backup.inspect` | `{path}` | `{summary, digest}`; changes nothing |
+| `backup.import` | `{path, digest, app?}` | `{summary, warnings, app}`; `digest` must match the inspected file |
+| `backup.undo` | – | `{warnings, app}`; takes the last load back |
+| `backup.status` | – | `{can_undo}` |
+
+`app` is `{language, theme, automatic_updates}`, carried for the window.
+A file is untrusted: at most 4 MiB, strictly parsed and validated as a whole
+before anything changes. Errors are `backup:damaged`, `backup:foreign`,
+`backup:newer`, `backup:too_large`, `backup:unreadable` and `backup:changed`.
+Cooling profiles and curves are only added, never replaced or activated, and fan
+confirmations are cleared unless the mainboard is the same. Global shortcuts and
+application rules are switched off when the file changes them or any macro.
+Consent, fan unlocks, channel roles, file sensor paths, the network source id and
+the OpenRGB switches are not part of the file.
+
 ## Methods
 | Method | Params | Result |
 |---|---|---|

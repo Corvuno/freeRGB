@@ -1432,5 +1432,19 @@
   "network.yeelight": "پہلے Yeelight ایپ میں لیمپ کے لیے “LAN Control” آن کریں۔",
   "flatpak.devices": "آلات تک رسائی کے لیے ایک بار کا قدم درکار ہے: کمانڈ ٹرمینل میں چسپاں کریں۔",
   "flatpak.copy": "کمانڈ کاپی کریں",
-  "flatpak.fans": "Flatpak میں freeRGB پنکھے صرف دکھاتا ہے، کنٹرول نہیں کرتا۔ اس کے لیے ‎.deb یا AUR پیکیج استعمال کریں۔"
+  "flatpak.fans": "Flatpak میں freeRGB پنکھے صرف دکھاتا ہے، کنٹرول نہیں کرتا۔ اس کے لیے ‎.deb یا AUR پیکیج استعمال کریں۔",
+  "settings.backup.title": "بیک اپ",
+  "settings.backup.save": "ترتیبات محفوظ کریں",
+  "settings.backup.load": "لوڈ کریں",
+  "settings.backup.undo": "آخری لوڈ واپس کریں",
+  "settings.backup.contents": "اس فائل میں",
+  "settings.backup.effects": "اپنے ایفیکٹس",
+  "settings.backup.network": "نیٹ ورک لائٹس",
+  "settings.backup.note": "ایک جیسے نام والے اندراجات بدل دیے جاتے ہیں۔ پنکھے کی ترتیبات صرف شامل ہوتی ہیں: انہیں آپ خود چلاتے ہیں۔ شارٹ کٹ اور ایپ قواعد بند کر دیے جاتے ہیں۔",
+  "settings.backup.saved": "ترتیبات محفوظ ہو گئیں",
+  "settings.backup.loaded": "ترتیبات لوڈ ہو گئیں",
+  "settings.backup.undone": "پچھلی ترتیبات بحال ہو گئیں",
+  "settings.backup.partial": "سب کچھ لوڈ نہیں ہو سکا: {name}",
+  "settings.backup.damaged": "یہ فائل خراب ہے یا freeRGB کا بیک اپ نہیں۔",
+  "settings.backup.newer": "یہ فائل freeRGB کے نئے ورژن کی ہے۔ پہلے اپ ڈیٹ کریں۔"
 }

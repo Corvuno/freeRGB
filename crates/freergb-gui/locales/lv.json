@@ -1437,5 +1437,19 @@
   "network.yeelight": "Vispirms lietotnē Yeelight ieslēdziet lampai “LAN Control”.",
   "flatpak.devices": "Piekļuvei ierīcēm vajag vienreizēju soli: ielīmējiet komandu terminālī.",
   "flatpak.copy": "Kopēt komandu",
-  "flatpak.fans": "Flatpak versijā freeRGB ventilatorus tikai rāda, bet nevada. Tam izmantojiet .deb vai AUR pakotni."
+  "flatpak.fans": "Flatpak versijā freeRGB ventilatorus tikai rāda, bet nevada. Tam izmantojiet .deb vai AUR pakotni.",
+  "settings.backup.title": "Dublējums",
+  "settings.backup.save": "Saglabāt iestatījumus",
+  "settings.backup.load": "Ielādēt",
+  "settings.backup.undo": "Atsaukt ielādi",
+  "settings.backup.contents": "Šajā failā",
+  "settings.backup.effects": "Savi efekti",
+  "settings.backup.network": "Tīkla gaismas",
+  "settings.backup.note": "Ieraksti ar tādu pašu nosaukumu tiek aizstāti. Ventilatoru iestatījumi tikai tiek pievienoti: tos ieslēdzat pats. Īsinājumtaustiņi un lietotņu noteikumi tiek izslēgti.",
+  "settings.backup.saved": "Iestatījumi saglabāti",
+  "settings.backup.loaded": "Iestatījumi ielādēti",
+  "settings.backup.undone": "Iepriekšējie iestatījumi atjaunoti",
+  "settings.backup.partial": "Ne visu izdevās ielādēt: {name}",
+  "settings.backup.damaged": "Fails ir bojāts vai nav freeRGB dublējums.",
+  "settings.backup.newer": "Fails ir no jaunākas freeRGB versijas. Vispirms atjauniniet."
 }

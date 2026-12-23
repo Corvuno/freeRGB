@@ -1432,5 +1432,19 @@
   "network.yeelight": "आधी Yeelight अ‍ॅपमध्ये दिव्यासाठी “LAN Control” चालू करा.",
   "flatpak.devices": "डिव्हाइस वापरण्यासाठी एकदाच एक पायरी लागते: कमांड टर्मिनलमध्ये पेस्ट करा.",
   "flatpak.copy": "कमांड कॉपी करा",
-  "flatpak.fans": "Flatpak मध्ये freeRGB पंखे फक्त दाखवते, नियंत्रित करत नाही. त्यासाठी .deb किंवा AUR पॅकेज वापरा."
+  "flatpak.fans": "Flatpak मध्ये freeRGB पंखे फक्त दाखवते, नियंत्रित करत नाही. त्यासाठी .deb किंवा AUR पॅकेज वापरा.",
+  "settings.backup.title": "बॅकअप",
+  "settings.backup.save": "सेटिंग्ज जतन करा",
+  "settings.backup.load": "लोड करा",
+  "settings.backup.undo": "शेवटचे लोड पूर्ववत करा",
+  "settings.backup.contents": "या फाइलमध्ये",
+  "settings.backup.effects": "स्वतःचे इफेक्ट",
+  "settings.backup.network": "नेटवर्क दिवे",
+  "settings.backup.note": "त्याच नावाच्या नोंदी बदलल्या जातात. पंख्याच्या सेटिंग्ज फक्त जोडल्या जातात: त्या तुम्ही स्वतः सुरू करता. शॉर्टकट आणि अ‍ॅप नियम बंद केले जातात.",
+  "settings.backup.saved": "सेटिंग्ज जतन झाल्या",
+  "settings.backup.loaded": "सेटिंग्ज लोड झाल्या",
+  "settings.backup.undone": "आधीच्या सेटिंग्ज परत आणल्या",
+  "settings.backup.partial": "सर्व काही लोड करता आले नाही: {name}",
+  "settings.backup.damaged": "ही फाइल खराब आहे किंवा freeRGB बॅकअप नाही.",
+  "settings.backup.newer": "ही फाइल freeRGB च्या नवीन आवृत्तीची आहे. आधी अपडेट करा."
 }

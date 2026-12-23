@@ -1432,5 +1432,19 @@
   "network.yeelight": "Schalte vorher in der Yeelight-App für die Lampe „LAN Control“ (LAN-Steuerung) ein.",
   "flatpak.devices": "Für den Gerätezugriff ist einmal ein Schritt nötig: den Befehl im Terminal einfügen.",
   "flatpak.copy": "Befehl kopieren",
-  "flatpak.fans": "Im Flatpak zeigt freeRGB Lüfter nur an und steuert sie nicht. Dafür brauchst du das .deb- oder AUR-Paket."
+  "flatpak.fans": "Im Flatpak zeigt freeRGB Lüfter nur an und steuert sie nicht. Dafür brauchst du das .deb- oder AUR-Paket.",
+  "settings.backup.title": "Sicherung",
+  "settings.backup.save": "Einstellungen sichern",
+  "settings.backup.load": "Laden",
+  "settings.backup.undo": "Laden rückgängig machen",
+  "settings.backup.contents": "In dieser Datei",
+  "settings.backup.effects": "Eigene Effekte",
+  "settings.backup.network": "Netzwerk-Lichter",
+  "settings.backup.note": "Gleichnamiges wird ersetzt. Lüfterprofile und Tastenkürzel schaltest du selbst ein.",
+  "settings.backup.saved": "Einstellungen gesichert",
+  "settings.backup.loaded": "Einstellungen geladen",
+  "settings.backup.undone": "Vorherige Einstellungen wiederhergestellt",
+  "settings.backup.partial": "Nicht alles konnte geladen werden: {name}",
+  "settings.backup.damaged": "Diese Datei ist beschädigt oder keine freeRGB-Sicherung.",
+  "settings.backup.newer": "Diese Datei stammt von einer neueren freeRGB-Version. Bitte zuerst aktualisieren."
 }

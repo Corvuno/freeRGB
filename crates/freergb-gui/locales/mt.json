@@ -1447,5 +1447,19 @@
   "network.yeelight": "L-ewwel ixgħel “LAN Control” għal-lampa fl-app Yeelight.",
   "flatpak.devices": "L-aċċess għall-apparati jeħtieġ pass wieħed: waħħal il-kmand f’terminal.",
   "flatpak.copy": "Ikkopja l-kmand",
-  "flatpak.fans": "Fil-Flatpak, freeRGB juri l-fannijiet biss u ma jikkontrollahomx. Għal dan uża l-pakkett .deb jew AUR."
+  "flatpak.fans": "Fil-Flatpak, freeRGB juri l-fannijiet biss u ma jikkontrollahomx. Għal dan uża l-pakkett .deb jew AUR.",
+  "settings.backup.title": "Backup",
+  "settings.backup.save": "Issejvja s-settings",
+  "settings.backup.load": "Tella'",
+  "settings.backup.undo": "Ħassar l-aħħar tagħbija",
+  "settings.backup.contents": "F'dan il-fajl",
+  "settings.backup.effects": "L-effetti tiegħi",
+  "settings.backup.network": "Dwal tan-netwerk",
+  "settings.backup.note": "L-entrati bl-istess isem jinbidlu. Is-settings tal-fannijiet jiżdiedu biss: tixgħelhom int. Ix-shortcuts u r-regoli tal-apps jintfew.",
+  "settings.backup.saved": "Is-settings ġew issejvjati",
+  "settings.backup.loaded": "Is-settings ġew mgħobbija",
+  "settings.backup.undone": "Is-settings ta' qabel reġgħu ddaħħlu",
+  "settings.backup.partial": "Mhux kollox seta' jitgħabba: {name}",
+  "settings.backup.damaged": "Il-fajl huwa bil-ħsara jew mhuwiex backup ta' freeRGB.",
+  "settings.backup.newer": "Il-fajl ġej minn verżjoni aktar ġdida ta' freeRGB. L-ewwel aġġorna."
 }

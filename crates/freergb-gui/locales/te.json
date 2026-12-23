@@ -1432,5 +1432,19 @@
   "network.yeelight": "ముందుగా Yeelight యాప్‌లో ల్యాంప్ కోసం “LAN Control” ఆన్ చేయండి.",
   "flatpak.devices": "పరికరాల యాక్సెస్‌కు ఒకసారి చేయాల్సిన దశ ఉంది: ఆదేశాన్ని టెర్మినల్‌లో అతికించండి.",
   "flatpak.copy": "ఆదేశాన్ని కాపీ చేయి",
-  "flatpak.fans": "Flatpakలో freeRGB ఫ్యాన్‌లను చూపిస్తుంది కానీ నియంత్రించదు. అందుకు .deb లేదా AUR ప్యాకేజీ వాడండి."
+  "flatpak.fans": "Flatpakలో freeRGB ఫ్యాన్‌లను చూపిస్తుంది కానీ నియంత్రించదు. అందుకు .deb లేదా AUR ప్యాకేజీ వాడండి.",
+  "settings.backup.title": "బ్యాకప్",
+  "settings.backup.save": "సెట్టింగ్‌లను భద్రపరచు",
+  "settings.backup.load": "లోడ్ చేయి",
+  "settings.backup.undo": "చివరి లోడ్‌ను రద్దు చేయి",
+  "settings.backup.contents": "ఈ ఫైల్‌లో",
+  "settings.backup.effects": "సొంత ఎఫెక్ట్‌లు",
+  "settings.backup.network": "నెట్‌వర్క్ లైట్లు",
+  "settings.backup.note": "అదే పేరున్న నమోదులు భర్తీ అవుతాయి. ఫ్యాన్ సెట్టింగ్‌లు కేవలం జోడించబడతాయి: వాటిని మీరే ఆన్ చేయాలి. షార్ట్‌కట్‌లు, యాప్ నియమాలు ఆఫ్ అవుతాయి.",
+  "settings.backup.saved": "సెట్టింగ్‌లు భద్రపరచబడ్డాయి",
+  "settings.backup.loaded": "సెట్టింగ్‌లు లోడ్ అయ్యాయి",
+  "settings.backup.undone": "మునుపటి సెట్టింగ్‌లు పునరుద్ధరించబడ్డాయి",
+  "settings.backup.partial": "అన్నింటినీ లోడ్ చేయలేకపోయాం: {name}",
+  "settings.backup.damaged": "ఈ ఫైల్ పాడైంది లేదా freeRGB బ్యాకప్ కాదు.",
+  "settings.backup.newer": "ఈ ఫైల్ freeRGB కొత్త వెర్షన్ నుండి వచ్చింది. ముందుగా అప్‌డేట్ చేయండి."
 }

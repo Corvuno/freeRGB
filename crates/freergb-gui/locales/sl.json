@@ -1442,5 +1442,19 @@
   "network.yeelight": "Najprej v aplikaciji Yeelight za svetilko vklopite »LAN Control«.",
   "flatpak.devices": "Dostop do naprav zahteva enkraten korak: prilepite ukaz v terminal.",
   "flatpak.copy": "Kopiraj ukaz",
-  "flatpak.fans": "V Flatpaku freeRGB ventilatorje samo prikazuje in jih ne upravlja. Za to uporabite paket .deb ali AUR."
+  "flatpak.fans": "V Flatpaku freeRGB ventilatorje samo prikazuje in jih ne upravlja. Za to uporabite paket .deb ali AUR.",
+  "settings.backup.title": "Varnostna kopija",
+  "settings.backup.save": "Shrani nastavitve",
+  "settings.backup.load": "Naloži",
+  "settings.backup.undo": "Razveljavi nalaganje",
+  "settings.backup.contents": "V tej datoteki",
+  "settings.backup.effects": "Lastni učinki",
+  "settings.backup.network": "Omrežne luči",
+  "settings.backup.note": "Vnosi z enakim imenom se zamenjajo. Nastavitve ventilatorjev se le dodajo: vklopite jih sami. Bližnjice in pravila aplikacij se izklopijo.",
+  "settings.backup.saved": "Nastavitve shranjene",
+  "settings.backup.loaded": "Nastavitve naložene",
+  "settings.backup.undone": "Prejšnje nastavitve obnovljene",
+  "settings.backup.partial": "Vsega ni bilo mogoče naložiti: {name}",
+  "settings.backup.damaged": "Datoteka je poškodovana ali ni kopija freeRGB.",
+  "settings.backup.newer": "Datoteka je iz novejše različice freeRGB. Najprej posodobite."
 }

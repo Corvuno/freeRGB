@@ -6,6 +6,7 @@
 pub mod api;
 pub mod automation;
 pub mod background;
+pub mod backup;
 pub mod bus_simulation;
 pub mod channel_bindings;
 pub mod composite_feed;

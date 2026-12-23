@@ -1432,5 +1432,19 @@
   "network.yeelight": "Trước tiên, hãy bật “LAN Control” cho đèn trong ứng dụng Yeelight.",
   "flatpak.devices": "Cần làm một bước duy nhất để truy cập thiết bị: dán lệnh vào terminal.",
   "flatpak.copy": "Sao chép lệnh",
-  "flatpak.fans": "Trong Flatpak, freeRGB chỉ hiển thị quạt chứ không điều khiển được. Hãy dùng gói .deb hoặc AUR."
+  "flatpak.fans": "Trong Flatpak, freeRGB chỉ hiển thị quạt chứ không điều khiển được. Hãy dùng gói .deb hoặc AUR.",
+  "settings.backup.title": "Sao lưu",
+  "settings.backup.save": "Lưu cài đặt",
+  "settings.backup.load": "Tải",
+  "settings.backup.undo": "Hoàn tác lần tải",
+  "settings.backup.contents": "Trong tệp này",
+  "settings.backup.effects": "Hiệu ứng riêng",
+  "settings.backup.network": "Đèn mạng",
+  "settings.backup.note": "Mục trùng tên sẽ bị thay thế. Cài đặt quạt chỉ được thêm vào: bạn tự bật chúng. Phím tắt và quy tắc ứng dụng sẽ bị tắt.",
+  "settings.backup.saved": "Đã lưu cài đặt",
+  "settings.backup.loaded": "Đã tải cài đặt",
+  "settings.backup.undone": "Đã khôi phục cài đặt trước",
+  "settings.backup.partial": "Không tải được tất cả: {name}",
+  "settings.backup.damaged": "Tệp bị hỏng hoặc không phải bản sao lưu freeRGB.",
+  "settings.backup.newer": "Tệp đến từ phiên bản freeRGB mới hơn. Hãy cập nhật trước."
 }

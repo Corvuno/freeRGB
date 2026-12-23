@@ -1452,5 +1452,19 @@
   "network.yeelight": "فعّل أولاً خيار \"LAN Control\" للمصباح في تطبيق Yeelight.",
   "flatpak.devices": "يحتاج الوصول إلى الأجهزة إلى إعداد لمرة واحدة: الصق الأمر في الطرفية.",
   "flatpak.copy": "نسخ الأمر",
-  "flatpak.fans": "في Flatpak تعرض freeRGB المراوح فقط ولا تتحكم بها. استخدم حزمة ‎.deb أو AUR لذلك."
+  "flatpak.fans": "في Flatpak تعرض freeRGB المراوح فقط ولا تتحكم بها. استخدم حزمة ‎.deb أو AUR لذلك.",
+  "settings.backup.title": "النسخ الاحتياطي",
+  "settings.backup.save": "حفظ الإعدادات",
+  "settings.backup.load": "تحميل",
+  "settings.backup.undo": "التراجع عن آخر تحميل",
+  "settings.backup.contents": "في هذا الملف",
+  "settings.backup.effects": "تأثيراتي",
+  "settings.backup.network": "أضواء الشبكة",
+  "settings.backup.note": "تُستبدل العناصر التي تحمل الاسم نفسه. إعدادات المراوح تُضاف فقط: أنت من يشغّلها. تُعطَّل الاختصارات وقواعد التطبيقات.",
+  "settings.backup.saved": "تم حفظ الإعدادات",
+  "settings.backup.loaded": "تم تحميل الإعدادات",
+  "settings.backup.undone": "تمت استعادة الإعدادات السابقة",
+  "settings.backup.partial": "تعذّر تحميل كل شيء: {name}",
+  "settings.backup.damaged": "هذا الملف تالف أو ليس نسخة احتياطية من freeRGB.",
+  "settings.backup.newer": "هذا الملف من إصدار أحدث من freeRGB. يرجى التحديث أولاً."
 }

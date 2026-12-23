@@ -1437,5 +1437,19 @@
   "network.yeelight": "Activează mai întâi „LAN Control” pentru lampă în aplicația Yeelight.",
   "flatpak.devices": "Accesul la dispozitive necesită un pas unic: lipiți comanda într-un terminal.",
   "flatpak.copy": "Copiază comanda",
-  "flatpak.fans": "În Flatpak, freeRGB doar afișează ventilatoarele, fără să le controleze. Pentru asta folosiți pachetul .deb sau AUR."
+  "flatpak.fans": "În Flatpak, freeRGB doar afișează ventilatoarele, fără să le controleze. Pentru asta folosiți pachetul .deb sau AUR.",
+  "settings.backup.title": "Copie de siguranță",
+  "settings.backup.save": "Salvează setările",
+  "settings.backup.load": "Încarcă",
+  "settings.backup.undo": "Anulează încărcarea",
+  "settings.backup.contents": "În acest fișier",
+  "settings.backup.effects": "Efecte proprii",
+  "settings.backup.network": "Lumini de rețea",
+  "settings.backup.note": "Intrările cu același nume sunt înlocuite. Setările ventilatoarelor sunt doar adăugate: le activați dumneavoastră. Scurtăturile și regulile aplicațiilor sunt dezactivate.",
+  "settings.backup.saved": "Setări salvate",
+  "settings.backup.loaded": "Setări încărcate",
+  "settings.backup.undone": "Setările anterioare au fost restaurate",
+  "settings.backup.partial": "Nu s-a putut încărca tot: {name}",
+  "settings.backup.damaged": "Fișierul este deteriorat sau nu este o copie freeRGB.",
+  "settings.backup.newer": "Fișierul provine dintr-o versiune mai nouă de freeRGB. Actualizați mai întâi."
 }

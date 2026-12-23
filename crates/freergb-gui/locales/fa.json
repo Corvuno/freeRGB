@@ -1432,5 +1432,19 @@
   "network.yeelight": "ابتدا در برنامهٔ Yeelight گزینهٔ «LAN Control» را برای چراغ روشن کنید.",
   "flatpak.devices": "دسترسی به دستگاه‌ها به یک مرحلهٔ یک‌باره نیاز دارد: فرمان را در پایانه بچسبانید.",
   "flatpak.copy": "کپی فرمان",
-  "flatpak.fans": "در Flatpak، freeRGB فن‌ها را فقط نمایش می‌دهد و کنترل نمی‌کند. برای این کار از بستهٔ ‎.deb یا AUR استفاده کنید."
+  "flatpak.fans": "در Flatpak، freeRGB فن‌ها را فقط نمایش می‌دهد و کنترل نمی‌کند. برای این کار از بستهٔ ‎.deb یا AUR استفاده کنید.",
+  "settings.backup.title": "پشتیبان‌گیری",
+  "settings.backup.save": "ذخیرهٔ تنظیمات",
+  "settings.backup.load": "بارگذاری",
+  "settings.backup.undo": "واگرد آخرین بارگذاری",
+  "settings.backup.contents": "در این پرونده",
+  "settings.backup.effects": "افکت‌های خودم",
+  "settings.backup.network": "چراغ‌های شبکه",
+  "settings.backup.note": "موارد هم‌نام جایگزین می‌شوند. تنظیمات پنکه فقط افزوده می‌شوند: خودتان آن‌ها را روشن می‌کنید. میانبرها و قواعد برنامه خاموش می‌شوند.",
+  "settings.backup.saved": "تنظیمات ذخیره شد",
+  "settings.backup.loaded": "تنظیمات بارگذاری شد",
+  "settings.backup.undone": "تنظیمات قبلی بازیابی شد",
+  "settings.backup.partial": "همه چیز بارگذاری نشد: {name}",
+  "settings.backup.damaged": "این پرونده خراب است یا پشتیبان freeRGB نیست.",
+  "settings.backup.newer": "این پرونده از نسخهٔ جدیدتر freeRGB است. ابتدا به‌روزرسانی کنید."
 }

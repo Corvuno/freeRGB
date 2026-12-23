@@ -85,6 +85,9 @@ impl DeviceMacros {
         macros: &Value,
     ) -> Result<(), String> {
         Self::validate(&bindings, devices, macros)?;
+        self.store(bindings)
+    }
+    fn store(&mut self, bindings: Vec<Binding>) -> Result<(), String> {
         if let Some(path) = &self.path {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -100,6 +103,12 @@ impl DeviceMacros {
         self.bindings = bindings;
         self.disable();
         Ok(())
+    }
+    /// Stores bindings from a settings file. Their keyboards may be absent here,
+    /// so only the shape is checked; they stay switched off.
+    pub fn replace(&mut self, bindings: Vec<Binding>) -> Result<(), String> {
+        Self::validate_shape(&bindings)?;
+        self.store(bindings)
     }
     pub fn disable(&mut self) {
         self.enabled = false;

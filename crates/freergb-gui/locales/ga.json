@@ -1447,5 +1447,19 @@
   "network.yeelight": "Cuir “LAN Control” ar siúl don lampa san aip Yeelight ar dtús.",
   "flatpak.devices": "Teastaíonn céim aon uaire chun rochtain a fháil ar ghléasanna: greamaigh an t-ordú i dteirminéal.",
   "flatpak.copy": "Cóipeáil an t-ordú",
-  "flatpak.fans": "Sa Flatpak, ní dhéanann freeRGB ach na lucht leanúna a thaispeáint. Úsáid an pacáiste .deb nó AUR lena rialú."
+  "flatpak.fans": "Sa Flatpak, ní dhéanann freeRGB ach na lucht leanúna a thaispeáint. Úsáid an pacáiste .deb nó AUR lena rialú.",
+  "settings.backup.title": "Cúltaca",
+  "settings.backup.save": "Sábháil na socruithe",
+  "settings.backup.load": "Lódáil",
+  "settings.backup.undo": "Cealaigh an lódáil",
+  "settings.backup.contents": "Sa chomhad seo",
+  "settings.backup.effects": "Maisíochtaí féin",
+  "settings.backup.network": "Soilse líonra",
+  "settings.backup.note": "Cuirtear iontrálacha ar aon ainm ina n-ionad. Ní dhéantar ach socruithe na bhfeananna a chur leis: cuireann tú féin ar siúl iad. Múchtar aicearraí agus rialacha feidhmchlár.",
+  "settings.backup.saved": "Sábháladh na socruithe",
+  "settings.backup.loaded": "Lódáladh na socruithe",
+  "settings.backup.undone": "Cuireadh na socruithe roimhe ar ais",
+  "settings.backup.partial": "Níorbh fhéidir gach rud a lódáil: {name}",
+  "settings.backup.damaged": "Tá an comhad damáistithe nó ní cúltaca freeRGB é.",
+  "settings.backup.newer": "Tagann an comhad ó leagan níos nuaí de freeRGB. Nuashonraigh ar dtús."
 }

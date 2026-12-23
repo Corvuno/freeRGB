@@ -1432,5 +1432,19 @@
   "network.yeelight": "Először kapcsold be a lámpához a „LAN Control” funkciót a Yeelight alkalmazásban.",
   "flatpak.devices": "Az eszközhozzáféréshez egyszeri lépés kell: illessze be a parancsot egy terminálba.",
   "flatpak.copy": "Parancs másolása",
-  "flatpak.fans": "Flatpakban a freeRGB csak mutatja a ventilátorokat, nem vezérli őket. Ehhez a .deb vagy az AUR csomag kell."
+  "flatpak.fans": "Flatpakban a freeRGB csak mutatja a ventilátorokat, nem vezérli őket. Ehhez a .deb vagy az AUR csomag kell.",
+  "settings.backup.title": "Biztonsági mentés",
+  "settings.backup.save": "Beállítások mentése",
+  "settings.backup.load": "Betöltés",
+  "settings.backup.undo": "Betöltés visszavonása",
+  "settings.backup.contents": "Ebben a fájlban",
+  "settings.backup.effects": "Saját effektek",
+  "settings.backup.network": "Hálózati fények",
+  "settings.backup.note": "Az azonos nevű elemek lecserélődnek. A ventilátorbeállítások csak hozzáadódnak: ön kapcsolja be őket. A gyorsbillentyűk és alkalmazásszabályok kikapcsolnak.",
+  "settings.backup.saved": "Beállítások mentve",
+  "settings.backup.loaded": "Beállítások betöltve",
+  "settings.backup.undone": "Előző beállítások visszaállítva",
+  "settings.backup.partial": "Nem sikerült mindent betölteni: {name}",
+  "settings.backup.damaged": "A fájl sérült, vagy nem freeRGB-mentés.",
+  "settings.backup.newer": "A fájl a freeRGB újabb verziójából származik. Előbb frissítsen."
 }

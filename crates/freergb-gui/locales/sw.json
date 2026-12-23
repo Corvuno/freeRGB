@@ -1432,5 +1432,19 @@
   "network.yeelight": "Kwanza washa “LAN Control” ya taa katika programu ya Yeelight.",
   "flatpak.devices": "Ufikiaji wa vifaa unahitaji hatua moja tu: bandika amri kwenye terminal.",
   "flatpak.copy": "Nakili amri",
-  "flatpak.fans": "Katika Flatpak, freeRGB huonyesha feni tu na haizidhibiti. Kwa hilo tumia kifurushi cha .deb au AUR."
+  "flatpak.fans": "Katika Flatpak, freeRGB huonyesha feni tu na haizidhibiti. Kwa hilo tumia kifurushi cha .deb au AUR.",
+  "settings.backup.title": "Nakala rudufu",
+  "settings.backup.save": "Hifadhi mipangilio",
+  "settings.backup.load": "Pakia",
+  "settings.backup.undo": "Tendua upakiaji",
+  "settings.backup.contents": "Katika faili hii",
+  "settings.backup.effects": "Athari zangu",
+  "settings.backup.network": "Taa za mtandao",
+  "settings.backup.note": "Vipengee vyenye jina sawa hubadilishwa. Mipangilio ya feni huongezwa tu: unaiwasha mwenyewe. Njia za mkato na kanuni za programu huzimwa.",
+  "settings.backup.saved": "Mipangilio imehifadhiwa",
+  "settings.backup.loaded": "Mipangilio imepakiwa",
+  "settings.backup.undone": "Mipangilio ya awali imerejeshwa",
+  "settings.backup.partial": "Si kila kitu kiliweza kupakiwa: {name}",
+  "settings.backup.damaged": "Faili imeharibika au si nakala ya freeRGB.",
+  "settings.backup.newer": "Faili inatoka toleo jipya zaidi la freeRGB. Sasisha kwanza."
 }

@@ -1437,5 +1437,19 @@
   "network.yeelight": "Primer activa «LAN Control» per al llum a l'aplicació Yeelight.",
   "flatpak.devices": "L'accés als dispositius requereix una configuració única: enganxeu l'ordre en un terminal.",
   "flatpak.copy": "Copia l'ordre",
-  "flatpak.fans": "Al Flatpak, freeRGB només mostra els ventiladors, no els controla. Per a això, useu el paquet .deb o AUR."
+  "flatpak.fans": "Al Flatpak, freeRGB només mostra els ventiladors, no els controla. Per a això, useu el paquet .deb o AUR.",
+  "settings.backup.title": "Còpia de seguretat",
+  "settings.backup.save": "Desa la configuració",
+  "settings.backup.load": "Carrega",
+  "settings.backup.undo": "Desfés la càrrega",
+  "settings.backup.contents": "En aquest fitxer",
+  "settings.backup.effects": "Efectes propis",
+  "settings.backup.network": "Llums de xarxa",
+  "settings.backup.note": "Les entrades amb el mateix nom se substitueixen. Els ajustos dels ventiladors només s'afegeixen: els actives tu. Les dreceres i les regles d'aplicacions es desactiven.",
+  "settings.backup.saved": "Configuració desada",
+  "settings.backup.loaded": "Configuració carregada",
+  "settings.backup.undone": "Configuració anterior restaurada",
+  "settings.backup.partial": "No s'ha pogut carregar tot: {name}",
+  "settings.backup.damaged": "El fitxer està malmès o no és una còpia de freeRGB.",
+  "settings.backup.newer": "El fitxer és d'una versió més nova de freeRGB. Actualitza primer."
 }

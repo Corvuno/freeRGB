@@ -3,6 +3,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Service, ServiceSection } from "service.slint";
 import { Onboarding } from "onboarding.slint";
+import { Backup } from "backup.slint";
 import { Tour } from "tour.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator, Info } from "@freergb/kit.slint";
 
@@ -105,6 +106,16 @@ export component SettingsPage inherits VerticalLayout {
             SwitchRow { title: Tr.t("settings.updates.automatic"); checked <=> Settings.update-automatic; toggled(v) => { Settings.set-automatic(v); } }
         }
         if Service.managed: ServiceSection { connected: Settings.connected; }
+        Section {
+            title: Tr.t("settings.backup.title");
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Button { text: Tr.t("settings.backup.save"); icon: Icons.save; enabled: !Backup.busy; clicked => { Backup.save(); } }
+                Button { text: Tr.t("settings.backup.load"); icon: Icons.arrow-up-to-line; enabled: !Backup.busy; clicked => { Backup.choose(); } }
+                if Backup.can-undo: Button { variant: ghost; icon: Icons.rotate-ccw; label: Tr.t("settings.backup.undo"); clicked => { Backup.undo(); } }
+            }
+        }
         Section {
             title: Tr.t("settings.setup");
             HorizontalLayout {

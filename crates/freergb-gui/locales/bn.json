@@ -1432,5 +1432,19 @@
   "network.yeelight": "প্রথমে Yeelight অ্যাপে ল্যাম্পটির জন্য “LAN Control” চালু করুন।",
   "flatpak.devices": "ডিভাইস ব্যবহারের জন্য একবার সেটআপ দরকার: কমান্ডটি টার্মিনালে পেস্ট করুন।",
   "flatpak.copy": "কমান্ড কপি করুন",
-  "flatpak.fans": "Flatpak-এ freeRGB ফ্যান শুধু দেখায়, নিয়ন্ত্রণ করে না। এর জন্য .deb বা AUR প্যাকেজ ব্যবহার করুন।"
+  "flatpak.fans": "Flatpak-এ freeRGB ফ্যান শুধু দেখায়, নিয়ন্ত্রণ করে না। এর জন্য .deb বা AUR প্যাকেজ ব্যবহার করুন।",
+  "settings.backup.title": "ব্যাকআপ",
+  "settings.backup.save": "সেটিংস সংরক্ষণ",
+  "settings.backup.load": "লোড করুন",
+  "settings.backup.undo": "শেষ লোড বাতিল করুন",
+  "settings.backup.contents": "এই ফাইলে আছে",
+  "settings.backup.effects": "নিজের ইফেক্ট",
+  "settings.backup.network": "নেটওয়ার্ক লাইট",
+  "settings.backup.note": "একই নামের এন্ট্রি প্রতিস্থাপিত হবে। ফ্যান সেটিংস কেবল যোগ হবে: আপনি নিজে চালু করবেন। শর্টকাট ও অ্যাপ নিয়ম বন্ধ করা হবে।",
+  "settings.backup.saved": "সেটিংস সংরক্ষিত হয়েছে",
+  "settings.backup.loaded": "সেটিংস লোড হয়েছে",
+  "settings.backup.undone": "আগের সেটিংস ফিরিয়ে আনা হয়েছে",
+  "settings.backup.partial": "সবকিছু লোড করা যায়নি: {name}",
+  "settings.backup.damaged": "ফাইলটি নষ্ট অথবা এটি freeRGB ব্যাকআপ নয়।",
+  "settings.backup.newer": "ফাইলটি freeRGB-এর নতুন সংস্করণের। আগে আপডেট করুন।"
 }

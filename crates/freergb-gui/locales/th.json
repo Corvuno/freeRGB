@@ -1432,5 +1432,19 @@
   "network.yeelight": "เปิด “LAN Control” ของหลอดไฟในแอป Yeelight ก่อน",
   "flatpak.devices": "การเข้าถึงอุปกรณ์ต้องตั้งค่าครั้งเดียว: วางคำสั่งในเทอร์มินัล",
   "flatpak.copy": "คัดลอกคำสั่ง",
-  "flatpak.fans": "ใน Flatpak freeRGB แสดงพัดลมได้แต่ควบคุมไม่ได้ หากต้องการควบคุมให้ใช้แพ็กเกจ .deb หรือ AUR"
+  "flatpak.fans": "ใน Flatpak freeRGB แสดงพัดลมได้แต่ควบคุมไม่ได้ หากต้องการควบคุมให้ใช้แพ็กเกจ .deb หรือ AUR",
+  "settings.backup.title": "ข้อมูลสำรอง",
+  "settings.backup.save": "บันทึกการตั้งค่า",
+  "settings.backup.load": "โหลด",
+  "settings.backup.undo": "เลิกทำการโหลดล่าสุด",
+  "settings.backup.contents": "ในไฟล์นี้",
+  "settings.backup.effects": "เอฟเฟกต์ของฉัน",
+  "settings.backup.network": "ไฟในเครือข่าย",
+  "settings.backup.note": "รายการชื่อเดียวกันจะถูกแทนที่ การตั้งค่าพัดลมจะถูกเพิ่มเท่านั้น: คุณเป็นผู้เปิดใช้เอง ปุ่มลัดและกฎของแอปจะถูกปิด",
+  "settings.backup.saved": "บันทึกการตั้งค่าแล้ว",
+  "settings.backup.loaded": "โหลดการตั้งค่าแล้ว",
+  "settings.backup.undone": "กู้คืนการตั้งค่าก่อนหน้าแล้ว",
+  "settings.backup.partial": "โหลดได้ไม่ครบ: {name}",
+  "settings.backup.damaged": "ไฟล์เสียหายหรือไม่ใช่ข้อมูลสำรองของ freeRGB",
+  "settings.backup.newer": "ไฟล์นี้มาจาก freeRGB รุ่นใหม่กว่า โปรดอัปเดตก่อน"
 }
