@@ -18,6 +18,7 @@ asus-aura-mousemat
 asus-monitor
 cherry
 clevo-lightbar
+coolermaster-argb
 coolermaster-mm712
 corsair-hydro-platinum
 corsair-k55-pro-xt
@@ -38,6 +39,7 @@ gigabyte-aorus-mouse
 hp-omen-30l
 hyperx-alloy-origins
 hyperx-alloy-origins-core
+hyperx-eve-1800
 hyperx-keyboard
 hyperx-microphone
 hyperx-microphone-v2
