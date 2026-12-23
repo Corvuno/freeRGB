@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! A4Tech Bloody module. The B820R keyboard direct mode is ported from OpenRGB
-//! `BloodyB820RController` at bbc77470a7cba56af60989e54ba910d5ac66a3ac. The mice
-//! stay inventoried: their per-LED index encoding is not ported.
+//! A4Tech Bloody module. Direct mode of the B820R keyboard (`BloodyB820RController`),
+//! the four mice and the mousemat (`BloodyMouseController`), ported from OpenRGB at
+//! bbc77470a7cba56af60989e54ba910d5ac66a3ac. Simulated only.
 pub mod devices_table;
 pub mod mouse;
 pub mod table;

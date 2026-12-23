@@ -3,6 +3,7 @@
 # review in docs/legal/RISK_REGISTER.md FR-010, (2) modules/<id>/source-workspace.toml
 # exists, (3) the build and source jobs pass for that ID. Owner/lawyer sign-off for
 # GPL modules: docs/legal/OWNER_DECISIONS.md D2/D3.
+a4tech
 acer-nitro-hid-keyboard
 acer-nitro-hid-led
 amd-wraith-prism

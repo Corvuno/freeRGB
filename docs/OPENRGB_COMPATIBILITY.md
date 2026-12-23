@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 781, blocked: 1, not-implemented: 1358.
+hardware-verified: 2, implemented: 782, blocked: 1, not-implemented: 1357.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 781, blocked: 1, not-implemented: 1358.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 781 | 0 | 392 |
+| USB HID | 1175 | 2 | 782 | 0 | 391 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
