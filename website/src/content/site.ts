@@ -27,7 +27,7 @@ export const hero = {
   primaryLinux: "Install on Linux",
   noteTitle: "Beta: for testing only, at your own risk.",
   note: "Most devices have not been tested on real hardware.",
-  shotNote: "Simulated devices.",
+  shotNote: "Simulated devices. The screenshots show the look of the next version; beta.10 looks a little different.",
   screenshotAlt:
     "The freeRGB lighting view: a preview of the devices above a grid of effects, with speed and cycle controls on the right.",
 }
