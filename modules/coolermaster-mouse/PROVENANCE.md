@@ -19,7 +19,8 @@ PIDs: `0x0065` MM530, `0x0141` MM720, `0x0165` MM730. MM711 (`0x0101`) is `Detec
 | constructor -> `SendInitPacket()`: `00 41 80`, then read with 250 ms | `initialize` | same bytes, same timeout. The reply is read and ignored, as upstream. |
 | constructor -> `GetColourStatus`, `GetCustomStatus`, `GetModeStatus` (reads) | not ported | read-only status; not needed to show colours |
 | `SetLedsDirect`: `00 51 A8 00 00`, colours at the positions, then read with 250 ms | `report::direct`, `frame` | same |
-| `DeviceUpdateMode` -> `SendUpdate`, `SendApplyPacket`, `SendSavePacket` (`00 50 55`) | not ported | mode changes and the save packet store settings; out by rule |
+| `DeviceUpdateMode` for "Direct" -> `SendUpdate(CM_MM_MODE_CUSTOM)`: `51 30`, mode packet, `51 28` | `report::custom_mode`, `initialize` | same, MM530 and 7xx only (the MM711 controller sends nothing for it) |
+| other modes and `SendSavePacket` (`00 50 55`) | not ported | the save packet stores settings; out by rule |
 
 ## Byte positions (buffer indices, upstream constants)
 

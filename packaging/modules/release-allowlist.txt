@@ -20,7 +20,13 @@ cherry
 clevo-lightbar
 coolermaster-argb
 coolermaster-argb-gen2
+coolermaster-argb-monitor
+coolermaster-gd160-desk
+coolermaster-keyboard-v1
+coolermaster-keyboard-v2
 coolermaster-mm712
+coolermaster-mouse
+coolermaster-mousemat
 corsair-hydro-platinum
 corsair-k55-pro-xt
 corsair-k65-mini
@@ -90,5 +96,8 @@ thermaltake-poseidon-z-rgb
 thermaltake-riing
 thingm-blink
 turtle-beach-kp7
+wooting-v1
+wooting-v2
+wooting-v3
 xpg-summoner-keyboard
 zalman-z-sync
