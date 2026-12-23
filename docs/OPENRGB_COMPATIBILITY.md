@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 761, blocked: 1, not-implemented: 1378.
+hardware-verified: 2, implemented: 766, blocked: 1, not-implemented: 1373.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 761, blocked: 1, not-implemented: 1378.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 761 | 0 | 412 |
+| USB HID | 1175 | 2 | 766 | 0 | 407 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -98,7 +98,7 @@ hardware-verified: 2, implemented: 761, blocked: 1, not-implemented: 1378.
 | `FaustusController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `FnaticStreakController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `FrameworkDesktopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `GaiZongGaiKeyboardController` | USB HID | 9 | 0 | 0 | 0 | 9 | — |
+| `GaiZongGaiKeyboardController` | USB HID | 9 | 0 | 5 | 0 | 4 | module:gaizonggai |
 | `GalaxGPUController` | I2C/PCI (GPU) | 10 | 0 | 0 | 0 | 10 | — |
 | `GameSirController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:gamesir |
 | `GigabyteAorusCPUCoolerController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -1041,11 +1041,11 @@ hardware-verified: 2, implemented: 761, blocked: 1, not-implemented: 1378.
 | Fnatic Streak | `FnaticStreakController` | USB HID | 2f0e:0101 | — | — | not-implemented |
 | Fnatic Streak65 | `FnaticStreakController` | USB HID | 2f0e:0105 | — | — | not-implemented |
 | Framework Desktop | `FrameworkDesktopController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| GaiZhongGai 17 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4771 | — | — | not-implemented |
-| GaiZhongGai 17+4+Touch PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4770 | — | — | not-implemented |
-| GaiZhongGai 20 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4772 | — | — | not-implemented |
-| GaiZhongGai 42 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4701 | — | — | not-implemented |
-| GaiZhongGai 68+4 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4700 | — | — | not-implemented |
+| GaiZhongGai 17 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4771 | module:gaizonggai | direct colour | implemented |
+| GaiZhongGai 17+4+Touch PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4770 | module:gaizonggai | direct colour | implemented |
+| GaiZhongGai 20 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4772 | module:gaizonggai | direct colour | implemented |
+| GaiZhongGai 42 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4701 | module:gaizonggai | direct colour | implemented |
+| GaiZhongGai 68+4 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4700 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai Dial | `GaiZongGaiKeyboardController` | USB HID | 3061:4720 | — | — | not-implemented |
 | GaiZhongGai LightBoard | `GaiZongGaiKeyboardController` | USB HID | 3061:4710 | — | — | not-implemented |
 | GaiZhongGai RGB HUB Blue | `GaiZongGaiKeyboardController` | USB HID | 3061:4712 | — | — | not-implemented |

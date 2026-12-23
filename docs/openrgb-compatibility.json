@@ -8917,10 +8917,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4771",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai 17+4+Touch PRO",
@@ -8928,10 +8928,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4770",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai 20 PRO",
@@ -8939,10 +8939,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4772",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai 42 PRO",
@@ -8950,10 +8950,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4701",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai 68+4 PRO",
@@ -8961,10 +8961,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4700",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai Dial",
