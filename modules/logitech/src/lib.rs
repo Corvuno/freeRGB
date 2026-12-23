@@ -116,8 +116,11 @@ impl Module for Logitech {
             1
         } else if handler.contains("KeyboardG213") {
             5
-        } else if handler.contains("MouseG203") {
+        } else if handler.ends_with("MouseG203L") {
             3
+        } else if handler.ends_with("MouseG203") {
+            // G203 Prodigy: one Lightsync zone (upstream addLogitechLightsyncMouse1zone).
+            1
         } else if handler.contains("KeyboardG815") {
             117
         } else if handler.contains("KeyboardG915") {
@@ -318,9 +321,12 @@ impl Module for Logitech {
         } else if self.handler.contains("MouseG203L") {
             h.write(&report::g203l(c)).map_err(err)?;
             h.write(&report::g203_apply()).map_err(err)?;
-        } else if self.handler.contains("MouseG203") {
-            h.write(&report::g203(c)).map_err(err)?;
-            h.write(&report::g203_apply()).map_err(err)?;
+        } else if self.handler.ends_with("MouseG203") {
+            // The G203 Prodigy uses the Lightsync 1-zone path with a direct-mode
+            // switch, not the G203 Lightsync packets. Refuse rather than send them.
+            return Err(err(
+                "G203 Prodigy needs the Lightsync 1-zone path with direct-mode switch; not ported",
+            ));
         } else if self.handler.contains("MouseG303")
             || self.handler.contains("MouseG403")
             || self.handler.contains("MouseGPRO")

@@ -214,3 +214,20 @@ fn g933_initialize_sends_direct_mode_packets() {
     assert_eq!(h.w[0], report::g933_direct(0));
     assert_eq!(h.w[1], report::g933_direct(1));
 }
+
+#[test]
+fn g203_prodigy_is_not_claimed_and_never_gets_g203_lightsync_bytes() {
+    // 046d:c084 is G203 Prodigy (handler DetectLogitechMouseG203), not the G203
+    // Lightsync (c092/c09d) that uses the G203 packets.
+    let i = freergb_module_api::InterfaceInfo {
+        vid: 0x046D,
+        pid: 0xC084,
+        interface: 1,
+        usage_page: 0xFF00,
+        usage: 0,
+        product: None,
+    };
+    let id = crate::table::identify(&i);
+    assert!(!id.supported);
+    assert!(id.reason.is_some());
+}
