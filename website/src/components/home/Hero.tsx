@@ -39,6 +39,7 @@ export function Hero() {
           <div data-hero-shot="" className="relative z-10 rounded-panel border bg-card p-2 shadow-frame">
             <Screenshot name="lighting" alt={hero.screenshotAlt} priority sizes="(min-width: 1200px) 1100px, 100vw" className="rounded-[12px]" />
           </div>
+          <p className="mt-4 text-center text-small text-subtle-foreground">{hero.shotNote}</p>
         </div>
       </div>
     </div>

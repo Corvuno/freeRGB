@@ -33,7 +33,7 @@ Start **freeRGB** from the Start Menu. The launcher starts the background
 daemon (`freergbd`) if needed and opens the window; the tray icon stays after
 the window closes. At Windows login only the daemon and tray start, not a window.
 
-- **Devices** lists what was found, with firmware and connection status. If a
+- **Devices** lists what was found. If a
   device is missing, check the [troubleshooting](#7-troubleshooting) section and
   the support lists on the website.
 - Use **Demo mode** (`freergb-launcher --demo`, or the Demo shortcut) to try the
@@ -107,11 +107,9 @@ Profiles live in `%APPDATA%\freeRGB\profiles\`. Copy the folder to back it up.
   with fixtures and CI only; real Linux hardware and package installation
   acceptance remain open. See the Linux section of [INSTALL.md](INSTALL.md).
 
-- **Language**: the interface follows the system language. So far navigation,
-  page titles, the marketplace and the setup wizard are translated (mostly
-  machine-translated); everything else is English. There is no language switch in
-  the settings yet; set the environment variable `FREERGB_LANG` (for example
-  `de`) before starting freeRGB to override it. See [I18N.md](I18N.md).
+- **Language**: the interface follows the system language. Pick another one under
+  **Settings** → **Display language**. Most translations are machine-made. See
+  [I18N.md](I18N.md).
 
 ## 6. Fan control basics and safety
 

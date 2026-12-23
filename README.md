@@ -51,7 +51,7 @@
 
 </details>
 
-<sub>Screenshots show the real app with simulated devices, fans and sensor readings.</sub>
+<sub>Screenshots show the app with simulated devices, fans and sensor readings. They show the look of the next version; beta.9 looks different.</sub>
 
 ## What it does
 
