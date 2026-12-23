@@ -18,6 +18,10 @@ pub const MAX_LEDS: u16 = 512;
 const MODE_OFF: u8 = 0x00;
 const MODE_SPECTRUM: u8 = 0x04;
 const MODE_DIRECT: u8 = 0xff;
+/// Most effect channels a controller is asked about.
+const MAX_CHANNELS: u8 = 16;
+/// The firmware ignores commands for a moment after the Gen1 selection.
+const GEN1_SETTLE: std::time::Duration = std::time::Duration::from_millis(50);
 
 fn invalid(message: impl Into<String>) -> DeviceError {
     DeviceError::Protocol(message.into())
@@ -50,9 +54,58 @@ impl Capabilities {
     }
 }
 
+/// Which effect channels (`ec 35`) belong to the fixed LEDs and to each
+/// addressable header. A header follows direct colours only once its own effect
+/// channel is in direct mode, and the numbering differs between firmwares.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct EffectChannels {
+    fixed: Vec<u8>,
+    headers: Vec<u8>,
+}
+
+impl EffectChannels {
+    /// From the controller's own list of `(channel, type)`: high nibble 1 is
+    /// fixed, 2 an addressable header with its index in the low nibble. `None`
+    /// if the list does not cover everything the controller has.
+    fn reported(list: &[(u8, u8)], capabilities: &Capabilities) -> Option<Self> {
+        let find = |kind: u8| list.iter().find(|(_, k)| *k == kind).map(|(c, _)| *c);
+        let fixed: Vec<u8> = list
+            .iter()
+            .filter(|(_, kind)| kind >> 4 == 1)
+            .map(|(channel, _)| *channel)
+            .collect();
+        if capabilities.fixed_leds > 0 && fixed.is_empty() {
+            return None;
+        }
+        let headers: Option<Vec<u8>> = (0..capabilities.argb_headers)
+            .map(|index| find(0x20 | index))
+            .collect();
+        Some(Self {
+            fixed,
+            headers: headers?,
+        })
+    }
+
+    /// Known numbering for controllers that report no list.
+    fn assumed(version: &str, capabilities: &Capabilities) -> Self {
+        let headers = capabilities.argb_headers;
+        if version.starts_with("AULA3-AR32") {
+            return Self {
+                fixed: vec![headers],
+                headers: (0..headers).collect(),
+            };
+        }
+        let first = u8::from(capabilities.fixed_leds > 0);
+        Self {
+            fixed: vec![0],
+            headers: (first..first + headers).collect(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Zone {
-    effect: u8,
+    effects: Vec<u8>,
     direct: u8,
     count: usize,
     /// Addressable header index (`None` for the fixed onboard/12 V channel).
@@ -172,6 +225,53 @@ impl<T: HidTransport> AuraDevice<T> {
         }
         Ok(())
     }
+    /// Drops input that belongs to an earlier request.
+    fn drain(&mut self) -> Result<(), DeviceError> {
+        let mut reply = [0; 65];
+        for _ in 0..4 {
+            if self.transport.read_timeout(&mut reply, 0)? == 0 {
+                break;
+            }
+        }
+        Ok(())
+    }
+    fn firmware_version(&mut self) -> Result<String, DeviceError> {
+        self.drain()?;
+        let mut packet = [0; 65];
+        packet[..2].copy_from_slice(&[0xec, 0x82]);
+        self.write(&packet)?;
+        let mut reply = [0; 65];
+        let count = self.transport.read_timeout(&mut reply, 500)?;
+        if count < 18 || reply[..2] != [0xec, 0x02] {
+            return Ok(String::new());
+        }
+        Ok(reply[2..18]
+            .iter()
+            .take_while(|b| b.is_ascii_graphic())
+            .map(|b| char::from(*b))
+            .collect())
+    }
+    /// The controller's list of effect channels; empty if it has none.
+    fn channel_list(&mut self) -> Result<Vec<(u8, u8)>, DeviceError> {
+        let mut list = Vec::new();
+        for channel in 0..MAX_CHANNELS {
+            self.drain()?;
+            let mut packet = [0; 65];
+            packet[..3].copy_from_slice(&[0xec, 0x31, channel]);
+            self.write(&packet)?;
+            let mut packet = [0; 65];
+            packet[..2].copy_from_slice(&[0xec, 0xb1]);
+            self.write(&packet)?;
+            let mut reply = [0; 65];
+            let count = self.transport.read_timeout(&mut reply, 500)?;
+            // Type 0 ends the list.
+            if count < 4 || reply[..3] != [0xec, 0x31, channel] || reply[3] == 0 {
+                break;
+            }
+            list.push((channel, reply[3]));
+        }
+        Ok(list)
+    }
     fn acquire(&mut self) -> Result<(), DeviceError> {
         if self.transport.output_report_len() != 65
             || !(64..=65).contains(&self.transport.input_report_len())
@@ -182,12 +282,8 @@ impl<T: HidTransport> AuraDevice<T> {
             return Err(invalid("ARGB LED counts must be 0..512"));
         }
         // Bounded stale-input drain; never select a mode while discovering headers.
+        self.drain()?;
         let mut reply = [0; 65];
-        for _ in 0..4 {
-            if self.transport.read_timeout(&mut reply, 0)? == 0 {
-                break;
-            }
-        }
         let mut query = [0; 65];
         query[..2].copy_from_slice(&[0xec, 0xb0]);
         self.write(&query)?;
@@ -214,10 +310,26 @@ impl<T: HidTransport> AuraDevice<T> {
         {
             return Err(invalid("LED count supplied for an absent ARGB header"));
         }
+        let version = self.firmware_version()?;
+        let list = self.channel_list()?;
+        let reported = EffectChannels::reported(&list, &capabilities);
+        let channels = reported
+            .clone()
+            .unwrap_or_else(|| EffectChannels::assumed(&version, &capabilities));
+        tracing::info!(
+            %version,
+            ?capabilities,
+            ?list,
+            from_controller = reported.is_some(),
+            ?channels,
+            leds = ?self.argb_leds,
+            orders = ?self.orders,
+            "ASUS Aura controller"
+        );
         let mut zones = Vec::new();
         if capabilities.fixed_leds > 0 {
             zones.push(Zone {
-                effect: 0,
+                effects: channels.fixed.clone(),
                 direct: 4,
                 count: usize::from(capabilities.fixed_leds),
                 header: None,
@@ -230,7 +342,7 @@ impl<T: HidTransport> AuraDevice<T> {
             let count = usize::from(self.argb_leds[index]);
             if count > 0 {
                 zones.push(Zone {
-                    effect: header + u8::from(capabilities.fixed_leds > 0),
+                    effects: vec![channels.headers[index]],
                     direct: header,
                     count,
                     header: Some(index),
@@ -277,19 +389,29 @@ impl<T: HidTransport> AuraDevice<T> {
             let mut gen1 = [0; 65];
             gen1[..5].copy_from_slice(&[0xec, 0x52, 0x53, 0, 1]);
             self.write(&gen1)?;
+            self.transport.read_timeout(&mut reply, 100)?;
+            std::thread::sleep(GEN1_SETTLE);
         }
         for zone in self.zones.clone() {
             self.owned.push(zone.clone());
-            self.write(&effect_packet(zone.effect, MODE_DIRECT))?;
+            for effect in zone.effects {
+                self.write(&effect_packet(effect, MODE_DIRECT))?;
+            }
         }
         Ok(())
     }
-    /// Reports that return one owned effect channel to its fallback.
+    /// Reports that return the effect channels of one zone to their fallback.
     fn fallback_packets(zone: &Zone) -> Result<Vec<[u8; 65]>, DeviceError> {
+        let all = |mode| {
+            zone.effects
+                .iter()
+                .map(|e| effect_packet(*e, mode))
+                .collect()
+        };
         Ok(match zone.fallback {
             // Known volatile firmware effect; the prior effect cannot be read.
-            Fallback::Spectrum => vec![effect_packet(zone.effect, MODE_SPECTRUM)],
-            Fallback::Off => vec![effect_packet(zone.effect, MODE_OFF)],
+            Fallback::Spectrum => all(MODE_SPECTRUM),
+            Fallback::Off => all(MODE_OFF),
             // Last direct frame; the channel stays in direct mode (no effect write).
             Fallback::Static { color } => {
                 direct_packets(zone.direct, &vec![color; zone.count], zone.order)?
@@ -432,8 +554,12 @@ mod tests {
             queries
         );
         assert_eq!(
-            device.owned.iter().map(|z| z.effect).collect::<Vec<_>>(),
-            vec![0]
+            device
+                .owned
+                .iter()
+                .map(|z| z.effects.clone())
+                .collect::<Vec<_>>(),
+            vec![vec![0]]
         );
         device.transport.fail = false;
         device.disconnect(None).unwrap();
@@ -514,7 +640,7 @@ mod tests {
             .transport
             .written()
             .iter()
-            .all(|p| [0xb0, 0x52, 0x35, 0x40].contains(&p[1])));
+            .all(|p| [0xb0, 0x82, 0x31, 0xb1, 0x52, 0x35, 0x40].contains(&p[1])));
         let last = device.transport.written().last().unwrap();
         assert_eq!(&last[..6], &[0xec, 0x35, 0, 0, 0, 4]);
         assert!(device.owned.is_empty());
@@ -585,5 +711,71 @@ mod tests {
         let last_direct = written.iter().rev().find(|p| p[1] == 0x40).unwrap();
         assert_eq!(&last_direct[5..11], &[8, 9, 7, 8, 9, 7]);
         assert!(device.owned.is_empty());
+    }
+
+    /// A board whose firmware numbers its effect channels in its own way.
+    fn board(version: &'static [u8], types: Vec<u8>) -> MockTransport {
+        let mut selected = 0;
+        MockTransport::new(65, 65, move |packet| {
+            let mut answer = vec![0; 65];
+            answer[0] = 0xec;
+            match packet[1] {
+                0xb0 => {
+                    answer = reply();
+                    answer[6] = 3;
+                }
+                0x82 => {
+                    answer[1] = 0x02;
+                    answer[2..2 + version.len()].copy_from_slice(version);
+                }
+                0x31 => {
+                    selected = packet[2];
+                    return Vec::new();
+                }
+                0xb1 if !types.is_empty() => {
+                    answer[1] = 0x31;
+                    answer[2] = selected;
+                    answer[3] = types.get(usize::from(selected)).copied().unwrap_or(0);
+                }
+                _ => return Vec::new(),
+            }
+            vec![answer]
+        })
+    }
+
+    /// Effect channels that were switched to direct colours.
+    fn direct_channels(transport: MockTransport) -> Vec<u8> {
+        let mut device = AuraDevice::new(transport, 0x19af, None, [40, 40, 120, 0]);
+        device.connect().unwrap();
+        let written = device.transport.written().iter();
+        written
+            .filter(|p| p[1] == 0x35 && p[5] == MODE_DIRECT)
+            .map(|p| p[2])
+            .collect()
+    }
+
+    #[test]
+    fn every_used_header_is_switched_to_direct_colours_on_any_firmware() {
+        // Reported by the controller: 0-2 fixed, 3-5 the three headers. With the
+        // old numbering headers 2 and 3 kept their firmware effect.
+        let types = vec![0x10, 0x11, 0x12, 0x20, 0x21, 0x22];
+        assert_eq!(
+            direct_channels(board(b"AULA3-AR32-0304", types)),
+            [0, 1, 2, 3, 4, 5]
+        );
+        // No list: the headers come first on this firmware, else the fixed LEDs.
+        assert_eq!(
+            direct_channels(board(b"AULA3-AR32-0222", vec![])),
+            [3, 0, 1, 2]
+        );
+        assert_eq!(
+            direct_channels(board(b"AULA3-6K75-0207", vec![])),
+            [0, 1, 2, 3]
+        );
+        // A list without all headers is not trusted.
+        assert_eq!(
+            direct_channels(board(b"AULA3-6K75-0207", vec![0x10, 0x20])),
+            [0, 1, 2, 3]
+        );
     }
 }

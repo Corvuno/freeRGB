@@ -183,8 +183,6 @@ fn temperatures(devices: &Value) -> freergb_core::Temperatures {
 }
 
 /// Pseudo-conflict while the user paused lighting (shown like other conflicts).
-/// Default colour depth of LEDs on motherboard headers.
-const LED_GAMMA: f32 = 2.2;
 pub const PAUSED_BY_USER: &str = "Paused by you";
 
 struct PreviousEffect {
@@ -1460,17 +1458,9 @@ impl Engine {
         true
     }
 
-    /// Colour depth of a device: the user's value, or what its LEDs need. Bare
-    /// addressable LEDs follow the value linearly, which washes out mixed
-    /// colours; keyboards and mice usually correct that themselves.
+    /// Colour depth of a device: the user's value, or colours as they are.
     fn gamma_of(&self, id: &str) -> f32 {
-        self.device_gamma.get(id).copied().unwrap_or_else(|| {
-            if crate::mainboard_rgb::device_key(id).is_some() {
-                LED_GAMMA
-            } else {
-                1.0
-            }
-        })
+        self.device_gamma.get(id).copied().unwrap_or(1.0)
     }
 
     /// Sets one device's colour depth. Returns `false` if no such device.
@@ -2570,19 +2560,11 @@ mod tests {
     }
 
     #[test]
-    fn leds_on_the_motherboard_get_deeper_colours_until_the_user_chooses() {
+    fn colours_are_unchanged_until_the_user_sets_a_depth() {
         let mut e = Engine::new(EffectSpec::Solid { color: Rgb::RED }, 30);
-        assert_eq!(e.gamma_of("hid:0b05:19af:x"), LED_GAMMA);
-        assert_eq!(e.gamma_of("module:mountain-keyboard:3282:0001:x"), 1.0);
+        assert_eq!(e.gamma_of("hid:0b05:19af:x"), 1.0);
         e.device_gamma.insert("hid:0b05:19af:x".into(), 1.4);
         assert_eq!(e.gamma_of("hid:0b05:19af:x"), 1.4);
-        // The purple that looked almost white: less red and green, full blue.
-        let depth = ColorCorrection {
-            gamma: LED_GAMMA,
-            ..Default::default()
-        };
-        let purple = depth.apply(freergb_core::Rgb::new(115, 60, 255));
-        assert_eq!(purple, freergb_core::Rgb::new(44, 11, 255));
     }
 
     #[test]

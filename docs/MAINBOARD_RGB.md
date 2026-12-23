@@ -412,6 +412,14 @@ Configuration replies are 64..65 bytes, report marker `ec`, response `30`, with
 analog headers and addressable headers. Names reflect firmware slot order; physical
 connector mapping still needs confirmation.
 
+Direct colours only show on an LED group whose own effect channel is in direct
+mode, and firmwares number those channels differently. The worker asks for the
+list (`ec 31 <channel>`, then `ec b1`; the reply's type is `1x` fixed or `2x`
+header x, 0 ends the list). Without a complete list it falls back to the firmware
+version (`ec 82`): `AULA3-AR32` numbers headers first and fixed LEDs last, others
+the reverse. Version, list and choice are logged. After Gen1 selection it waits
+50 ms before the mode writes.
+
 The worker queries configuration (`ec b0`), then uses volatile direct mode
 (`ec 35`, effect `ff`). Direct RGB payloads (`ec 40`) carry 20 RGB triplets per
 65-byte output report; final packet applies the channel. ARGB offsets above 255
