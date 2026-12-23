@@ -102,6 +102,30 @@ jobs:
           pacman -Q freergb-bin
           run update | grep 'already installed'
 
+  # The command users paste, fetched from main and run on clean systems.
+  one-command:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['archlinux:base-devel', 'ubuntu:24.04']
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install with the published script
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v pacman >/dev/null; then
+            pacman -Syu --noconfirm
+          else
+            apt-get update && apt-get install -y curl sudo ca-certificates
+          fi
+          useradd -m user
+          echo 'user ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
+          su user -c 'curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | FREERGB_YES=1 sh'
+          freergbd --version
+
   attach:
     if: github.event_name == 'workflow_run'
     needs: flatpak

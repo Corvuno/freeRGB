@@ -4,13 +4,20 @@
 #   curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh
 #   curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh -s -- uninstall
 #
-# Arch and relatives get a pacman package, Debian and Ubuntu the .deb, everything
-# else the AppImage in the home folder. Run it again to update. sudo is only used
-# by the package manager. FREERGB_METHOD=arch|deb|appimage overrides the choice.
+# Arch and relatives, Debian, Ubuntu and Fedora get the freeRGB package source, so
+# that the system updates it; everything else the AppImage in the home folder.
+# Run it again to update. sudo is only used for the package steps. FREERGB_METHOD=arch|deb|dnf|appimage overrides the choice.
 set -eu
 
 REPO=leotrax3d/freeRGB
 RAW=https://raw.githubusercontent.com/$REPO/main/packaging/aur/freergb-bin
+# Signed package sources; without them the release file is installed directly.
+SOURCE=${FREERGB_SOURCE_URL:-https://github.com/$REPO/releases/download/linux-repo}
+RPM_SOURCE=${FREERGB_RPM_URL:-https://leotrax3d.github.io/freeRGB/rpm}
+APT_LIST=/etc/apt/sources.list.d/freergb.list
+APT_KEY=/etc/apt/keyrings/freergb.asc
+DNF_REPO=/etc/yum.repos.d/freergb.repo
+PACMAN_CONF=/etc/pacman.conf
 BIN=$HOME/.local/bin/freergb.AppImage
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 ENTRY=$DATA/applications/freergb.desktop
@@ -18,7 +25,7 @@ ICON=$DATA/icons/hicolor/256x256/apps/freergb.png
 
 say() { printf 'freeRGB: %s\n' "$*"; }
 die() { say "$*" >&2; exit 1; }
-fetch() { curl -fsSL --proto '=https' --retry 3 -o "$2" "$1"; }
+fetch() { curl -fsSL --proto "=https${FREERGB_SOURCE_URL:+,file}" --retry 3 -o "$2" "$1"; }
 
 # With `curl | sh` stdin is the script, so questions are read from the terminal.
 ask() {
@@ -33,6 +40,7 @@ method() {
     if [ -n "${FREERGB_METHOD:-}" ]; then echo "$FREERGB_METHOD"
     elif command -v pacman >/dev/null; then echo arch
     elif command -v apt-get >/dev/null && command -v dpkg >/dev/null; then echo deb
+    elif command -v dnf >/dev/null && [ ! -e /run/ostree-booted ]; then echo dnf
     else echo appimage
     fi
 }
@@ -62,7 +70,42 @@ download() {
     echo "$sum  $1" | sha256sum -c - >/dev/null 2>&1 || die "checksum of $1 does not match, nothing installed"
 }
 
+# True if the signed package source exists; fetches its key.
+has_source() { fetch "$SOURCE/freergb.asc" freergb.asc 2>/dev/null; }
+
+source_arch() {
+    fingerprint=$(gpg --show-keys --with-colons freergb.asc | awk -F: '$1=="fpr"{print $10; exit}')
+    as_root pacman-key --add "$PWD/freergb.asc"
+    as_root pacman-key --lsign-key "$fingerprint"
+    grep -qx '\[freergb\]' "$PACMAN_CONF" ||
+        as_root sh -c 'printf "\n[freergb]\nSigLevel = Required\nServer = %s\n" "$1" >>"$2"' sh "$SOURCE" "$PACMAN_CONF"
+    # Arch does not support installing from fresh indexes without upgrading.
+    as_root pacman -Syu --needed ${FREERGB_YES:+--noconfirm} freergb-bin
+}
+
+source_deb() {
+    as_root install -Dm644 freergb.asc "$APT_KEY"
+    echo "deb [signed-by=$APT_KEY] $SOURCE ./" >freergb.list
+    as_root install -Dm644 freergb.list "$APT_LIST"
+    as_root apt-get update
+    as_root apt-get install ${FREERGB_YES:+-y} freergb libxkbcommon-x11-0
+}
+
+install_dnf() {
+    if ! has_source || ! fetch "$RPM_SOURCE/repodata/repomd.xml" repomd.xml 2>/dev/null; then
+        say 'there is no dnf source yet, using the AppImage'
+        install_appimage
+        return
+    fi
+    printf '[freergb]\nname=freeRGB\nbaseurl=%s\ngpgkey=%s\ngpgcheck=1\nrepo_gpgcheck=1\nenabled=1\n' \
+        "$RPM_SOURCE" "$SOURCE/freergb.asc" >freergb.repo
+    as_root install -Dm644 freergb.repo "$DNF_REPO"
+    as_root dnf install --refresh ${FREERGB_YES:+-y} freergb
+    as_root dnf upgrade ${FREERGB_YES:+-y} freergb
+}
+
 install_arch() {
+    if has_source; then source_arch; return; fi
     [ "$(id -u)" != 0 ] || die 'run this as your normal user, not with sudo'
     newest 'freergb-@-amd64.deb'
     if [ "$(pacman -Q freergb-bin 2>/dev/null | cut -d' ' -f2)" = "$(echo "$version" | tr -d -)-1" ]; then
@@ -84,6 +127,7 @@ install_arch() {
 }
 
 install_deb() {
+    if has_source; then source_deb; return; fi
     newest 'freergb-@-amd64.deb'
     if [ "$(dpkg-query -W -f='${Version}' freergb 2>/dev/null)" = "$(echo "$version" | sed 's/-/~/')" ]; then
         say "$version is already installed"
@@ -135,6 +179,14 @@ uninstall() {
         as_root pacman -R ${FREERGB_YES:+--noconfirm} freergb-bin
     elif command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' freergb 2>/dev/null | grep -q ' installed'; then
         as_root apt-get remove ${FREERGB_YES:+-y} freergb
+    elif command -v dnf >/dev/null && rpm -q freergb >/dev/null 2>&1; then
+        as_root dnf remove ${FREERGB_YES:+-y} freergb
+    fi
+    for file in "$APT_LIST" "$APT_KEY" "$DNF_REPO"; do
+        if [ -f "$file" ]; then as_root rm -f "$file"; fi
+    done
+    if grep -qsx '\[freergb\]' "$PACMAN_CONF"; then
+        as_root sed -i '/^\[freergb\]$/,+2d' "$PACMAN_CONF"
     fi
     if [ -e "$BIN" ]; then rm -f "$BIN" "$ENTRY" "$ICON"; fi
     rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/freergb.desktop"
@@ -159,8 +211,9 @@ main() {
     case "$(method)" in
         arch) install_arch ;;
         deb) install_deb ;;
+        dnf) install_dnf ;;
         appimage) install_appimage ;;
-        *) die 'FREERGB_METHOD must be arch, deb or appimage' ;;
+        *) die 'FREERGB_METHOD must be arch, deb, dnf or appimage' ;;
     esac
     say 'done. Open freeRGB from the application menu.'
 }

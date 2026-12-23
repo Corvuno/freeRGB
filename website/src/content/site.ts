@@ -177,7 +177,12 @@ export const download = {
  * Install commands for Linux, shown on the Linux card of the download page. Add an entry only
  * once the command works for everyone, for example { label: "Arch, CachyOS", command: "…" }.
  */
-export const linuxCommands: { label: string; command: string }[] = []
+export const linuxCommands: { label: string; command: string }[] = [
+  {
+    label: "Any distribution",
+    command: "curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh",
+  },
+]
 
 export const devicesPage = {
   title: "Supported devices",

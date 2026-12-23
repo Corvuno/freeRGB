@@ -87,6 +87,23 @@ curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/inst
 
 Add `-s -- uninstall` after `sh` to remove it.
 
+### Package sources (apt, pacman, dnf)
+
+The script adds a signed source once; after that freeRGB updates with the system
+(`apt upgrade`, `pacman -Syu`, `dnf upgrade`). The sources live in the release
+`linux-repo`, the dnf index on the website. They are filled after each release by
+the workflow "Linux package sources".
+
+The owner creates the signing key once. It stays in a GitHub secret:
+
+```sh
+gpg --batch --passphrase '' --quick-generate-key 'freeRGB packages' rsa4096 sign never
+gpg --armor --export-secret-keys 'freeRGB packages' | gh secret set FREERGB_REPO_GPG_KEY -R leotrax3d/freeRGB
+gh workflow run linux-repo.yml -R leotrax3d/freeRGB
+```
+
+Keep a backup of the key: with a new one, every user has to run the script again.
+
 Status: Linux hardware is untested. CI builds and tests the workspace on Ubuntu.
 
 ### AppImage and packages

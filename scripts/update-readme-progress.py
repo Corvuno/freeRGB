@@ -49,6 +49,9 @@ def main():
     args = parser.parse_args()
     path = ROOT / "README.md"
     original = path.read_text(encoding="utf-8")
+    if START not in original and END not in original:
+        print("README has no progress block; nothing to update")
+        return
     result = update(original, (ROOT / "docs/STATUS.md").read_text(encoding="utf-8"))
     if args.check and result != original:
         parser.exit(1, "README progress is stale; run python scripts/update-readme-progress.py\n")
