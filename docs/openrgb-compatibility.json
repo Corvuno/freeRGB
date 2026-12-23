@@ -11843,10 +11843,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0951:1711",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Elite 2 is inventoried but its elite2 protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-elite-2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Alloy Elite 2 (HP)",
@@ -11854,10 +11854,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "03f0:058f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:hyperx-keyboard: HyperX detector HyperX Alloy Elite 2 (HP) is inventoried but its elite2 protocol path is not fully ported (audit)"
+   "implementation": "module:hyperx-alloy-elite-2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Alloy Elite RGB",
