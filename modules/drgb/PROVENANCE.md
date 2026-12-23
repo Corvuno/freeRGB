@@ -23,6 +23,9 @@ versions 1 to 4 from `RGBController_DRGB.cpp::DeviceUpdateLEDs` and
 * Every channel is lit by default (upstream: empty until sized), at most 4096
   LEDs in total, so 32 and 36 channel controllers start with 128 and 113 LEDs
   per channel.
+* Versions 1 and 3 are limited to 1800 LEDs, upstream's buffer, because their
+  one-byte packet numbers wrap above that. A 16 channel version 3 controller
+  starts with 112 LEDs per channel.
 * Version 4 sends the high byte of each channel length. Upstream truncates the
   length to 8 bits.
 * The 500 ms keepalive thread is not ported: the daemon sends a frame on every

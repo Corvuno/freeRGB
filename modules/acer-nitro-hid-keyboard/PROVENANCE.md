@@ -11,7 +11,11 @@ Upstream: OpenRGB, https://gitlab.com/CalcProgrammer1/OpenRGB, commit
 eport::direct | 11-byte feature report, 4 zone packets with zone select 1<<zone |
 | RGBController keyboard SetupZones | lib.rs::initialize | 4 backlight zones, Direct-only adapter |
 
-Changes: shares underlying Acer interface with LED accessory; effects omitted. Test status: simulated only.
+| SetLEDs (device_id 0x65) | report::lid | the single extra LED, sent as fifth LED of this module |
+
+Upstream opens this HID interface once and registers two logical devices (keyboard 0x21, LED 0x65).
+A freeRGB interface belongs to one module, so both are driven here; `acer-nitro-hid-led` is not released.
+Changes: effects omitted. Test status: simulated only.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 

@@ -5,7 +5,6 @@
 # GPL modules: docs/legal/OWNER_DECISIONS.md D2/D3.
 a4tech
 acer-nitro-hid-keyboard
-acer-nitro-hid-led
 amd-wraith-prism
 annepro2
 aoc-mouse
@@ -15,21 +14,25 @@ asus-aura-headset-stand
 asus-aura-monitor
 asus-aura-mouse
 asus-aura-mousemat
+asus-aura-usb
 asus-monitor
 cherry
 clevo-lightbar
 coolermaster-argb
+coolermaster-argb-gen2
 coolermaster-mm712
 corsair-hydro-platinum
 corsair-k55-pro-xt
 corsair-k65-mini
 corsair-lighting-node
 corsair-peripheral
+corsair-peripheral-v2
 creative-soundblaster-xg6
 cryorig-h7-quad-lumi
 dark-project
 dream-cheeky
 drgb
+evga-usb
 evision-keyboard
 gaizonggai
 gamesir
@@ -52,6 +55,7 @@ lego-dimensions-toypad
 lenovo
 lenovo-motherboard-led
 lexip-mouse
+lianli
 logitech
 luxafor
 madcatz-cyborg
@@ -78,6 +82,7 @@ roccat-kone-pro-air
 roccat-kone-xp
 roccat-sense-aimo
 sayo-device
+sinowealth
 skydimo-hid
 tecknet
 thermaltake-poseidon-z-rgb

@@ -45,13 +45,17 @@ impl Module for AcerNitroHidKeyboard {
             name: id.model.unwrap_or_else(|| "Acer Nitro HID Keyboard".into()),
             kind: DeviceKind::Keyboard,
             layout: LedLayout {
-                width: 4,
+                width: 5,
                 height: 1,
                 leds: (0..4)
                     .map(|i| Led {
                         name: format!("Keyboard Backlight Zone {}", i + 1),
                         pos: (i as u16, 0),
                     })
+                    .chain([Led {
+                        name: "LED".into(),
+                        pos: (4, 0),
+                    }])
                     .collect(),
             },
             firmware: None,
@@ -60,12 +64,13 @@ impl Module for AcerNitroHidKeyboard {
         })
     }
     fn frame(&mut self, colors: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
-        if !self.active || colors.len() != 4 {
+        if !self.active || colors.len() != 5 {
             return Err(err("invalid Acer Nitro HID Keyboard frame"));
         }
-        for (idx, c) in colors.iter().enumerate() {
+        for (idx, c) in colors[..4].iter().enumerate() {
             h.send_feature(&report::direct(idx, *c)).map_err(err)?;
         }
+        h.send_feature(&report::lid(colors[4])).map_err(err)?;
         Ok(())
     }
     fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {

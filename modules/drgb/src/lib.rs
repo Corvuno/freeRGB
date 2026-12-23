@@ -9,6 +9,8 @@ use freergb_module_api::{
     Restore, Zone, MAX_LEDS, MODULE_API,
 };
 pub const MODULE_ID: &str = "drgb";
+/// LED limit of protocol versions 1 and 3 (`RGBData[1801*3]` upstream).
+pub const MAX_SERIAL_LEDS: usize = 1800;
 /// Port of `DRGBController::GetChannelName`.
 pub fn channel_name(channels: usize, channel: usize) -> String {
     let (label, number) = match (channels, channel) {
@@ -72,7 +74,14 @@ impl Module for Drgb {
         }
         // Upstream starts every channel empty until the user sizes it. freeRGB
         // lights them by default, shortened where the host's LED limit requires.
-        let default_leds = dev.leds_per_channel.min(MAX_LEDS / dev.channels);
+        // Versions 1 and 3 number their packets in one byte and upstream stops
+        // at 1800 LEDs; beyond that the numbers wrap.
+        let limit = if matches!(dev.version, 1 | 3) {
+            MAX_SERIAL_LEDS
+        } else {
+            MAX_LEDS
+        };
+        let default_leds = dev.leds_per_channel.min(limit / dev.channels);
         let zones_out: Vec<Zone> = match zones {
             Some(z) if !z.is_empty() => {
                 if z.len() > dev.channels || z.iter().any(|z| z.leds > dev.leds_per_channel) {
@@ -91,8 +100,8 @@ impl Module for Drgb {
         };
         let channel_counts: Vec<usize> = zones_out.iter().map(|z| z.leds).collect();
         let total: usize = channel_counts.iter().sum();
-        if total == 0 || total > MAX_LEDS {
-            return Err(err("DeepRGB frame must have 1 to 4096 LEDs"));
+        if total == 0 || total > limit {
+            return Err(err(format!("DeepRGB frame must have 1 to {limit} LEDs")));
         }
         // One row per channel, so effects run along the strips.
         let width = channel_counts.iter().copied().max().unwrap_or(0);

@@ -201,3 +201,25 @@ fn channel_names_follow_upstream() {
     assert_eq!(crate::channel_name(30, 29), "Channel D6");
     assert_eq!(crate::channel_name(36, 35), "Channel E8");
 }
+
+#[test]
+fn serial_versions_stay_inside_upstreams_packet_numbers() {
+    for dev in crate::devices_table::DEVICES
+        .iter()
+        .filter(|d| matches!(d.version, 1 | 3))
+    {
+        let default = dev
+            .leds_per_channel
+            .min(crate::MAX_SERIAL_LEDS / dev.channels);
+        let total = default * dev.channels;
+        let packets = crate::report::frames(
+            dev.version,
+            &vec![default; dev.channels],
+            &vec![freergb_core::Rgb::default(); total],
+        );
+        assert!(
+            total <= crate::MAX_SERIAL_LEDS && packets.len() <= 87,
+            "{dev:?}"
+        );
+    }
+}

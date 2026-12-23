@@ -1,1 +1,1 @@
-{"id":"acer-nitro-hid-keyboard","name":"Acer Nitro HID Keyboard USB HID Controller","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["Acer"],"devices":1,"detectors":1,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}
+{"id":"acer-nitro-hid-keyboard","name":"Acer Nitro HID Keyboard USB HID Controller","version":"0.1.1","license":"GPL-2.0-or-later","vendors":["Acer"],"devices":1,"detectors":1,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

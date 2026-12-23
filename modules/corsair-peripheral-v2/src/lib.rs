@@ -81,7 +81,11 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         let leds = session::leds_for_pid(u32::from(pid)).ok_or_else(|| err("unknown PID"))?;
         let is_keyboard = session::is_keyboard_pid(pid);
         let write_cmd = protocol::WRITE_WIRED_ID;
-        let light_ctrl = session::probe_light_ctrl(h, write_cmd)?;
+        let light_ctrl = if session::NO_PROBE_PIDS.contains(&pid) {
+            protocol::LIGHT_CTRL2
+        } else {
+            session::probe_light_ctrl(h, write_cmd)?
+        };
         // Matrix keyboards: the keyboard reports its layout, and that layout
         // decides the LED count (ISO and JIS add keys to ANSI).
         let layout = if session::matrix_layout(pid).is_some() {

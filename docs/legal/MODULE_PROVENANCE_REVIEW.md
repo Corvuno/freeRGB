@@ -71,7 +71,23 @@ The group review above covered origin, licence, device tables and packaging. Bef
 Corrected in this check: `amd-wraith-prism`, `cherry`, `coolermaster-mm712`, `corsair-peripheral`, `dark-project`, `drgb`, `gigabyte-aorus-laptop`, `hp-omen-30l`, `lego-dimensions-toypad`, `lenovo`, `lenovo-motherboard-led`, `logitech`, `nollie`, `nzxt-hue2`, `roccat-burst-pro-air`, `roccat-horde-aimo`, `roccat-kone-aimo`.
 
 Also checked and on the allowlist: `asus-aura-mouse` with its Static-mode mice, `hyperx-microphone` (a 15 ms pause before the apply report was added), `hyperx-alloy-origins-core`, the Burst Pro in `roccat-burst-core`, `razer-keyboard` and `razer-chroma`. For the two Razer modules the whole device and detector tables were compared with upstream by script (201 devices, 205 detector rows, no difference), and the report layout, checksum, frame, brightness and custom-mode packets by hand. `gaizonggai` (five PIDs, #50) and `hyperx-alloy-origins` (#56) passed the same comparison. `corsair-peripheral-v2` (eight wired mice and the K55 RGB PRO, #49 and #55) passed after its restore-to-hardware-mode and reply handling were fixed. `a4tech` (PR 64) passed the same check: control, keyboard and mouse reports and the
-mouse layouts match upstream. `coolermaster-argb` (PR 60 and 71) passed after its package gained the probe policy that runs the firmware check and ports were capped at 48 LEDs. `hyperx-eve-1800` (PR 72) passed with packets and detector matching upstream. `hyperx-alloy-origins-60-65` (PR 68 and 73) passed once it used the upstream interface per operating system and kept the matrix width. `hyperx-alloy-elite-2` (PR 75) passed with packets, matrix and per-system detectors matching upstream. `corsair-peripheral-v2` is off the list again until the K70 keyboards added by PR 77 read the keyboard's ANSI, ISO or JIS layout (`GetAddress(0x41)`) as OpenRGB does; their key tables match upstream. The current list is `packaging/modules/release-allowlist.txt`.
+mouse layouts match upstream. `coolermaster-argb` (PR 60 and 71) passed after its package gained the probe policy that runs the firmware check and ports were capped at 48 LEDs. `hyperx-eve-1800` (PR 72) passed with packets and detector matching upstream. `hyperx-alloy-origins-60-65` (PR 68 and 73) passed once it used the upstream interface per operating system and kept the matrix width. `hyperx-alloy-elite-2` (PR 75) passed with packets, matrix and per-system detectors matching upstream. `corsair-peripheral-v2` is off the list again until the K70 keyboards added by PR 77 read the keyboard's ANSI, ISO or JIS layout (`GetAddress(0x41)`) as OpenRGB does; their key tables match upstream. After PR #93, asus-aura-usb, coolermaster-argb-gen2, evga-usb, lianli and
+sinowealth were compared with the OpenRGB sources at the pinned commit and
+added to the list; corsair-peripheral, drgb, lenovo, nollie and razer-chroma
+were rechecked and stay on it. The files they port are GPL-2.0-or-later; the
+GPL-2.0-only Uni Hub SL is not ported. That the Cooler Master Gen 2 realtime
+mode stores nothing rests on upstream saving through a separate command and not
+offering saving for Direct mode, the same ground as for the other modules. All
+of this is simulation only.
+
+`acer-nitro-hid-led` left the list: it matches the same interface as `acer-nitro-hid-keyboard`,
+and upstream drives both from one controller. The keyboard module (0.1.1) now sends that LED too.
+
+`corsair-peripheral-v2` is back on the list with the keyboards of PR #87, except the K57,
+which the module no longer claims. K100 keyboards are no longer probed for the light
+endpoint.
+
+The current list is `packaging/modules/release-allowlist.txt`.
 
 Held back:
 

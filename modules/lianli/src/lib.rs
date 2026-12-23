@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Lian Li inventory module.
-//!
-//! The nine USB-HID detector rows (Uni Hub SL/AL, SL/AL V2, SL V2 v0.5, SL
-//! Infinity, Strimer L Connect, GA II Trinity, GA II Trinity Performance) are
-//! inventoried with interface/usage-page qualifications. The generic
-//! REGISTER_DETECTOR rows (Uni Hub legacy, Universal Screen, AL10) are non-HID
-//! USB transports and blocked under freeRGB policy. Each HID row dispatches to
-//! its own controller; nothing is claimed as supported.
-//!
-//! Licensing note: the upstream LianLiUniHubSL sources carry
-//! GPL-2.0-only SPDX headers; porting those paths would constrain the module
-//! license accordingly.
+//! Lian Li USB-HID controllers: Uni Hubs, Strimer L Connect and GA II
+//! Trinity. The Uni Hub SL is listed but not driven, its upstream sources are
+//! GPL-2.0-only.
 pub mod devices_table;
 pub mod strimer;
 pub mod table;

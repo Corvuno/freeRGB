@@ -38,7 +38,8 @@ fn is_claimed_mouse(row: usize) -> bool {
         && (crate::session::MICE.iter().any(|m| m.pid == d.pid)
             || crate::session::matrix_layout(d.pid).is_some()))
         || (d.handler == "DetectCorsairV2SoftwareControllers"
-            && crate::session::is_keyboard_pid(d.pid))
+            && crate::session::is_keyboard_pid(d.pid)
+            && d.pid != crate::session::K57_WIRED_PID)
 }
 
 #[test]
@@ -65,7 +66,10 @@ fn only_the_eight_simulated_mice_are_claimed() {
         + crate::session::LINEAR_KEYBOARDS.len()
         + crate::devices_table::DETECTORS
             .iter()
-            .filter(|d| crate::session::matrix_layout(d.pid).is_some())
+            .filter(|d| {
+                crate::session::matrix_layout(d.pid).is_some()
+                    && d.pid != crate::session::K57_WIRED_PID
+            })
             .count();
     assert_eq!(claimed, expected);
 }
@@ -255,6 +259,10 @@ fn software_matrix_keyboards_are_claimed_on_their_software_handler() {
             let d = &crate::devices_table::DETECTORS[r];
             assert_eq!(d.handler, "DetectCorsairV2SoftwareControllers", "{pid:04X}");
             let id = crate::table::identify(&info_for(r));
+            if *pid == crate::session::K57_WIRED_PID {
+                assert!(!id.supported, "{pid:04X} row {r}");
+                continue;
+            }
             assert!(id.supported, "{pid:04X} row {r}");
             assert_eq!(id.kind, Some(freergb_module_api::DeviceKind::Keyboard));
         }

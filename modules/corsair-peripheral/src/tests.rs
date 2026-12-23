@@ -195,3 +195,14 @@ fn keyboards_that_need_key_mapping_writes_are_refused() {
         assert!(!crate::table::identify(&keyboard_info(pid)).supported);
     }
 }
+
+#[test]
+fn every_ported_keyboard_reaches_the_catalog() {
+    use crate::{devices_table::DETECTORS, table};
+    let missing: Vec<_> = DETECTORS
+        .iter()
+        .filter(|d| table::keyboard_layout(d.pid).is_some())
+        .filter(|d| !table::identify(&table::catalog_interface(d)).supported)
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}

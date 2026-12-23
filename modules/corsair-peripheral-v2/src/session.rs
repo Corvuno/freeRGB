@@ -252,6 +252,12 @@ pub fn matrix_buffer(
 
 /// Matrix keyboards that OpenRGB drives through its software controller
 /// (`DetectCorsairV2SoftwareControllers`): colour blocks on any endpoint.
+pub const K57_WIRED_PID: u16 = 0x1B6E;
+
+/// K100 keyboards. The upstream constructor does not probe the light endpoint on
+/// them and keeps `LIGHT_CTRL2`.
+pub const NO_PROBE_PIDS: &[u16] = &[0x1B7C, 0x1BC5, 0x1B7D];
+
 pub const SOFTWARE_MATRIX_PIDS: &[u16] = &[0x1BA0, 0x1B8D, 0x1BAD, 0x1B6E];
 
 /// Matrix keyboard frame: the whole buffer is sent, so the device receives

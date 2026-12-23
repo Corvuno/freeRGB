@@ -108,3 +108,10 @@ Profile) and 0x1B6E (K57 RGB Wired), ANSI, ISO and JIS, from the same harness ru
 lists them under `DetectCorsairV2SoftwareControllers`, so their frames are colour blocks
 on any endpoint (`SOFTWARE_MATRIX_PIDS`). The layout is read on open, as before.
 Status: simulated only, not verified on hardware.
+
+## Review against upstream (2026-12-23)
+
+All 45 key tables match what OpenRGB builds for these PIDs. Two differences in the
+constructor were found. K100 keyboards are no longer probed for the light endpoint, as
+upstream skips that for them. The K57 RGB Wired (1B6E) is not claimed: upstream switches it
+to write command 0x80, the colour-block endpoint and no reads, which is not ported.

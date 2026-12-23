@@ -55,7 +55,7 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
         features: Vec::new(),
     };
     let caps = m.initialize(&supported_interface(), &mut h).unwrap();
-    assert_eq!(caps.layout.leds.len(), 4);
+    assert_eq!(caps.layout.leds.len(), 5);
     assert!(h.features.is_empty());
     let colors = [
         Rgb { r: 1, g: 2, b: 3 },
@@ -66,14 +66,23 @@ fn initialize_frame_shutdown_sequence_is_byte_exact() {
             g: 11,
             b: 12,
         },
+        Rgb {
+            r: 13,
+            g: 14,
+            b: 15,
+        },
     ];
     m.frame(&colors, &mut h).unwrap();
-    assert_eq!(h.features.len(), 4);
-    for (idx, c) in colors.iter().enumerate() {
+    assert_eq!(h.features.len(), 5);
+    assert_eq!(
+        h.features[4],
+        [0xA4, 0x65, 0x02, 100, 0x00, 0x01, 13, 14, 15, 0x01, 0x00]
+    );
+    for (idx, c) in colors[..4].iter().enumerate() {
         assert_eq!(h.features[idx], crate::report::direct(idx, *c));
     }
     m.shutdown(None, &mut h).unwrap();
-    assert_eq!(h.features.len(), 4);
+    assert_eq!(h.features.len(), 5);
 }
 
 #[test]
@@ -90,11 +99,11 @@ fn frame_size_is_checked_and_layouts_are_valid() {
         features: Vec::new(),
     };
     let caps = m.initialize(&supported_interface(), &mut h).unwrap();
-    assert_eq!(caps.layout.width, 4);
+    assert_eq!(caps.layout.width, 5);
     for (idx, led) in caps.layout.leds.iter().enumerate() {
         assert!(led.pos.0 < caps.layout.width);
         assert_eq!(led.pos.0, idx as u16);
     }
-    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 3], &mut h).is_err());
-    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 4], &mut h).is_ok());
+    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 4], &mut h).is_err());
+    assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 5], &mut h).is_ok());
 }

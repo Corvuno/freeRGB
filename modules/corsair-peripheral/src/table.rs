@@ -74,6 +74,18 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         }),
     }
 }
+/// The interface `--list-devices` asks `identify` about: the keyboards only
+/// count on the vendor page upstream opens.
+pub fn catalog_interface(d: &Detector) -> InterfaceInfo {
+    InterfaceInfo {
+        vid: d.vid,
+        pid: d.pid,
+        interface: 0,
+        usage_page: keyboard_layout(d.pid).map_or(0, |_| 0xffc2),
+        usage: 0,
+        product: None,
+    }
+}
 pub fn handler(i: &InterfaceInfo) -> Option<&'static str> {
     DETECTORS
         .iter()

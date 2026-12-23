@@ -35,6 +35,8 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
             Some(DeviceKind::Mouse)
         } else if x.handler == "DetectCorsairV2SoftwareControllers"
             && crate::session::is_keyboard_pid(x.pid)
+            // The K57 needs its own write command (0x80) and no reads; not ported.
+            && x.pid != crate::session::K57_WIRED_PID
         {
             Some(DeviceKind::Keyboard)
         } else {
