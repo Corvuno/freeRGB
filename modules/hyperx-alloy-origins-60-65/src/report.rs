@@ -34,7 +34,6 @@ pub fn frame(colors: &[Rgb]) -> Vec<[u8; 65]> {
 }
 
 /// Layout of one model: LED count (`matrix max + 1`) and key cells `(led index, x, y)`.
-/// Keys without a matrix cell go to row 5, below the 5-row grid, so no two LEDs share a position.
 pub struct Layout {
     pub led_count: usize,
     pub cells: Vec<(usize, u16, u16)>,
@@ -53,10 +52,12 @@ fn cells<const W: usize>(m: &[[Option<u8>; W]; 5]) -> Vec<(usize, u16, u16)> {
 }
 
 /// Layout for a USB product id, or None when the product is not one of the three models.
+/// Keys without a matrix cell (LED index 0 and the unused slots) are placed in rows below
+/// the grid, wrapping at the grid width, so the layout keeps the matrix width.
 pub fn layout(pid: u16) -> Option<Layout> {
-    let (led_count, grid) = match pid {
-        0x1734 | 0x0C8E => (71, cells(&MATRIX_60)),
-        0x038F => (77, cells(&MATRIX_65)),
+    let (led_count, width, grid) = match pid {
+        0x1734 | 0x0C8E => (71, 14usize, cells(&MATRIX_60)),
+        0x038F => (77, 15usize, cells(&MATRIX_65)),
         _ => return None,
     };
     let mut present = vec![false; led_count];
@@ -64,10 +65,9 @@ pub fn layout(pid: u16) -> Option<Layout> {
         present[*idx] = true;
     }
     let mut all = grid;
-    for (idx, p) in present.iter().enumerate() {
-        if !p {
-            all.push((idx, idx as u16, 5));
-        }
+    let unplaced = (0..led_count).filter(|idx| !present[*idx]);
+    for (k, idx) in unplaced.enumerate() {
+        all.push((idx, (k % width) as u16, (5 + k / width) as u16));
     }
     Some(Layout {
         led_count,

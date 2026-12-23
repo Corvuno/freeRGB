@@ -42,14 +42,18 @@ fn keys_of<const W: usize>(m: &[[Option<u8>; W]; 5]) -> Vec<u8> {
 }
 
 #[test]
-fn detector_rows_match_upstream() {
-    assert!(identify(&iface(0x1734, 3, 0x0951)).supported);
-    assert!(identify(&iface(0x0C8E, 0, 0x03F0)).supported);
-    assert!(identify(&iface(0x038F, 3, 0x03F0)).supported);
+fn detector_rows_match_upstream_per_os() {
+    // Upstream: interface 3 under _WIN32, interface 0 everywhere else.
+    let n = if cfg!(windows) { 3 } else { 0 };
+    let other = if cfg!(windows) { 0 } else { 3 };
+    assert!(identify(&iface(0x1734, n, 0x0951)).supported);
+    assert!(identify(&iface(0x0C8E, n, 0x03F0)).supported);
+    assert!(identify(&iface(0x038F, n, 0x03F0)).supported);
+    assert!(!identify(&iface(0x038F, other, 0x03F0)).supported);
     assert!(!identify(&iface(0x1734, 1, 0x0951)).supported);
-    assert!(!identify(&iface(0x038F, 3, 0x0951)).supported);
+    assert!(!identify(&iface(0x038F, n, 0x0951)).supported);
     assert_eq!(
-        identify(&iface(0x038F, 0, 0x03F0)).model.as_deref(),
+        identify(&iface(0x038F, n, 0x03F0)).model.as_deref(),
         Some("HyperX Alloy Origins 65 (HP)")
     );
 }
@@ -80,6 +84,21 @@ fn key_tables_list_each_led_once() {
     assert_eq!(k65.len(), 69);
     assert!(k65.windows(2).all(|w| w[0] != w[1]));
     assert_eq!(*k65.last().unwrap(), 76);
+}
+
+#[test]
+fn unplaced_keys_stay_inside_the_matrix_width() {
+    for (pid, width, count) in [(0x1734u16, 14u16, 71usize), (0x038F, 15, 77)] {
+        let layout = report::layout(pid).unwrap();
+        assert_eq!(layout.cells.len(), count);
+        assert!(layout.cells.iter().all(|c| c.1 < width));
+        let mut pos: Vec<(u16, u16)> = layout.cells.iter().map(|c| (c.1, c.2)).collect();
+        pos.sort();
+        assert!(
+            pos.windows(2).all(|w| w[0] != w[1]),
+            "two LEDs share a position"
+        );
+    }
 }
 
 #[test]
@@ -126,7 +145,7 @@ fn frame_of_77_keys_ends_with_thirteen_colours() {
 #[test]
 fn frame_sends_init_then_five_packets() {
     let mut m = crate::HyperXAlloyOrigins60and65::default();
-    let i = iface(0x1734, 3, 0x0951);
+    let i = iface(0x1734, if cfg!(windows) { 3 } else { 0 }, 0x0951);
     let mut rec = Rec::default();
     m.initialize(&i, &mut rec).unwrap();
     m.frame(&vec![Rgb { r: 0, g: 0, b: 0 }; 71], &mut rec)
