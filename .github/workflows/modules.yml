@@ -9,6 +9,8 @@ on:
       - .github/workflows/modules.yml
       - packaging/modules/**
       - scripts/release-modules.sh
+      - scripts/publish-modules.sh
+      - scripts/test-publish-modules.py
       - scripts/freeze-module-source.py
       - modules/razer-chroma/**
       - crates/freergb-module-tool/**
@@ -149,6 +151,8 @@ jobs:
           merge-multiple: true
       - name: Build tool
         run: cargo build --release --locked -p freergb-module-tool
+      - name: Publishing never breaks the public catalog (simulated release)
+        run: python3 scripts/test-publish-modules.py
       - name: Sign and verify with a throwaway key, then continue that catalog
         run: |
           set -euo pipefail
@@ -249,15 +253,4 @@ jobs:
           gh release view modules >/dev/null 2>&1 || gh release create modules --draft --prerelease --target "$GITHUB_SHA" \
             --title "Hardware modules" \
             --notes "Signed hardware module catalog and packages, downloaded by freeRGB itself. Licenses and sources: see each module's source archive."
-          # Old packages are kept. freeRGB up to 0.1.0-beta.9 reads at most 1 MiB of
-          # release metadata (about 570 files) when it looks for app updates and
-          # finds none beyond that. Stop early enough to leave room for app releases.
-          count=$({ gh release view modules --json assets --jq '.assets[].name'
-            ls dist | grep -E '^(freergb-module-.*\.zip|catalog\.json(\.sig)?)$'; } | sort -u | wc -l)
-          if [ "$count" -gt 450 ]; then
-            echo "::error::The modules release would hold $count files (limit 450); remove outdated packages first"; exit 1
-          fi
-          if [ "$count" -gt 350 ]; then echo "::warning::The modules release holds $count files; remove outdated packages"; fi
-          # Packages first; the catalog is the commit point.
-          gh release upload modules dist/freergb-module-*.zip --clobber
-          gh release upload modules dist/catalog.json.sig dist/catalog.json --clobber
+          scripts/publish-modules.sh dist

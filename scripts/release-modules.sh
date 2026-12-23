@@ -105,11 +105,15 @@ catalog() {
   if [ "$previous" != - ]; then
     # Never continue a catalog that was not signed with the pinned key.
     "$tool" verify --pubkey "$pubkey" --dir "$previous"
-    cp "$previous/catalog.json" "$dist/catalog.json"
+    # Modules that left the allowlist leave the catalog, too.
+    select_modules all | jq -R . | jq -s . > "$dist/allowed.json"
+    jq --slurpfile allowed "$dist/allowed.json" \
+      '.modules |= map(select(.id as $id | $allowed[0] | index($id)))' "$previous/catalog.json" > "$dist/catalog.json"
+    rm "$dist/allowed.json"
     while IFS= read -r name; do
       cp "$previous/$name" "$dist/$name"
     done < <(jq -r '.modules[] | select(.id as $id | $ARGS.positional | index($id) | not) | (.artifacts[], .source) | .url' \
-      "$previous/catalog.json" --args "$@")
+      "$dist/catalog.json" --args "$@")
   fi
   for id in "$@"; do
     v=$(version "$id")
