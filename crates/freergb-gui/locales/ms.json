@@ -1436,5 +1436,8 @@
   "network.white": "Jalur ini mempunyai LED putih",
   "network.error.address": "Masukkan alamat dalam rangkaian anda sendiri, contohnya 192.168.1.50.",
   "network.error.taken": "Lampu ini sudah ada dalam senarai.",
-  "network.yeelight": "Hidupkan “LAN Control” untuk lampu dalam aplikasi Yeelight dahulu."
+  "network.yeelight": "Hidupkan “LAN Control” untuk lampu dalam aplikasi Yeelight dahulu.",
+  "flatpak.devices": "Akses peranti memerlukan satu langkah sekali sahaja: tampal arahan dalam terminal.",
+  "flatpak.copy": "Salin arahan",
+  "flatpak.fans": "Dalam Flatpak, freeRGB hanya memaparkan kipas dan tidak mengawalnya. Untuk itu gunakan pakej .deb atau AUR."
 }

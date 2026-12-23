@@ -1436,5 +1436,8 @@
   "network.white": "Utepe una LED nyeupe",
   "network.error.address": "Weka anwani ya mtandao wako mwenyewe, kwa mfano 192.168.1.50.",
   "network.error.taken": "Taa hii tayari iko kwenye orodha.",
-  "network.yeelight": "Kwanza washa “LAN Control” ya taa katika programu ya Yeelight."
+  "network.yeelight": "Kwanza washa “LAN Control” ya taa katika programu ya Yeelight.",
+  "flatpak.devices": "Ufikiaji wa vifaa unahitaji hatua moja tu: bandika amri kwenye terminal.",
+  "flatpak.copy": "Nakili amri",
+  "flatpak.fans": "Katika Flatpak, freeRGB huonyesha feni tu na haizidhibiti. Kwa hilo tumia kifurushi cha .deb au AUR."
 }

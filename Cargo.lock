@@ -2283,6 +2283,7 @@ dependencies = [
  "ed25519-dalek",
  "enigo",
  "freergb-audio",
+ "freergb-client",
  "freergb-control",
  "freergb-core",
  "freergb-desktop",

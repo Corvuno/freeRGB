@@ -1446,5 +1446,8 @@
   "network.white": "Pásek má bílé LED",
   "network.error.address": "Zadejte adresu z vlastní sítě, například 192.168.1.50.",
   "network.error.taken": "Toto světlo už je v seznamu.",
-  "network.yeelight": "Nejprve v aplikaci Yeelight zapněte pro lampu „LAN Control“."
+  "network.yeelight": "Nejprve v aplikaci Yeelight zapněte pro lampu „LAN Control“.",
+  "flatpak.devices": "Přístup k zařízením vyžaduje jednorázové nastavení: vložte příkaz do terminálu.",
+  "flatpak.copy": "Kopírovat příkaz",
+  "flatpak.fans": "Ve Flatpaku freeRGB ventilátory jen zobrazuje, neovládá je. K tomu použijte balíček .deb nebo AUR."
 }

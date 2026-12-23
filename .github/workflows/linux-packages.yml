@@ -1,0 +1,130 @@
+# Builds and checks the Flatpak bundle and the AUR package. After a release it
+# attaches the bundle to that release; a failure here never blocks the release.
+name: Linux packages
+on:
+  pull_request:
+    paths: ['scripts/install-linux.sh', 'packaging/flatpak/**', 'packaging/aur/**', 'packaging/linux/**', '.github/workflows/linux-packages.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      APP: io.github.leotrax3d.freeRGB
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb xauth
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Build bundle
+        run: |
+          set -euo pipefail
+          flatpak-builder --user --install --install-deps-from=flathub --repo=repo --force-clean \
+            build "packaging/flatpak/$APP.yml"
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
+          mkdir dist
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo "dist/freeRGB-$version-x86_64.flatpak" "$APP"
+          (cd dist && for f in *; do sha256sum "$f" > "$f.sha256"; done; ls -l)
+      - name: Smoke test (virtual device only)
+        run: |
+          set -euo pipefail
+          flatpak run --command=sh "$APP" -c 'command -v pactl parec && test -s /app/share/freergb/60-freergb.rules'
+          dbus-run-session -- bash -euc '
+            flatpak run --command=freergb-launcher "$APP" --demo --daemon-only
+            # A second sandbox instance has to reach the same service.
+            for i in $(seq 20); do
+              flatpak run --command=freergb "$APP" ctl daemon.version && break
+              sleep 1
+              test "$i" -lt 20
+            done
+            flatpak run --command=freergb "$APP" ctl daemon.shutdown
+          '
+          # The window starts the service itself, and it has to outlive the window.
+          # The runner has no RGB hardware.
+          xvfb-run -a dbus-run-session -- bash -euc '
+            sleep 2
+            flatpak run --env=FREERGB_SOFTWARE_RENDERER=1 "$APP" &
+            answers() { flatpak run --command=freergb "$APP" ctl daemon.version; }
+            diagnose() { pgrep -af freergb; cat "$HOME/.var/app/$APP/cache/freergb/service.log"; false; }
+            for i in $(seq 40); do answers && break; sleep 1; test "$i" -lt 40 || diagnose; done
+            pkill -x freergb-gui
+            sleep 3
+            answers
+            flatpak run --command=freergb "$APP" ctl daemon.shutdown
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: freeRGB-flatpak
+          path: dist/*
+          if-no-files-found: error
+
+  aur:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and install the package
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm
+          useradd -m build
+          cp -r packaging/aur/freergb-bin /tmp/pkg
+          chown -R build /tmp/pkg
+          echo 'build ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
+          cd /tmp/pkg
+          su build -c 'makepkg -si --noconfirm'
+          su build -c 'makepkg --printsrcinfo' | diff - .SRCINFO
+          if ldd /usr/bin/freergb* | grep 'not found'; then exit 1; fi
+          command -v pactl parec
+          freergbd --version
+      - name: One-command script (remove, install, update)
+        run: |
+          set -euo pipefail
+          cp -r scripts/install-linux.sh packaging/aur/freergb-bin /tmp/
+          run() { su build -c "FREERGB_YES=1 FREERGB_PKGBUILD_DIR=/tmp/freergb-bin sh /tmp/install-linux.sh $1"; }
+          run uninstall
+          ! pacman -Q freergb-bin
+          run install
+          pacman -Q freergb-bin
+          run update | grep 'already installed'
+
+  attach:
+    if: github.event_name == 'workflow_run'
+    needs: flatpak
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: freeRGB-flatpak
+          path: dist
+      - name: Attach to the release made from this commit
+        run: |
+          set -euo pipefail
+          file=$(cd dist && ls *.flatpak)
+          version=${file#freeRGB-}
+          tag="v${version%-x86_64.flatpak}"
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
+          if [ "$tagged" != "$SHA" ]; then
+            echo "$tag was not released from this commit; nothing to attach"
+            exit 0
+          fi
+          gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY" --clobber

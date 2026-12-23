@@ -1436,5 +1436,8 @@
   "network.white": "Listen har vita lysdioder",
   "network.error.address": "Ange en adress i ditt eget nätverk, till exempel 192.168.1.50.",
   "network.error.taken": "Den här lampan finns redan i listan.",
-  "network.yeelight": "Slå först på ”LAN Control” för lampan i Yeelight-appen."
+  "network.yeelight": "Slå först på ”LAN Control” för lampan i Yeelight-appen.",
+  "flatpak.devices": "Åtkomst till enheter kräver ett engångssteg: klistra in kommandot i en terminal.",
+  "flatpak.copy": "Kopiera kommandot",
+  "flatpak.fans": "I Flatpak visar freeRGB bara fläktarna och styr dem inte. Använd .deb- eller AUR-paketet för det."
 }

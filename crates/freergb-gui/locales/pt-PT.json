@@ -1441,5 +1441,8 @@
   "network.white": "A fita tem LED brancos",
   "network.error.address": "Introduza um endereço da sua própria rede, por exemplo 192.168.1.50.",
   "network.error.taken": "Esta luz já está na lista.",
-  "network.yeelight": "Primeiro ative “LAN Control” para a lâmpada na aplicação Yeelight."
+  "network.yeelight": "Primeiro ative “LAN Control” para a lâmpada na aplicação Yeelight.",
+  "flatpak.devices": "O acesso aos dispositivos requer um passo único: cole o comando num terminal.",
+  "flatpak.copy": "Copiar comando",
+  "flatpak.fans": "No Flatpak, o freeRGB apenas mostra as ventoinhas e não as controla. Para isso, use o pacote .deb ou do AUR."
 }

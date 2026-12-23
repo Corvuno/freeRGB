@@ -1436,5 +1436,8 @@
   "network.white": "A szalagon fehér LED-ek is vannak",
   "network.error.address": "Adj meg egy címet a saját hálózatodból, például: 192.168.1.50.",
   "network.error.taken": "Ez a fény már szerepel a listán.",
-  "network.yeelight": "Először kapcsold be a lámpához a „LAN Control” funkciót a Yeelight alkalmazásban."
+  "network.yeelight": "Először kapcsold be a lámpához a „LAN Control” funkciót a Yeelight alkalmazásban.",
+  "flatpak.devices": "Az eszközhozzáféréshez egyszeri lépés kell: illessze be a parancsot egy terminálba.",
+  "flatpak.copy": "Parancs másolása",
+  "flatpak.fans": "Flatpakban a freeRGB csak mutatja a ventilátorokat, nem vezérli őket. Ehhez a .deb vagy az AUR csomag kell."
 }

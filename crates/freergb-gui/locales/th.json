@@ -1436,5 +1436,8 @@
   "network.white": "แถบไฟมี LED สีขาว",
   "network.error.address": "ป้อนที่อยู่ในเครือข่ายของคุณเอง เช่น 192.168.1.50",
   "network.error.taken": "ไฟนี้อยู่ในรายการแล้ว",
-  "network.yeelight": "เปิด “LAN Control” ของหลอดไฟในแอป Yeelight ก่อน"
+  "network.yeelight": "เปิด “LAN Control” ของหลอดไฟในแอป Yeelight ก่อน",
+  "flatpak.devices": "การเข้าถึงอุปกรณ์ต้องตั้งค่าครั้งเดียว: วางคำสั่งในเทอร์มินัล",
+  "flatpak.copy": "คัดลอกคำสั่ง",
+  "flatpak.fans": "ใน Flatpak freeRGB แสดงพัดลมได้แต่ควบคุมไม่ได้ หากต้องการควบคุมให้ใช้แพ็กเกจ .deb หรือ AUR"
 }

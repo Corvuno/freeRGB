@@ -1441,5 +1441,8 @@
   "network.white": "Трака има беле LED диоде",
   "network.error.address": "Унесите адресу из сопствене мреже, на пример 192.168.1.50.",
   "network.error.taken": "Ово светло је већ на листи.",
-  "network.yeelight": "Прво у апликацији Yeelight укључите „LAN Control“ за лампу."
+  "network.yeelight": "Прво у апликацији Yeelight укључите „LAN Control“ за лампу.",
+  "flatpak.devices": "Приступ уређајима тражи један корак: налепите команду у терминал.",
+  "flatpak.copy": "Копирај команду",
+  "flatpak.fans": "У Flatpak-у freeRGB само приказује вентилаторе и не управља њима. За то користите пакет .deb или AUR."
 }

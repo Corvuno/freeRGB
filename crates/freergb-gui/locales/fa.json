@@ -1436,5 +1436,8 @@
   "network.white": "نوار LED سفید دارد",
   "network.error.address": "یک نشانی از شبکهٔ خودتان وارد کنید، مانند 192.168.1.50.",
   "network.error.taken": "این چراغ از قبل در فهرست است.",
-  "network.yeelight": "ابتدا در برنامهٔ Yeelight گزینهٔ «LAN Control» را برای چراغ روشن کنید."
+  "network.yeelight": "ابتدا در برنامهٔ Yeelight گزینهٔ «LAN Control» را برای چراغ روشن کنید.",
+  "flatpak.devices": "دسترسی به دستگاه‌ها به یک مرحلهٔ یک‌باره نیاز دارد: فرمان را در پایانه بچسبانید.",
+  "flatpak.copy": "کپی فرمان",
+  "flatpak.fans": "در Flatpak، freeRGB فن‌ها را فقط نمایش می‌دهد و کنترل نمی‌کند. برای این کار از بستهٔ ‎.deb یا AUR استفاده کنید."
 }

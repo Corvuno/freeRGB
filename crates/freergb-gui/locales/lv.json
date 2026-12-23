@@ -1441,5 +1441,8 @@
   "network.white": "Lentei ir baltas LED",
   "network.error.address": "Ievadiet adresi savā tīklā, piemēram, 192.168.1.50.",
   "network.error.taken": "Šī gaisma jau ir sarakstā.",
-  "network.yeelight": "Vispirms lietotnē Yeelight ieslēdziet lampai “LAN Control”."
+  "network.yeelight": "Vispirms lietotnē Yeelight ieslēdziet lampai “LAN Control”.",
+  "flatpak.devices": "Piekļuvei ierīcēm vajag vienreizēju soli: ielīmējiet komandu terminālī.",
+  "flatpak.copy": "Kopēt komandu",
+  "flatpak.fans": "Flatpak versijā freeRGB ventilatorus tikai rāda, bet nevada. Tam izmantojiet .deb vai AUR pakotni."
 }

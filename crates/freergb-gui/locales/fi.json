@@ -1436,5 +1436,8 @@
   "network.white": "Nauhassa on valkoiset LEDit",
   "network.error.address": "Anna oman verkkosi osoite, esimerkiksi 192.168.1.50.",
   "network.error.taken": "Tämä valo on jo luettelossa.",
-  "network.yeelight": "Ota ensin Yeelight-sovelluksessa lampun ”LAN Control” käyttöön."
+  "network.yeelight": "Ota ensin Yeelight-sovelluksessa lampun ”LAN Control” käyttöön.",
+  "flatpak.devices": "Laitteiden käyttö vaatii kertaluonteisen vaiheen: liitä komento päätteeseen.",
+  "flatpak.copy": "Kopioi komento",
+  "flatpak.fans": "Flatpakissa freeRGB vain näyttää tuulettimet eikä ohjaa niitä. Käytä siihen .deb- tai AUR-pakettia."
 }

@@ -1436,5 +1436,8 @@
   "network.white": "Dải LED có đèn LED trắng",
   "network.error.address": "Nhập một địa chỉ trong mạng của bạn, ví dụ 192.168.1.50.",
   "network.error.taken": "Đèn này đã có trong danh sách.",
-  "network.yeelight": "Trước tiên, hãy bật “LAN Control” cho đèn trong ứng dụng Yeelight."
+  "network.yeelight": "Trước tiên, hãy bật “LAN Control” cho đèn trong ứng dụng Yeelight.",
+  "flatpak.devices": "Cần làm một bước duy nhất để truy cập thiết bị: dán lệnh vào terminal.",
+  "flatpak.copy": "Sao chép lệnh",
+  "flatpak.fans": "Trong Flatpak, freeRGB chỉ hiển thị quạt chứ không điều khiển được. Hãy dùng gói .deb hoặc AUR."
 }

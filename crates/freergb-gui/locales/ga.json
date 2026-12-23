@@ -1451,5 +1451,8 @@
   "network.white": "Tá LEDanna bána ar an stiall",
   "network.error.address": "Cuir isteach seoladh ar do líonra féin, mar shampla 192.168.1.50.",
   "network.error.taken": "Tá an solas seo ar an liosta cheana.",
-  "network.yeelight": "Cuir “LAN Control” ar siúl don lampa san aip Yeelight ar dtús."
+  "network.yeelight": "Cuir “LAN Control” ar siúl don lampa san aip Yeelight ar dtús.",
+  "flatpak.devices": "Teastaíonn céim aon uaire chun rochtain a fháil ar ghléasanna: greamaigh an t-ordú i dteirminéal.",
+  "flatpak.copy": "Cóipeáil an t-ordú",
+  "flatpak.fans": "Sa Flatpak, ní dhéanann freeRGB ach na lucht leanúna a thaispeáint. Úsáid an pacáiste .deb nó AUR lena rialú."
 }

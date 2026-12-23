@@ -1436,5 +1436,8 @@
   "network.white": "Ribal on valged LED-id",
   "network.error.address": "Sisesta oma võrgu aadress, näiteks 192.168.1.50.",
   "network.error.taken": "See valgusti on juba loendis.",
-  "network.yeelight": "Lülita esmalt Yeelighti rakenduses lambi jaoks sisse „LAN Control“."
+  "network.yeelight": "Lülita esmalt Yeelighti rakenduses lambi jaoks sisse „LAN Control“.",
+  "flatpak.devices": "Seadmetele ligipääs vajab ühekordset sammu: kleebi käsk terminali.",
+  "flatpak.copy": "Kopeeri käsk",
+  "flatpak.fans": "Flatpakis freeRGB ainult näitab ventilaatoreid ega juhi neid. Selleks kasuta .deb- või AUR-paketti."
 }

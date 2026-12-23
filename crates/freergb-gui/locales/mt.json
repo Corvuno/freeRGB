@@ -1451,5 +1451,8 @@
   "network.white": "L-istrixxa għandha LEDs bojod",
   "network.error.address": "Daħħal indirizz fin-network tiegħek, pereżempju 192.168.1.50.",
   "network.error.taken": "Dan id-dawl diġà qiegħed fil-lista.",
-  "network.yeelight": "L-ewwel ixgħel “LAN Control” għal-lampa fl-app Yeelight."
+  "network.yeelight": "L-ewwel ixgħel “LAN Control” għal-lampa fl-app Yeelight.",
+  "flatpak.devices": "L-aċċess għall-apparati jeħtieġ pass wieħed: waħħal il-kmand f’terminal.",
+  "flatpak.copy": "Ikkopja l-kmand",
+  "flatpak.fans": "Fil-Flatpak, freeRGB juri l-fannijiet biss u ma jikkontrollahomx. Għal dan uża l-pakkett .deb jew AUR."
 }

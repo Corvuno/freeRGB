@@ -44,12 +44,34 @@ async fn connect() -> Result<tokio::net::windows::named_pipe::NamedPipeClient, C
     }
 }
 
+/// The service socket. In a Flatpak every start is its own sandbox with a
+/// private runtime directory; only `app/<id>` is shared between them. Without
+/// it a second start would run a second service on the same devices.
 #[cfg(unix)]
-async fn connect() -> Result<tokio::net::UnixStream, ClientError> {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+pub fn socket_path() -> std::path::PathBuf {
+    let flatpak =
+        std::env::var_os("FLATPAK_ID").filter(|_| std::path::Path::new("/.flatpak-info").exists());
+    socket_in(std::env::var_os("XDG_RUNTIME_DIR"), flatpak)
+}
+
+#[cfg(unix)]
+fn socket_in(
+    runtime: Option<std::ffi::OsString>,
+    flatpak: Option<std::ffi::OsString>,
+) -> std::path::PathBuf {
+    let mut dir = runtime
         .map(std::path::PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    tokio::net::UnixStream::connect(dir.join("freergb.sock"))
+    if let Some(id) = flatpak {
+        dir.push("app");
+        dir.push(id);
+    }
+    dir.join("freergb.sock")
+}
+
+#[cfg(unix)]
+async fn connect() -> Result<tokio::net::UnixStream, ClientError> {
+    tokio::net::UnixStream::connect(socket_path())
         .await
         .map_err(ClientError::Connect)
 }
@@ -350,5 +372,21 @@ mod tests {
         });
         let error = exchange(client, b"request\n", 64).await.unwrap_err();
         assert!(error.to_string().contains("size limit"));
+    }
+}
+
+#[cfg(all(test, unix))]
+mod socket_tests {
+    #[test]
+    fn flatpak_instances_share_the_app_runtime_directory() {
+        let run = || Some("/run/user/1000".into());
+        assert_eq!(
+            super::socket_in(run(), None),
+            std::path::Path::new("/run/user/1000/freergb.sock")
+        );
+        assert_eq!(
+            super::socket_in(run(), Some("io.example.App".into())),
+            std::path::Path::new("/run/user/1000/app/io.example.App/freergb.sock")
+        );
     }
 }

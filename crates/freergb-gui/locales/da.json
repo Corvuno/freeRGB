@@ -1436,5 +1436,8 @@
   "network.white": "Båndet har hvide LED'er",
   "network.error.address": "Angiv en adresse på dit eget netværk, f.eks. 192.168.1.50.",
   "network.error.taken": "Dette lys er allerede på listen.",
-  "network.yeelight": "Slå først \"LAN Control\" til for lampen i Yeelight-appen."
+  "network.yeelight": "Slå først \"LAN Control\" til for lampen i Yeelight-appen.",
+  "flatpak.devices": "Adgang til enheder kræver en opsætning én gang: indsæt kommandoen i en terminal.",
+  "flatpak.copy": "Kopiér kommando",
+  "flatpak.fans": "I Flatpak viser freeRGB kun blæsere, men styrer dem ikke. Brug .deb- eller AUR-pakken til det."
 }

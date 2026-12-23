@@ -1441,5 +1441,8 @@
   "network.white": "La striscia ha LED bianchi",
   "network.error.address": "Inserisci un indirizzo della tua rete, ad esempio 192.168.1.50.",
   "network.error.taken": "Questa luce è già nell'elenco.",
-  "network.yeelight": "Attiva prima \"LAN Control\" per la lampada nell'app Yeelight."
+  "network.yeelight": "Attiva prima \"LAN Control\" per la lampada nell'app Yeelight.",
+  "flatpak.devices": "L’accesso ai dispositivi richiede un passaggio una tantum: incolla il comando in un terminale.",
+  "flatpak.copy": "Copia comando",
+  "flatpak.fans": "Nel Flatpak freeRGB mostra soltanto le ventole e non le controlla. Per farlo usa il pacchetto .deb o AUR."
 }

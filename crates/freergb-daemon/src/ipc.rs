@@ -4,6 +4,7 @@
 //!   the default pipe DACL only grants write access to the creating user,
 //!   LocalSystem and administrators.
 //! * Unix: socket `$XDG_RUNTIME_DIR/freergb.sock` (fallback `/tmp`), mode 0600.
+//!   See `freergb_client::socket_path` for Flatpak.
 
 use crate::{api, events, SharedEngine};
 use std::sync::Arc;
@@ -18,10 +19,7 @@ pub const PIPE_NAME: &str = r"\\.\pipe\freergb";
 
 #[cfg(unix)]
 pub fn socket_path() -> std::path::PathBuf {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("freergb.sock")
+    freergb_client::socket_path()
 }
 
 /// Serves one client connection until EOF.

@@ -1436,5 +1436,8 @@
   "network.white": "पट्टीमध्ये पांढरे LED आहेत",
   "network.error.address": "तुमच्या स्वतःच्या नेटवर्कमधील पत्ता टाका, जसे 192.168.1.50.",
   "network.error.taken": "ही लाइट आधीच यादीत आहे.",
-  "network.yeelight": "आधी Yeelight अ‍ॅपमध्ये दिव्यासाठी “LAN Control” चालू करा."
+  "network.yeelight": "आधी Yeelight अ‍ॅपमध्ये दिव्यासाठी “LAN Control” चालू करा.",
+  "flatpak.devices": "डिव्हाइस वापरण्यासाठी एकदाच एक पायरी लागते: कमांड टर्मिनलमध्ये पेस्ट करा.",
+  "flatpak.copy": "कमांड कॉपी करा",
+  "flatpak.fans": "Flatpak मध्ये freeRGB पंखे फक्त दाखवते, नियंत्रित करत नाही. त्यासाठी .deb किंवा AUR पॅकेज वापरा."
 }

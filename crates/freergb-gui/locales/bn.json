@@ -1436,5 +1436,8 @@
   "network.white": "স্ট্রিপে সাদা LED আছে",
   "network.error.address": "আপনার নিজের নেটওয়ার্কের একটি ঠিকানা লিখুন, যেমন 192.168.1.50।",
   "network.error.taken": "এই লাইটটি ইতিমধ্যে তালিকায় আছে।",
-  "network.yeelight": "প্রথমে Yeelight অ্যাপে ল্যাম্পটির জন্য “LAN Control” চালু করুন।"
+  "network.yeelight": "প্রথমে Yeelight অ্যাপে ল্যাম্পটির জন্য “LAN Control” চালু করুন।",
+  "flatpak.devices": "ডিভাইস ব্যবহারের জন্য একবার সেটআপ দরকার: কমান্ডটি টার্মিনালে পেস্ট করুন।",
+  "flatpak.copy": "কমান্ড কপি করুন",
+  "flatpak.fans": "Flatpak-এ freeRGB ফ্যান শুধু দেখায়, নিয়ন্ত্রণ করে না। এর জন্য .deb বা AUR প্যাকেজ ব্যবহার করুন।"
 }

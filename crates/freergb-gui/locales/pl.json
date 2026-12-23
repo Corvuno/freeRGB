@@ -1446,5 +1446,8 @@
   "network.white": "Taśma ma białe diody LED",
   "network.error.address": "Podaj adres z własnej sieci, na przykład 192.168.1.50.",
   "network.error.taken": "To światło jest już na liście.",
-  "network.yeelight": "Najpierw włącz „LAN Control” dla lampy w aplikacji Yeelight."
+  "network.yeelight": "Najpierw włącz „LAN Control” dla lampy w aplikacji Yeelight.",
+  "flatpak.devices": "Dostęp do urządzeń wymaga jednorazowego kroku: wklej polecenie w terminalu.",
+  "flatpak.copy": "Kopiuj polecenie",
+  "flatpak.fans": "We Flatpaku freeRGB tylko pokazuje wentylatory i nimi nie steruje. Do tego użyj pakietu .deb lub AUR."
 }

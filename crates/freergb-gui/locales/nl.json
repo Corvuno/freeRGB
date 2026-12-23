@@ -1436,5 +1436,8 @@
   "network.white": "De strip heeft witte leds",
   "network.error.address": "Voer een adres in je eigen netwerk in, bijvoorbeeld 192.168.1.50.",
   "network.error.taken": "Deze lamp staat al in de lijst.",
-  "network.yeelight": "Zet eerst 'LAN Control' voor de lamp aan in de Yeelight-app."
+  "network.yeelight": "Zet eerst 'LAN Control' voor de lamp aan in de Yeelight-app.",
+  "flatpak.devices": "Voor toegang tot apparaten is eenmalig een stap nodig: plak de opdracht in een terminal.",
+  "flatpak.copy": "Opdracht kopiëren",
+  "flatpak.fans": "In de Flatpak toont freeRGB ventilatoren alleen en regelt ze niet. Gebruik daarvoor het .deb- of AUR-pakket."
 }

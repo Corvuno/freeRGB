@@ -1456,5 +1456,8 @@
   "network.white": "يحتوي الشريط على مصابيح LED بيضاء",
   "network.error.address": "أدخل عنوانًا من شبكتك، مثل 192.168.1.50.",
   "network.error.taken": "هذا الضوء موجود بالفعل في القائمة.",
-  "network.yeelight": "فعّل أولاً خيار \"LAN Control\" للمصباح في تطبيق Yeelight."
+  "network.yeelight": "فعّل أولاً خيار \"LAN Control\" للمصباح في تطبيق Yeelight.",
+  "flatpak.devices": "يحتاج الوصول إلى الأجهزة إلى إعداد لمرة واحدة: الصق الأمر في الطرفية.",
+  "flatpak.copy": "نسخ الأمر",
+  "flatpak.fans": "في Flatpak تعرض freeRGB المراوح فقط ولا تتحكم بها. استخدم حزمة ‎.deb أو AUR لذلك."
 }

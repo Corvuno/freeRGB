@@ -35,6 +35,9 @@ export global Shell {
     in property <bool> offline;
     // Hardware stays closed after two starts the computer did not survive.
     in property <bool> hardware-held;
+    // Inside the Flatpak sandbox: no host udev rules, no fan control.
+    in property <bool> flatpak;
+    callback copy-udev-command();
     callback allow-hardware();
     in property <string> toast;
     in property <bool> toast-bad;
@@ -141,6 +144,15 @@ export component AppWindow inherits Window {
                     if Shell.hardware-held: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("startup.allow"); clicked => { Shell.allow-hardware(); } } }
                 }
             }
+            if Shell.flatpak && !Shell.offline && (Shell.page == 1 || Shell.page == 3): HorizontalLayout {
+                vertical-stretch: 0;
+                padding: 12px;
+                padding-left: 28px;
+                spacing: 10px;
+                VerticalLayout { alignment: center; Icon { source: Icons.triangle-alert; color: Theme.warning; } }
+                Txt { text: Shell.page == 1 ? Tr.t("flatpak.devices") : Tr.t("flatpak.fans"); wrap: word-wrap; horizontal-stretch: 1; font-size: Theme.text-sm; }
+                if Shell.page == 1: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("flatpak.copy"); clicked => { Shell.copy-udev-command(); } } }
+            }
             if Shell.offline && Shell.page != 7: OfflinePage { vertical-stretch: 1; }
             if Access.devices != "" && Shell.page == 1 && !Shell.offline: VerticalLayout {
                 vertical-stretch: 0;
@@ -160,6 +172,14 @@ export component AppWindow inherits Window {
             if Shell.page == 6 && !Shell.offline: MarketplacePage { vertical-stretch: 1; }
             if Shell.page == 7: SettingsPage { vertical-stretch: 1; }
         }
+    }
+
+    // Slint reaches the clipboard only through a text input.
+    clipboard := TextInput { visible: false; width: 0; height: 0; }
+    public function copy(text: string) {
+        clipboard.text = text;
+        clipboard.select-all();
+        clipboard.copy();
     }
 
     if Onboarding.active: OnboardingPage {

@@ -1436,5 +1436,8 @@
   "network.white": "May mga puting LED ang strip",
   "network.error.address": "Maglagay ng address sa sarili mong network, gaya ng 192.168.1.50.",
   "network.error.taken": "Nasa listahan na ang ilaw na ito.",
-  "network.yeelight": "I-on muna ang “LAN Control” para sa ilaw sa Yeelight app."
+  "network.yeelight": "I-on muna ang “LAN Control” para sa ilaw sa Yeelight app.",
+  "flatpak.devices": "Kailangan ng isang beses na hakbang para sa access sa device: i-paste ang command sa terminal.",
+  "flatpak.copy": "Kopyahin ang command",
+  "flatpak.fans": "Sa Flatpak, ipinapakita lang ng freeRGB ang mga fan at hindi kinokontrol. Gamitin ang .deb o AUR package para doon."
 }

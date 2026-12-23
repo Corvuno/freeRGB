@@ -76,6 +76,12 @@ not measured on Windows or with a graphics card
 
 ## Install
 
+On Linux, one command installs or updates it (also in fish):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh
+```
+
 Get the installer (Windows) or the `.deb` / AppImage (Linux, Ubuntu 24.04,
 Debian 13 or newer) from [Releases](https://github.com/leotrax3d/freeRGB/releases).
 On Linux, open freeRGB and it starts its background service itself; if Linux does not

@@ -1436,5 +1436,8 @@
   "network.white": "The strip has white LEDs",
   "network.error.address": "Enter an address in your own network, such as 192.168.1.50.",
   "network.error.taken": "This light is already on the list.",
-  "network.yeelight": "First turn on “LAN Control” for the lamp in the Yeelight app."
+  "network.yeelight": "First turn on “LAN Control” for the lamp in the Yeelight app.",
+  "flatpak.devices": "Device access needs a one-time step: paste the command into a terminal.",
+  "flatpak.copy": "Copy command",
+  "flatpak.fans": "In the Flatpak, freeRGB only shows fans and cannot control them. Use the .deb or AUR package for that."
 }

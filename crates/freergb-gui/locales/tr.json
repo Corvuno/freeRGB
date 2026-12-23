@@ -1436,5 +1436,8 @@
   "network.white": "Şeritte beyaz LED'ler var",
   "network.error.address": "Kendi ağınızdan bir adres girin, örneğin 192.168.1.50.",
   "network.error.taken": "Bu ışık zaten listede.",
-  "network.yeelight": "Önce Yeelight uygulamasında lamba için “LAN Control” seçeneğini açın."
+  "network.yeelight": "Önce Yeelight uygulamasında lamba için “LAN Control” seçeneğini açın.",
+  "flatpak.devices": "Aygıt erişimi için bir kerelik bir adım gerekir: komutu uçbirime yapıştırın.",
+  "flatpak.copy": "Komutu kopyala",
+  "flatpak.fans": "Flatpak'te freeRGB fanları yalnızca gösterir, denetleyemez. Bunun için .deb veya AUR paketini kullanın."
 }

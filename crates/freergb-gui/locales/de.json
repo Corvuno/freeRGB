@@ -1436,5 +1436,8 @@
   "network.white": "Der Streifen hat weiße LEDs",
   "network.error.address": "Gib eine Adresse aus deinem eigenen Netzwerk ein, zum Beispiel 192.168.1.50.",
   "network.error.taken": "Dieses Licht steht schon auf der Liste.",
-  "network.yeelight": "Schalte vorher in der Yeelight-App für die Lampe „LAN Control“ (LAN-Steuerung) ein."
+  "network.yeelight": "Schalte vorher in der Yeelight-App für die Lampe „LAN Control“ (LAN-Steuerung) ein.",
+  "flatpak.devices": "Für den Gerätezugriff ist einmal ein Schritt nötig: den Befehl im Terminal einfügen.",
+  "flatpak.copy": "Befehl kopieren",
+  "flatpak.fans": "Im Flatpak zeigt freeRGB Lüfter nur an und steuert sie nicht. Dafür brauchst du das .deb- oder AUR-Paket."
 }

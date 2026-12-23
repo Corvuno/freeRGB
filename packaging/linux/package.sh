@@ -53,7 +53,7 @@ Section: utils
 Priority: optional
 Architecture: $debarch
 Maintainer: freeRGB contributors <noreply@github.com>
-Depends: $dependencies, pulseaudio-utils
+Depends: $dependencies, pulseaudio-utils, libxkbcommon-x11-0
 Recommends: xdg-desktop-portal, pipewire-pulse
 Description: freeRGB lighting daemon, CLI and desktop GUI
  Audio monitor, portal/X11 screen capture and optional read-only evdev input.
@@ -85,7 +85,7 @@ Release: $rpmrelease
 Summary: freeRGB lighting daemon, CLI and desktop GUI
 License: MIT AND Apache-2.0
 Source0: payload.tar.gz
-Requires: pulseaudio-utils, systemd
+Requires: pulseaudio-utils, systemd, libxkbcommon-x11
 Recommends: xdg-desktop-portal, pipewire-pulseaudio
 %description
 Audio monitor, portal/X11 screen capture and optional read-only evdev input.
@@ -130,10 +130,14 @@ EOF
     # The app starts the service and offers to install the host's udev rules,
     # which it carries itself; a user unit cannot point into an AppImage.
     rm -rf -- "$app/usr/lib/udev" "$app/usr/lib/systemd"
+    # Loaded at run time, so linuxdeploy cannot find it; without it X11 crashes.
+    xkb=$(ldconfig -p | awk '$1 == "libxkbcommon-x11.so.0" { print $NF; exit }')
+    [ -n "$xkb" ] || { echo 'libxkbcommon-x11.so.0 not found' >&2; exit 1; }
     cd "$out"
     OUTPUT="freeRGB-$version-$arch.AppImage" linuxdeploy --appdir "$app" \
         --executable "$app/usr/bin/freergbd" --executable "$app/usr/bin/freergb" \
         --executable "$app/usr/bin/freergb-gui" --executable "$app/usr/bin/freergb-gui-legacy" --executable "$app/usr/bin/freergb-screen-capture" \
+        --library "$xkb" \
         --desktop-file "$app/usr/share/applications/freergb.desktop" \
         --icon-file "$app/usr/share/icons/hicolor/256x256/apps/freergb.png" --output appimage
     ;;

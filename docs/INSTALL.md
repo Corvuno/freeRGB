@@ -77,6 +77,16 @@ State and profiles: `%APPDATA%\freeRGB\` (`state.json`, `profiles\`).
 
 ## Linux
 
+One command, also in fish. It installs the Arch package, the .deb or the AppImage,
+whichever fits, checks the download against the release checksum, and updates
+when run again:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh
+```
+
+Add `-s -- uninstall` after `sh` to remove it.
+
 Status: Linux hardware is untested. CI builds and tests the workspace on Ubuntu.
 
 ### AppImage and packages
@@ -135,6 +145,54 @@ cargo install --path crates/freergb-gui
 Run `freergb-gui`. The rest is as above; the app starts the `freergbd` next to it.
 A debug build (`cargo run`) never starts the service by itself, so that it cannot
 open real devices by accident.
+
+### AUR (Arch Linux)
+
+`packaging/aur/freergb-bin` installs the binaries of the published release,
+including the udev rules and the user unit. It is not on the AUR yet. Build it
+yourself:
+
+```bash
+git clone https://github.com/leotrax3d/freeRGB.git
+cd freeRGB/packaging/aur/freergb-bin
+makepkg -si
+freergb-gui
+```
+
+To publish it (needs an AUR account with your SSH key; registration was closed
+on 2026-12-22): `git clone ssh://aur@aur.archlinux.org/freergb-bin.git`, copy
+`PKGBUILD`, `.SRCINFO` and `freergb-bin.install` into it, commit and push. After
+each release run `scripts/update-aur.sh <version>`.
+
+### Flatpak
+
+Releases made after this file was added carry `freeRGB-<version>-x86_64.flatpak`:
+
+```bash
+flatpak install --user ./freeRGB-*-x86_64.flatpak
+flatpak run io.github.leotrax3d.freeRGB
+```
+
+The sandbox cannot install udev rules. Do it once on the host (the Devices page
+copies this command):
+
+```bash
+flatpak run --command=cat io.github.leotrax3d.freeRGB /app/share/freergb/60-freergb.rules | sudo tee /etc/udev/rules.d/60-freergb.rules >/dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+What the Flatpak cannot do, unlike the .deb and AUR packages:
+
+- Control fans. `/sys` is read-only in the sandbox.
+- Detect other RGB programs, or switch profiles by the program in the foreground.
+  Close OpenRGB and similar yourself.
+- Start by itself at login.
+
+Do not run the Flatpak and a natively installed freeRGB at the same time: both
+services would write to the same devices. The service keeps running after the
+window closes; stop it with `flatpak kill io.github.leotrax3d.freeRGB`.
+
+The Flatpak is not on Flathub. Flathub does not accept manifests written with AI
+help, and this one was.
 
 ### Device permissions (udev) by hand
 

@@ -1436,5 +1436,8 @@
   "network.white": "灯带带有白色 LED",
   "network.error.address": "请输入您自己网络中的地址,例如 192.168.1.50。",
   "network.error.taken": "此灯光已在列表中。",
-  "network.yeelight": "请先在 Yeelight 应用中为该灯开启“LAN Control”(局域网控制)。"
+  "network.yeelight": "请先在 Yeelight 应用中为该灯开启“LAN Control”(局域网控制)。",
+  "flatpak.devices": "访问设备需要执行一次设置：将命令粘贴到终端中。",
+  "flatpak.copy": "复制命令",
+  "flatpak.fans": "Flatpak 版 freeRGB 只能显示风扇，无法控制。如需控制请使用 .deb 或 AUR 软件包。"
 }

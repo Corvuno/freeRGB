@@ -1436,5 +1436,8 @@
   "network.white": "白色LED付きのテープ",
   "network.error.address": "自分のネットワーク内のアドレスを入力してください(例: 192.168.1.50)。",
   "network.error.taken": "このライトはすでにリストにあります。",
-  "network.yeelight": "先にYeelightアプリでランプの「LAN Control」をオンにしてください。"
+  "network.yeelight": "先にYeelightアプリでランプの「LAN Control」をオンにしてください。",
+  "flatpak.devices": "デバイスを使うには一度だけ設定が必要です。コマンドを端末に貼り付けてください。",
+  "flatpak.copy": "コマンドをコピー",
+  "flatpak.fans": "Flatpak 版の freeRGB はファンを表示するだけで制御できません。制御には .deb か AUR のパッケージを使ってください。"
 }

@@ -1436,5 +1436,8 @@
   "network.white": "Stripen har hvite LED-er",
   "network.error.address": "Skriv inn en adresse i ditt eget nettverk, for eksempel 192.168.1.50.",
   "network.error.taken": "Dette lyset er allerede på listen.",
-  "network.yeelight": "Slå først på «LAN Control» for lampen i Yeelight-appen."
+  "network.yeelight": "Slå først på «LAN Control» for lampen i Yeelight-appen.",
+  "flatpak.devices": "Tilgang til enheter krever et engangssteg: lim inn kommandoen i en terminal.",
+  "flatpak.copy": "Kopier kommando",
+  "flatpak.fans": "I Flatpak viser freeRGB bare viftene og styrer dem ikke. Bruk .deb- eller AUR-pakken til det."
 }

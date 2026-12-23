@@ -1441,5 +1441,8 @@
   "network.white": "ברצועה יש נורות LED לבנות",
   "network.error.address": "יש להזין כתובת מהרשת שלך, למשל 192.168.1.50.",
   "network.error.taken": "התאורה הזו כבר ברשימה.",
-  "network.yeelight": "תחילה יש להפעיל את \"LAN Control\" עבור המנורה באפליקציית Yeelight."
+  "network.yeelight": "תחילה יש להפעיל את \"LAN Control\" עבור המנורה באפליקציית Yeelight.",
+  "flatpak.devices": "הגישה להתקנים דורשת צעד חד-פעמי: הדביקו את הפקודה במסוף.",
+  "flatpak.copy": "העתקת הפקודה",
+  "flatpak.fans": "ב-Flatpak, ‏freeRGB רק מציג מאווררים ואינו שולט בהם. לשם כך השתמשו בחבילת ‎.deb או AUR."
 }
