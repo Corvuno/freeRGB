@@ -6,10 +6,8 @@ on:
       - 'apps/admin/**'
       - 'website/**'
       - 'assets/**'
-      - 'docs/WEBSITE_CONTENT.md'
       - 'scripts/build-website.mjs'
       - '.github/workflows/website.yml'
-      - '.github/workflows/pages.yml'
   pull_request:
     paths: *website-paths
   workflow_dispatch:

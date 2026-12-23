@@ -21,8 +21,7 @@ export function Footprint() {
           Lightweight by design
         </h2>
         <p className="mt-4 text-body text-muted-foreground">
-          The device service and effect engine are written in Rust and run in the background. The window only opens when
-          you need it.
+          The service runs in the background. The window only opens when you need it.
         </p>
       </div>
       <dl data-stats="" className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
