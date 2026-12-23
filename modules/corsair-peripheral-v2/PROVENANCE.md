@@ -80,5 +80,31 @@ The K70 CORE (1BFD) and 1BFF are not included.
 Status: simulated only. The frame path and the claim of four K70 PIDs are in this
 update. Nothing is verified on hardware.
 K70 frames go out on the hardware path (`DetectCorsairV2HardwareControllers`), as in
-OpenRGB. Claimed PIDs: 1B73, 1BC4, 1BB3, 1BB9 (ANSI layout by default). 2B01 has key
+OpenRGB. Claimed PIDs: 1B73, 1BC4, 1BB3, 1BB9 (layout read from the keyboard with GetAddress(0x41): 2 ISO, 4 JIS, others ANSI). 2B01 has key
 tables but no detector row in OpenRGB's device table, so it is not claimed.
+Layout query: `CorsairPeripheralV2Controller::GetKeyboardLayout` (GetAddress 0x41) and
+`RGBController_CorsairV2Hardware::SetupZones` (1 ANSI, 2 ISO, 3 ABNT treated as ANSI,
+4 JIS, unknown or error as ANSI). The module reads it on open and sizes the keyboard by it.
+
+## Update: K95 RGB PLATINUM XT key tables
+
+Added PID 0x1B89 (ANSI, ISO, JIS) to `src/matrix_layouts.rs`, extracted the same way as
+the K70 tables (OpenRGB commit bbc77470, harness not committed). The keyboard is claimed
+on the hardware path, like the K70, and reads its layout with GetAddress 0x41 on open.
+Status: simulated only, not verified on hardware.
+
+## Update: K100 and K60 PRO TKL key tables
+
+Added PIDs 0x1B7C, 0x1BC5 and 0x1B7D (K100 RGB Optical, K100 RGB Optical, K100 MX Red)
+and 0x1BC7 and 0x1BED (K60 RGB PRO TKL Black and White), ANSI, ISO and JIS. Extracted
+the same way as before (OpenRGB commit bbc77470, harness not committed). All five are
+hardware-path keyboards in OpenRGB's detector table and read their layout on open.
+Status: simulated only, not verified on hardware.
+
+## Update: software-controller matrix keyboards
+
+Added PIDs 0x1BA0 (K60 RGB PRO), 0x1B8D (K60 RGB PRO SE), 0x1BAD (K60 RGB PRO Low
+Profile) and 0x1B6E (K57 RGB Wired), ANSI, ISO and JIS, from the same harness run. OpenRGB
+lists them under `DetectCorsairV2SoftwareControllers`, so their frames are colour blocks
+on any endpoint (`SOFTWARE_MATRIX_PIDS`). The layout is read on open, as before.
+Status: simulated only, not verified on hardware.

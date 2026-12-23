@@ -4583,10 +4583,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b7d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K100 RGB Optical",
@@ -4594,10 +4594,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b7c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K100 RGB Optical",
@@ -4605,10 +4605,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bc5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K55 RGB PRO",
@@ -4627,10 +4627,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b6e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K60 RGB PRO",
@@ -4638,10 +4638,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1ba0",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K60 RGB PRO Low Profile",
@@ -4649,10 +4649,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bad",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K60 RGB PRO SE",
@@ -4660,10 +4660,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b8d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K60 RGB PRO TKL Black",
@@ -4671,10 +4671,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bc7",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K60 RGB PRO TKL White",
@@ -4682,10 +4682,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bed",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 Core RGB",
@@ -4759,10 +4759,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b89",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Katar Pro",

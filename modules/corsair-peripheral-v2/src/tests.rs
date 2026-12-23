@@ -74,7 +74,9 @@ fn only_the_eight_simulated_mice_are_claimed() {
 fn every_k70_pid_has_a_claimed_hardware_detector_row() {
     // 0x2B01 has key tables but no detector row in OpenRGB's device table,
     // so nothing can claim it yet.
-    for pid in [0x1B73u16, 0x1BC4, 0x1BB3, 0x1BB9] {
+    for pid in [
+        0x1B73u16, 0x1BC4, 0x1BB3, 0x1BB9, 0x1B89, 0x1B7C, 0x1BC5, 0x1B7D, 0x1BC7, 0x1BED,
+    ] {
         let rows = (0..crate::devices_table::DETECTORS.len())
             .filter(|r| crate::devices_table::DETECTORS[*r].pid == pid)
             .collect::<Vec<_>>();
@@ -168,6 +170,7 @@ fn keepalive_resends_the_last_keyboard_frame_at_thirty_seconds() {
             pid: 0x1BA4,
             leds: 6,
             is_keyboard: true,
+            layout: "ANSI",
             write_cmd: 8,
             light_ctrl: 34,
             last_frame: None,
@@ -218,6 +221,7 @@ fn k70_keepalive_resends_the_same_mapped_frame_as_the_first_frame() {
             pid: 0x1B73,
             leds: 97,
             is_keyboard: true,
+            layout: "ANSI",
             write_cmd: 8,
             light_ctrl: 34,
             last_frame: None,
@@ -238,4 +242,21 @@ fn k70_keepalive_resends_the_same_mapped_frame_as_the_first_frame() {
         &first[..],
         "keepalive must match the mapped frame"
     );
+}
+
+#[test]
+fn software_matrix_keyboards_are_claimed_on_their_software_handler() {
+    for pid in crate::session::SOFTWARE_MATRIX_PIDS {
+        let rows: Vec<usize> = (0..crate::devices_table::DETECTORS.len())
+            .filter(|r| crate::devices_table::DETECTORS[*r].pid == *pid)
+            .collect();
+        assert!(!rows.is_empty(), "{pid:04X} has no detector row");
+        for r in rows {
+            let d = &crate::devices_table::DETECTORS[r];
+            assert_eq!(d.handler, "DetectCorsairV2SoftwareControllers", "{pid:04X}");
+            let id = crate::table::identify(&info_for(r));
+            assert!(id.supported, "{pid:04X} row {r}");
+            assert_eq!(id.kind, Some(freergb_module_api::DeviceKind::Keyboard));
+        }
+    }
 }

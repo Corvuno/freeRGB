@@ -35,6 +35,8 @@ struct Active {
     pid: u16,
     leds: usize,
     is_keyboard: bool,
+    /// Key layout reported by the keyboard: "ANSI", "ISO" or "JIS".
+    layout: &'static str,
     write_cmd: u8,
     light_ctrl: u8,
     /// The last colours sent, resent by the keepalive.
@@ -80,11 +82,22 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         let is_keyboard = session::is_keyboard_pid(pid);
         let write_cmd = protocol::WRITE_WIRED_ID;
         let light_ctrl = session::probe_light_ctrl(h, write_cmd)?;
+        // Matrix keyboards: the keyboard reports its layout, and that layout
+        // decides the LED count (ISO and JIS add keys to ANSI).
+        let layout = if session::matrix_layout(pid).is_some() {
+            session::keyboard_layout(h, write_cmd)?
+        } else {
+            "ANSI"
+        };
+        let leds = session::matrix_layout_named(pid, layout)
+            .map(|l| l.led_values.len())
+            .unwrap_or(leds);
         session::enter_software_mode(h, write_cmd)?;
         self.active = Some(Active {
             pid,
             leds,
             is_keyboard,
+            layout,
             write_cmd,
             light_ctrl,
             last_frame: None,
@@ -135,7 +148,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
             .as_mut()
             .ok_or_else(|| err("Corsair V2 module is not initialized"))?;
         let rgb: Vec<[u8; 3]> = colors.iter().map(|c| [c.r, c.g, c.b]).collect();
-        if let Some(layout) = session::matrix_layout(a.pid) {
+        if let Some(layout) = session::matrix_layout_named(a.pid, a.layout) {
             session::frame_matrix(h, layout, a.write_cmd, a.light_ctrl, &rgb)?;
         } else if a.is_keyboard {
             session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &rgb)?;
@@ -170,7 +183,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         a.ticks_since_frame += 1;
         if let Some(last) = a.last_frame.clone() {
             if session::keepalive_due(a.ticks_since_frame * TICK_MS) {
-                match session::matrix_layout(a.pid) {
+                match session::matrix_layout_named(a.pid, a.layout) {
                     Some(layout) => {
                         session::frame_matrix(h, layout, a.write_cmd, a.light_ctrl, &last)?
                     }
