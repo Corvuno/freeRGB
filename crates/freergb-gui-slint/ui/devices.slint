@@ -11,7 +11,7 @@ export struct SensorRow { name: string, value: string, unit: string }
 export struct Dot { x: float, y: float, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
-    fault: string, brightness: float, sensors: [SensorRow],
+    fault: string, brightness: float, depth: float, sensors: [SensorRow],
     x: float, y: float, w: float, h: float,
     // Place of the name below those of other devices at the same spot.
     slot: int,
@@ -51,6 +51,7 @@ export global Devices {
     callback found(int);
     in property <image> canvas;
     callback set-brightness(string, float);
+    callback set-depth(string, float);
     callback set-region(int, float, float, float, float, bool);
     callback turn(int, Turn);
     callback arrange();
@@ -163,6 +164,20 @@ component DeviceCard inherits Card {
                 changed(v) => { Devices.set-brightness(root.data.id, v); }
             }
             Muted { text: Math.round(slider.value * 100) + " %"; width: 44px; horizontal-alignment: right; }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: center; Muted { text: Tr.t("devices.depth"); } }
+            depth := Slider {
+                label: Tr.t("devices.depth");
+                minimum: 1;
+                maximum: 3;
+                step: 0.1;
+                value: root.data.depth;
+                value-text: Math.round(self.value * 10) / 10;
+                changed(v) => { Devices.set-depth(root.data.id, v); }
+            }
+            Muted { text: Math.round(depth.value * 10) / 10; width: 44px; horizontal-alignment: right; }
         }
     }
 }

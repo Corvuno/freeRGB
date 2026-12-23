@@ -1453,5 +1453,6 @@
   "layout.order.done": "Every fan is at its place",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
-  "mainboardRgb.parts.remove": "Remove"
+  "mainboardRgb.parts.remove": "Remove",
+  "devices.depth": "Colour depth"
 }

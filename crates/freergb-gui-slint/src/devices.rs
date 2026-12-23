@@ -46,6 +46,25 @@ pub fn init(ctx: &Ctx) {
         );
     });
 
+    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    g.on_set_depth(move |id, value| {
+        at.set(Some(Instant::now()));
+        // Update the row too, so later refreshes start from the new value.
+        if let Some(i) =
+            (0..model.row_count()).find(|i| model.row_data(*i).is_some_and(|r| r.id == id))
+        {
+            if let Some(mut row) = model.row_data(i) {
+                row.depth = value;
+                model.set_row_data(i, row);
+            }
+        }
+        c.act(
+            "devices.set_gamma",
+            json!({ "id": id.as_str(), "value": value }),
+            "",
+        );
+    });
+
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_set_region(move |index, x, y, w, h, commit| {
         let Some(mut row) = model.row_data(index as usize) else {
@@ -572,6 +591,7 @@ fn row(device: &Value) -> DeviceRow {
             .unwrap_or_default()
             .into(),
         brightness: device["brightness"].as_f64().unwrap_or(1.0) as f32,
+        depth: device["gamma"].as_f64().unwrap_or(1.0) as f32,
         sensors: ModelRc::new(VecModel::from(sensors)),
         x: region.x,
         y: region.y,
@@ -615,6 +635,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
         if busy {
             // Do not pull a slider or rectangle back while the user moves it.
             new.brightness = old.brightness;
+            new.depth = old.depth;
             (new.x, new.y, new.w, new.h) = (old.x, old.y, old.w, old.h);
             (new.rotation, new.flip_x, new.flip_y) = (old.rotation, old.flip_x, old.flip_y);
         }
@@ -640,6 +661,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
             old.h,
         ) || (new.rotation, new.flip_x, new.flip_y) != (old.rotation, old.flip_x, old.flip_y)
             || new.ring != old.ring
+            || new.depth != old.depth
             || !new.sensors.iter().eq(old.sensors.iter())
         {
             model.set_row_data(i, new.clone());

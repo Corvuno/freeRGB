@@ -1433,5 +1433,6 @@
   "layout.order.done": "Jeder Lüfter ist an seinem Platz",
   "mainboardRgb.parts.up": "Früher am Kabel",
   "mainboardRgb.parts.down": "Später am Kabel",
-  "mainboardRgb.parts.remove": "Entfernen"
+  "mainboardRgb.parts.remove": "Entfernen",
+  "devices.depth": "Farbtiefe"
 }

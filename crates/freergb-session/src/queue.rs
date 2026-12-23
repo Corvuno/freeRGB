@@ -61,6 +61,7 @@ pub const ALLOWED: &[&str] = &[
     "devices.list",
     "devices.set_region",
     "devices.set_brightness",
+    "devices.set_gamma",
     "devices.set_orientation",
     "devices.layout",
     "cooling.fancontrol.preview",
@@ -169,6 +170,7 @@ fn is_setter(method: &str) -> bool {
             | "effects.set"
             | "devices.set_region"
             | "devices.set_brightness"
+            | "devices.set_gamma"
             | "device_effects.set"
     )
 }

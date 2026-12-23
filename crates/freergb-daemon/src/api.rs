@@ -1187,6 +1187,20 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" => {
             layout_call(engine, method, &params)
         }
+        "devices.set_gamma" => {
+            let range = f64::from(crate::state::MIN_GAMMA)..=f64::from(crate::state::MAX_GAMMA);
+            let value = params["value"].as_f64().filter(|v| range.contains(v));
+            match (params["id"].as_str(), value) {
+                (Some(id), Some(v)) => {
+                    if lock(engine).set_device_gamma(id, v as f32) {
+                        Ok(json!(true))
+                    } else {
+                        Err((-32004, format!("no device with id {id:?}")))
+                    }
+                }
+                _ => Err(invalid_params("expected {\"id\": string, \"value\": 1.0..=3.0}")),
+            }
+        }
         "devices.set_brightness" => {
             let id = params.get("id").and_then(Value::as_str);
             let value = params
@@ -1964,6 +1978,22 @@ mod tests {
             call(&e, r#"{"id":4,"method":"devices.list"}"#)["result"][0]["brightness"],
             json!(0.5)
         );
+
+        // Colour depth: kept in range, listed, and saved with the state.
+        let depth = |value: &str| {
+            let request = format!(
+                r#"{{"id":6,"method":"devices.set_gamma","params":{{"id":"virtual:dimmed","value":{value}}}}}"#
+            );
+            call(&e, &request)
+        };
+        assert_eq!(
+            call(&e, r#"{"id":4,"method":"devices.list"}"#)["result"][0]["gamma"],
+            json!(1.0)
+        );
+        assert_eq!(depth("9")["error"]["code"], json!(-32602));
+        assert_eq!(depth("2.5")["result"], json!(true));
+        assert_eq!(lock(&e).current_state().device_gamma["virtual:dimmed"], 2.5);
+        assert_eq!(depth("1")["result"], json!(true));
 
         // Global 0.5 x device 0.5 = 0.25 -> 64.
         call(

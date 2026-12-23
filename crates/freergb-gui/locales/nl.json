@@ -1433,5 +1433,6 @@
   "layout.order.done": "Elke ventilator staat op zijn plek",
   "mainboardRgb.parts.up": "Eerder op de kabel",
   "mainboardRgb.parts.down": "Later op de kabel",
-  "mainboardRgb.parts.remove": "Verwijderen"
+  "mainboardRgb.parts.remove": "Verwijderen",
+  "devices.depth": "Kleurdiepte"
 }

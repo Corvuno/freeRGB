@@ -79,6 +79,8 @@ pub struct DeviceSummary {
     pub status: DeviceStatus,
     /// Per-device brightness (multiplied with the global brightness).
     pub brightness: f32,
+    /// Colour depth: output gamma, 1 = values are sent as they are.
+    pub gamma: f32,
     /// Where the device sits on the effect canvas (normalised).
     pub region: Region,
     /// Rotation and mirroring inside that region.
@@ -181,6 +183,8 @@ fn temperatures(devices: &Value) -> freergb_core::Temperatures {
 }
 
 /// Pseudo-conflict while the user paused lighting (shown like other conflicts).
+/// Default colour depth of LEDs on motherboard headers.
+const LED_GAMMA: f32 = 2.2;
 pub const PAUSED_BY_USER: &str = "Paused by you";
 
 struct PreviousEffect {
@@ -246,6 +250,7 @@ pub struct Engine {
     state_path: Option<PathBuf>,
     /// Per-device brightness by device id (persisted).
     device_brightness: std::collections::BTreeMap<String, f32>,
+    device_gamma: std::collections::BTreeMap<String, f32>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
@@ -485,6 +490,7 @@ impl Engine {
             fps_window: (now, 0, 0.0),
             state_path: None,
             device_brightness: Default::default(),
+            device_gamma: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -830,6 +836,7 @@ impl Engine {
                 .unwrap_or_default(),
             correction: ColorCorrection {
                 brightness: self.device_brightness.get(&id_str).copied().unwrap_or(1.0),
+                gamma: self.gamma_of(&id_str),
                 ..ColorCorrection::default()
             },
         });
@@ -883,6 +890,7 @@ impl Engine {
         self.set_effect(s.effect);
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
+        self.device_gamma = s.device_gamma;
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
         self.device_effects = s.device_effects;
@@ -924,6 +932,7 @@ impl Engine {
             effect: self.spec.clone(),
             brightness: self.brightness,
             device_brightness: self.device_brightness.clone(),
+            device_gamma: self.device_gamma.clone(),
             device_regions: self.device_regions.clone(),
             device_orientations: self.device_orientations.clone(),
             device_effects: self.device_effects.clone(),
@@ -935,8 +944,15 @@ impl Engine {
     pub fn apply_state(&mut self, s: state::State) {
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
-        for w in &mut self.workers {
+        self.device_gamma = s.device_gamma;
+        let gammas: Vec<f32> = self
+            .workers
+            .iter()
+            .map(|w| self.gamma_of(&w.id.0))
+            .collect();
+        for (w, gamma) in self.workers.iter_mut().zip(gammas) {
             w.correction.brightness = self.device_brightness.get(&w.id.0).copied().unwrap_or(1.0);
+            w.correction.gamma = gamma;
         }
         self.apply_placement(s.device_regions, s.device_orientations);
         self.device_effects = s.device_effects;
@@ -1444,6 +1460,31 @@ impl Engine {
         true
     }
 
+    /// Colour depth of a device: the user's value, or what its LEDs need. Bare
+    /// addressable LEDs follow the value linearly, which washes out mixed
+    /// colours; keyboards and mice usually correct that themselves.
+    fn gamma_of(&self, id: &str) -> f32 {
+        self.device_gamma.get(id).copied().unwrap_or_else(|| {
+            if crate::mainboard_rgb::device_key(id).is_some() {
+                LED_GAMMA
+            } else {
+                1.0
+            }
+        })
+    }
+
+    /// Sets one device's colour depth. Returns `false` if no such device.
+    pub fn set_device_gamma(&mut self, id: &str, gamma: f32) -> bool {
+        let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
+            return false;
+        };
+        let gamma = gamma.clamp(state::MIN_GAMMA, state::MAX_GAMMA);
+        w.correction.gamma = gamma;
+        self.device_gamma.insert(id.to_owned(), gamma);
+        self.persist();
+        true
+    }
+
     pub fn set_brightness(&mut self, b: f32) {
         self.brightness = b.clamp(0.0, 1.0);
         self.persist();
@@ -1781,6 +1822,7 @@ impl Engine {
                     info: v.info.clone(),
                     status: v.status.clone(),
                     brightness: w.correction.brightness,
+                    gamma: w.correction.gamma,
                     region: w.region,
                     orientation: w.orientation,
                     effects: self.device_effects.get(&w.id.0).cloned(),
@@ -2525,6 +2567,22 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         false
+    }
+
+    #[test]
+    fn leds_on_the_motherboard_get_deeper_colours_until_the_user_chooses() {
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::RED }, 30);
+        assert_eq!(e.gamma_of("hid:0b05:19af:x"), LED_GAMMA);
+        assert_eq!(e.gamma_of("module:mountain-keyboard:3282:0001:x"), 1.0);
+        e.device_gamma.insert("hid:0b05:19af:x".into(), 1.4);
+        assert_eq!(e.gamma_of("hid:0b05:19af:x"), 1.4);
+        // The purple that looked almost white: less red and green, full blue.
+        let depth = ColorCorrection {
+            gamma: LED_GAMMA,
+            ..Default::default()
+        };
+        let purple = depth.apply(freergb_core::Rgb::new(115, 60, 255));
+        assert_eq!(purple, freergb_core::Rgb::new(44, 11, 255));
     }
 
     #[test]

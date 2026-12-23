@@ -7,6 +7,9 @@ use freergb_effects::EffectSpec;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+pub const MIN_GAMMA: f32 = 1.0;
+pub const MAX_GAMMA: f32 = 3.0;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub effect: EffectSpec,
@@ -14,6 +17,9 @@ pub struct State {
     /// Per-device brightness (0..=1) by device id; missing = 1.0.
     #[serde(default)]
     pub device_brightness: std::collections::BTreeMap<String, f32>,
+    /// Colour depth (output gamma) by device id; missing = the default of the device.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_gamma: std::collections::BTreeMap<String, f32>,
     /// Where each device sits on the effect canvas, by device id; missing = full canvas.
     #[serde(default)]
     pub device_regions: std::collections::BTreeMap<String, freergb_core::Region>,
@@ -38,6 +44,7 @@ impl Default for State {
             },
             brightness: 1.0,
             device_brightness: Default::default(),
+            device_gamma: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -56,6 +63,9 @@ impl State {
                 .any(|v| !(0.0..=1.0).contains(v))
         {
             return Err("brightness must be finite and in 0..=1".into());
+        }
+        if (self.device_gamma.values()).any(|v| !(MIN_GAMMA..=MAX_GAMMA).contains(v)) {
+            return Err(format!("colour depth must be in {MIN_GAMMA}..={MAX_GAMMA}"));
         }
         if self.device_regions.values().any(|r| !r.is_valid()) {
             return Err("invalid device region".into());
