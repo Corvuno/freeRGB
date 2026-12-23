@@ -3,9 +3,11 @@ use freergb_module_hyperx_alloy_elite_2::devices_table::DETECTORS;
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--list-devices") {
+        // The release catalog needs the same list from every target, so it names no
+        // interface (that differs per OS); `identify` refuses the wrong one.
         let devices: Vec<_> = DETECTORS
             .iter()
-            .map(|d| serde_json::json!({"name": d.name, "kind": "keyboard", "vid": d.vid, "pid": d.pid, "interface": d.interface}))
+            .map(|d| serde_json::json!({"name": d.name, "kind": "keyboard", "vid": d.vid, "pid": d.pid}))
             .collect();
         println!("{}", serde_json::to_string_pretty(&devices).unwrap());
         return;
