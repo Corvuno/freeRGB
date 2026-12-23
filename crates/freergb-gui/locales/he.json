@@ -1416,5 +1416,6 @@
   "network.universe": "היקום הראשון (Universe)",
   "network.white": "ברצועה יש נורות LED לבנות",
   "network.error.address": "יש להזין כתובת מהרשת שלך, למשל 192.168.1.50.",
-  "network.error.taken": "התאורה הזו כבר ברשימה."
+  "network.error.taken": "התאורה הזו כבר ברשימה.",
+  "network.yeelight": "תחילה יש להפעיל את \"LAN Control\" עבור המנורה באפליקציית Yeelight."
 }

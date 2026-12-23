@@ -1411,5 +1411,6 @@
   "network.universe": "Universe ya kwanza",
   "network.white": "Utepe una LED nyeupe",
   "network.error.address": "Weka anwani ya mtandao wako mwenyewe, kwa mfano 192.168.1.50.",
-  "network.error.taken": "Taa hii tayari iko kwenye orodha."
+  "network.error.taken": "Taa hii tayari iko kwenye orodha.",
+  "network.yeelight": "Kwanza washa “LAN Control” ya taa katika programu ya Yeelight."
 }

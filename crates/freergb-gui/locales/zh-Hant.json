@@ -1411,5 +1411,6 @@
   "network.universe": "起始 Universe",
   "network.white": "燈條帶有白色 LED",
   "network.error.address": "請輸入您自己網路中的位址,例如 192.168.1.50。",
-  "network.error.taken": "此燈光已在清單中。"
+  "network.error.taken": "此燈光已在清單中。",
+  "network.yeelight": "請先在 Yeelight 應用程式中為該燈開啟「LAN Control」(區域網路控制)。"
 }

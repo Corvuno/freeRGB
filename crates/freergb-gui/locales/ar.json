@@ -1431,5 +1431,6 @@
   "network.universe": "الكون الأول (Universe)",
   "network.white": "يحتوي الشريط على مصابيح LED بيضاء",
   "network.error.address": "أدخل عنوانًا من شبكتك، مثل 192.168.1.50.",
-  "network.error.taken": "هذا الضوء موجود بالفعل في القائمة."
+  "network.error.taken": "هذا الضوء موجود بالفعل في القائمة.",
+  "network.yeelight": "فعّل أولاً خيار \"LAN Control\" للمصباح في تطبيق Yeelight."
 }

@@ -12,9 +12,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// In the order of the type list in the dialog.
-const KINDS: [(Protocol, &str); 4] = [
+const KINDS: [(Protocol, &str); 5] = [
     (Protocol::Wled, "WLED"),
     (Protocol::Lifx, "LIFX"),
+    (Protocol::Yeelight, "Yeelight"),
     (Protocol::Ddp, "DDP"),
     (Protocol::E131, "E1.31"),
 ];
@@ -318,7 +319,7 @@ mod tests {
     }
 
     #[test]
-    fn wled_and_lifx_need_only_an_address() {
+    fn wled_lifx_and_yeelight_need_only_an_address() {
         // Values left over from another type are not sent.
         let typed = Form {
             white: true,
@@ -334,22 +335,24 @@ mod tests {
         assert_eq!(next.name, "WLED 2");
         let lifx = form(1, "192.168.1.60", "30").target(&[]).unwrap();
         assert_eq!((lifx.name.as_str(), lifx.leds), ("LIFX", None));
+        let yeelight = form(2, "192.168.1.61", "30").target(&[]).unwrap();
+        assert_eq!((yeelight.name.as_str(), yeelight.leds), ("Yeelight", None));
     }
 
     #[test]
     fn mistakes_are_named_and_empty_fields_are_not() {
         let problem = |f: Form| f.target(&[]).unwrap_err();
         assert_eq!(problem(form(0, "", "")), Problem::Missing);
-        assert_eq!(problem(form(2, "10.0.0.2", "")), Problem::Missing);
+        assert_eq!(problem(form(3, "10.0.0.2", "")), Problem::Missing);
         assert_eq!(problem(form(0, "192.168.", "")), Problem::Missing);
         assert_eq!(problem(form(0, "fd00:", "")), Problem::Missing);
         assert_eq!(problem(form(0, "192.168.1.500", "")), Problem::Address);
         assert_eq!(problem(form(0, "wled.local", "")), Problem::Address);
         assert_eq!(problem(form(0, "8.8.8.8", "")), Problem::Address);
-        assert_eq!(problem(form(2, "10.0.0.2", "5000")), Problem::Leds);
+        assert_eq!(problem(form(3, "10.0.0.2", "5000")), Problem::Leds);
         let universe = Form {
             universe: "0".into(),
-            ..form(3, "10.0.0.2", "10")
+            ..form(4, "10.0.0.2", "10")
         };
         assert_eq!(problem(universe), Problem::Universe);
     }
@@ -357,7 +360,7 @@ mod tests {
     #[test]
     fn changing_a_strip_keeps_the_others() {
         let a = form(0, "10.0.0.1", "").target(&[]).unwrap();
-        let b = form(2, "10.0.0.2", "20").target(&[]).unwrap();
+        let b = form(3, "10.0.0.2", "20").target(&[]).unwrap();
         let state = State {
             list: vec![a.clone(), b.clone()],
             devices: vec![a.id().0],
@@ -366,9 +369,9 @@ mod tests {
         };
         let same = Form::of(&b).target(&state.others());
         assert_eq!(same, Ok(b));
-        let clash = form(2, "10.0.0.1", "20").target(&state.others());
+        let clash = form(3, "10.0.0.1", "20").target(&state.others());
         assert_eq!(clash, Err(Problem::Taken));
-        let moved = form(2, "10.0.0.3", "20").target(&state.others()).unwrap();
+        let moved = form(3, "10.0.0.3", "20").target(&state.others()).unwrap();
         assert_eq!(state.with(Some(moved.clone())), [a.clone(), moved]);
         assert_eq!(state.with(None), [a]);
         // The second one is not driven, so it gets its own row.

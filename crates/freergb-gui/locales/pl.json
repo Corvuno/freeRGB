@@ -1421,5 +1421,6 @@
   "network.universe": "Pierwsze uniwersum",
   "network.white": "Taśma ma białe diody LED",
   "network.error.address": "Podaj adres z własnej sieci, na przykład 192.168.1.50.",
-  "network.error.taken": "To światło jest już na liście."
+  "network.error.taken": "To światło jest już na liście.",
+  "network.yeelight": "Najpierw włącz „LAN Control” dla lampy w aplikacji Yeelight."
 }

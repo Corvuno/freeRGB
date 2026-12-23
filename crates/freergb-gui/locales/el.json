@@ -1411,5 +1411,6 @@
   "network.universe": "Πρώτο universe",
   "network.white": "Η ταινία έχει λευκά LED",
   "network.error.address": "Εισαγάγετε μια διεύθυνση του δικού σας δικτύου, π.χ. 192.168.1.50.",
-  "network.error.taken": "Αυτό το φως υπάρχει ήδη στη λίστα."
+  "network.error.taken": "Αυτό το φως υπάρχει ήδη στη λίστα.",
+  "network.yeelight": "Ενεργοποιήστε πρώτα το «LAN Control» για τη λάμπα στην εφαρμογή Yeelight."
 }

@@ -1411,5 +1411,6 @@
   "network.universe": "Első univerzum",
   "network.white": "A szalagon fehér LED-ek is vannak",
   "network.error.address": "Adj meg egy címet a saját hálózatodból, például: 192.168.1.50.",
-  "network.error.taken": "Ez a fény már szerepel a listán."
+  "network.error.taken": "Ez a fény már szerepel a listán.",
+  "network.yeelight": "Először kapcsold be a lámpához a „LAN Control” funkciót a Yeelight alkalmazásban."
 }

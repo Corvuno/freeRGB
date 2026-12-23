@@ -1411,5 +1411,6 @@
   "network.universe": "پہلی یونیورس",
   "network.white": "پٹی میں سفید LED ہیں",
   "network.error.address": "اپنے نیٹ ورک کا پتہ درج کریں، مثلاً 192.168.1.50۔",
-  "network.error.taken": "یہ لائٹ پہلے سے فہرست میں ہے۔"
+  "network.error.taken": "یہ لائٹ پہلے سے فہرست میں ہے۔",
+  "network.yeelight": "پہلے Yeelight ایپ میں لیمپ کے لیے “LAN Control” آن کریں۔"
 }

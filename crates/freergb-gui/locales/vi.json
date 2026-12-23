@@ -1411,5 +1411,6 @@
   "network.universe": "Universe đầu tiên",
   "network.white": "Dải LED có đèn LED trắng",
   "network.error.address": "Nhập một địa chỉ trong mạng của bạn, ví dụ 192.168.1.50.",
-  "network.error.taken": "Đèn này đã có trong danh sách."
+  "network.error.taken": "Đèn này đã có trong danh sách.",
+  "network.yeelight": "Trước tiên, hãy bật “LAN Control” cho đèn trong ứng dụng Yeelight."
 }

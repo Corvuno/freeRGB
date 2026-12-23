@@ -1411,5 +1411,6 @@
   "network.universe": "প্রথম ইউনিভার্স",
   "network.white": "স্ট্রিপে সাদা LED আছে",
   "network.error.address": "আপনার নিজের নেটওয়ার্কের একটি ঠিকানা লিখুন, যেমন 192.168.1.50।",
-  "network.error.taken": "এই লাইটটি ইতিমধ্যে তালিকায় আছে।"
+  "network.error.taken": "এই লাইটটি ইতিমধ্যে তালিকায় আছে।",
+  "network.yeelight": "প্রথমে Yeelight অ্যাপে ল্যাম্পটির জন্য “LAN Control” চালু করুন।"
 }

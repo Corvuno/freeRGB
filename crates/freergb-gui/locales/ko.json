@@ -1411,5 +1411,6 @@
   "network.universe": "첫 번째 유니버스",
   "network.white": "스트립에 흰색 LED가 있음",
   "network.error.address": "내 네트워크의 주소를 입력하세요(예: 192.168.1.50).",
-  "network.error.taken": "이 조명은 이미 목록에 있습니다."
+  "network.error.taken": "이 조명은 이미 목록에 있습니다.",
+  "network.yeelight": "먼저 Yeelight 앱에서 램프의 ‘LAN Control’을 켜세요."
 }

@@ -1421,5 +1421,6 @@
   "network.universe": "Prvo vesolje (Universe)",
   "network.white": "Trak ima bele LED-diode",
   "network.error.address": "Vnesite naslov iz svojega omrežja, na primer 192.168.1.50.",
-  "network.error.taken": "Ta luč je že na seznamu."
+  "network.error.taken": "Ta luč je že na seznamu.",
+  "network.yeelight": "Najprej v aplikaciji Yeelight za svetilko vklopite »LAN Control«."
 }

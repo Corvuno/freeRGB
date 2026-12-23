@@ -1411,5 +1411,6 @@
   "network.universe": "Universe pertama",
   "network.white": "Jalur ini mempunyai LED putih",
   "network.error.address": "Masukkan alamat dalam rangkaian anda sendiri, contohnya 192.168.1.50.",
-  "network.error.taken": "Lampu ini sudah ada dalam senarai."
+  "network.error.taken": "Lampu ini sudah ada dalam senarai.",
+  "network.yeelight": "Hidupkan “LAN Control” untuk lampu dalam aplikasi Yeelight dahulu."
 }

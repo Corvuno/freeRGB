@@ -1416,5 +1416,6 @@
   "network.universe": "Primeiro universo",
   "network.white": "A fita tem LED brancos",
   "network.error.address": "Introduza um endereço da sua própria rede, por exemplo 192.168.1.50.",
-  "network.error.taken": "Esta luz já está na lista."
+  "network.error.taken": "Esta luz já está na lista.",
+  "network.yeelight": "Primeiro ative “LAN Control” para a lâmpada na aplicação Yeelight."
 }

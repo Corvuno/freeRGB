@@ -1411,5 +1411,6 @@
   "network.universe": "نخستین یونیورس",
   "network.white": "نوار LED سفید دارد",
   "network.error.address": "یک نشانی از شبکهٔ خودتان وارد کنید، مانند 192.168.1.50.",
-  "network.error.taken": "این چراغ از قبل در فهرست است."
+  "network.error.taken": "این چراغ از قبل در فهرست است.",
+  "network.yeelight": "ابتدا در برنامهٔ Yeelight گزینهٔ «LAN Control» را برای چراغ روشن کنید."
 }

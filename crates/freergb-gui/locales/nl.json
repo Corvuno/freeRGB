@@ -1411,5 +1411,6 @@
   "network.universe": "Eerste universe",
   "network.white": "De strip heeft witte leds",
   "network.error.address": "Voer een adres in je eigen netwerk in, bijvoorbeeld 192.168.1.50.",
-  "network.error.taken": "Deze lamp staat al in de lijst."
+  "network.error.taken": "Deze lamp staat al in de lijst.",
+  "network.yeelight": "Zet eerst 'LAN Control' voor de lamp aan in de Yeelight-app."
 }

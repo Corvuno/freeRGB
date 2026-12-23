@@ -1416,5 +1416,6 @@
   "network.universe": "Primo universo",
   "network.white": "La striscia ha LED bianchi",
   "network.error.address": "Inserisci un indirizzo della tua rete, ad esempio 192.168.1.50.",
-  "network.error.taken": "Questa luce è già nell'elenco."
+  "network.error.taken": "Questa luce è già nell'elenco.",
+  "network.yeelight": "Attiva prima \"LAN Control\" per la lampada nell'app Yeelight."
 }

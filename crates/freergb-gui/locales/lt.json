@@ -1421,5 +1421,6 @@
   "network.universe": "Pirmoji visata (Universe)",
   "network.white": "Juostoje yra baltų LED",
   "network.error.address": "Įveskite savo tinklo adresą, pavyzdžiui, 192.168.1.50.",
-  "network.error.taken": "Šis šviestuvas jau yra sąraše."
+  "network.error.taken": "Šis šviestuvas jau yra sąraše.",
+  "network.yeelight": "Pirmiausia „Yeelight“ programėlėje įjunkite lempos „LAN Control“."
 }

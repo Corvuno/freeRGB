@@ -1411,5 +1411,6 @@
   "network.universe": "Första universum",
   "network.white": "Listen har vita lysdioder",
   "network.error.address": "Ange en adress i ditt eget nätverk, till exempel 192.168.1.50.",
-  "network.error.taken": "Den här lampan finns redan i listan."
+  "network.error.taken": "Den här lampan finns redan i listan.",
+  "network.yeelight": "Slå först på ”LAN Control” för lampan i Yeelight-appen."
 }

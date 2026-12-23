@@ -1416,5 +1416,6 @@
   "network.universe": "Primul univers",
   "network.white": "Banda are LED-uri albe",
   "network.error.address": "Introdu o adresă din propria rețea, de exemplu 192.168.1.50.",
-  "network.error.taken": "Această lumină este deja în listă."
+  "network.error.taken": "Această lumină este deja în listă.",
+  "network.yeelight": "Activează mai întâi „LAN Control” pentru lampă în aplicația Yeelight."
 }

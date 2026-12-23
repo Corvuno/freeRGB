@@ -1411,5 +1411,6 @@
   "network.universe": "Universe pertama",
   "network.white": "Strip memiliki LED putih",
   "network.error.address": "Masukkan alamat di jaringan Anda sendiri, misalnya 192.168.1.50.",
-  "network.error.taken": "Lampu ini sudah ada dalam daftar."
+  "network.error.taken": "Lampu ini sudah ada dalam daftar.",
+  "network.yeelight": "Aktifkan dulu “LAN Control” untuk lampu di aplikasi Yeelight."
 }

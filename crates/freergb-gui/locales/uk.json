@@ -1421,5 +1421,6 @@
   "network.universe": "Перший всесвіт (Universe)",
   "network.white": "Стрічка має білі світлодіоди",
   "network.error.address": "Введіть адресу зі своєї мережі, наприклад 192.168.1.50.",
-  "network.error.taken": "Цей світильник уже є у списку."
+  "network.error.taken": "Цей світильник уже є у списку.",
+  "network.yeelight": "Спочатку ввімкніть «LAN Control» для лампи в застосунку Yeelight."
 }

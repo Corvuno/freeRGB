@@ -1416,5 +1416,6 @@
   "network.universe": "Primer univers",
   "network.white": "La tira té LED blancs",
   "network.error.address": "Introdueix una adreça de la teva xarxa, com ara 192.168.1.50.",
-  "network.error.taken": "Aquest llum ja és a la llista."
+  "network.error.taken": "Aquest llum ja és a la llista.",
+  "network.yeelight": "Primer activa «LAN Control» per al llum a l'aplicació Yeelight."
 }

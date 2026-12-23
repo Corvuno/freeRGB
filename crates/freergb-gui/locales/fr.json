@@ -1416,5 +1416,6 @@
   "network.universe": "Premier univers",
   "network.white": "Le ruban a des LED blanches",
   "network.error.address": "Saisissez une adresse de votre propre réseau, par exemple 192.168.1.50.",
-  "network.error.taken": "Cet éclairage est déjà dans la liste."
+  "network.error.taken": "Cet éclairage est déjà dans la liste.",
+  "network.yeelight": "Activez d'abord « LAN Control » pour la lampe dans l'application Yeelight."
 }

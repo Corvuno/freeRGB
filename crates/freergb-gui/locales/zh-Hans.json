@@ -1411,5 +1411,6 @@
   "network.universe": "起始 Universe",
   "network.white": "灯带带有白色 LED",
   "network.error.address": "请输入您自己网络中的地址,例如 192.168.1.50。",
-  "network.error.taken": "此灯光已在列表中。"
+  "network.error.taken": "此灯光已在列表中。",
+  "network.yeelight": "请先在 Yeelight 应用中为该灯开启“LAN Control”(局域网控制)。"
 }

@@ -1411,5 +1411,6 @@
   "network.universe": "Første univers",
   "network.white": "Båndet har hvide LED'er",
   "network.error.address": "Angiv en adresse på dit eget netværk, f.eks. 192.168.1.50.",
-  "network.error.taken": "Dette lys er allerede på listen."
+  "network.error.taken": "Dette lys er allerede på listen.",
+  "network.yeelight": "Slå først \"LAN Control\" til for lampen i Yeelight-appen."
 }

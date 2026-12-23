@@ -1426,5 +1426,6 @@
   "network.universe": "An chéad universe",
   "network.white": "Tá LEDanna bána ar an stiall",
   "network.error.address": "Cuir isteach seoladh ar do líonra féin, mar shampla 192.168.1.50.",
-  "network.error.taken": "Tá an solas seo ar an liosta cheana."
+  "network.error.taken": "Tá an solas seo ar an liosta cheana.",
+  "network.yeelight": "Cuir “LAN Control” ar siúl don lampa san aip Yeelight ar dtús."
 }

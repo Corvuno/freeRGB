@@ -1421,5 +1421,6 @@
   "network.universe": "Первая вселенная (Universe)",
   "network.white": "В ленте есть белые светодиоды",
   "network.error.address": "Введите адрес из своей сети, например 192.168.1.50.",
-  "network.error.taken": "Этот светильник уже есть в списке."
+  "network.error.taken": "Этот светильник уже есть в списке.",
+  "network.yeelight": "Сначала включите «LAN Control» для лампы в приложении Yeelight."
 }

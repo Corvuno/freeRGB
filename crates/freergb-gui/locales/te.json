@@ -1411,5 +1411,6 @@
   "network.universe": "మొదటి యూనివర్స్",
   "network.white": "స్ట్రిప్‌లో తెల్లని LEDలు ఉన్నాయి",
   "network.error.address": "మీ సొంత నెట్‌వర్క్‌లోని చిరునామాను నమోదు చేయండి, ఉదాహరణకు 192.168.1.50.",
-  "network.error.taken": "ఈ లైట్ ఇప్పటికే జాబితాలో ఉంది."
+  "network.error.taken": "ఈ లైట్ ఇప్పటికే జాబితాలో ఉంది.",
+  "network.yeelight": "ముందుగా Yeelight యాప్‌లో ల్యాంప్ కోసం “LAN Control” ఆన్ చేయండి."
 }

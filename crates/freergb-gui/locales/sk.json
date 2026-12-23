@@ -1421,5 +1421,6 @@
   "network.universe": "Prvé univerzum",
   "network.white": "Pásik má biele LED",
   "network.error.address": "Zadajte adresu z vlastnej siete, napríklad 192.168.1.50.",
-  "network.error.taken": "Toto svetlo už je v zozname."
+  "network.error.taken": "Toto svetlo už je v zozname.",
+  "network.yeelight": "Najprv v aplikácii Yeelight zapnite pre lampu „LAN Control“."
 }

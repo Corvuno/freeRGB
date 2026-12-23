@@ -15,7 +15,7 @@ export global Strips {
     in-out property <bool> open;
     // Name of the strip being changed; empty while adding one.
     in property <string> editing;
-    in property <[string]> kinds: ["WLED", "LIFX", "DDP", "E1.31 (sACN)"];
+    in property <[string]> kinds: ["WLED", "LIFX", "Yeelight", "DDP", "E1.31 (sACN)"];
     in-out property <int> kind;
     in-out property <string> name;
     in-out property <string> address;
@@ -40,6 +40,7 @@ export component StripDialog inherits Modal {
     init => { address.focus-input(); }
     if Strips.editing == "": Muted { text: Tr.t("network.hint"); wrap: word-wrap; }
     SyncSelect { label: Tr.t("cooling.compositeCurvesSection.type"); options: Strips.kinds; source: Strips.kind; edited(i) => { Strips.kind = i; Strips.changed(); } }
+    if Strips.kind == 2: Muted { text: Tr.t("network.yeelight"); wrap: word-wrap; }
     address := LabelledEntry {
         label: Tr.t("network.address");
         placeholder: "192.168.1.50";
@@ -47,13 +48,13 @@ export component StripDialog inherits Modal {
         edited(v) => { Strips.address = v; Strips.changed(); }
         accepted => { Strips.save(); }
     }
-    // WLED reports these itself; LIFX is a single light.
-    if Strips.kind >= 2: HorizontalLayout {
+    // WLED reports these itself; LIFX and Yeelight are single lights.
+    if Strips.kind >= 3: HorizontalLayout {
         spacing: 12px;
         LabelledEntry { preferred-width: 0px; horizontal-stretch: 1; label: Tr.t("devices.leds"); source: Strips.leds; edited(v) => { Strips.leds = v; Strips.changed(); } accepted => { Strips.save(); } }
-        if Strips.kind == 3: LabelledEntry { preferred-width: 0px; horizontal-stretch: 1; label: Tr.t("network.universe"); placeholder: "1"; source: Strips.universe; edited(v) => { Strips.universe = v; Strips.changed(); } accepted => { Strips.save(); } }
+        if Strips.kind == 4: LabelledEntry { preferred-width: 0px; horizontal-stretch: 1; label: Tr.t("network.universe"); placeholder: "1"; source: Strips.universe; edited(v) => { Strips.universe = v; Strips.changed(); } accepted => { Strips.save(); } }
     }
-    if Strips.kind >= 2: CheckRow { text: Tr.t("network.white"); source: Strips.white; edited(v) => { Strips.white = v; Strips.changed(); } }
+    if Strips.kind >= 3: CheckRow { text: Tr.t("network.white"); source: Strips.white; edited(v) => { Strips.white = v; Strips.changed(); } }
     LabelledEntry {
         label: Tr.t("lighting.custom.namePlaceholder");
         placeholder: Strips.kinds[Strips.kind];

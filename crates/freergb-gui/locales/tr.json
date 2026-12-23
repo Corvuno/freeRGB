@@ -1411,5 +1411,6 @@
   "network.universe": "İlk evren (Universe)",
   "network.white": "Şeritte beyaz LED'ler var",
   "network.error.address": "Kendi ağınızdan bir adres girin, örneğin 192.168.1.50.",
-  "network.error.taken": "Bu ışık zaten listede."
+  "network.error.taken": "Bu ışık zaten listede.",
+  "network.yeelight": "Önce Yeelight uygulamasında lamba için “LAN Control” seçeneğini açın."
 }
