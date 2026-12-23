@@ -7,10 +7,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:fa10",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Bloody MP 50RS",
@@ -18,10 +18,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:fa60",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Bloody W60 Pro",
@@ -29,10 +29,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:37ea",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Bloody W70 Max",
@@ -40,10 +40,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:79ef",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Bloody W90 Max",
@@ -51,10 +51,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:3666",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Bloody W90 Pro",
@@ -62,10 +62,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "09da:39b6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:a4tech: A4Tech detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:a4tech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "AcerNitroHidKeyboardController",

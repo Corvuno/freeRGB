@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
+hardware-verified: 2, implemented: 781, blocked: 1, not-implemented: 1358.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 775 | 0 | 398 |
+| USB HID | 1175 | 2 | 781 | 0 | 392 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -29,7 +29,7 @@ hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
 
 | Family | Transport | Entries | Verified | Implemented | Blocked | Not implemented | freeRGB implementation |
 |---|---|---:|---:|---:|---:|---:|---|
-| `A4TechController` | USB HID | 6 | 0 | 0 | 0 | 6 | — |
+| `A4TechController` | USB HID | 6 | 0 | 6 | 0 | 0 | module:a4tech |
 | `AcerNitroHidKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:acer-nitro-hid-keyboard |
 | `AlienwareController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `AlienwareKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
@@ -231,12 +231,12 @@ hardware-verified: 2, implemented: 775, blocked: 1, not-implemented: 1364.
 
 | Device | Family | Transport | IDs | freeRGB | Functions | Status |
 |---|---|---|---|---|---|---|
-| Bloody B820R | `A4TechController` | USB HID | 09da:fa10 | — | — | not-implemented |
-| Bloody MP 50RS | `A4TechController` | USB HID | 09da:fa60 | — | — | not-implemented |
-| Bloody W60 Pro | `A4TechController` | USB HID | 09da:37ea | — | — | not-implemented |
-| Bloody W70 Max | `A4TechController` | USB HID | 09da:79ef | — | — | not-implemented |
-| Bloody W90 Max | `A4TechController` | USB HID | 09da:3666 | — | — | not-implemented |
-| Bloody W90 Pro | `A4TechController` | USB HID | 09da:39b6 | — | — | not-implemented |
+| Bloody B820R | `A4TechController` | USB HID | 09da:fa10 | module:a4tech | direct colour | implemented |
+| Bloody MP 50RS | `A4TechController` | USB HID | 09da:fa60 | module:a4tech | direct colour | implemented |
+| Bloody W60 Pro | `A4TechController` | USB HID | 09da:37ea | module:a4tech | direct colour | implemented |
+| Bloody W70 Max | `A4TechController` | USB HID | 09da:79ef | module:a4tech | direct colour | implemented |
+| Bloody W90 Max | `A4TechController` | USB HID | 09da:3666 | module:a4tech | direct colour | implemented |
+| Bloody W90 Pro | `A4TechController` | USB HID | 09da:39b6 | module:a4tech | direct colour | implemented |
 | AcerNitroHidKeyboardController | `AcerNitroHidKeyboardController` | USB HID | 0cf2:5130 | module:acer-nitro-hid-keyboard | direct colour | implemented |
 | Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0550 | — | — | not-implemented |
 | Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0551 | — | — | not-implemented |
