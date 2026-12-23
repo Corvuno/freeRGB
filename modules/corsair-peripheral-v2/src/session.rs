@@ -67,11 +67,6 @@ pub const MICE: &[MouseSpec] = &[
     }, // logo, scroll, front R, side, front L
 ];
 
-/// Look up a mouse by the PID the device reports.
-pub fn spec_for_pid(pid: u32) -> Option<&'static MouseSpec> {
-    MICE.iter().find(|m| u32::from(m.pid) == pid)
-}
-
 const READ_TIMEOUT_MS: i32 = 50; // CORSAIR_V2_TIMEOUT
 const REPLY_LEN: usize = protocol::WRITE_SIZE;
 
@@ -101,13 +96,33 @@ fn get_address(h: &mut dyn Hid, write_cmd: u8, address: u8) -> Result<Option<u32
     ))
 }
 
-/// Read PID, then the device identity request (0x11). Returns the matching mouse.
-pub fn open(h: &mut dyn Hid) -> Result<&'static MouseSpec, ModuleError> {
+/// Read PID, then the device identity request (0x11). Returns the PID of a
+/// device in the mouse or linear keyboard tables.
+pub fn open(h: &mut dyn Hid) -> Result<u16, ModuleError> {
     let pid = get_address(h, WRITE_WIRED_ID, 0x12)?;
     // The 0x11 request is sent by the upstream constructor; its reply is not used.
     let _ = exchange(h, &protocol::get_address(WRITE_WIRED_ID, 0x11))?;
-    pid.and_then(spec_for_pid)
-        .ok_or_else(|| proto("reported PID is not in the wired mouse table"))
+    pid.filter(|p| leds_for_pid(*p).is_some())
+        .map(|p| p as u16)
+        .ok_or_else(|| proto("reported PID is not in the simulated device tables"))
+}
+
+/// LED count for a PID in either table.
+pub fn leds_for_pid(pid: u32) -> Option<usize> {
+    MICE.iter()
+        .find(|m| u32::from(m.pid) == pid)
+        .map(|m| m.leds)
+        .or_else(|| {
+            LINEAR_KEYBOARDS
+                .iter()
+                .find(|k| u32::from(k.pid) == pid)
+                .map(|k| k.leds)
+        })
+}
+
+/// True for a PID in the linear keyboard table (software colour path).
+pub fn is_keyboard_pid(pid: u16) -> bool {
+    LINEAR_KEYBOARDS.iter().any(|k| k.pid == pid)
 }
 
 /// The light endpoint probe from the upstream constructor: start a transaction on
@@ -133,6 +148,32 @@ pub fn enter_software_mode(h: &mut dyn Hid, write_cmd: u8) -> Result<(), ModuleE
     Ok(())
 }
 
+/// Send the frame packets the way OpenRGB does: read after the start packet, read
+/// after the first block packet, wait 2 ms after each continuation packet, and
+/// read after the stop packet. Read timeouts are ignored, as upstream does.
+/// The wait uses the host's delay extension; a host without it skips the wait.
+fn send_frame(h: &mut dyn Hid, packets: &[Packet]) -> Result<(), ModuleError> {
+    let last = packets.len() - 1;
+    for (i, p) in packets.iter().enumerate() {
+        h.write(p).map_err(proto)?;
+        if i == 0 || i == 1 || i == last {
+            let _ = h.read(REPLY_LEN, READ_TIMEOUT_MS);
+        } else {
+            let _ = h.delay_ms(2);
+        }
+    }
+    Ok(())
+}
+
+/// Hardware-mode restore on shutdown (OpenRGB destructor: `SetRenderMode(HW)`).
+pub fn restore_hardware_mode(h: &mut dyn Hid, write_cmd: u8) -> Result<(), ModuleError> {
+    exchange(
+        h,
+        &protocol::set_render_mode(write_cmd, protocol::RENDER_MODE_HW),
+    )?;
+    Ok(())
+}
+
 /// `SetLedsDirect` for a mouse: colours in upstream zone order.
 pub fn frame(
     h: &mut dyn Hid,
@@ -149,10 +190,7 @@ pub fn frame(
         LIGHT_CTRL2 => protocol::triplets(colors),
         _ => return Err(proto("unknown light control endpoint")),
     };
-    for p in protocol::set_leds(write_cmd, light_ctrl, &data) {
-        h.write(&p).map_err(proto)?;
-    }
-    Ok(())
+    send_frame(h, &protocol::set_leds(write_cmd, light_ctrl, &data))
 }
 
 #[cfg(test)]
@@ -208,7 +246,7 @@ mod tests {
             writes: vec![],
             replies: vec![reply(Some(M75_PID_REPLY), 0), reply(None, 0)],
         };
-        assert_eq!(open(&mut s).unwrap().pid, M75_PID);
+        assert_eq!(open(&mut s).unwrap(), M75_PID);
         assert_eq!(s.writes.len(), 2);
         assert_eq!(&s.writes[0][..4], &[0, 8, 0x02, 0x12]);
         assert_eq!(&s.writes[1][..4], &[0, 8, 0x02, 0x11]);
@@ -311,7 +349,7 @@ mod tests {
                 writes: vec![],
                 replies: vec![reply(Some(b), 0), reply(None, 0)],
             };
-            assert_eq!(open(&mut s).unwrap(), m, "{}", m.name);
+            assert_eq!(open(&mut s).unwrap(), m.pid, "{}", m.name);
             let colors = vec![[7u8, 8, 9]; m.leds];
             let mut f = Sim {
                 writes: vec![],
@@ -338,5 +376,176 @@ mod tests {
         )
         .is_err());
         assert!(s.writes.is_empty());
+    }
+}
+
+/// Keyboards on the software path whose zones are all linear (no key layout needed).
+/// K55 RGB PRO: one linear zone of 1 x 6 LEDs (`k55_rgb_pro_zone`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LinearKeyboardSpec {
+    pub name: &'static str,
+    pub pid: u16,
+    pub leds: usize,
+}
+
+pub const LINEAR_KEYBOARDS: &[LinearKeyboardSpec] = &[LinearKeyboardSpec {
+    name: "K55 RGB PRO",
+    pid: 0x1BA4,
+    leds: 6,
+}];
+
+/// Keepalive period (`CORSAIR_V2_UPDATE_PERIOD`, 30 000 ms). OpenRGB resends the
+/// last frame once it is older than this. Here the repeat happens at this age or
+/// earlier, never later, so the keyboard does not fall back to its rainbow.
+pub const KEEPALIVE_PERIOD_MS: u64 = 30_000;
+
+/// True when the last frame is at least `KEEPALIVE_PERIOD_MS` old.
+pub fn keepalive_due(ms_since_last_frame: u64) -> bool {
+    ms_since_last_frame >= KEEPALIVE_PERIOD_MS
+}
+
+/// `CorsairPeripheralV2SWController::SetLedsDirect`: colour blocks (all reds,
+/// greens, blues), regardless of the light endpoint.
+pub fn frame_software(
+    h: &mut dyn Hid,
+    leds: usize,
+    write_cmd: u8,
+    light_ctrl: u8,
+    colors: &[[u8; 3]],
+) -> Result<(), ModuleError> {
+    if colors.len() != leds {
+        return Err(proto("colour count does not match the device's LEDs"));
+    }
+    send_frame(
+        h,
+        &protocol::set_leds(write_cmd, light_ctrl, &protocol::colour_blocks(colors)),
+    )
+}
+
+#[cfg(test)]
+mod keyboard_tests {
+    use super::*;
+
+    struct Rec(Vec<Vec<u8>>);
+    impl Hid for Rec {
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.push(r.to_vec());
+            Ok(r.len())
+        }
+        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+            Err(proto("no reply"))
+        }
+        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+            panic!("unused")
+        }
+        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+            panic!("unused")
+        }
+    }
+
+    #[test]
+    fn k55_is_six_linear_leds() {
+        let k = LINEAR_KEYBOARDS[0];
+        assert_eq!((k.pid, k.leds), (0x1BA4, 6));
+    }
+
+    #[test]
+    fn k55_frame_is_colour_blocks_inside_a_transaction() {
+        let mut h = Rec(vec![]);
+        let colors = [
+            [1, 2, 3],
+            [4, 5, 6],
+            [7, 8, 9],
+            [10, 11, 12],
+            [13, 14, 15],
+            [16, 17, 18],
+        ];
+        frame_software(&mut h, 6, 8, LIGHT_CTRL2, &colors).unwrap();
+        // start, block header with length 18, one data packet, stop
+        assert_eq!(h.0.len(), 3);
+        assert_eq!(&h.0[1][4..6], &[18, 0]);
+        assert_eq!(
+            &h.0[1][8..26],
+            &[1, 4, 7, 10, 13, 16, 2, 5, 8, 11, 14, 17, 3, 6, 9, 12, 15, 18]
+        );
+    }
+
+    #[test]
+    fn keepalive_only_after_thirty_seconds() {
+        assert!(!keepalive_due(29_999));
+        assert!(keepalive_due(30_000));
+    }
+
+    #[test]
+    fn frame_rejects_wrong_count() {
+        let mut h = Rec(vec![]);
+        assert!(frame_software(&mut h, 6, 8, LIGHT_CTRL2, &[[0, 0, 0]]).is_err());
+        assert!(h.0.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod pacing_tests {
+    use super::*;
+
+    /// Counts writes, reads and delays, in call order.
+    #[derive(Default)]
+    struct Log {
+        events: Vec<&'static str>,
+        writes: Vec<Vec<u8>>,
+    }
+    impl Hid for Log {
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.events.push("w");
+            self.writes.push(r.to_vec());
+            Ok(r.len())
+        }
+        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+            self.events.push("r");
+            Err(proto("timeout"))
+        }
+        fn delay_ms(&mut self, ms: u64) -> Result<(), ModuleError> {
+            assert_eq!(ms, 2);
+            self.events.push("d");
+            Ok(())
+        }
+        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+            panic!("unused")
+        }
+        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+            panic!("unused")
+        }
+    }
+
+    #[test]
+    fn single_block_frame_reads_after_start_block_and_stop() {
+        let mut h = Log::default();
+        let spec = MICE.iter().find(|m| m.pid == 0x1BF0).unwrap();
+        frame(
+            &mut h,
+            spec,
+            protocol::WRITE_WIRED_ID,
+            LIGHT_CTRL2,
+            &[[1, 2, 3], [4, 5, 6]],
+        )
+        .unwrap();
+        assert_eq!(h.events, vec!["w", "r", "w", "r", "w", "r"]);
+    }
+
+    #[test]
+    fn continuation_packets_are_paced_by_two_milliseconds() {
+        let mut h = Log::default();
+        // 18 bytes for the K55 plus a 70-byte payload: start, block 1, one continuation, stop.
+        let colors = vec![[0u8, 0, 0]; 30]; // 90 bytes of colour blocks, so continuations
+        frame_software(&mut h, 30, protocol::WRITE_WIRED_ID, LIGHT_CTRL1, &colors).unwrap();
+        // Start: write, read. Block 1: write, read. Continuation: write, delay. Stop: write, read.
+        assert_eq!(h.events, vec!["w", "r", "w", "r", "w", "d", "w", "r"]);
+    }
+
+    #[test]
+    fn shutdown_restores_hardware_mode_on_the_wire() {
+        let mut h = Log::default();
+        restore_hardware_mode(&mut h, protocol::WRITE_WIRED_ID).unwrap();
+        assert_eq!(&h.writes[0][..6], &[0, 8, 0x01, 0x03, 0, 0x01]);
     }
 }

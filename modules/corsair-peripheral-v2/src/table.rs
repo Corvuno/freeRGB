@@ -21,17 +21,27 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
-    // Only wired mice on the hardware-controller handler are claimed. The
-    // simulation covers their open, probe, software-mode and colour framing.
-    let claimed = d.filter(|x| {
-        x.handler == "DetectCorsairV2HardwareControllers"
+    // Claimed: the eight simulated wired mice on the hardware handler, and the
+    // K55 RGB PRO on the software handler. The simulation covers open, probe,
+    // software mode, colour framing and the keepalive tick.
+    let kind = d.and_then(|x| {
+        if x.handler == "DetectCorsairV2HardwareControllers"
             && crate::session::MICE.iter().any(|m| m.pid == x.pid)
+        {
+            Some(DeviceKind::Mouse)
+        } else if x.handler == "DetectCorsairV2SoftwareControllers"
+            && crate::session::is_keyboard_pid(x.pid)
+        {
+            Some(DeviceKind::Keyboard)
+        } else {
+            None
+        }
     });
     Identification {
-        supported: claimed.is_some(),
+        supported: kind.is_some(),
         model: d.map(|x| x.name.into()),
-        kind: d.map(|_| DeviceKind::Mouse),
-        reason: if claimed.is_some() {
+        kind: kind.or_else(|| d.map(|_| DeviceKind::Accessory)),
+        reason: if kind.is_some() {
             None
         } else if d.is_some() {
             Some("Corsair V2 detector is inventoried but its protocol is not ported".into())

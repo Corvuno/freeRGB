@@ -34,8 +34,10 @@ fn info_for(row: usize) -> InterfaceInfo {
 
 fn is_claimed_mouse(row: usize) -> bool {
     let d = &crate::devices_table::DETECTORS[row];
-    d.handler == "DetectCorsairV2HardwareControllers"
-        && crate::session::MICE.iter().any(|m| m.pid == d.pid)
+    (d.handler == "DetectCorsairV2HardwareControllers"
+        && crate::session::MICE.iter().any(|m| m.pid == d.pid))
+        || (d.handler == "DetectCorsairV2SoftwareControllers"
+            && crate::session::is_keyboard_pid(d.pid))
 }
 
 #[test]
@@ -46,13 +48,22 @@ fn only_the_eight_simulated_mice_are_claimed() {
         assert_eq!(id.supported, is_claimed_mouse(row), "row {}", row);
         if id.supported {
             claimed += 1;
-            assert_eq!(id.kind, Some(freergb_module_api::DeviceKind::Mouse));
+            let want = if crate::session::is_keyboard_pid(crate::devices_table::DETECTORS[row].pid)
+            {
+                freergb_module_api::DeviceKind::Keyboard
+            } else {
+                freergb_module_api::DeviceKind::Mouse
+            };
+            assert_eq!(id.kind, Some(want));
             assert!(id.reason.is_none());
         } else {
             assert!(id.reason.is_some());
         }
     }
-    assert_eq!(claimed, crate::session::MICE.len());
+    assert_eq!(
+        claimed,
+        crate::session::MICE.len() + crate::session::LINEAR_KEYBOARDS.len()
+    );
 }
 
 #[test]
@@ -103,4 +114,54 @@ fn unsupported_initialize_fails_without_io() {
         .unwrap();
     assert!(m.initialize(&info_for(unclaimed), &mut h).is_err());
     assert!(m.frame(&[], &mut h).is_err());
+}
+
+#[test]
+fn keepalive_resends_the_last_keyboard_frame_at_thirty_seconds() {
+    use freergb_core::Rgb;
+    use std::cell::RefCell;
+    struct Rec(RefCell<Vec<Vec<u8>>>);
+    impl Hid for Rec {
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.borrow_mut().push(r.to_vec());
+            Ok(r.len())
+        }
+        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+            Err(ModuleError::new(
+                freergb_module_api::ErrorCode::Protocol,
+                "no reply",
+            ))
+        }
+        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+            panic!("unused")
+        }
+        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+            panic!("unused")
+        }
+    }
+    use freergb_module_api::sdk::Module;
+    // An active keyboard without I/O: the state initialize() stores.
+    let mut m = crate::CorsairPeripheralV2 {
+        active: Some(crate::Active {
+            pid: 0x1BA4,
+            leds: 6,
+            is_keyboard: true,
+            write_cmd: 8,
+            light_ctrl: 34,
+            last_frame: None,
+            ticks_since_frame: 0,
+        }),
+    };
+    assert_eq!(m.tick_interval_ms(), Some(crate::TICK_MS));
+    let mut h = Rec(RefCell::new(vec![]));
+    let colors = [Rgb { r: 1, g: 2, b: 3 }; 6];
+    m.frame(&colors, &mut h).unwrap();
+    let after_frame = h.0.borrow().len();
+    // Ticks at 5 s, 10 s, ... 25 s do nothing; the sixth (30 s) resends.
+    for _ in 0..5 {
+        m.tick(&mut h).unwrap();
+    }
+    assert_eq!(h.0.borrow().len(), after_frame);
+    m.tick(&mut h).unwrap();
+    assert_eq!(h.0.borrow().len(), after_frame + 3); // start, block, stop
 }

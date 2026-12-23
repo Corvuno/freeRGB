@@ -24,6 +24,8 @@ pub const LIGHT_CTRL2: u8 = 34;
 pub const VALUE_MODE: u8 = 3;
 /// Mode value for direct colour (`CORSAIR_V2_MODE_DIRECT`).
 pub const MODE_DIRECT: u16 = 0x0012;
+/// Hardware render mode (`CORSAIR_V2_MODE_HW`), restored on shutdown.
+pub const RENDER_MODE_HW: u8 = 0x01;
 /// Software render mode (`CORSAIR_V2_MODE_SW`).
 pub const RENDER_MODE_SW: u8 = 0x02;
 /// Offset of the first colour byte in triplet mode (`CORSAIR_V2HW_DATA_OFFSET`).

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Corsair peripheral V2 module.
 //!
-//! Supports eight wired mice through the hardware-controller transport
-//! (see `session.rs`, `protocol.rs`), ported from OpenRGB
-//! bbc77470a7cba56af60989e54ba910d5ac66a3ac. Everything is simulated only.
-//! Keyboards, headsets, wireless receivers and the software-mode controllers
-//! are not claimed.
+//! Supports eight wired mice (hardware-controller transport) and the K55 RGB PRO
+//! keyboard (software colour path, with the keepalive driven by the module tick),
+//! ported from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac. Everything is
+//! simulated only. Matrix keyboards, headsets, receivers and the rest of the
+//! family are not claimed.
 pub mod devices_table;
 pub mod protocol;
 pub mod session;
@@ -14,22 +14,32 @@ pub mod table;
 use freergb_core::{Led, LedLayout, Rgb};
 use freergb_module_api::sdk::Hid;
 use freergb_module_api::{
-    Capabilities, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo, Restore, Zone,
-    MODULE_API,
+    Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
+    Restore, Zone, MODULE_API,
 };
 
 pub const MODULE_ID: &str = "corsair-peripheral-v2";
+
+/// Interval of the module tick. Five seconds gives the keepalive a resolution
+/// fine enough to repeat at 30 s; the host accepts 500..=10000 ms.
+pub const TICK_MS: u64 = 5_000;
 
 fn err(e: impl std::fmt::Display) -> ModuleError {
     ModuleError::new(ErrorCode::Protocol, e.to_string())
 }
 
-/// The mouse the module opened, with the write command and light endpoint it uses.
-#[derive(Debug, Clone, Copy)]
+/// The device the module opened and the state the keepalive needs.
+#[derive(Debug, Clone)]
 struct Active {
-    spec: &'static session::MouseSpec,
+    pid: u16,
+    leds: usize,
+    is_keyboard: bool,
     write_cmd: u8,
     light_ctrl: u8,
+    /// The last colours sent, resent by the keepalive.
+    last_frame: Option<Vec<[u8; 3]>>,
+    /// Ticks since the last frame was sent.
+    ticks_since_frame: u64,
 }
 
 #[derive(Default)]
@@ -64,35 +74,48 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
                 id.reason.unwrap_or_else(|| "unsupported".into()),
             ));
         }
-        let spec = session::open(h)?;
+        let pid = session::open(h)?;
+        let leds = session::leds_for_pid(u32::from(pid)).ok_or_else(|| err("unknown PID"))?;
+        let is_keyboard = session::is_keyboard_pid(pid);
         let write_cmd = protocol::WRITE_WIRED_ID;
         let light_ctrl = session::probe_light_ctrl(h, write_cmd)?;
         session::enter_software_mode(h, write_cmd)?;
         self.active = Some(Active {
-            spec,
+            pid,
+            leds,
+            is_keyboard,
             write_cmd,
             light_ctrl,
+            last_frame: None,
+            ticks_since_frame: 0,
         });
 
-        let leds = (0..spec.leds)
+        let kind = if is_keyboard {
+            DeviceKind::Keyboard
+        } else {
+            DeviceKind::Mouse
+        };
+        let name = id.model.unwrap_or_else(|| "Corsair V2 device".into());
+        let zone_name = if is_keyboard { "Keyboard" } else { "Mouse" };
+        let zone_leds: Vec<Led> = (0..leds)
             .map(|n| Led {
                 name: format!("LED {}", n + 1),
                 pos: (n as u16, 0),
             })
             .collect();
         Ok(Capabilities {
-            name: id.model.unwrap_or_else(|| spec.name.into()),
-            kind: freergb_module_api::DeviceKind::Mouse,
+            name,
+            kind,
             layout: LedLayout {
-                width: spec.leds as u16,
+                width: leds as u16,
                 height: 1,
-                leds,
+                leds: zone_leds,
             },
             firmware: None,
             restore: Restore::LastFrame,
             zones: vec![Zone {
-                name: "Mouse".into(),
-                leds: spec.leds,
+                name: zone_name.into(),
+                leds,
             }],
         })
     }
@@ -108,13 +131,54 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
     fn frame(&mut self, colors: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
         let a = self
             .active
+            .as_mut()
             .ok_or_else(|| err("Corsair V2 module is not initialized"))?;
         let rgb: Vec<[u8; 3]> = colors.iter().map(|c| [c.r, c.g, c.b]).collect();
-        session::frame(h, a.spec, a.write_cmd, a.light_ctrl, &rgb)
+        if a.is_keyboard {
+            session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &rgb)?;
+        } else {
+            let spec = session::MICE
+                .iter()
+                .find(|m| m.pid == a.pid)
+                .ok_or_else(|| err("mouse not in table"))?;
+            session::frame(h, spec, a.write_cmd, a.light_ctrl, &rgb)?;
+        }
+        a.last_frame = Some(rgb);
+        a.ticks_since_frame = 0;
+        Ok(())
     }
 
-    fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
-        self.active = None;
+    /// Keepalive: the last frame is resent once it is 30 s old, as OpenRGB does
+    /// (its check is `> 30 s`; this repeat happens at 30 s, never later).
+    fn tick_interval_ms(&self) -> Option<u64> {
+        match &self.active {
+            Some(a) if a.is_keyboard => Some(TICK_MS),
+            _ => None,
+        }
+    }
+
+    fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        let Some(a) = self.active.as_mut() else {
+            return Ok(());
+        };
+        if !a.is_keyboard {
+            return Ok(());
+        }
+        a.ticks_since_frame += 1;
+        if let Some(last) = a.last_frame.clone() {
+            if session::keepalive_due(a.ticks_since_frame * TICK_MS) {
+                session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &last)?;
+                a.ticks_since_frame = 0;
+            }
+        }
+        Ok(())
+    }
+
+    fn shutdown(&mut self, _: Option<Rgb>, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        // Return the device to hardware mode, as OpenRGB's destructor does.
+        if let Some(a) = self.active.take() {
+            session::restore_hardware_mode(h, a.write_cmd)?;
+        }
         Ok(())
     }
 }
