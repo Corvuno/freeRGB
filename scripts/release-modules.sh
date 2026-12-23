@@ -7,6 +7,8 @@
 #   tables  <openrgb-checkout> <commit> <id>... generated tables are up to date
 #   pack    <target> <out-dir> <id>...          packages from target/release
 #   source  <out-dir> <id>...                   source archives, each built alone
+#   unpublished <dist> <previous-dir> <id>...   ids whose version is not in the
+#           current release; deletes the packages of all others from dist
 #   catalog <dist> <key-file> <public-key> <previous-dir|-> <id>...
 #           adds the modules, signs and verifies. previous-dir is the current
 #           release (catalog, signature, every referenced file); its other
@@ -102,6 +104,18 @@ source_archives() {
   rm -rf "$work"
 }
 
+unpublished() {
+  local dist=$1 previous=$2 id v; shift 2
+  for id in "$@"; do
+    # The exact version: a pattern would also match ids that go on with a digit
+    # (hyperx-alloy-origins and hyperx-alloy-origins-60-65).
+    v=$(version "$id")
+    if [ ! -e "$previous/freergb-module-$id-$v-source.zip" ]; then echo "$id"; continue; fi
+    echo "::notice::$id $v is already published and stays unchanged" >&2
+    rm "$dist/freergb-module-$id-$v-source.zip" "$dist/freergb-module-$id-$v"-x86_64-*.zip
+  done
+}
+
 catalog() {
   local dist=$1 key=$2 pubkey=$3 previous=$4 id v name p url; shift 4
   if [ "$previous" != - ]; then
@@ -123,7 +137,7 @@ catalog() {
     for p in "$dist/freergb-module-$id-$v"-x86_64-*.zip; do packages+=(--package "$p"); done
     # Entries without a USB vendor id cannot be matched and are left out; they
     # would only mark further devices of that vendor as "not yet supported".
-    while IFS= read -r name; do vendors+=(--vendor "$name"); done < <(info "$id" '.vendors[] | select(contains("="))')
+    while IFS= read -r name; do vendors+=(--vendor "$name"); done < <(info "$id" '.vendors // [] | .[] | select(contains("="))')
     url=$(info "$id" '.origin.url // (if .origin.project == "OpenRGB" then "https://gitlab.com/CalcProgrammer1/OpenRGB" else empty end)')
     [ -n "$url" ] || die "$id: module-info.json has no origin.url"
     FREERGB_CATALOG_DATE=${FREERGB_CATALOG_DATE:-$(date -u +%F)} "$tool" add --catalog "$dist/catalog.json" \
@@ -141,6 +155,7 @@ case $command in
   tables) check_tables "$@" ;;
   pack) pack "$@" ;;
   source) source_archives "$@" ;;
+  unpublished) unpublished "$@" ;;
   catalog) catalog "$@" ;;
   *) die "unknown command '$command'" ;;
 esac
