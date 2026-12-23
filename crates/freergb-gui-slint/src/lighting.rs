@@ -1162,6 +1162,40 @@ pub(crate) fn fields(spec: &EffectSpec) -> Vec<Field> {
     out
 }
 
+/// The sliders an installed effect declares in its package.
+fn package_fields(spec: &EffectSpec, status: &Value) -> Vec<Field> {
+    let EffectSpec::Marketplace { id, parameters, .. } = spec else {
+        return Vec::new();
+    };
+    let Some(package) = status["packages"]["installed"]
+        .as_array()
+        .and_then(|list| list.iter().find(|p| p["id"].as_str() == Some(id)))
+    else {
+        return Vec::new();
+    };
+    package["parameters"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            let key = p["key"].as_str()?;
+            let number = |name: &str| p[name].as_f64().map(|v| v as f32);
+            let value = parameters.get(key).map(|v| *v as f32);
+            let value = value.or_else(|| number("default"))?;
+            Some(Field {
+                key: format!("param:{key}").into(),
+                label: p["label"].as_str().unwrap_or(key).into(),
+                value,
+                minimum: number("min")?,
+                maximum: number("max")?,
+                step: number("step").unwrap_or(0.01),
+                text: format!("{value:.2}").into(),
+                ..Field::default()
+            })
+        })
+        .collect()
+}
+
 /// Updates rows in place while the shape is the same, so a slider that is
 /// being dragged keeps its element.
 pub(crate) fn update_fields(model: &VecModel<Field>, next: Vec<Field>) {
@@ -1212,7 +1246,9 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
     });
     let EffectSpec::Layers { layers } = &s.spec else {
         g.set_layered(false);
-        update_fields(&s.fields, fields(&s.spec));
+        let mut shown = fields(&s.spec);
+        shown.extend(package_fields(&s.spec, &ctx.slice("marketplace")));
+        update_fields(&s.fields, shown);
         return;
     };
     let index = s.layer.min(layers.len().saturating_sub(1));
@@ -1326,6 +1362,14 @@ mod tests {
             json!({"type": "marketplace", "id": "aurora", "version": "1.0.0",
                    "parameters": {"speed": 1.0, "intensity": 0.8}})
         );
+        let sliders = package_fields(&spec, &status);
+        assert_eq!(sliders.len(), 2);
+        assert_eq!(
+            (sliders[0].label.as_str(), sliders[0].maximum),
+            ("Speed", 4.0)
+        );
+        let slower = with_field(&spec, &sliders[0].key, json!(0.5)).unwrap();
+        assert_eq!(package_fields(&slower, &status)[0].value, 0.5);
         assert_eq!(installed_spec(&status, "comet"), None);
         let shown = installed_effects(&status);
         assert_eq!(shown.len(), 1, "disabled packages cannot be selected");
