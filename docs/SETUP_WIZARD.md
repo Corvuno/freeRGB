@@ -26,6 +26,10 @@ English texts live in its own `locales/`.
   profiles in silent mode.
 - **Programs**: `freergb-gui` and `freergb-gui-legacy` are installed next to each
   other; open copies from the installation folder are closed before files change.
+- **Afterwards** the app opens by itself, started through Explorer so that it runs
+  as the signed-in user without administrator rights. The window closes a moment
+  later unless it has something to say. Silent runs never open the app, and on
+  Linux an installation as root does not either.
 - **Rendering** is software only, so the window needs no graphics driver.
 - `FREERGB_SETUP_PREVIEW=<page>` shows sample pages in debug builds.
 
@@ -33,7 +37,36 @@ Tested by `scripts/test-installer.ps1` on a disposable Windows runner with a
 synthetic service. A start in real safe mode, the UAC prompt and the PawnIO
 setup have not been tested on a real PC.
 
-> The wizard now lives in the native GUI (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
+## First start of the app
+
+`crates/freergb-gui-slint/src/onboarding.rs` covers the window until the service
+reports `onboarding.get` as completed. Every step can be skipped, the cross ends
+the setup, and Settings opens it again.
+
+1. **Devices**: what was found. One click installs the modules of all chosen
+   devices. Devices nobody has confirmed on real hardware are marked "Untested".
+2. **Light test**: each connected device glows once (`modules.light_test`) and the
+   user says whether it did. "No" shows what to try and links a fault report.
+3. **Effect**: six effects that suit any device.
+
+Then the tour starts (`src/tour.rs`, `ui/tour.slint`): five one-line notes over the
+real pages, each next to the control it is about. Everything else is dimmed, the
+control itself can be used. Escape or the cross ends it, Settings starts it again.
+Ending the setup early with the cross skips the tour. Without devices it leaves out
+the two steps that need one. To add a step, put a `TourSpot` over the control and an
+entry into `STEPS`.
+
+Handled on the way: service not running or still starting, missing Linux access
+rights, other RGB software, lighting paused, hardware held by the start guard, no
+connection to the module source, a failed module, no device found.
+
+Fans are left alone. The safety notice is no longer part of this setup: the Cooling
+page shows it, word for word, before fan control can be unlocked. Nothing here
+enables fan control or motherboard access.
+
+Tested with a simulated service only, not on a real PC.
+
+> The previous GUI has its own wizard (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
 
 Goal: Installation -> automatic GUI start -> first-run wizard -> safety
 confirmation -> device detection -> extension downloads -> fan tests -> GUI.

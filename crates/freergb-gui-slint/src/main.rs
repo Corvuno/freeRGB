@@ -29,6 +29,7 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
+mod tour;
 
 #[allow(unsafe_code, clippy::all)]
 mod ui {
@@ -62,6 +63,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     headers::init(&ctx);
     keyboard::init(&ctx);
     onboarding::init(&ctx);
+    tour::init(&ctx);
     screen::init(&ctx);
     macros::init(&ctx);
     automation::init(&ctx);

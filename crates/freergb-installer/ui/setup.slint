@@ -35,6 +35,8 @@ export global Setup {
     in-out property <bool> start-menu: true;
     in-out property <bool> desktop;
     in-out property <bool> autostart: true;
+    // The app was started and appears in a moment.
+    in property <bool> opened;
     in-out property <bool> mainboard;
     // Empty: may be chosen. Otherwise the reason why it is not offered.
     in property <string> mainboard-blocked;
@@ -492,14 +494,14 @@ component DonePage inherits VerticalLayout {
     VerticalLayout {
         spacing: 6px;
         Title { text: root.removed ? Tr.t("setup.done.removed") : Tr.t("setup.done.title"); }
-        Lead { text: root.removed ? (Setup.remove-data ? Tr.t("setup.done.removed_all") : Tr.t("setup.done.removed_text")) : Tr.t("setup.done.text"); }
+        Lead { text: root.removed ? (Setup.remove-data ? Tr.t("setup.done.removed_all") : Tr.t("setup.done.removed_text")) : Setup.opened ? Tr.t("setup.done.opening") : Tr.t("setup.done.text"); }
     }
     for notice in Setup.notices: Notice { icon: Icons.triangle-alert; ink: Theme.warning; text: notice; }
     HorizontalLayout {
         alignment: center;
         spacing: 8px;
         Button { text: Tr.t("setup.close"); clicked => { Setup.close(); } }
-        if !root.removed: Button { variant: ButtonVariant.primary; text: Tr.t("setup.done.open"); clicked => { Setup.open-app(); } }
+        if !root.removed && !Setup.opened: Button { variant: ButtonVariant.primary; text: Tr.t("setup.done.open"); clicked => { Setup.open-app(); } }
     }
 }
 

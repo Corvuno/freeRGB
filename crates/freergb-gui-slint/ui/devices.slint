@@ -5,6 +5,7 @@ import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Slid
 import { HeadersTab } from "headers.slint";
 import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
+import { TourSpot, TourTarget } from "tour.slint";
 
 export struct SensorRow { name: string, value: string, unit: string }
 export struct DeviceRow {
@@ -295,6 +296,7 @@ component LayoutTab inherits HorizontalLayout {
             }
         }
         FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
+        TourSpot { target: TourTarget.layout; }
     }
     VerticalLayout {
         width: 268px;

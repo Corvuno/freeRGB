@@ -58,6 +58,7 @@
   "setup.details.hide": "Hide details",
   "setup.done.title": "freeRGB is ready",
   "setup.done.text": "Everything is set up.",
+  "setup.done.opening": "The app opens by itself in a moment.",
   "setup.done.open": "Open freeRGB",
   "setup.done.removed": "freeRGB has been removed",
   "setup.done.removed_text": "Your profiles are still there in case you come back.",

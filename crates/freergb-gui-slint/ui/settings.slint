@@ -3,6 +3,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Service, ServiceSection } from "service.slint";
 import { Onboarding } from "onboarding.slint";
+import { Tour } from "tour.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator, Info } from "@freergb/kit.slint";
 
 export struct PluginRow { id: string, name: string, detail: string, state: string, tone: Tone, running: bool, allowed: bool }
@@ -110,13 +111,14 @@ export component SettingsPage inherits VerticalLayout {
             title: Tr.t("settings.setup");
             HorizontalLayout {
                 spacing: 16px;
-                Muted { text: Tr.t("settings.setup.again"); wrap: word-wrap; horizontal-stretch: 1; }
+                Muted { text: Tr.t("setup.wizard.title"); wrap: word-wrap; horizontal-stretch: 1; }
+                if Settings.connected: VerticalLayout { alignment: center; Button { text: Tr.t("tour.start"); clicked => { Tour.start(); } } }
                 VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.run"); clicked => { Onboarding.run-again(); } } }
             }
             Separator { }
             HorizontalLayout {
                 spacing: 16px;
-                Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("settings.setup.locked"); wrap: word-wrap; horizontal-stretch: 1; }
+                Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("onboarding.fansNote"); wrap: word-wrap; horizontal-stretch: 1; }
                 if Onboarding.acknowledged: VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.withdraw"); clicked => { Onboarding.revoke(); } } }
             }
         }

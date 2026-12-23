@@ -1139,7 +1139,13 @@ fn remove_empty_dirs(dir: &Path, installed: &[&str]) {
 
 /// Opens the app as the signed-in user. Setup runs as administrator, and a
 /// child process would inherit that; Explorer starts it with normal rights.
-pub fn launch_app(dir: &Path) {
+/// Returns whether the app is on its way.
+pub fn launch_app(dir: &Path) -> bool {
+    // On Linux there is no way back from root to the signed-in user.
+    #[cfg(not(windows))]
+    if is_root() {
+        return false;
+    }
     #[cfg(windows)]
     let mut command = {
         let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
@@ -1149,7 +1155,7 @@ pub fn launch_app(dir: &Path) {
     };
     #[cfg(not(windows))]
     let mut command = Command::new(dir.join("bin/freergb-gui"));
-    let _ = command.current_dir(dir).spawn();
+    command.current_dir(dir).spawn().is_ok()
 }
 
 /// Another RGB product found in Windows' app list.

@@ -15,6 +15,10 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
+
+/// How long the last page stays when the app opens and nothing needs reading.
+const READ_DONE: Duration = Duration::from_secs(4);
 
 fn terms() -> String {
     let notice = if german() {
@@ -94,7 +98,7 @@ pub fn run(uninstall: bool) -> Result<(), slint::PlatformError> {
         let weak = weak.clone();
         move || {
             if let Some(w) = weak.upgrade() {
-                platform::launch_app(&folder(&w));
+                let _ = platform::launch_app(&folder(&w));
             }
             let _ = slint::quit_event_loop();
         }
@@ -171,6 +175,15 @@ fn begin(weak: &Weak<SetupWindow>, remove: bool) {
             let setup = w.global::<Setup>();
             match result {
                 Ok(notices) => {
+                    // Asked for by installing it: the app opens by itself and
+                    // guides through its setup at the first start.
+                    let opened = !remove && platform::launch_app(&folder(&w));
+                    setup.set_opened(opened);
+                    if opened && notices.is_empty() {
+                        slint::Timer::single_shot(READ_DONE, || {
+                            let _ = slint::quit_event_loop();
+                        });
+                    }
                     let notices: Vec<slint::SharedString> =
                         notices.into_iter().map(Into::into).collect();
                     setup.set_notices(ModelRc::new(VecModel::from(notices)));
@@ -348,7 +361,11 @@ fn preview(window: &SetupWindow) {
             setup.set_status(tf("step.unpack", "freergb-gui.exe").into());
             setup.set_page(Page::Working);
         }
-        "done" => setup.set_page(Page::Done),
+        "done" => {
+            setup.set_opened(true);
+            setup.set_page(Page::Done);
+        }
+        "done-closed" => setup.set_page(Page::Done),
         "failed" => {
             setup.set_error(t("error.daemon").into());
             setup.set_page(Page::Failed);

@@ -2,6 +2,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
     ColorField, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+import { TourSpot, TourTarget } from "tour.slint";
 
 export struct Shape { x: float, y: float, w: float, h: float, r: float }
 // `kind`: 0 housing, 1 recess, 2 fan, 3 headband, 4 seam (scene::Part).
@@ -325,7 +326,7 @@ component Tile inherits Rectangle {
 }
 
 // Tiles in equal columns that follow the available width.
-component TileGrid inherits Rectangle {
+export component TileGrid inherits Rectangle {
     in property <[EffectTile]> tiles;
     callback picked(string);
     property <int> columns: max(2, Math.floor((self.width + 12px) / 162px));
@@ -485,36 +486,48 @@ export component LightingPage inherits VerticalLayout {
             HorizontalLayout {
                 padding-left: 28px;
                 padding-right: 28px;
-                Stage { min-height: 200px; preferred-height: 200px; max-height: 640px; vertical-stretch: 1; opacity: Lighting.on ? 1 : 0.4; }
+                Stage {
+                    min-height: 200px;
+                    preferred-height: 200px;
+                    max-height: 640px;
+                    vertical-stretch: 1;
+                    opacity: Lighting.on ? 1 : 0.4;
+                    TourSpot { target: TourTarget.stage; }
+                }
             }
             // Shares the height evenly with the stage.
-            Scroll {
+            Rectangle {
                 preferred-height: 200px;
-                TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
-                if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
-                if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
-                if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
-                for name in Lighting.saved: Card {
-                    height: 48px;
-                    HorizontalLayout {
-                        padding-left: 16px;
-                        padding-right: 8px;
-                        spacing: 8px;
-                        Txt { text: name; horizontal-stretch: 1; overflow: elide; }
-                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; label: name; variant: ghost; clicked => { Lighting.apply-saved(name); } } }
-                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.trash-2; label: Tr.named("lighting.custom.delete", name); variant: ghost; clicked => { Lighting.delete-saved(name); } } }
+                vertical-stretch: 1;
+                Scroll {
+                    TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
+                    if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
+                    if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
+                    if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
+                    for name in Lighting.saved: Card {
+                        height: 48px;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 8px;
+                            spacing: 8px;
+                            Txt { text: name; horizontal-stretch: 1; overflow: elide; }
+                            VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; label: name; variant: ghost; clicked => { Lighting.apply-saved(name); } } }
+                            VerticalLayout { alignment: center; Button { small: true; icon: Icons.trash-2; label: Tr.named("lighting.custom.delete", name); variant: ghost; clicked => { Lighting.delete-saved(name); } } }
+                        }
                     }
                 }
+                TourSpot { x: 18px; width: parent.width - 36px; target: TourTarget.effects; }
             }
         }
         Rectangle {
             width: 312px;
+            TourSpot { x: 0; y: 0; width: 284px; height: min(parent.height, panel.height); target: TourTarget.inspector; }
             Scroll {
                 pad: 0px;
                 pad-top: 0px;
                 width: 284px;
                 x: 0px;
-                Section {
+                panel := Section {
                     // One device needs no choice, unless it has zones or its own effect.
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: TargetPicker { }
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: Separator { }

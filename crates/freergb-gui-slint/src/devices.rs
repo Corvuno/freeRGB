@@ -205,7 +205,7 @@ fn turned(row: &mut DeviceRow, turn: Turn) {
 }
 
 /// Opens a prefilled issue; the user sends it. No serial number or device id.
-fn report_url(name: &str, usb: Option<(u64, u64)>) -> String {
+pub fn report_url(name: &str, usb: Option<(u64, u64)>) -> String {
     let usb = usb.map_or_else(String::new, |(vid, pid)| {
         format!("USB: {vid:04x}:{pid:04x}\n")
     });
@@ -370,7 +370,7 @@ fn usb_ids(key: &str) -> Option<(u64, u64)> {
     Some((next()?, next()?))
 }
 
-fn setup_row(card: &Value) -> Option<SetupRow> {
+pub fn setup_row(card: &Value) -> Option<SetupRow> {
     let text = |key: &str| card[key].as_str().unwrap_or_default();
     let phase = text("phase");
     let is = |key: &str| card[key] == true;
@@ -387,7 +387,7 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
     };
     let hint = match phase {
         "failed" => {
-            let kind = card["error"]["kind"].as_str().unwrap_or("other");
+            let kind = card["error"]["code"].as_str().unwrap_or("other");
             let key = format!("setup.err.{kind}");
             let known = t(&key);
             if known == key {

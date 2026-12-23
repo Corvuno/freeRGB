@@ -4,7 +4,7 @@
 use crate::ctx::{on_ui, Ctx};
 use crate::i18n::{t, tf};
 use crate::prefs;
-use crate::ui::Access;
+use crate::ui::{Access, Onboarding};
 use slint::ComponentHandle;
 use std::io::Write;
 use std::path::Path;
@@ -93,7 +93,7 @@ fn check(ctx: &Ctx) {
         if !g.get_busy() {
             g.set_open(false);
         }
-    } else if !g.get_asked() {
+    } else if !g.get_asked() && !ui.global::<Onboarding>().get_active() {
         g.set_asked(true);
         g.set_open(!prefs::read::<bool>(DECLINED));
     }
