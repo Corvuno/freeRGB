@@ -40,7 +40,7 @@ export const trust = [
 
 export const deviceTeaser = {
   title: "Check your hardware first",
-  text: "Search by product name or USB ID. Each result shows whether the device works with the app today or needs a hardware module, which cannot be downloaded yet. All support is beta.",
+  text: "Search by product name or USB ID. Each result shows whether the device works with the app today or needs a hardware module that you download in the app. All support is beta.",
   placeholder: "e.g. K70, Aura, 1b1c:1bfd",
   cta: "Open the device list",
 }
@@ -104,7 +104,7 @@ export const platform = {
   text: "Other tools can read state and send commands through a local JSON-RPC API over a Windows named pipe or a Unix socket. By default no network port is opened.",
   points: [
     { title: "Local API", text: "JSON-RPC over named pipe or Unix socket." },
-    { title: "Hardware modules", text: "Most device support comes as signed modules. Their download is not available yet." },
+    { title: "Hardware modules", text: "Most device support comes as signed modules that you download in the app." },
     { title: "Effect plugins", text: "Effects run as sandboxed WebAssembly." },
   ],
 }
@@ -133,7 +133,7 @@ export const faq = [
   },
   {
     q: "Will it work with my hardware?",
-    a: "Search the device list. Only a few devices are built into the app. Most need a hardware module, and modules cannot be downloaded yet. Support was mostly implemented from protocol documentation and checked with simulated tests, so treat every device as beta.",
+    a: "Search the device list. Only a few devices are built into the app. Most need a hardware module, which you download in the app. Support was mostly implemented from protocol documentation and checked with simulated tests, so treat every device as beta.",
   },
   {
     q: "Can it control RAM and graphics card lighting?",
@@ -175,7 +175,7 @@ export const download = {
 export const devicesPage = {
   title: "Supported devices",
   lead:
-    "Search the devices freeRGB knows about. Only a few are built into the app. Most need a hardware module, and modules cannot be downloaded yet.",
+    "Search the devices freeRGB knows about. Only a few are built into the app. Most need a hardware module, which you download in the app.",
   searchLabel: "Search devices",
   placeholder: "Product name, vendor or USB ID (vid:pid)",
   empty: "No device matches your search. Try fewer words or the USB ID from Device Manager.",
@@ -183,13 +183,15 @@ export const devicesPage = {
   // no text may say a specific device or board is confirmed. Verified and implemented share one label.
   statusLabels: {
     supported: "Built in · beta",
-    module: "Module · not downloadable yet",
+    module: "Module · download in the app",
+    unpublished: "Module · not published yet",
     blocked: "Blocked",
     missing: "Not supported yet",
   },
   statusHelp: {
     supported: "Part of the app. Hardware confirmation is still open for every device.",
-    module: "Written and tested in simulation as a hardware module. The app cannot download modules yet.",
+    module: "A hardware module you download in the app. Tested in simulation only.",
+    unpublished: "Written as a hardware module, but not checked and published yet.",
     blocked: "Not usable yet: a transport is missing (for example SMBus) or the module still has a known defect.",
     missing: "Known from OpenRGB but not ported to freeRGB yet.",
   },
