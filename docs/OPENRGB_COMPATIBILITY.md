@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
+hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 895 | 0 | 278 |
+| USB HID | 1175 | 2 | 928 | 0 | 245 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -56,7 +56,7 @@ hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
 | `ClevoLightbarController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:clevo-lightbar |
 | `ColorfulGPUController` | I2C/PCI (GPU) | 40 | 0 | 0 | 0 | 40 | — |
 | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 2 | 0 | 0 | 0 | 2 | — |
-| `CoolerMasterController` | USB HID | 37 | 0 | 5 | 0 | 32 | module:coolermaster-argb, module:coolermaster-argb-gen2, module:coolermaster-mm712 |
+| `CoolerMasterController` | USB HID | 37 | 0 | 25 | 0 | 12 | module:coolermaster-argb, module:coolermaster-argb-gen2, module:coolermaster-keyboard-v2, module:coolermaster-gd160-desk, module:coolermaster-argb-monitor, module:coolermaster-keyboard-v1, module:coolermaster-mouse, module:coolermaster-mm712, module:coolermaster-mousemat |
 | `CorsairCommanderCoreController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-commander-core |
 | `CorsairDRAMController` | SMBus/I2C | 1 | 0 | 0 | 1 | 0 | — |
 | `CorsairHydro2Controller` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -217,7 +217,7 @@ hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
 | `ViewSonicController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `WinbondGamingKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `WitmodKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `WootingKeyboardController` | USB HID | 13 | 0 | 0 | 0 | 13 | — |
+| `WootingKeyboardController` | USB HID | 13 | 0 | 13 | 0 | 0 | module:wooting-v2, module:wooting-v1 |
 | `WushiController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `XPGSummonerKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:xpg-summoner-keyboard |
 | `YeelightController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -540,36 +540,36 @@ hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
 | Cooler Master ARGB Gen 2 A1 V2 | `CoolerMasterController` | USB HID | 2516:01c9 | module:coolermaster-argb-gen2 | direct colour | implemented |
 | Cooler Master CK530 | `CoolerMasterController` | USB HID | 2516:009f | — | — | not-implemented |
 | Cooler Master CK530 V2 | `CoolerMasterController` | USB HID | 2516:0147 | — | — | not-implemented |
-| Cooler Master CK550 V1 / CK552 | `CoolerMasterController` | USB HID | 2516:007f | — | — | not-implemented |
+| Cooler Master CK550 V1 / CK552 | `CoolerMasterController` | USB HID | 2516:007f | module:coolermaster-keyboard-v2 | direct colour | implemented |
 | Cooler Master CK550 V2 | `CoolerMasterController` | USB HID | 2516:0145 | — | — | not-implemented |
-| Cooler Master GD160 ARGB Gaming Desk | `CoolerMasterController` | USB HID | 2516:01a9 | — | — | not-implemented |
-| Cooler Master GM27-FQS ARGB Monitor | `CoolerMasterController` | USB HID | 2516:01bb | — | — | not-implemented |
-| Cooler Master GM34-CWQ ARGB Monitor | `CoolerMasterController` | USB HID | 2516:01bf | — | — | not-implemented |
-| Cooler Master MasterKeys Pro L | `CoolerMasterController` | USB HID | 2516:003b | — | — | not-implemented |
-| Cooler Master MasterKeys Pro L White | `CoolerMasterController` | USB HID | 2516:0047 | — | — | not-implemented |
-| Cooler Master MasterKeys Pro S | `CoolerMasterController` | USB HID | 2516:003c | — | — | not-implemented |
+| Cooler Master GD160 ARGB Gaming Desk | `CoolerMasterController` | USB HID | 2516:01a9 | module:coolermaster-gd160-desk | direct colour | implemented |
+| Cooler Master GM27-FQS ARGB Monitor | `CoolerMasterController` | USB HID | 2516:01bb | module:coolermaster-argb-monitor | direct colour | implemented |
+| Cooler Master GM34-CWQ ARGB Monitor | `CoolerMasterController` | USB HID | 2516:01bf | module:coolermaster-argb-monitor | direct colour | implemented |
+| Cooler Master MasterKeys Pro L | `CoolerMasterController` | USB HID | 2516:003b | module:coolermaster-keyboard-v1 | direct colour | implemented |
+| Cooler Master MasterKeys Pro L White | `CoolerMasterController` | USB HID | 2516:0047 | module:coolermaster-keyboard-v1 | direct colour | implemented |
+| Cooler Master MasterKeys Pro S | `CoolerMasterController` | USB HID | 2516:003c | module:coolermaster-keyboard-v1 | direct colour | implemented |
 | Cooler Master MK730 | `CoolerMasterController` | USB HID | 2516:008f | — | — | not-implemented |
 | Cooler Master MK750 | `CoolerMasterController` | USB HID | 2516:0067 | — | — | not-implemented |
 | Cooler Master MK850 | `CoolerMasterController` | USB HID | 2516:0069 | — | — | not-implemented |
-| Cooler Master MM530 | `CoolerMasterController` | USB HID | 2516:0065 | — | — | not-implemented |
-| Cooler Master MM711 | `CoolerMasterController` | USB HID | 2516:0101 | — | — | not-implemented |
+| Cooler Master MM530 | `CoolerMasterController` | USB HID | 2516:0065 | module:coolermaster-mouse | direct colour | implemented |
+| Cooler Master MM711 | `CoolerMasterController` | USB HID | 2516:0101 | module:coolermaster-mouse | direct colour | implemented |
 | Cooler Master MM712 | `CoolerMasterController` | USB HID | 2516:0169 | module:coolermaster-mm712 | direct colour | implemented |
-| Cooler Master MM720 | `CoolerMasterController` | USB HID | 2516:0141 | — | — | not-implemented |
-| Cooler Master MM730 | `CoolerMasterController` | USB HID | 2516:0165 | — | — | not-implemented |
-| Cooler Master MP750 Large | `CoolerMasterController` | USB HID | 2516:0107 | — | — | not-implemented |
-| Cooler Master MP750 Medium | `CoolerMasterController` | USB HID | 2516:0105 | — | — | not-implemented |
-| Cooler Master MP750 XL | `CoolerMasterController` | USB HID | 2516:0109 | — | — | not-implemented |
+| Cooler Master MM720 | `CoolerMasterController` | USB HID | 2516:0141 | module:coolermaster-mouse | direct colour | implemented |
+| Cooler Master MM730 | `CoolerMasterController` | USB HID | 2516:0165 | module:coolermaster-mouse | direct colour | implemented |
+| Cooler Master MP750 Large | `CoolerMasterController` | USB HID | 2516:0107 | module:coolermaster-mousemat | direct colour | implemented |
+| Cooler Master MP750 Medium | `CoolerMasterController` | USB HID | 2516:0105 | module:coolermaster-mousemat | direct colour | implemented |
+| Cooler Master MP750 XL | `CoolerMasterController` | USB HID | 2516:0109 | module:coolermaster-mousemat | direct colour | implemented |
 | Cooler Master Radeon RX 6000 GPU | `CoolerMasterController` | USB HID | 2516:014d | — | — | not-implemented |
 | Cooler Master Radeon RX 6900 GPU | `CoolerMasterController` | USB HID | 2516:015b | — | — | not-implemented |
 | Cooler Master RGB | `CoolerMasterController` | USB HID | 2516:004f | — | — | not-implemented |
-| Cooler Master SK620 Black | `CoolerMasterController` | USB HID | 2516:0157 | — | — | not-implemented |
-| Cooler Master SK620 White | `CoolerMasterController` | USB HID | 2516:0159 | — | — | not-implemented |
-| Cooler Master SK622 Black | `CoolerMasterController` | USB HID | 2516:0149 | — | — | not-implemented |
-| Cooler Master SK622 White | `CoolerMasterController` | USB HID | 2516:014b | — | — | not-implemented |
+| Cooler Master SK620 Black | `CoolerMasterController` | USB HID | 2516:0157 | module:coolermaster-keyboard-v2 | direct colour | implemented |
+| Cooler Master SK620 White | `CoolerMasterController` | USB HID | 2516:0159 | module:coolermaster-keyboard-v2 | direct colour | implemented |
+| Cooler Master SK622 Black | `CoolerMasterController` | USB HID | 2516:0149 | module:coolermaster-keyboard-v2 | direct colour | implemented |
+| Cooler Master SK622 White | `CoolerMasterController` | USB HID | 2516:014b | module:coolermaster-keyboard-v2 | direct colour | implemented |
 | Cooler Master SK630 | `CoolerMasterController` | USB HID | 2516:0089 | — | — | not-implemented |
 | Cooler Master SK650 | `CoolerMasterController` | USB HID | 2516:008d | — | — | not-implemented |
-| Cooler Master SK652 | `CoolerMasterController` | USB HID | 2516:015d | — | — | not-implemented |
-| Cooler Master SK653 | `CoolerMasterController` | USB HID | 2516:01ab | — | — | not-implemented |
+| Cooler Master SK652 | `CoolerMasterController` | USB HID | 2516:015d | module:coolermaster-keyboard-v2 | direct colour | implemented |
+| Cooler Master SK653 | `CoolerMasterController` | USB HID | 2516:01ab | module:coolermaster-keyboard-v2 | direct colour | implemented |
 | Cooler Master Small ARGB | `CoolerMasterController` | USB HID | 2516:1000 | — | — | not-implemented |
 | Corsair Commander Core | `CorsairCommanderCoreController` | USB HID | 1b1c:0c1c | module:corsair-commander-core | direct colour | implemented |
 | Corsair Commander Core | `CorsairCommanderCoreController` | USB HID | 1b1c:0c32 | module:corsair-commander-core | direct colour | implemented |
@@ -2331,19 +2331,19 @@ hardware-verified: 2, implemented: 895, blocked: 1, not-implemented: 1244.
 | ViewSonic Monitor XG271QG | `ViewSonicController` | USB HID | 0543:a004 | — | — | not-implemented |
 | Winbond Gaming Keyboard | `WinbondGamingKeyboardController` | USB HID | 0416:b23c | — | — | not-implemented |
 | Witmod Keyboard | `WitmodKeyboardController` | USB HID | 0416:c345 | — | — | not-implemented |
-| Wooting 60HE | `WootingKeyboardController` | USB HID | 31e3:1300 | — | — | not-implemented |
-| Wooting 60HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1310 | — | — | not-implemented |
-| Wooting 60HE+ | `WootingKeyboardController` | USB HID | 31e3:1320 | — | — | not-implemented |
-| Wooting 60HEv2 | `WootingKeyboardController` | USB HID | 31e3:1340 | — | — | not-implemented |
-| Wooting 80HE | `WootingKeyboardController` | USB HID | 31e3:1400 | — | — | not-implemented |
-| Wooting One | `WootingKeyboardController` | USB HID | 31e3:1100 | — | — | not-implemented |
-| Wooting One (Legacy) | `WootingKeyboardController` | USB HID | 03eb:ff01 | — | — | not-implemented |
-| Wooting Two | `WootingKeyboardController` | USB HID | 31e3:1200 | — | — | not-implemented |
-| Wooting Two (Legacy) | `WootingKeyboardController` | USB HID | 03eb:ff02 | — | — | not-implemented |
-| Wooting Two HE | `WootingKeyboardController` | USB HID | 31e3:1220 | — | — | not-implemented |
-| Wooting Two HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1230 | — | — | not-implemented |
-| Wooting Two Lekker Edition | `WootingKeyboardController` | USB HID | 31e3:1210 | — | — | not-implemented |
-| Wooting UwU RGB | `WootingKeyboardController` | USB HID | 31e3:1510 | — | — | not-implemented |
+| Wooting 60HE | `WootingKeyboardController` | USB HID | 31e3:1300 | module:wooting-v2 | direct colour | implemented |
+| Wooting 60HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1310 | module:wooting-v2 | direct colour | implemented |
+| Wooting 60HE+ | `WootingKeyboardController` | USB HID | 31e3:1320 | module:wooting-v2 | direct colour | implemented |
+| Wooting 60HEv2 | `WootingKeyboardController` | USB HID | 31e3:1340 | module:wooting-v2 | direct colour | implemented |
+| Wooting 80HE | `WootingKeyboardController` | USB HID | 31e3:1400 | module:wooting-v2 | direct colour | implemented |
+| Wooting One | `WootingKeyboardController` | USB HID | 31e3:1100 | module:wooting-v2 | direct colour | implemented |
+| Wooting One (Legacy) | `WootingKeyboardController` | USB HID | 03eb:ff01 | module:wooting-v1 | direct colour | implemented |
+| Wooting Two | `WootingKeyboardController` | USB HID | 31e3:1200 | module:wooting-v2 | direct colour | implemented |
+| Wooting Two (Legacy) | `WootingKeyboardController` | USB HID | 03eb:ff02 | module:wooting-v1 | direct colour | implemented |
+| Wooting Two HE | `WootingKeyboardController` | USB HID | 31e3:1220 | module:wooting-v2 | direct colour | implemented |
+| Wooting Two HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1230 | module:wooting-v2 | direct colour | implemented |
+| Wooting Two Lekker Edition | `WootingKeyboardController` | USB HID | 31e3:1210 | module:wooting-v2 | direct colour | implemented |
+| Wooting UwU RGB | `WootingKeyboardController` | USB HID | 31e3:1510 | module:wooting-v2 | direct colour | implemented |
 | JSAUX RGB Docking Station | `WushiController` | USB HID | 306f:1234 | — | — | not-implemented |
 | XPG Summoner Gaming Keyboard | `XPGSummonerKeyboardController` | USB HID | 125f:9418 | module:xpg-summoner-keyboard | direct colour | implemented |
 | Yeelight | `YeelightController` | other (network/serial/OS) | dynamic | — | — | not-implemented |

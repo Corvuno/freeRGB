@@ -1,0 +1,1 @@
+{"id":"wooting-v2","name":"Wooting keyboards (V2 HID usage page 0x1337) USB HID Controller","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["Wooting"],"devices":11,"detectors":33,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

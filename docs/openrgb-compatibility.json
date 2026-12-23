@@ -3406,10 +3406,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:007f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master CK550 V2",
@@ -3428,10 +3428,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01a9",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-gd160-desk",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master GM27-FQS ARGB Monitor",
@@ -3439,10 +3439,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01bb",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-argb-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master GM34-CWQ ARGB Monitor",
@@ -3450,10 +3450,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01bf",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-argb-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MasterKeys Pro L",
@@ -3461,10 +3461,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:003b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v1",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MasterKeys Pro L White",
@@ -3472,10 +3472,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0047",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v1",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MasterKeys Pro S",
@@ -3483,10 +3483,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:003c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v1",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MK730",
@@ -3527,10 +3527,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0065",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MM711",
@@ -3538,10 +3538,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0101",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MM712",
@@ -3560,10 +3560,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0141",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MM730",
@@ -3571,10 +3571,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0165",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MP750 Large",
@@ -3582,10 +3582,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "2516:0107",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MP750 Medium",
@@ -3593,10 +3593,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "2516:0105",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master MP750 XL",
@@ -3604,10 +3604,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "2516:0109",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master Radeon RX 6000 GPU",
@@ -3648,10 +3648,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0157",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master SK620 White",
@@ -3659,10 +3659,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0159",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master SK622 Black",
@@ -3670,10 +3670,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0149",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master SK622 White",
@@ -3681,10 +3681,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:014b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master SK630",
@@ -3714,10 +3714,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:015d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master SK653",
@@ -3725,10 +3725,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01ab",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-keyboard-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master Small ARGB",
@@ -23107,10 +23107,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1300",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting 60HE (ARM)",
@@ -23118,10 +23118,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1310",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting 60HE+",
@@ -23129,10 +23129,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1320",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting 60HEv2",
@@ -23140,10 +23140,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1340",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting 80HE",
@@ -23151,10 +23151,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1400",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting One",
@@ -23162,10 +23162,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1100",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting One (Legacy)",
@@ -23173,10 +23173,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_P",
    "ids": "03eb:ff01",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v1",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting Two",
@@ -23184,10 +23184,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1200",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting Two (Legacy)",
@@ -23195,10 +23195,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_P",
    "ids": "03eb:ff02",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v1",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting Two HE",
@@ -23206,10 +23206,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1220",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting Two HE (ARM)",
@@ -23217,10 +23217,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1230",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting Two Lekker Edition",
@@ -23228,10 +23228,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1210",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting UwU RGB",
@@ -23239,10 +23239,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_WOOTING_DETECTOR",
    "ids": "31e3:1510",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wooting-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "JSAUX RGB Docking Station",

@@ -1,0 +1,1 @@
+{"id":"coolermaster-keyboard-v2","name":"Cooler Master SK620, SK622, SK652, SK653 and CK552 keyboards USB HID Controller","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["Cooler Master"],"devices":7,"detectors":7,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}
