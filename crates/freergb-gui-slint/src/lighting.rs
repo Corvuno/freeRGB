@@ -391,7 +391,6 @@ pub fn installed_spec(status: &Value, id: &str) -> Option<EffectSpec> {
     })
 }
 
-/// A `#rrggbb` preview colour of a package.
 /// A typed code like `#4400b9`, with or without the `#`.
 pub fn parse_hex(text: &str) -> Option<slint::Color> {
     let text = text.trim();
@@ -407,6 +406,7 @@ pub fn parse_hex(text: &str) -> Option<slint::Color> {
     ))
 }
 
+/// A `#rrggbb` preview colour of a package.
 pub fn hex_color(hex: Option<&str>) -> slint::Color {
     let v = hex
         .and_then(|h| u32::from_str_radix(h.strip_prefix('#')?, 16).ok())
