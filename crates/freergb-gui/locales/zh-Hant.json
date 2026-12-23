@@ -1260,7 +1260,6 @@
   "mainboardRgb.hint": "設定主機板燈光接頭",
   "mainboardRgb.type": "接頭類型",
   "mainboardRgb.canvas": "畫布 (0-1)",
-  "mainboardRgb.balance": "色彩平衡",
   "mainboardRgb.test": "測試 RGB (6 秒)",
   "mainboardRgb.help": "測試前請先儲存。測試時紅色、綠色與藍色各顯示兩秒，然後恢復燈效。畫布矩形會取樣共用燈效。類型描述所連接的接頭；無法改變其電壓。MSI 固定區域會保留其回報的 LED 數量。",
   "mainboardRgb.argb": "5 V ARGB",

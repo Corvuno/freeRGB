@@ -21,6 +21,10 @@ const MAX_NAME: usize = 40;
 pub const MAX_PARTS: usize = 24;
 /// How long `light` shows a run of LEDs.
 const LIGHT_TIME: Duration = Duration::from_secs(8);
+/// How long all headers show `COMPARE` after a change of the colour balance.
+const COMPARE_TIME: Duration = Duration::from_secs(6);
+/// Blue with some red: a wrong mixture shows at once.
+const COMPARE: freergb_core::Rgb = freergb_core::Rgb::new(68, 0, 185);
 /// Common ARGB fan LED counts offered as presets.
 pub const FAN_PRESETS: [u16; 4] = [8, 12, 16, 18];
 
@@ -51,39 +55,42 @@ pub struct Header {
 }
 
 /// Percent of red, green and blue.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Balance {
-    pub red: u8,
-    pub green: u8,
-    pub blue: u8,
+    pub red: f32,
+    pub green: f32,
+    pub blue: f32,
 }
 
 impl Default for Balance {
     fn default() -> Self {
         Self {
-            red: 100,
-            green: 100,
-            blue: 100,
+            red: 100.0,
+            green: 100.0,
+            blue: 100.0,
         }
     }
 }
 
 impl Balance {
     fn is_valid(self) -> bool {
-        [self.red, self.green, self.blue].iter().all(|v| *v <= 100)
+        [self.red, self.green, self.blue]
+            .iter()
+            .all(|v| (0.0..=100.0).contains(v))
     }
     /// Changes the mixture and keeps the strongest channel as strong as it was,
     /// so pure colours stay as they are.
     fn apply(self, color: freergb_core::Rgb) -> freergb_core::Rgb {
-        let shares = [self.red, self.green, self.blue].map(u32::from);
-        let mut parts = color.to_array().map(u32::from);
-        let strongest = parts.iter().copied().max().unwrap_or(0);
-        for (part, share) in parts.iter_mut().zip(shares) {
-            *part *= share;
+        let strongest = |v: [f32; 3]| v[0].max(v[1]).max(v[2]);
+        let old = color.to_array().map(f32::from);
+        let new = [old[0] * self.red, old[1] * self.green, old[2] * self.blue];
+        let top = strongest(new);
+        if top <= 0.0 {
+            return freergb_core::Rgb::BLACK;
         }
-        let top = parts.iter().copied().max().unwrap_or(0).max(1);
-        let [r, g, b] = parts.map(|part| ((part * strongest + top / 2) / top) as u8);
+        let scale = strongest(old) / top;
+        let [r, g, b] = new.map(|v| (v * scale).round() as u8);
         freergb_core::Rgb::new(r, g, b)
     }
 }
@@ -449,6 +456,8 @@ pub struct MainboardRgb {
     reports: BTreeMap<String, ReportCell>,
     test: Option<(String, usize, std::time::Instant)>,
     light: Option<Light>,
+    /// When a colour balance last changed.
+    compare: Option<Instant>,
 }
 
 impl MainboardRgb {
@@ -645,6 +654,7 @@ impl MainboardRgb {
             .light
             .as_ref()
             .filter(|l| l.key == key && l.since.elapsed() < LIGHT_TIME);
+        let comparing = self.compare.is_some_and(|t| t.elapsed() < COMPARE_TIME);
         for (i, header) in headers.iter().enumerate() {
             if header.leds == 0 {
                 continue;
@@ -680,6 +690,9 @@ impl MainboardRgb {
                         *color = c;
                     }
                 }
+                if comparing {
+                    *color = COMPARE;
+                }
                 if self
                     .test
                     .as_ref()
@@ -708,6 +721,28 @@ impl MainboardRgb {
         }
     }
 
+    /// Stores the balance of one header. All headers show one steady purple
+    /// meanwhile, so that the part can be compared with the others.
+    pub fn set_balance(
+        &mut self,
+        key: &str,
+        header: usize,
+        balance: Balance,
+    ) -> Result<(), String> {
+        let mut next = self.settings.clone();
+        let target = next
+            .controllers
+            .get_mut(key)
+            .and_then(|h| h.get_mut(header));
+        let Some(target) = target.filter(|h| h.leds > 0) else {
+            return Err("Save the header before changing its colours".into());
+        };
+        target.balance = balance;
+        self.store(next)?;
+        self.compare = Some(Instant::now());
+        Ok(())
+    }
+
     /// Balances the finished colours of each header, right before they are sent.
     /// The preview of the app keeps the colours that were chosen.
     pub fn balance(
@@ -729,8 +764,9 @@ impl MainboardRgb {
             let mut balance = header.balance;
             // `apply` already put the channels of other boards in wire order.
             if !key.starts_with("0b05:") {
-                let shares = freergb_core::Rgb::new(balance.red, balance.green, balance.blue);
-                let [red, green, blue] = header.order.bytes(shares);
+                let shares = [balance.red, balance.green, balance.blue];
+                let places = header.order.bytes(freergb_core::Rgb::new(0, 1, 2));
+                let [red, green, blue] = places.map(|i| shares[usize::from(i)]);
                 balance = Balance { red, green, blue };
             }
             if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
@@ -934,9 +970,9 @@ mod tests {
                 name: Some("Front".into()),
                 order: ColorOrder::Grb,
                 balance: Balance {
-                    red: 20,
-                    green: 50,
-                    blue: 100,
+                    red: 20.0,
+                    green: 50.0,
+                    blue: 100.0,
                 },
                 ..Header::default()
             }],
@@ -951,6 +987,44 @@ mod tests {
         let sent = Rgb::new(50, 20, 200);
         let plain = Rgb::new(100, 100, 200);
         assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
+    }
+
+    #[test]
+    fn changing_a_balance_shows_the_same_purple_on_every_header() {
+        use freergb_core::{Frame, LedLayout, Rgb};
+        let mut board = MainboardRgb::default();
+        let key = "0b05:19af";
+        let blue = Balance {
+            red: 10.0,
+            ..Balance::default()
+        };
+        assert!(board.set_balance(key, 0, blue).is_err(), "nothing is saved");
+        let mut settings = Settings::default();
+        let header = Header {
+            leds: 1,
+            ..Header::default()
+        };
+        settings
+            .controllers
+            .insert(key.into(), vec![header.clone(), header]);
+        board.save(settings).unwrap();
+        board.set_balance(key, 1, blue).unwrap();
+        assert!(board.set_balance(key, 2, blue).is_err());
+        let mut layout = LedLayout::strip(2);
+        for (i, led) in layout.leds.iter_mut().enumerate() {
+            led.name = format!("5V ARGB header {} LED 1", i + 1);
+        }
+        let mut frame = Frame::solid(2, Rgb::GREEN);
+        let show = |board: &MainboardRgb, frame: &mut Frame| {
+            board.apply(key, &layout, |_, _, _| Some(Rgb::GREEN), frame);
+            board.balance(key, &layout, frame);
+        };
+        show(&board, &mut frame);
+        assert_eq!(frame.colors(), &[COMPARE, Rgb::new(7, 0, 185)]);
+        board.compare = Some(Instant::now() - COMPARE_TIME);
+        let mut frame = Frame::solid(2, Rgb::GREEN);
+        show(&board, &mut frame);
+        assert_eq!(frame.colors(), &[Rgb::GREEN, Rgb::GREEN]);
     }
 
     #[test]
@@ -977,13 +1051,13 @@ mod tests {
             }
         };
         let half = Balance {
-            red: 70,
-            green: 50,
-            blue: 100,
+            red: 70.0,
+            green: 50.0,
+            blue: 100.0,
         };
         assert!(!with(Balance::default()).rewires(&with(half)));
         assert!(with(half).validate().is_ok());
-        assert!(with(Balance { red: 101, ..half }).validate().is_err());
+        assert!(with(Balance { red: 101.0, ..half }).validate().is_err());
         let stored = serde_json::to_string(&with(Balance::default())).unwrap();
         assert!(
             !stored.contains("balance"),

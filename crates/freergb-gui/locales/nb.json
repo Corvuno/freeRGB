@@ -1277,7 +1277,6 @@
   "mainboardRgb.hint": "Sett opp belysningsheadere på hovedkortet",
   "mainboardRgb.type": "Headertype",
   "mainboardRgb.canvas": "Lerret (0-1)",
-  "mainboardRgb.balance": "Fargebalanse",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Lagre før testing. Testen viser rødt, grønt og blått i to sekunder hver, og gjenopptar deretter effektene. Lerretrektangler sampler den delte effekten. Type beskriver den tilkoblede headeren; den kan ikke endre spenningen. MSI faste soner beholder sine rapporterte LED-antall.",
   "mainboardRgb.argb": "5 V ARGB",

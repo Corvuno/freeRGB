@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Configurează headerele de iluminare ale plăcii de bază",
   "mainboardRgb.type": "Tip header",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Balans de culoare",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Salvează înainte de testare. Testul afișează roșu, verde și albastru câte două secunde fiecare, apoi reia efectele. Dreptunghiurile Canvas eșantionează efectul partajat. Tipul descrie headerul conectat; nu poate schimba tensiunea acestuia. Zonele fixe MSI păstrează numărul raportat de LED-uri.",
   "mainboardRgb.argb": "5 V ARGB",

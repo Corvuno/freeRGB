@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Iestatīt mātesplates apgaismojuma pieslēgvietas",
   "mainboardRgb.type": "Pieslēgvietas tips",
   "mainboardRgb.canvas": "Audekls (0-1)",
-  "mainboardRgb.balance": "Krāsu balanss",
   "mainboardRgb.test": "Pārbaudīt RGB (6 s)",
   "mainboardRgb.help": "Pirms pārbaudes saglabājiet. Pārbaude rāda sarkanu, zaļu un zilu krāsu pa divām sekundēm katrai, pēc tam atjauno efektus. Audekla taisnstūri ņem paraugu no koplietotā efekta. Tips apraksta pieslēgto pieslēgvietu; tas nevar mainīt spriegumu. MSI fiksētās zonas saglabā ziņoto LED skaitu.",
   "mainboardRgb.argb": "5 V ARGB",

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "மதர்போர்ட் விளக்கு ஹெடர்களை அமைக்கவும்",
   "mainboardRgb.type": "ஹெடர் வகை",
   "mainboardRgb.canvas": "கேன்வஸ் (0-1)",
-  "mainboardRgb.balance": "நிறச் சமநிலை",
   "mainboardRgb.test": "RGB சோதனை (6 s)",
   "mainboardRgb.help": "சோதிப்பதற்கு முன் சேமிக்கவும். சோதனையானது சிவப்பு, பச்சை மற்றும் நீலத்தை தலா இரண்டு வினாடிகள் காட்டும், பின்னர் விளைவுகளைத் தொடரும். கேன்வஸ் செவ்வகங்கள் பகிரப்பட்ட விளைவை மாதிரி எடுக்கின்றன. வகை என்பது இணைக்கப்பட்ட ஹெடரை விவரிக்கிறது; அது அதன் மின்னழுத்தத்தை மாற்ற முடியாது. MSI fixed zones retain their reported LED counts.",
   "mainboardRgb.argb": "5 V ARGB",

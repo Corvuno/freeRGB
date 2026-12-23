@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Configurer les connecteurs d'éclairage de la carte mère",
   "mainboardRgb.type": "Type de connecteur",
   "mainboardRgb.canvas": "Canevas (0-1)",
-  "mainboardRgb.balance": "Balance des couleurs",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Enregistrez avant de tester. Le test affiche le rouge, le vert et le bleu pendant deux secondes chacun, puis reprend les effets. Les rectangles du canevas échantillonnent l'effet partagé. Le type décrit le connecteur connecté ; il ne peut pas modifier sa tension. Les zones fixes MSI conservent le nombre de LED signalé.",
   "mainboardRgb.argb": "5 V ARGB",

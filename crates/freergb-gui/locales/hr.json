@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Postavi zaglavlja osvjetljenja matične ploče",
   "mainboardRgb.type": "Vrsta zaglavlja",
   "mainboardRgb.canvas": "Platno (0-1)",
-  "mainboardRgb.balance": "Ravnoteža boja",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Spremite prije testiranja. Test prikazuje crvenu, zelenu i plavu boju po dvije sekunde, zatim nastavlja efekte. Pravokutnici platna uzorkuju zajednički efekt. Vrsta opisuje spojeno zaglavlje; ne može promijeniti njegov napon. MSI fiksne zone zadržavaju prijavljeni broj LED-ica.",
   "mainboardRgb.argb": "5 V ARGB",

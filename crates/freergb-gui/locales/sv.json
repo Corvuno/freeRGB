@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Ställ in moderkortets belysningshuvuden",
   "mainboardRgb.type": "Huvudtyp",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Färgbalans",
   "mainboardRgb.test": "Testa RGB (6 s)",
   "mainboardRgb.help": "Spara innan test. Testet visar rött, grönt och blått i två sekunder vardera, sedan återupptas effekterna. Canvas-rektanglar samplar den delade effekten. Typen beskriver det anslutna huvudet; den kan inte ändra dess spänning. MSI:s fasta zoner behåller sina rapporterade LED-antal.",
   "mainboardRgb.argb": "5 V ARGB",

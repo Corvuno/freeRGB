@@ -1229,7 +1229,6 @@
   "mainboardRgb.hint": "设置主板灯光接口",
   "mainboardRgb.type": "接口类型",
   "mainboardRgb.canvas": "画布 (0-1)",
-  "mainboardRgb.balance": "色彩平衡",
   "mainboardRgb.test": "测试 RGB (6 s)",
   "mainboardRgb.help": "测试前请先保存。测试时红、绿、蓝各显示两秒，然后恢复效果。画布矩形采样共享效果。类型描述已连接的接口；无法更改其电压。MSI 固定区域保留其报告的 LED 数量。",
   "mainboardRgb.argb": "5 V ARGB",

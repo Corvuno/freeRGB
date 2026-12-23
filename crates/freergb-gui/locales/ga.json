@@ -1260,7 +1260,6 @@
   "mainboardRgb.hint": "Socraigh ceangaltáin solais máthairbhoird",
   "mainboardRgb.type": "Cineál ceangaltáin",
   "mainboardRgb.canvas": "Canbhás (0-1)",
-  "mainboardRgb.balance": "Cothromaíocht datha",
   "mainboardRgb.test": "Tástáil RGB (6 s)",
   "mainboardRgb.help": "Sábháil roimh thástáil. Taispeánann an tástáil dearg, glas agus gorm ar feadh dhá shoicind gach ceann, ansin atosaíonn na héifeachtaí. Samplálann dronuilleoga canbháis an héifeacht chomhroinnte. Déanann an cineál cur síos ar an gceangaltán ceangailte; ní féidir leis a voltas a athrú. Coinníonn limistéir shocraigh MSI a líon tuairiscithe LEDanna.",
   "mainboardRgb.argb": "5 V ARGB",

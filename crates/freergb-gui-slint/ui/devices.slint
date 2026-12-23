@@ -159,6 +159,8 @@ component DeviceCard inherits Card {
             VerticalLayout { alignment: center; Icon { source: Icons.sun-dim; color: Theme.muted-foreground; } }
             slider := Slider {
                 label: Tr.t("lighting.brightness");
+                // Above 100 % lifts dark colours.
+                maximum: 2;
                 value: root.data.brightness;
                 value-text: Math.round(self.value * 100) + " %";
                 changed(v) => { Devices.set-brightness(root.data.id, v); }

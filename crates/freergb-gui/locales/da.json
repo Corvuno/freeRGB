@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Opsæt bundkortets lys-headere",
   "mainboardRgb.type": "Headertype",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Farvebalance",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Gem før test. Testen viser rød, grøn og blå i to sekunder hver, hvorefter effekterne genoptages. Canvas-rektangler repræsenterer den delte effekt. Type angiver den tilsluttede header; den kan ikke ændre spænding. MSI's faste zoner beholder deres rapporterede LED-antal.",
   "mainboardRgb.argb": "5 V ARGB",

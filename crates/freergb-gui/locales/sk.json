@@ -1255,7 +1255,6 @@
   "mainboardRgb.hint": "Nastavenie svetelných konektorov základnej dosky",
   "mainboardRgb.type": "Typ konektora",
   "mainboardRgb.canvas": "Plátno (0-1)",
-  "mainboardRgb.balance": "Vyváženie farieb",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Pred testovaním uložte. Test zobrazí červenú, zelenú a modrú po dve sekundy, potom obnoví efekty. Obdĺžniky na plátne vzorkujú zdieľaný efekt. Typ opisuje pripojený konektor; nemôže zmeniť jeho napätie. Pevné zóny MSI si ponechajú nahlásené počty LED.",
   "mainboardRgb.argb": "5 V ARGB",

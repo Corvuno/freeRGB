@@ -1282,7 +1282,6 @@
   "mainboardRgb.hint": "Configureu les capçaleres d'il·luminació de la placa mare",
   "mainboardRgb.type": "Tipus de capçalera",
   "mainboardRgb.canvas": "Llenç (0-1)",
-  "mainboardRgb.balance": "Balanç de color",
   "mainboardRgb.test": "Prova RGB (6 s)",
   "mainboardRgb.help": "Deseu abans de provar. La prova mostra vermell, verd i blau durant dos segons cadascun i després reprèn els efectes. Els rectangles del llenç mostregen l'efecte compartit. El tipus descriu la capçalera connectada; no pot canviar-ne la tensió. Les zones fixes de MSI mantenen els recomptes de LED indicats.",
   "mainboardRgb.argb": "5 V ARGB",

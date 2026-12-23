@@ -1255,7 +1255,6 @@
   "mainboardRgb.hint": "Pagrindinės plokštės apšvietimo jungčių nustatymas",
   "mainboardRgb.type": "Jungties tipas",
   "mainboardRgb.canvas": "Drobė (0-1)",
-  "mainboardRgb.balance": "Spalvų balansas",
   "mainboardRgb.test": "Testuoti RGB (6 s)",
   "mainboardRgb.help": "Prieš testavimą išsaugokite. Testas po dvi sekundes rodo raudoną, žalią ir mėlyną spalvą, tada tęsia efektus. Drobės stačiakampiai naudoja bendrą efektą. Tipas apibūdina prijungtą jungtį; jis negali pakeisti jos įtampos. MSI fiksuotos zonos išlaiko praneštą LED skaičių.",
   "mainboardRgb.argb": "5 V ARGB",

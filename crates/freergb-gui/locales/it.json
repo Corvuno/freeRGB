@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Configura i connettori di illuminazione della scheda madre",
   "mainboardRgb.type": "Tipo connettore",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Bilanciamento colore",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Salva prima di eseguire il test. Il test mostra rosso, verde e blu per due secondi ciascuno, poi riprende gli effetti. I rettangoli del canvas campionano l'effetto condiviso. Il tipo descrive il connettore collegato; non può modificare la sua tensione. Le zone fisse MSI mantengono il numero di LED segnalato.",
   "mainboardRgb.argb": "5 V ARGB",

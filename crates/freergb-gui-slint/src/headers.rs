@@ -428,6 +428,8 @@ struct State {
     typed: HashMap<(String, usize, usize), String>,
     /// Headers with the expert settings open.
     open: Vec<(String, usize)>,
+    /// Headers that show red, green and blue below the hue.
+    fine: Vec<(String, usize)>,
     saving: bool,
 }
 
@@ -542,7 +544,22 @@ pub fn init(ctx: &Ctx) {
     });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_balance(move |key, i, channel, percent| {
-        set_balance(&c, &p, &key, i as usize, channel as usize, percent)
+        let (view, i) = (c.slice("mainboard_rgb"), i as usize);
+        let mut values = balance(&view["settings"]["controllers"][key.as_str()][i]);
+        if let Some(value) = values.get_mut(channel as usize) {
+            *value = percent;
+            set_balance(&c, &p, &key, i, values);
+        }
+    });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_set_tone(move |key, i, tone| set_balance(&c, &p, &key, i as usize, from_tone(tone)));
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_toggle_fine(move |key, i| {
+        toggle(
+            &mut p.state.borrow_mut().fine,
+            (key.to_string(), i as usize),
+        );
+        show(&c, &p);
     });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_fallback(move |key, i, mode| {
@@ -574,16 +591,10 @@ pub fn init(ctx: &Ctx) {
     });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_toggle_advanced(move |key, i| {
-        {
-            let mut state = p.state.borrow_mut();
-            let entry = (key.to_string(), i as usize);
-            match state.open.iter().position(|o| *o == entry) {
-                Some(at) => {
-                    state.open.remove(at);
-                }
-                None => state.open.push(entry),
-            }
-        }
+        toggle(
+            &mut p.state.borrow_mut().open,
+            (key.to_string(), i as usize),
+        );
         show(&c, &p);
     });
     let (c, p) = (ctx.clone(), page.clone());
@@ -667,40 +678,57 @@ fn max_leds(ctx: &Ctx) -> u64 {
         .unwrap_or(512)
 }
 
+fn toggle(list: &mut Vec<(String, usize)>, entry: (String, usize)) {
+    match list.iter().position(|e| *e == entry) {
+        Some(at) => {
+            list.remove(at);
+        }
+        None => list.push(entry),
+    }
+}
+
 const CHANNELS: [&str; 3] = ["red", "green", "blue"];
+/// Percent that is left at either end of the hue slider.
+const LEAST: f32 = 1.0;
 
 /// Percent of red, green and blue that the header gets.
 fn balance(header: &Value) -> [f32; 3] {
     CHANNELS.map(|c| header["balance"][c].as_f64().unwrap_or(100.0) as f32)
 }
 
-fn change_balance(settings: &mut Value, key: &str, index: usize, channel: usize, percent: f32) {
-    let header = header_mut(settings, key, index);
-    let mut values = balance(&Value::Object(header.clone()));
-    values[channel] = percent.round().clamp(0.0, 100.0);
-    if values == [100.0; 3] {
-        header.remove("balance");
+/// The balance for a place on the hue slider. Equal steps multiply, because
+/// that is how the mixture changes to the eye.
+fn from_tone(tone: f32) -> [f32; 3] {
+    let way = ((tone - 50.0) / 50.0).clamp(-1.0, 1.0);
+    let share = 100.0 * (LEAST / 100.0).powf(way.abs());
+    let share = (share * 100.0).round() / 100.0;
+    if way >= 0.0 {
+        [share, share, 100.0]
     } else {
-        let [red, green, blue] = values.map(|v| v as u8);
-        header.insert(
-            "balance".into(),
-            json!({ "red": red, "green": green, "blue": blue }),
-        );
+        [100.0, 100.0, share]
     }
+}
+
+/// The place on the hue slider that comes closest to a balance.
+fn to_tone([red, green, blue]: [f32; 3]) -> f32 {
+    let warm = (red.max(LEAST) * green.max(LEAST)).sqrt();
+    let way = (warm / blue.max(LEAST)).ln() / (LEAST / 100.0).ln();
+    50.0 + 50.0 * way.clamp(-1.0, 1.0)
 }
 
 /// Goes to the lights at once: the right value is found by looking at them.
 /// Other changes that wait for Save stay as they are.
-fn set_balance(ctx: &Ctx, page: &Page, key: &str, index: usize, channel: usize, percent: f32) {
-    let mut settings = ctx.slice("mainboard_rgb")["settings"].clone();
-    if channel >= CHANNELS.len() || !settings.is_object() {
-        return;
-    }
-    change_balance(&mut settings, key, index, channel, percent);
+fn set_balance(ctx: &Ctx, page: &Page, key: &str, index: usize, values: [f32; 3]) {
+    let [red, green, blue] = values.map(|v| (f64::from(v) * 100.0).round() / 100.0);
+    let balance = json!({ "red": red, "green": green, "blue": blue });
     if let Some(draft) = &mut page.state.borrow_mut().draft {
-        change_balance(draft, key, index, channel, percent);
+        header_mut(draft, key, index).insert("balance".into(), balance.clone());
     }
-    ctx.act("mainboard_rgb.save", json!({ "settings": settings }), "");
+    ctx.act(
+        "mainboard_rgb.balance",
+        json!({ "key": key, "header": index, "balance": balance }),
+        "",
+    );
 }
 
 /// Applies one change to the draft and redraws.
@@ -833,6 +861,8 @@ fn show(ctx: &Ctx, page: &Page) {
                         red: balance(header)[0],
                         green: balance(header)[1],
                         blue: balance(header)[2],
+                        tone: to_tone(balance(header)),
+                        fine: state.fine.contains(&(c.key.clone(), i)),
                         has_fallback: c.key.starts_with("0b05:"),
                         fallback: match header["fallback"]["mode"].as_str() {
                             Some("off") => 1,
@@ -924,18 +954,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_neutral_balance_is_not_stored() {
-        let mut settings = json!({"controllers": {"0b05:19af": [{"leds": 34}]}});
-        let before = settings.clone();
-        change_balance(&mut settings, "0b05:19af", 0, 1, 49.6);
-        let header = &settings["controllers"]["0b05:19af"][0];
-        assert_eq!(
-            header["balance"],
-            json!({"red": 100, "green": 50, "blue": 100})
-        );
-        assert_eq!(balance(header), [100.0, 50.0, 100.0]);
-        change_balance(&mut settings, "0b05:19af", 0, 1, 100.0);
-        assert_eq!(settings, before);
+    fn the_hue_slider_goes_from_warm_over_neutral_to_blue() {
+        assert_eq!(from_tone(0.0), [100.0, 100.0, 1.0]);
+        assert_eq!(from_tone(50.0), [100.0; 3]);
+        assert_eq!(from_tone(75.0), [10.0, 10.0, 100.0]);
+        assert_eq!(from_tone(100.0), [1.0, 1.0, 100.0]);
+        for tone in [0.0, 12.5, 50.0, 67.5, 100.0] {
+            assert!((to_tone(from_tone(tone)) - tone).abs() < 0.5, "{tone}");
+        }
+        let kit = to_tone(balance(
+            &json!({"balance": {"red": 20, "green": 20, "blue": 100}}),
+        ));
+        assert!((kit - 67.5).abs() < 0.5, "{kit}");
     }
 
     #[test]

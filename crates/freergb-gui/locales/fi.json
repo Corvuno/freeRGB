@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Aseta emolevyn valoheaderit",
   "mainboardRgb.type": "Headerin tyyppi",
   "mainboardRgb.canvas": "Kangas (0-1)",
-  "mainboardRgb.balance": "Väritasapaino",
   "mainboardRgb.test": "Testaa RGB (6 s)",
   "mainboardRgb.help": "Tallenna ennen testausta. Testi näyttää punaista, vihreää ja sinistä kaksi sekuntia kukin, jonka jälkeen tehosteet jatkuvat. Kankaan suorakulmiot näytteistävät jaettua tehostetta. Tyyppi kuvaa liitettyä headeria; se ei voi muuttaa jännitettä. MSI:n kiinteät alueet säilyttävät ilmoitetut LED-määrät.",
   "mainboardRgb.argb": "5 V ARGB",

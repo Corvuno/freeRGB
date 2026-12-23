@@ -1250,7 +1250,6 @@
   "mainboardRgb.hint": "Configura los conectores de iluminación de la placa base",
   "mainboardRgb.type": "Tipo de conector",
   "mainboardRgb.canvas": "Lienzo (0-1)",
-  "mainboardRgb.balance": "Balance de color",
   "mainboardRgb.test": "Probar RGB (6 s)",
   "mainboardRgb.help": "Guarda antes de probar. La prueba muestra rojo, verde y azul durante dos segundos cada uno y luego reanuda los efectos. Los rectángulos del lienzo muestrean el efecto compartido. El tipo describe el conector conectado; no puede cambiar su voltaje. Las zonas fijas de MSI conservan los recuentos de LED reportados.",
   "mainboardRgb.argb": "5 V ARGB",

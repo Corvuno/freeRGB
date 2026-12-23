@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "マザーボードのLEDヘッダーを設定",
   "mainboardRgb.type": "ヘッダータイプ",
   "mainboardRgb.canvas": "キャンバス (0-1)",
-  "mainboardRgb.balance": "カラーバランス",
   "mainboardRgb.test": "RGBをテスト (6秒)",
   "mainboardRgb.help": "テスト前に保存してください。テストでは2秒ずつ赤、緑、青を表示し、その後エフェクトを再開します。キャンバスの長方形は共有エフェクトをサンプリングします。種類は接続されたヘッダーを表します。電圧は変更できません。MSIの固定ゾーンは報告されたLED数を保持します。",
   "mainboardRgb.argb": "5 V ARGB",

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Siapkan header pencahayaan motherboard",
   "mainboardRgb.type": "Jenis header",
   "mainboardRgb.canvas": "Kanvas (0-1)",
-  "mainboardRgb.balance": "Keseimbangan warna",
   "mainboardRgb.test": "Tes RGB (6 s)",
   "mainboardRgb.help": "Simpan sebelum pengujian. Pengujian menampilkan merah, hijau, dan biru selama dua detik masing-masing, lalu melanjutkan efek. Persegi kanvas mengambil sampel efek bersama. Jenis menjelaskan header yang terhubung; tidak dapat mengubah voltasenya. Zona tetap MSI mempertahankan jumlah LED yang dilaporkan.",
   "mainboardRgb.argb": "5 V ARGB",

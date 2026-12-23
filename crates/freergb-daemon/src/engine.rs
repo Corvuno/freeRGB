@@ -9,7 +9,7 @@
 
 use crate::device_effects::{self, Assignments, DeviceEffects, Needs, Running};
 use crate::state;
-use freergb_core::{Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region};
+use freergb_core::{Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region, MAX_BOOST};
 use freergb_device_api::{DeviceId, DeviceInfo, DeviceStatus, RgbDevice};
 use freergb_effects::{Effect, EffectSpec};
 use freergb_plugins::{Access, Manifest, ProcessDevice};
@@ -1525,9 +1525,9 @@ impl Engine {
         true
     }
 
-    /// Sets one device's brightness (0..=1). Returns `false` if no such device.
+    /// Sets one device's brightness (0..=2, above 1 lifts dark colours). Returns `false` if no such device.
     pub fn set_device_brightness(&mut self, id: &str, b: f32) -> bool {
-        let b = b.clamp(0.0, 1.0);
+        let b = b.clamp(0.0, MAX_BOOST);
         let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
             return false;
         };

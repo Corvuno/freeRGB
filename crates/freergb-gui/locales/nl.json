@@ -1270,7 +1270,6 @@
   "mainboardRgb.hint": "Motherboard-verlichtingsheaders instellen",
   "mainboardRgb.type": "Headertype",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Kleurbalans",
   "mainboardRgb.test": "RGB testen (6 s)",
   "mainboardRgb.help": "Opslaan voor het testen. De test toont twee seconden lang rood, groen en blauw, waarna de effecten worden hervat. Canvas-rechthoeken nemen een sample van het gedeelde effect. Type beschrijft de aangesloten header; deze kan de spanning niet wijzigen. MSI-vaste zones behouden hun gerapporteerde aantal leds.",
   "mainboardRgb.argb": "5 V ARGB",

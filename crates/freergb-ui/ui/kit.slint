@@ -317,6 +317,10 @@ export component Slider inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> label;
     in property <string> value-text: Math.round(value * 100) / 100;
+    // A track in colours that say what each end does, instead of a filled one.
+    in property <bool> tinted;
+    in property <brush> tint;
+    out property <bool> dragging: touch.pressed;
     // `changed` fires while dragging, `released` once at the end.
     callback changed(float);
     callback released(float);
@@ -349,9 +353,9 @@ export component Slider inherits Rectangle {
         height: 6px;
         y: (parent.height - self.height) / 2;
         border-radius: 3px;
-        background: Theme.accent;
+        background: root.tinted ? root.tint : Theme.accent;
         clip: true;
-        Rectangle {
+        if !root.tinted: Rectangle {
             x: 0;
             width: thumb.x + thumb.width / 2;
             background: Theme.primary;

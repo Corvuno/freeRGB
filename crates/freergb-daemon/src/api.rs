@@ -766,6 +766,13 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             lock(engine).mainboard_rgb.light(key.to_owned(), header, start, count).map_err(invalid_params)?;
             Ok(json!(true))
         })(),
+        "mainboard_rgb.balance" => serde_json::from_value::<HeaderBalance>(params.clone())
+            .map_err(invalid_params)
+            .and_then(|p| {
+                let mut engine = lock(engine);
+                engine.mainboard_rgb.set_balance(&p.key, p.header, p.balance).map_err(invalid_params)?;
+                Ok(json!(true))
+            }),
         "mainboard_rgb.place" => serde_json::from_value::<PartPlace>(params.clone())
             .map_err(invalid_params)
             .and_then(|p| {
@@ -1206,7 +1213,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             let value = params
                 .get("value")
                 .and_then(Value::as_f64)
-                .filter(|v| (0.0..=1.0).contains(v));
+                .filter(|v| (0.0..=2.0).contains(v));
             match (id, value) {
                 (Some(id), Some(v)) => {
                     if lock(engine).set_device_brightness(id, v as f32) {
@@ -1216,7 +1223,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                     }
                 }
                 _ => Err(invalid_params(
-                    "expected {\"id\": \"…\", \"value\": 0.0..=1.0}",
+                    "expected {\"id\": \"…\", \"value\": 0.0..=2.0}",
                 )),
             }
         }
@@ -2205,6 +2212,14 @@ mod tests {
 }
 
 /// Device ids opened by motherboard RGB adapters (`hid:vvvv:pppp:serial`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeaderBalance {
+    key: String,
+    header: usize,
+    balance: crate::mainboard_rgb::Balance,
+}
+
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PartPlace {

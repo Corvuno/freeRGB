@@ -130,12 +130,16 @@ impl Hsv {
     }
 }
 
+/// Highest brightness of a single device.
+pub const MAX_BOOST: f32 = 2.0;
+
 /// Per-device output correction applied after effects are rendered.
 ///
 /// Order: per-channel gain (white balance) → global brightness → gamma.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ColorCorrection {
-    /// Global brightness `0..=1`.
+    /// Brightness `0..=1`; up to [`MAX_BOOST`] lifts colours that are not at
+    /// full brightness, without changing their hue.
     pub brightness: f32,
     /// Per-channel gain `0..=1` for white balance.
     pub gain: [f32; 3],
@@ -155,7 +159,10 @@ impl Default for ColorCorrection {
 
 impl ColorCorrection {
     pub fn apply(&self, c: Rgb) -> Rgb {
-        let b = self.brightness.clamp(0.0, 1.0);
+        let strongest = f32::from(c.r.max(c.g).max(c.b).max(1));
+        let b = self.brightness.clamp(0.0, MAX_BOOST);
+        // Only as far as the strongest channel can go.
+        let b = b.min((255.0 / strongest).max(1.0));
         let ch = |v: u8, gain: f32| {
             let lin = f32::from(v) / 255.0 * gain.clamp(0.0, 1.0) * b;
             let out = if (self.gamma - 1.0).abs() < f32::EPSILON {
@@ -223,6 +230,18 @@ mod tests {
         assert_eq!(Rgb::WHITE.scaled(2.0), Rgb::WHITE);
         assert_eq!(Rgb::BLACK.lerp(Rgb::WHITE, 0.5), Rgb::new(128, 128, 128));
         assert_eq!(Rgb::RED.lerp(Rgb::BLUE, 1.0), Rgb::BLUE);
+    }
+
+    #[test]
+    fn a_boost_keeps_the_hue_and_stops_at_full_brightness() {
+        let boost = ColorCorrection {
+            brightness: 1.5,
+            ..Default::default()
+        };
+        assert_eq!(boost.apply(Rgb::new(20, 0, 40)), Rgb::new(30, 0, 60));
+        assert_eq!(boost.apply(Rgb::new(100, 0, 200)), Rgb::new(128, 0, 255));
+        assert_eq!(boost.apply(Rgb::WHITE), Rgb::WHITE);
+        assert_eq!(boost.apply(Rgb::BLACK), Rgb::BLACK);
     }
 
     #[test]

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Sediakan pengepala pencahayaan papan induk",
   "mainboardRgb.type": "Jenis pengepala",
   "mainboardRgb.canvas": "Kanvas (0-1)",
-  "mainboardRgb.balance": "Imbangan warna",
   "mainboardRgb.test": "Uji RGB (6 s)",
   "mainboardRgb.help": "Simpan sebelum menguji. Ujian menunjukkan merah, hijau dan biru selama dua saat setiap satu, kemudian menyambung semula kesan. Segi empat tepat kanvas menyampel kesan kongsi. Jenis menerangkan pengepala yang disambung; ia tidak boleh menukar voltannya. Zon tetap MSI mengekalkan jumlah LED yang dilaporkan.",
   "mainboardRgb.argb": "5 V ARGB",

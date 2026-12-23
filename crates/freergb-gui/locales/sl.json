@@ -1255,7 +1255,6 @@
   "mainboardRgb.hint": "Nastavite osvetlitvene konektorje matične plošče",
   "mainboardRgb.type": "Vrsta konektorja",
   "mainboardRgb.canvas": "Platno (0-1)",
-  "mainboardRgb.balance": "Ravnovesje barv",
   "mainboardRgb.test": "Preizkus RGB (6 s)",
   "mainboardRgb.help": "Pred preizkusom shranite. Preizkus prikaže rdečo, zeleno in modro barvo po dve sekundi vsako, nato nadaljuje učinke. Pravokotniki na platnu vzorčijo skupni učinek. Vrsta opisuje priključeni konektor; njegove napetosti ne more spremeniti. Fiksne cone MSI ohranijo navedeno število LED.",
   "mainboardRgb.argb": "5 V ARGB",

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Anakart aydınlatma başlıklarını ayarla",
   "mainboardRgb.type": "Başlık türü",
   "mainboardRgb.canvas": "Tuval (0-1)",
-  "mainboardRgb.balance": "Renk dengesi",
   "mainboardRgb.test": "RGB testi (6 s)",
   "mainboardRgb.help": "Test etmeden önce kaydedin. Test her renk için iki saniye boyunca kırmızı, yeşil ve maviyi gösterir, ardından efektleri devam ettirir. Tuval dikdörtgenleri paylaşılan efekten örnek alır. Tür, bağlı başlığı tanımlar; voltajını değiştiremez. MSI sabit bölgeler bildirilen LED sayılarını korur.",
   "mainboardRgb.argb": "5 V ARGB",

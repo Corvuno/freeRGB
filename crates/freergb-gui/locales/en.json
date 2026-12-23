@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Set up motherboard lighting headers",
   "mainboardRgb.type": "Header type",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Colour balance",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Save before testing. The test shows red, green and blue for two seconds each, then resumes effects. Canvas rectangles sample the shared effect. Type describes the connected header; it cannot change its voltage. MSI fixed zones retain their reported LED counts.",
   "mainboardRgb.argb": "5 V ARGB",

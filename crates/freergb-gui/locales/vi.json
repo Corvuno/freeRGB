@@ -1270,7 +1270,6 @@
   "mainboardRgb.hint": "Thiết lập header LED bo mạch chủ",
   "mainboardRgb.type": "Loại header",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Cân bằng màu",
   "mainboardRgb.test": "Kiểm tra RGB (6 s)",
   "mainboardRgb.help": "Lưu trước khi kiểm tra. Kiểm tra hiển thị đỏ, xanh lục và xanh lam mỗi màu hai giây, sau đó tiếp tục hiệu ứng. Các hình chữ nhật canvas lấy mẫu hiệu ứng chung. Loại mô tả header đã kết nối; không thể thay đổi điện áp của nó. Các vùng cố định của MSI giữ số lượng LED đã báo cáo.",
   "mainboardRgb.argb": "5 V ARGB",

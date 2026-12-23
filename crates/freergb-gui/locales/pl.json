@@ -1285,7 +1285,6 @@
   "mainboardRgb.hint": "Skonfiguruj złącza oświetlenia płyty głównej",
   "mainboardRgb.type": "Typ złącza",
   "mainboardRgb.canvas": "Płótno (0-1)",
-  "mainboardRgb.balance": "Balans kolorów",
   "mainboardRgb.test": "Test RGB (6 s)",
   "mainboardRgb.help": "Zapisz przed testem. Test wyświetla czerwony, zielony i niebieski przez dwie sekundy każdy, a następnie wznawia efekty. Prostokąty płótna próbkują współdzielony efekt. Typ opisuje podłączone złącze; nie może zmienić jego napięcia. Stałe strefy MSI zachowują zgłoszoną liczbę diod LED.",
   "mainboardRgb.argb": "5 V ARGB",

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Seadista emaplaadi valgustuspäised",
   "mainboardRgb.type": "Päise tüüp",
   "mainboardRgb.canvas": "Lõuend (0-1)",
-  "mainboardRgb.balance": "Värvitasakaal",
   "mainboardRgb.test": "Testi RGB (6 s)",
   "mainboardRgb.help": "Salvesta enne testimist. Test näitab punast, rohelist ja sinist kaks sekundit kummagi kohta, seejärel jätkab efekte. Lõuendi ristkülikud võtavad proovi ühisest efektist. Tüüp kirjeldab ühendatud päist; see ei saa selle pinget muuta. MSI fikseeritud tsoonid säilitavad oma teatatud LED-ide arvu.",
   "mainboardRgb.argb": "5 V ARGB",

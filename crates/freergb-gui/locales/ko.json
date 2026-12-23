@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "메인보드 조명 헤더 설정",
   "mainboardRgb.type": "헤더 유형",
   "mainboardRgb.canvas": "캔버스 (0-1)",
-  "mainboardRgb.balance": "색상 균형",
   "mainboardRgb.test": "RGB 테스트 (6 s)",
   "mainboardRgb.help": "테스트 전에 저장하세요. 테스트는 빨강, 녹색, 파랑을 각각 2초씩 표시한 뒤 효과로 돌아갑니다. 캔버스 사각형은 공유 효과를 샘플링합니다. 유형은 연결된 헤더를 설명하며 전압은 변경할 수 없습니다. MSI 고정 영역은 보고된 LED 개수를 유지합니다.",
   "mainboardRgb.argb": "5 V ARGB",

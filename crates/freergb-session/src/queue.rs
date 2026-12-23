@@ -31,6 +31,7 @@ pub const ALLOWED: &[&str] = &[
     "mainboard_rgb.test",
     "mainboard_rgb.light",
     "mainboard_rgb.place",
+    "mainboard_rgb.balance",
     "network.set",
     "cooling.providers.list",
     "cooling.channels.list",
@@ -172,6 +173,7 @@ fn is_setter(method: &str) -> bool {
             | "devices.set_brightness"
             | "devices.set_gamma"
             | "device_effects.set"
+            | "mainboard_rgb.balance"
     )
 }
 
@@ -210,7 +212,7 @@ pub struct Job {
 /// Whether two values of the same setter are for the same device and zone. A
 /// job that defines the LEDs of a zone is only replaced by one that does too.
 fn same_target(a: &Value, b: &Value) -> bool {
-    ["id", "zone", "leds"]
+    ["id", "zone", "leds", "key", "header"]
         .iter()
         .all(|key| a.get(key) == b.get(key))
 }

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Mainboard-Beleuchtungsanschlüsse einrichten",
   "mainboardRgb.type": "Anschlusstyp",
   "mainboardRgb.canvas": "Leinwand (0-1)",
-  "mainboardRgb.balance": "Farbbalance",
   "mainboardRgb.test": "RGB testen (6 s)",
   "mainboardRgb.help": "Vor dem Test speichern. Rot, Grün und Blau erscheinen je zwei Sekunden, danach läuft der Effekt weiter. Leinwand-Rechtecke nutzen den gemeinsamen Effekt. Der Typ beschreibt den Anschluss und ändert seine Spannung nicht. Feste MSI-Zonen behalten ihre gemeldete LED-Anzahl.",
   "mainboardRgb.argb": "5 V ARGB",

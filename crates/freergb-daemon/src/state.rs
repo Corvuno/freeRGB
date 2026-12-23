@@ -60,9 +60,9 @@ impl State {
             || self
                 .device_brightness
                 .values()
-                .any(|v| !(0.0..=1.0).contains(v))
+                .any(|v| !(0.0..=freergb_core::MAX_BOOST).contains(v))
         {
-            return Err("brightness must be finite and in 0..=1".into());
+            return Err("brightness must be finite and in 0..=1, or 0..=2 for a device".into());
         }
         if (self.device_gamma.values()).any(|v| !(MIN_GAMMA..=MAX_GAMMA).contains(v)) {
             return Err(format!("colour depth must be in {MIN_GAMMA}..={MAX_GAMMA}"));

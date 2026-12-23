@@ -1277,7 +1277,6 @@
   "mainboardRgb.hint": "Sanidi heda za mwanga za ubao mkuu",
   "mainboardRgb.type": "Aina ya heda",
   "mainboardRgb.canvas": "Kanavasi (0-1)",
-  "mainboardRgb.balance": "Uwiano wa rangi",
   "mainboardRgb.test": "Jaribu RGB (6 s)",
   "mainboardRgb.help": "Hifadhi kabla ya kujaribu. Jaribio linaonyesha nyekundu, kijani na bluu kwa sekunde mbili kila moja, kisha linaendelea na madhara. Mstatili wa kanavasi huchukua sampuli ya madhara yaliyoshirikiwa. Aina inaeleza heda iliyounganishwa; haiwezi kubadilisha voltaji yake. Maeneo ya kudumu ya MSI yahifadhi idadi ya LED iliyotangazwa.",
   "mainboardRgb.argb": "5 V ARGB",

@@ -824,7 +824,6 @@
   "mainboardRgb.hint": "I-set up ang mga header ng ilaw ng motherboard",
   "mainboardRgb.type": "Uri ng Header",
   "mainboardRgb.canvas": "Canvas (0-1)",
-  "mainboardRgb.balance": "Balanse ng kulay",
   "mainboardRgb.test": "Subukan ang RGB (6 s)",
   "mainboardRgb.help": "I-save bago subukan. Ang pagsubok ay nagpapakita ng pula, berde at asul nang dalawang segundo bawat isa, pagkatapos ay ipagpapatuloy ang mga epekto. Ang mga rectangle ng Canvas ay kumukuha ng sample mula sa pinagsasaluhang epekto. Inilalarawan ng Uri ang nakakonektang header; hindi nito mababago ang boltahe nito. Pinananatili ng mga fixed zone ng MSI ang kanilang naulat na bilang ng LED.",
   "mainboardRgb.argb": "5 V ARGB",

@@ -1245,7 +1245,6 @@
   "mainboardRgb.hint": "Alaplapi világítási fejlécek beállítása",
   "mainboardRgb.type": "Fejléc típusa",
   "mainboardRgb.canvas": "Vászon (0-1)",
-  "mainboardRgb.balance": "Színegyensúly",
   "mainboardRgb.test": "RGB teszt (6 s)",
   "mainboardRgb.help": "Mentés tesztelés előtt. A teszt két másodpercig mutatja a piros, zöld és kék színt, majd folytatja az effekteket. A vászon téglalapok a közös effektet mintavételezik. A típus a csatlakoztatott fejlécet írja le; nem változtathatja a feszültséget. Az MSI rögzített zónái megtartják a jelentett LED-számaikat.",
   "mainboardRgb.argb": "5 V ARGB",
