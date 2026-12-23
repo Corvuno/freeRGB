@@ -127,6 +127,7 @@ members = [
     "modules/coolermaster-argb",
     "modules/hyperx-alloy-origins",
     "modules/hyperx-alloy-origins-core",
+    "modules/hyperx-alloy-origins-60-65",
     "modules/hyperx-microphone",
     "modules/hyperx-microphone-v2",
     "modules/thermaltake-poseidon-z-rgb",
