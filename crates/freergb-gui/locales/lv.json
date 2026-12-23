@@ -663,7 +663,7 @@
   "lighting.target.whole": "Visa ierīce",
   "lighting.target.follows": "Spīd tāpat kā visas ierīces. Izvēlieties efektu, kas attiecas tikai uz šo.",
   "lighting.target.reset": "Noņemt atsevišķo efektu",
-  "lighting.target.exceptions": "Ierīces ar savu efektu: {count}. Tās to saglabā, kad šeit izvēlaties citu.",
+  "lighting.target.exceptions": "Ierīces ar savu efektu: {count}",
   "lighting.target.same": "Visur tas pats efekts",
   "lighting.target.flow": "Plūst pāri visām ierīcēm",
   "lighting.hint.sound": "Reaģē uz skaņu",

@@ -665,7 +665,7 @@
   "lighting.target.whole": "Всё устройство",
   "lighting.target.follows": "Светится как все устройства. Выберите эффект, который будет действовать только здесь.",
   "lighting.target.reset": "Убрать собственный эффект",
-  "lighting.target.exceptions": "Устройства с собственным эффектом: {count}. Они сохранят его, если выбрать здесь другой.",
+  "lighting.target.exceptions": "Устройства с собственным эффектом: {count}",
   "lighting.target.same": "Везде один эффект",
   "lighting.target.flow": "Переливаться по всем устройствам",
   "lighting.hint.sound": "Реагирует на звук",

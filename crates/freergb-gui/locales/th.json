@@ -661,7 +661,7 @@
   "lighting.target.whole": "ทั้งอุปกรณ์",
   "lighting.target.follows": "ส่องสว่างเหมือนอุปกรณ์ทั้งหมด เลือกเอฟเฟ็กต์เพื่อใช้เฉพาะที่นี่",
   "lighting.target.reset": "ลบเอฟเฟ็กต์เฉพาะ",
-  "lighting.target.exceptions": "อุปกรณ์ที่มีเอฟเฟ็กต์ของตัวเอง: {count} จะยังคงเดิมเมื่อคุณเลือกแบบอื่นที่นี่",
+  "lighting.target.exceptions": "อุปกรณ์ที่มีเอฟเฟ็กต์ของตัวเอง: {count}",
   "lighting.target.same": "ใช้เอฟเฟ็กต์เดียวกันทั้งหมด",
   "lighting.target.flow": "ไหลผ่านอุปกรณ์ทั้งหมด",
   "lighting.hint.sound": "ตอบสนองต่อเสียง",

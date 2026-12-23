@@ -661,7 +661,7 @@
   "lighting.target.whole": "Ολόκληρη η συσκευή",
   "lighting.target.follows": "Φωτίζει όπως όλες οι συσκευές. Επιλέξτε ένα εφέ που θα ισχύει μόνο εδώ.",
   "lighting.target.reset": "Κατάργηση δικού της εφέ",
-  "lighting.target.exceptions": "Συσκευές με δικό τους εφέ: {count}. Το διατηρούν όταν επιλέγετε άλλο εδώ.",
+  "lighting.target.exceptions": "Συσκευές με δικό τους εφέ: {count}",
   "lighting.target.same": "Ίδιο εφέ παντού",
   "lighting.target.flow": "Ροή σε όλες τις συσκευές",
   "lighting.hint.sound": "Αντιδρά στον ήχο",

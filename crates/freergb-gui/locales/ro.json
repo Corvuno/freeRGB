@@ -661,7 +661,7 @@
   "lighting.target.whole": "Întregul dispozitiv",
   "lighting.target.follows": "Luminează ca toate dispozitivele. Alege un efect care se aplică doar aici.",
   "lighting.target.reset": "Elimină efectul propriu",
-  "lighting.target.exceptions": "Dispozitive cu efect propriu: {count}. Îl păstrează când alegi altul aici.",
+  "lighting.target.exceptions": "Dispozitive cu efect propriu: {count}",
   "lighting.target.same": "Același efect peste tot",
   "lighting.target.flow": "Curge peste toate dispozitivele",
   "lighting.hint.sound": "Reacționează la sunet",

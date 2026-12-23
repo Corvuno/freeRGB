@@ -663,7 +663,7 @@
   "lighting.target.whole": "முழு சாதனம்",
   "lighting.target.follows": "எல்லா சாதனங்களையும் போல ஒளிர்கிறது. இங்கு மட்டும் பயன்படுத்த ஒரு விளைவைத் தேர்ந்தெடுக்கவும்.",
   "lighting.target.reset": "தனி விளைவை அகற்று",
-  "lighting.target.exceptions": "தனி விளைவுள்ள சாதனங்கள்: {count}. இங்கு வேறொன்றைத் தேர்ந்தெடுத்தாலும் அவை அதை வைத்திருக்கும்.",
+  "lighting.target.exceptions": "தனி விளைவுள்ள சாதனங்கள்: {count}",
   "lighting.target.same": "எங்கும் ஒரே விளைவு",
   "lighting.target.flow": "எல்லா சாதனங்களிலும் பாயச் செய்",
   "lighting.hint.sound": "ஒலிக்கு பிரதிபலிக்கிறது",

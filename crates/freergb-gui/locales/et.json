@@ -661,7 +661,7 @@
   "lighting.target.whole": "Kogu seade",
   "lighting.target.follows": "Valgustab nagu kõik seadmed. Vali efekt, mis kehtib ainult siin.",
   "lighting.target.reset": "Eemalda oma efekt",
-  "lighting.target.exceptions": "Oma efektiga seadmeid: {count}. Need säilitavad selle, kui valid siin teise.",
+  "lighting.target.exceptions": "Oma efektiga seadmeid: {count}",
   "lighting.target.same": "Kõikjal sama efekt",
   "lighting.target.flow": "Voogab üle kõigi seadmete",
   "lighting.hint.sound": "Reageerib helile",

@@ -661,7 +661,7 @@
   "lighting.target.whole": "Ceo uređaj",
   "lighting.target.follows": "Svetli kao svi uređaji. Izaberite efekat koji važi samo ovde.",
   "lighting.target.reset": "Ukloni sopstveni efekat",
-  "lighting.target.exceptions": "Uređaji sa sopstvenim efektom: {count}. Zadržavaju ga kada ovde izaberete drugi.",
+  "lighting.target.exceptions": "Uređaji sa sopstvenim efektom: {count}",
   "lighting.target.same": "Isti efekat svuda",
   "lighting.target.flow": "Prelivanje preko svih uređaja",
   "lighting.hint.sound": "Reaguje na zvuk",

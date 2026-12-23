@@ -661,7 +661,7 @@
   "lighting.target.whole": "整個裝置",
   "lighting.target.follows": "與所有裝置的燈光相同。選擇一個僅在此處使用的效果。",
   "lighting.target.reset": "移除單獨效果",
-  "lighting.target.exceptions": "有單獨效果的裝置：{count}。在此選擇其他效果時，它們維持不變。",
+  "lighting.target.exceptions": "有單獨效果的裝置：{count}",
   "lighting.target.same": "全部使用相同效果",
   "lighting.target.flow": "流經所有裝置",
   "lighting.hint.sound": " reacts to sound",

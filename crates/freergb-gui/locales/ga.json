@@ -670,7 +670,7 @@
   "lighting.target.whole": "An gléas iomlán",
   "lighting.target.follows": "Lasann sé mar gach gléas. Roghnaigh maisíocht le húsáid anseo amháin.",
   "lighting.target.reset": "Bain an mhaisíocht féin",
-  "lighting.target.exceptions": "Gléasanna lena maisíocht féin: {count}. Coinníonn siad í nuair a roghnaíonn tú ceann eile anseo.",
+  "lighting.target.exceptions": "Gléasanna lena maisíocht féin: {count}",
   "lighting.target.same": "An mhaisíocht chéanna i ngach áit",
   "lighting.target.flow": "Sruthaigh thar gach gléas",
   "lighting.hint.sound": "Freagraíonn do fhuaim",

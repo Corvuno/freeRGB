@@ -276,7 +276,8 @@ Supported controllers are detected and opened at startup like any other device.
   reported count/type rather than offering a count the module cannot honour.
   Names, colour order, test pattern and canvas mapping remain editable.
 - `balance` (`red`, `green`, `blue` in percent, default 100) lowers single channels
-  of a header whose LEDs show one of them too strongly. It applies while freeRGB
+  in the mixed colours of a header whose LEDs show one of them too strongly. The
+  strongest channel keeps its value, so pure colours do not change. It applies while freeRGB
   runs and does not reopen the controller.
 - An ARGB header can list its `parts` in the order of the data line: `kind`
   (`fan`, `pump`, `strip`, `card`), `name`, `leds`, `region` and `orientation`

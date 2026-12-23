@@ -661,7 +661,7 @@
   "lighting.target.whole": "デバイス全体",
   "lighting.target.follows": "すべてのデバイスと同じ光り方です。ここだけで使うエフェクトを選んでください。",
   "lighting.target.reset": "個別エフェクトを解除",
-  "lighting.target.exceptions": "個別エフェクトのあるデバイス: {count}。ここで別のエフェクトを選んでも維持されます。",
+  "lighting.target.exceptions": "個別エフェクトのあるデバイス: {count}",
   "lighting.target.same": "すべて同じエフェクトにする",
   "lighting.target.flow": "すべてのデバイスにまたがって流す",
   "lighting.hint.sound": "音に反応",

@@ -954,7 +954,7 @@
   "lighting.target.whole": "మొత్తం పరికరం",
   "lighting.target.follows": "అన్ని పరికరాల్లాగే వెలుగుతుంది. ఇక్కడ మాత్రమే వాడటానికి ఒక ప్రభావాన్ని ఎంచుకోండి.",
   "lighting.target.reset": "సొంత ప్రభావాన్ని తీసివేయి",
-  "lighting.target.exceptions": "సొంత ప్రభావం ఉన్న పరికరాలు: {count}. ఇక్కడ వేరొకటి ఎంచుకున్నా అవి దాన్ని ఉంచుకుంటాయి.",
+  "lighting.target.exceptions": "సొంత ప్రభావం ఉన్న పరికరాలు: {count}",
   "lighting.target.same": "అంతటా ఒకే ప్రభావం",
   "lighting.target.flow": "అన్ని పరికరాల మీదుగా ప్రవహించు",
   "macros.recordingPanel.recordingEndedTheUnsavedBufferWasDiscarded": "రికార్డింగ్ ముగిసింది; సేవ్ చేయని బఫర్ విస్మరించబడింది.",

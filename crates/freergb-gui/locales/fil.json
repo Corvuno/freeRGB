@@ -567,7 +567,7 @@
   "lighting.target.whole": "Buong device",
   "lighting.target.follows": "Umiilaw tulad ng lahat ng device. Pumili ng epekto na dito lang gagamitin.",
   "lighting.target.reset": "Alisin ang sariling epekto",
-  "lighting.target.exceptions": "Mga device na may sariling epekto: {count}. Mananatili ito kahit pumili ka ng iba rito.",
+  "lighting.target.exceptions": "Mga device na may sariling epekto: {count}",
   "lighting.target.same": "Parehong epekto sa lahat",
   "lighting.target.flow": "Padaluyin sa lahat ng device",
   "lighting.hint.sound": "Nagre-react sa tunog",

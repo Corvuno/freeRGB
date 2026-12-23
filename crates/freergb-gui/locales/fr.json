@@ -664,7 +664,7 @@
   "lighting.target.whole": "Appareil entier",
   "lighting.target.follows": "S'éclaire comme tous les appareils. Choisissez un effet à utiliser uniquement ici.",
   "lighting.target.reset": "Supprimer l'effet propre",
-  "lighting.target.exceptions": "Appareils avec leur propre effet : {count}. Ils le gardent quand vous en choisissez un autre ici.",
+  "lighting.target.exceptions": "Appareils avec leur propre effet : {count}",
   "lighting.target.same": "Même effet partout",
   "lighting.target.flow": "Faire défiler sur tous les appareils",
   "lighting.hint.sound": "Réagit au son",

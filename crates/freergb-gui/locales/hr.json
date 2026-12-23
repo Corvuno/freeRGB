@@ -661,7 +661,7 @@
   "lighting.target.whole": "Cijeli uređaj",
   "lighting.target.follows": "Svijetli kao svi uređaji. Odaberite efekt koji vrijedi samo ovdje.",
   "lighting.target.reset": "Ukloni vlastiti efekt",
-  "lighting.target.exceptions": "Uređaji s vlastitim efektom: {count}. Zadržavaju ga kad ovdje odaberete drugi.",
+  "lighting.target.exceptions": "Uređaji s vlastitim efektom: {count}",
   "lighting.target.same": "Isti efekt posvuda",
   "lighting.target.flow": "Prelijevanje preko svih uređaja",
   "lighting.hint.sound": "Reagira na zvuk",

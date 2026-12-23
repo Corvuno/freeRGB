@@ -667,7 +667,7 @@
   "lighting.target.whole": "Celé zařízení",
   "lighting.target.follows": "Svítí jako všechna zařízení. Vyberte efekt, který bude platit jen zde.",
   "lighting.target.reset": "Odebrat vlastní efekt",
-  "lighting.target.exceptions": "Zařízení s vlastním efektem: {count}. Ponechají si ho, když zde vyberete jiný.",
+  "lighting.target.exceptions": "Zařízení s vlastním efektem: {count}",
   "lighting.target.same": "Všude stejný efekt",
   "lighting.target.flow": "Plynule přes všechna zařízení",
   "lighting.hint.sound": "Reaguje na zvuk",

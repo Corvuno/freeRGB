@@ -661,7 +661,7 @@
   "lighting.target.whole": "整个设备",
   "lighting.target.follows": "与所有设备的灯光相同。选择一个仅在此处使用的效果。",
   "lighting.target.reset": "移除单独效果",
-  "lighting.target.exceptions": "有单独效果的设备：{count}。在此选择其他效果时，它们保持不变。",
+  "lighting.target.exceptions": "有单独效果的设备：{count}",
   "lighting.target.same": "全部使用相同效果",
   "lighting.target.flow": "流经所有设备",
   "lighting.hint.sound": "对声音作出反应",

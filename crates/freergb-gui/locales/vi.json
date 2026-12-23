@@ -661,7 +661,7 @@
   "lighting.target.whole": "Toàn bộ thiết bị",
   "lighting.target.follows": "Sáng như tất cả thiết bị. Chọn một hiệu ứng để chỉ dùng tại đây.",
   "lighting.target.reset": "Xoá hiệu ứng riêng",
-  "lighting.target.exceptions": "Thiết bị có hiệu ứng riêng: {count}. Chúng giữ hiệu ứng đó khi bạn chọn hiệu ứng khác ở đây.",
+  "lighting.target.exceptions": "Thiết bị có hiệu ứng riêng: {count}",
   "lighting.target.same": "Cùng một hiệu ứng mọi nơi",
   "lighting.target.flow": "Chảy qua tất cả thiết bị",
   "lighting.hint.sound": "Phản ứng âm thanh",

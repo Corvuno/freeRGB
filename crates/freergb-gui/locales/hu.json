@@ -661,7 +661,7 @@
   "lighting.target.whole": "Teljes eszköz",
   "lighting.target.follows": "Úgy világít, mint az összes eszköz. Válassz egy effektust, amely csak itt érvényes.",
   "lighting.target.reset": "Saját effektus eltávolítása",
-  "lighting.target.exceptions": "Saját effektussal rendelkező eszközök: {count}. Megtartják, ha itt másikat választasz.",
+  "lighting.target.exceptions": "Saját effektussal rendelkező eszközök: {count}",
   "lighting.target.same": "Mindenhol ugyanaz az effektus",
   "lighting.target.flow": "Áramlás az összes eszközön át",
   "lighting.hint.sound": "Hangra reagál",

@@ -661,7 +661,7 @@
   "lighting.target.whole": "Cihazın tamamı",
   "lighting.target.follows": "Tüm cihazlar gibi yanıyor. Yalnızca burada kullanılacak bir efekt seçin.",
   "lighting.target.reset": "Kendi efektini kaldır",
-  "lighting.target.exceptions": "Kendi efekti olan cihazlar: {count}. Burada başka bir efekt seçtiğinizde kendilerininkini korurlar.",
+  "lighting.target.exceptions": "Kendi efekti olan cihazlar: {count}",
   "lighting.target.same": "Her yerde aynı efekt",
   "lighting.target.flow": "Tüm cihazlar boyunca akıt",
   "lighting.hint.sound": "Sese tepki verir",

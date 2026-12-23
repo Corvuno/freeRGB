@@ -661,7 +661,7 @@
   "lighting.target.whole": "Kifaa kizima",
   "lighting.target.follows": "Kinawaka kama vifaa vyote. Chagua madoido ya kutumia hapa pekee.",
   "lighting.target.reset": "Ondoa madoido yake",
-  "lighting.target.exceptions": "Vifaa vyenye madoido yake: {count}. Vinayahifadhi unapochagua mengine hapa.",
+  "lighting.target.exceptions": "Vifaa vyenye madoido yake: {count}",
   "lighting.target.same": "Madoido sawa kila mahali",
   "lighting.target.flow": "Tiririsha kwenye vifaa vyote",
   "lighting.hint.sound": "Reagerar på ljud",

@@ -1793,9 +1793,12 @@ impl Engine {
                     &mut frame,
                 );
             }
-            let frame = frame.corrected(&corr);
+            let mut frame = frame.corrected(&corr);
             if watched {
                 guard(&w.view).shown = Some(frame.clone());
+            }
+            if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
+                self.mainboard_rgb.balance(&key, &layout, &mut frame);
             }
             let (lock, cv) = &*w.slot;
             if guard(lock).replace(frame).is_some() {

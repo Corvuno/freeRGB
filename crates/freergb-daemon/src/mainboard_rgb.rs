@@ -38,7 +38,7 @@ pub struct Header {
     /// Colour byte order of the attached strip.
     #[serde(default, skip_serializing_if = "is_default")]
     pub order: ColorOrder,
-    /// Share of each channel that is sent, for LEDs that show one too strongly.
+    /// Share of each channel in mixed colours, for LEDs that show one too strongly.
     #[serde(default, skip_serializing_if = "is_default")]
     pub balance: Balance,
     /// What the header shows once freeRGB releases it (ASUS Aura only).
@@ -73,14 +73,18 @@ impl Balance {
     fn is_valid(self) -> bool {
         [self.red, self.green, self.blue].iter().all(|v| *v <= 100)
     }
+    /// Changes the mixture and keeps the strongest channel as strong as it was,
+    /// so pure colours stay as they are.
     fn apply(self, color: freergb_core::Rgb) -> freergb_core::Rgb {
-        let part =
-            |value: u8, percent: u8| ((u16::from(value) * u16::from(percent) + 50) / 100) as u8;
-        freergb_core::Rgb::new(
-            part(color.r, self.red),
-            part(color.g, self.green),
-            part(color.b, self.blue),
-        )
+        let shares = [self.red, self.green, self.blue].map(u32::from);
+        let mut parts = color.to_array().map(u32::from);
+        let strongest = parts.iter().copied().max().unwrap_or(0);
+        for (part, share) in parts.iter_mut().zip(shares) {
+            *part *= share;
+        }
+        let top = parts.iter().copied().max().unwrap_or(0).max(1);
+        let [r, g, b] = parts.map(|part| ((part * strongest + top / 2) / top) as u8);
+        freergb_core::Rgb::new(r, g, b)
     }
 }
 
@@ -676,7 +680,6 @@ impl MainboardRgb {
                         *color = c;
                     }
                 }
-                *color = header.balance.apply(*color);
                 if self
                     .test
                     .as_ref()
@@ -700,6 +703,39 @@ impl MainboardRgb {
                 if !key.starts_with("0b05:") {
                     let [r, g, b] = header.order.bytes(*color);
                     *color = Rgb::new(r, g, b);
+                }
+            }
+        }
+    }
+
+    /// Balances the finished colours of each header, right before they are sent.
+    /// The preview of the app keeps the colours that were chosen.
+    pub fn balance(
+        &self,
+        key: &str,
+        layout: &freergb_core::LedLayout,
+        frame: &mut freergb_core::Frame,
+    ) {
+        let Some(headers) = self.settings.controllers.get(key) else {
+            return;
+        };
+        if headers.iter().all(|h| is_default(&h.balance)) {
+            return;
+        }
+        for (header, range) in headers.iter().zip(self.ranges(key, layout, headers)) {
+            let Some((start, count)) = range else {
+                continue;
+            };
+            let mut balance = header.balance;
+            // `apply` already put the channels of other boards in wire order.
+            if !key.starts_with("0b05:") {
+                let shares = freergb_core::Rgb::new(balance.red, balance.green, balance.blue);
+                let [red, green, blue] = header.order.bytes(shares);
+                balance = Balance { red, green, blue };
+            }
+            if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
+                for color in colors {
+                    *color = balance.apply(*color);
                 }
             }
         }
@@ -882,6 +918,42 @@ mod tests {
     }
 
     #[test]
+    fn balance_changes_what_is_sent_to_its_header_only() {
+        use freergb_core::{Frame, LedLayout, Rgb};
+        let mut layout = LedLayout::strip(4);
+        let names = ["12V RGB header 1", "Front LED 1", "Front LED 2", "PCH"];
+        for (led, name) in layout.leds.iter_mut().zip(names) {
+            led.name = name.into();
+        }
+        let mut board = MainboardRgb::default();
+        let mut settings = Settings::default();
+        settings.controllers.insert(
+            "26ce:01a2".into(),
+            vec![Header {
+                leds: 2,
+                name: Some("Front".into()),
+                order: ColorOrder::Grb,
+                balance: Balance {
+                    red: 20,
+                    green: 50,
+                    blue: 100,
+                },
+                ..Header::default()
+            }],
+        );
+        board.save(settings).unwrap();
+        let mut frame = Frame::solid(4, Rgb::new(100, 100, 200));
+        let same = |_, _, _| None;
+        board.apply("26ce:01a2", &layout, same, &mut frame);
+        assert_eq!(frame.colors()[1], Rgb::new(100, 100, 200));
+        board.balance("26ce:01a2", &layout, &mut frame);
+        // Green comes first on this strip.
+        let sent = Rgb::new(50, 20, 200);
+        let plain = Rgb::new(100, 100, 200);
+        assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
+    }
+
+    #[test]
     fn balance_scales_only_its_header_and_needs_no_reopening() {
         let with = |balance| {
             let header = Header {
@@ -917,10 +989,18 @@ mod tests {
             !stored.contains("balance"),
             "older versions refuse unknown fields"
         );
+        let rgb = freergb_core::Rgb::new;
+        assert_eq!(half.apply(rgb(100, 200, 200)), rgb(70, 100, 200));
         assert_eq!(
-            half.apply(freergb_core::Rgb::new(100, 200, 218)),
-            freergb_core::Rgb::new(70, 100, 218)
+            half.apply(rgb(200, 0, 0)),
+            rgb(200, 0, 0),
+            "pure stays pure"
         );
+        assert_eq!(half.apply(rgb(100, 200, 0)), rgb(140, 200, 0));
+        assert_eq!(half.apply(rgb(0, 0, 0)), rgb(0, 0, 0));
+        for v in [rgb(1, 2, 3), rgb(255, 254, 253)] {
+            assert_eq!(Balance::default().apply(v), v);
+        }
     }
 
     #[test]

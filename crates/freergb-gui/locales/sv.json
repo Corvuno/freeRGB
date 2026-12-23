@@ -661,7 +661,7 @@
   "lighting.target.whole": "Hela enheten",
   "lighting.target.follows": "Lyser som alla enheter. Välj en effekt som bara gäller här.",
   "lighting.target.reset": "Ta bort egen effekt",
-  "lighting.target.exceptions": "Enheter med egen effekt: {count}. De behåller den när du väljer en annan här.",
+  "lighting.target.exceptions": "Enheter med egen effekt: {count}",
   "lighting.target.same": "Samma effekt överallt",
   "lighting.target.flow": "Flöda över alla enheter",
   "lighting.hint.sound": "Reagerar på ljud",

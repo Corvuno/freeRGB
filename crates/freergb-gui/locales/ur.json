@@ -661,7 +661,7 @@
   "lighting.target.whole": "پوری ڈیوائس",
   "lighting.target.follows": "تمام ڈیوائسز کی طرح روشن ہے۔ صرف یہاں کے لیے کوئی ایفیکٹ منتخب کریں۔",
   "lighting.target.reset": "اپنا ایفیکٹ ہٹائیں",
-  "lighting.target.exceptions": "اپنے ایفیکٹ والی ڈیوائسز: {count}۔ یہاں دوسرا منتخب کرنے پر بھی وہ اپنا برقرار رکھتی ہیں۔",
+  "lighting.target.exceptions": "اپنے ایفیکٹ والی ڈیوائسز: {count}",
   "lighting.target.same": "ہر جگہ ایک ہی ایفیکٹ",
   "lighting.target.flow": "تمام ڈیوائسز پر بہائیں",
   "lighting.hint.sound": "Reacts to sound",

@@ -661,7 +661,7 @@
   "lighting.target.whole": "کل دستگاه",
   "lighting.target.follows": "مانند همهٔ دستگاه‌ها روشن است. افکتی انتخاب کنید که فقط اینجا اعمال شود.",
   "lighting.target.reset": "حذف افکت اختصاصی",
-  "lighting.target.exceptions": "دستگاه‌های دارای افکت اختصاصی: {count}. با انتخاب افکت دیگر در اینجا، آن را حفظ می‌کنند.",
+  "lighting.target.exceptions": "دستگاه‌های دارای افکت اختصاصی: {count}",
   "lighting.target.same": "افکت یکسان در همه‌جا",
   "lighting.target.flow": "جریان در همهٔ دستگاه‌ها",
   "lighting.hint.sound": "به صدا واکنش نشان می‌دهد",

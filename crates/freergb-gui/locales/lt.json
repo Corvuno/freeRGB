@@ -667,7 +667,7 @@
   "lighting.target.whole": "Visas įrenginys",
   "lighting.target.follows": "Šviečia kaip visi įrenginiai. Pasirinkite efektą, kuris galios tik čia.",
   "lighting.target.reset": "Pašalinti atskirą efektą",
-  "lighting.target.exceptions": "Įrenginiai su atskiru efektu: {count}. Jie jį išlaiko, kai čia pasirenkate kitą.",
+  "lighting.target.exceptions": "Įrenginiai su atskiru efektu: {count}",
   "lighting.target.same": "Visur tas pats efektas",
   "lighting.target.flow": "Tekėti per visus įrenginius",
   "lighting.hint.sound": "Reaguoja į garsą",

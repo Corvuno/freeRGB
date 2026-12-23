@@ -661,7 +661,7 @@
   "lighting.target.whole": "पूरा डिवाइस",
   "lighting.target.follows": "सभी डिवाइस की तरह जलता है। केवल यहाँ के लिए कोई इफेक्ट चुनें।",
   "lighting.target.reset": "अपना इफेक्ट हटाएँ",
-  "lighting.target.exceptions": "अपने इफेक्ट वाले डिवाइस: {count}। यहाँ दूसरा चुनने पर भी वे अपना रखते हैं।",
+  "lighting.target.exceptions": "अपने इफेक्ट वाले डिवाइस: {count}",
   "lighting.target.same": "हर जगह एक ही इफेक्ट",
   "lighting.target.flow": "सभी डिवाइस पर प्रवाहित करें",
   "lighting.hint.sound": "ध्वनि पर प्रतिक्रिया",

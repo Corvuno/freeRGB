@@ -971,8 +971,17 @@ fn send(ctx: &Ctx, state: &Shared, method: &str, params: Value) {
     });
 }
 
-/// Gives the target an effect, or with `None` takes its own one away.
+/// Gives the target an effect, or with `None` takes its own one away. An
+/// effect for all devices also replaces the ones that single devices have.
 fn assign(ctx: &Ctx, state: &Shared, effect: Option<EffectSpec>, span: Span) {
+    let everywhere = {
+        let mut s = state.borrow_mut();
+        let everywhere = s.target.is_none() && effect.is_some() && !s.owns.is_empty();
+        if everywhere {
+            s.owns.clear();
+        }
+        everywhere
+    };
     let (method, params) = {
         let mut guard = state.borrow_mut();
         let s = &mut *guard;
@@ -999,6 +1008,11 @@ fn assign(ctx: &Ctx, state: &Shared, effect: Option<EffectSpec>, span: Span) {
         }
     };
     send(ctx, state, method, params);
+    if everywhere {
+        state.borrow_mut().sync_runs();
+        send(ctx, state, "device_effects.clear", json!({}));
+        show_target(ctx, state);
+    }
 }
 
 /// Another effect for the target. It fills the device or zone, unless the user

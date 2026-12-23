@@ -643,7 +643,7 @@
   "lighting.target.whole": "संपूर्ण उपकरण",
   "lighting.target.follows": "सर्व उपकरणांप्रमाणे उजळते. फक्त येथे वापरण्यासाठी प्रभाव निवडा.",
   "lighting.target.reset": "स्वतःचा प्रभाव काढा",
-  "lighting.target.exceptions": "स्वतःचा प्रभाव असलेली उपकरणे: {count}. येथे दुसरा निवडल्यावरही ती स्वतःचा ठेवतात.",
+  "lighting.target.exceptions": "स्वतःचा प्रभाव असलेली उपकरणे: {count}",
   "lighting.target.same": "सर्वत्र समान प्रभाव",
   "lighting.target.flow": "सर्व उपकरणांवर प्रवाहित करा",
   "lighting.hint.sound": "आवाजाला प्रतिसाद देतो",

@@ -661,7 +661,7 @@
   "lighting.target.whole": "Seluruh peranti",
   "lighting.target.follows": "Menyala seperti semua peranti. Pilih kesan untuk digunakan di sini sahaja.",
   "lighting.target.reset": "Buang kesan sendiri",
-  "lighting.target.exceptions": "Peranti dengan kesan sendiri: {count}. Kesan itu kekal apabila anda memilih yang lain di sini.",
+  "lighting.target.exceptions": "Peranti dengan kesan sendiri: {count}",
   "lighting.target.same": "Kesan sama di semua peranti",
   "lighting.target.flow": "Mengalir merentasi semua peranti",
   "lighting.hint.sound": "Bertindak balas kepada bunyi",

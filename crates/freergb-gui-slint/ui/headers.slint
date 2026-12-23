@@ -72,8 +72,9 @@ component Share inherits SliderField {
     in property <float> percent;
     callback set(float);
     horizontal-stretch: 1;
+    minimum: 5;
     maximum: 100;
-    step: 5;
+    step: 1;
     value-text: Math.round(self.value) + " %";
     init => { self.value = self.percent; }
     changed percent => { self.value = self.percent; }
