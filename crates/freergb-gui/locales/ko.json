@@ -1432,6 +1432,7 @@
   "layout.order.click": "One fan is lit in your computer. Click the same one here.",
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
+  "layout.group.hint": "Ctrl + 클릭하거나 상자를 끌어 여러 부품을 선택하세요. 함께 움직입니다.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

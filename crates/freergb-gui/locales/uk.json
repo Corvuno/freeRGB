@@ -1442,6 +1442,7 @@
   "layout.order.click": "One fan is lit in your computer. Click the same one here.",
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
+  "layout.group.hint": "Виберіть кілька частин за допомогою Ctrl + клацання або обведіть їх рамкою. Вони рухаються разом.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

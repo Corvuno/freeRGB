@@ -71,6 +71,23 @@ pub fn init(ctx: &Ctx) {
             return;
         };
         at.set(Some(Instant::now()));
+        let members = group(&model);
+        if row.marked && members.len() > 1 && (row.w, row.h) == (w, h) {
+            let places: Vec<_> = members.iter().map(|(_, r)| (r.x, r.y, r.w, r.h)).collect();
+            let (dx, dy) = shift(&places, x - row.x, y - row.y);
+            for (i, mut row) in members {
+                (row.x, row.y) = (row.x + dx, row.y + dy);
+                let (id, r) = (row.id.to_string(), fit(row.x, row.y, row.w, row.h));
+                model.set_row_data(i, row);
+                if commit {
+                    put(&c, &id, r);
+                }
+            }
+            if commit {
+                stack_labels(&model);
+            }
+            return;
+        }
         let r = fit(x, y, w, h);
         (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
         let id = row.id.to_string();
@@ -79,6 +96,57 @@ pub fn init(ctx: &Ctx) {
             stack_labels(&model);
             put(&c, &id, r);
         }
+    });
+
+    let (c, model) = (ctx.clone(), places.clone());
+    g.on_mark(move |index, more| {
+        let ui = c.ui();
+        let g = ui.global::<Devices>();
+        mark(&model, index as usize, g.get_picked() as usize, more);
+        // A click that takes one out of the group leaves another one chosen.
+        let members = group(&model);
+        let stays = members.iter().any(|(i, _)| *i == index as usize);
+        g.set_picked(match members.first() {
+            Some((i, _)) if !stays => *i as i32,
+            _ => index,
+        });
+        show_group(&g, &model);
+    });
+    let (c, model) = (ctx.clone(), places.clone());
+    g.on_mark_box(move |x1, y1, x2, y2, more, view| {
+        let ui = c.ui();
+        let g = ui.global::<Devices>();
+        let inside = |row: &DeviceRow| {
+            let (x, y) = (row.x + row.w / 2.0, row.y + row.h / 2.0);
+            (x1.min(x2)..=x1.max(x2)).contains(&x) && (y1.min(y2)..=y1.max(y2)).contains(&y)
+        };
+        let hit =
+            |row: &DeviceRow| (view == 0 || (view == 1) == row.part) && !whole(row) && inside(row);
+        // A keyboard below the fans is not what the box was meant for.
+        let parts = model.iter().any(|row| row.part && hit(&row));
+        let mut first = None;
+        for (i, mut row) in model.iter().enumerate() {
+            let marked = hit(&row) && (row.part || !parts) || more && row.marked;
+            if marked && first.is_none() {
+                first = Some(i);
+            }
+            if row.marked != marked {
+                row.marked = marked;
+                model.set_row_data(i, row);
+            }
+        }
+        if let Some(first) = first {
+            g.set_picked(first as i32);
+        }
+        show_group(&g, &model);
+    });
+    let (c, model) = (ctx.clone(), places.clone());
+    g.on_unmark(move || {
+        for (i, mut row) in group(&model) {
+            row.marked = false;
+            model.set_row_data(i, row);
+        }
+        show_group(&c.ui().global::<Devices>(), &model);
     });
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
@@ -170,6 +238,7 @@ pub fn init(ctx: &Ctx) {
             g.set_fans(next.iter().filter(|r| r.fan).count() as i32);
             g.set_mixed(next.iter().any(|r| r.part) && next.iter().any(|r| !r.part));
             show(&places, next, busy);
+            show_group(&g, &places);
         }
         "layouts" => {
             let names: Vec<SharedString> = value
@@ -200,6 +269,63 @@ fn part_params(id: &str) -> Option<Value> {
         "header": header.parse::<usize>().ok()?,
         "part": part.parse::<usize>().ok()?,
     }))
+}
+
+/// As large as the canvas, so there is nowhere to move it to.
+fn whole(row: &DeviceRow) -> bool {
+    row.w >= 1.0 && row.h >= 1.0
+}
+
+/// The rows that are chosen together.
+fn group(model: &VecModel<DeviceRow>) -> Vec<(usize, DeviceRow)> {
+    model.iter().enumerate().filter(|(_, r)| r.marked).collect()
+}
+
+/// Takes a click on a row. With `more` it joins the others or leaves them.
+/// Without, a row of the group keeps it, so that the group can be dragged.
+fn mark(model: &VecModel<DeviceRow>, index: usize, picked: usize, more: bool) {
+    let alone = group(model).is_empty();
+    let Some(clicked) = model.row_data(index) else {
+        return;
+    };
+    if !more && clicked.marked {
+        return;
+    }
+    for (i, mut row) in model.iter().enumerate() {
+        let marked = if !more {
+            i == index
+        } else if i == index {
+            (!row.marked || alone) && !whole(&row)
+        } else {
+            // The one that was chosen before starts the group.
+            row.marked || alone && i == picked && row.part == clicked.part && !whole(&row)
+        };
+        if row.marked != marked {
+            row.marked = marked;
+            model.set_row_data(i, row);
+        }
+    }
+}
+
+fn show_group(g: &Devices, model: &VecModel<DeviceRow>) {
+    let names: Vec<_> = group(model).into_iter().map(|(_, r)| r.name).collect();
+    g.set_group(if names.len() > 1 {
+        names.join(", ").into()
+    } else {
+        SharedString::new()
+    });
+}
+
+/// How far a group can go, so that all of it stays on the canvas.
+fn shift(places: &[(f32, f32, f32, f32)], dx: f32, dy: f32) -> (f32, f32) {
+    let limit = |d: f32, ends: &[(f32, f32)]| {
+        let low = ends.iter().map(|e| e.0).fold(1.0f32, f32::min);
+        let high = ends.iter().map(|e| e.1).fold(0.0f32, f32::max);
+        d.max(-low).min((1.0 - high).max(0.0))
+    };
+    let across: Vec<_> = places.iter().map(|p| (p.0, p.0 + p.2)).collect();
+    let down: Vec<_> = places.iter().map(|p| (p.1, p.1 + p.3)).collect();
+    (limit(dx, &across), limit(dy, &down))
 }
 
 /// Sends the new place of a device or part.
@@ -582,6 +708,7 @@ fn row(device: &Value) -> DeviceRow {
         fan: false,
         ring: false,
         taken: false,
+        marked: false,
         dots: ModelRc::default(),
         kind: kind.into(),
         status: t(status).into(),
@@ -632,6 +759,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
         };
         new.slot = old.slot;
         new.taken = old.taken;
+        new.marked = old.marked;
         if busy {
             // Do not pull a slider or rectangle back while the user moves it.
             new.brightness = old.brightness;
@@ -757,6 +885,47 @@ fn show_setup(ctx: &Ctx, status: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_group_stops_at_the_edge_and_keeps_its_spacing() {
+        let places = [(0.1, 0.2, 0.2, 0.2), (0.5, 0.6, 0.3, 0.2)];
+        let near = |a: (f32, f32), b: (f32, f32)| {
+            assert!(
+                (a.0 - b.0).abs() < 1e-5 && (a.1 - b.1).abs() < 1e-5,
+                "{a:?}"
+            );
+        };
+        near(shift(&places, 0.1, -0.1), (0.1, -0.1));
+        near(shift(&places, 0.9, 0.9), (0.2, 0.2));
+        near(shift(&places, -0.9, -0.9), (-0.1, -0.2));
+    }
+
+    #[test]
+    fn clicks_make_a_group_and_take_it_apart() {
+        let row = |part| DeviceRow {
+            part,
+            ..DeviceRow::default()
+        };
+        let model = VecModel::from(vec![row(false), row(true), row(true), row(true)]);
+        let marked = || group(&model).iter().map(|(i, _)| *i).collect::<Vec<_>>();
+        mark(&model, 1, 0, false);
+        assert_eq!(marked(), [1]);
+        mark(&model, 3, 1, true);
+        assert_eq!(marked(), [1, 3]);
+        // Taking hold of a member keeps the group.
+        mark(&model, 1, 3, false);
+        assert_eq!(marked(), [1, 3]);
+        mark(&model, 3, 1, true);
+        assert_eq!(marked(), [1]);
+        mark(&model, 2, 1, false);
+        assert_eq!(marked(), [2]);
+        let model = VecModel::from(vec![row(false), row(true), row(true)]);
+        mark(&model, 2, 1, true);
+        assert_eq!(group(&model).len(), 2, "the chosen one joins");
+        let model = VecModel::from(vec![row(false), row(true), row(true)]);
+        mark(&model, 2, 0, true);
+        assert_eq!(group(&model).len(), 1, "a keyboard does not join fans");
+    }
 
     #[test]
     fn regions_stay_on_the_canvas() {

@@ -1432,6 +1432,7 @@
   "layout.order.click": "Er brandt één ventilator in je computer. Klik dezelfde hier aan.",
   "layout.order.start": "Volgorde vinden",
   "layout.order.done": "Elke ventilator staat op zijn plek",
+  "layout.group.hint": "Kies meerdere onderdelen met Ctrl + klik of sleep er een kader omheen. Ze bewegen samen.",
   "mainboardRgb.parts.up": "Eerder op de kabel",
   "mainboardRgb.parts.down": "Later op de kabel",
   "mainboardRgb.parts.remove": "Verwijderen",
