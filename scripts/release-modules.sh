@@ -73,6 +73,7 @@ pack() {
     "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
       --target "$target" --executable "$exe" --devices "$out/devices.json" \
       --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
+      --file packaging/modules/THIRD_PARTY_NOTICES.md \
       "${probe[@]}" \
       --out "$out/freergb-module-$id-$(version "$id")-$target.zip"
   done
@@ -86,7 +87,7 @@ source_archives() {
   for id in "$@"; do
     archive=$out/freergb-module-$id-$(version "$id")-source.zip
     local paths=(--path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json
-      --path .cargo/config.toml --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
+      --path .cargo/config.toml --path LICENSE-MIT --path LICENSE-APACHE --path packaging/modules/THIRD_PARTY_NOTICES.md --path crates/freergb-core --path crates/freergb-module-api
       --path "modules/$id" --path scripts/openrgb)
     # razer-keyboard builds on the tables and reports of razer-chroma.
     if [ "$id" = razer-keyboard ]; then paths+=(--path modules/razer-chroma); fi

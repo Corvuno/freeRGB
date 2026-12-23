@@ -480,6 +480,7 @@ target/release/freergb-module-razer-chroma --list-devices > devices.json
 $T pack --id razer-chroma --version 0.1.0 --family razer-chroma --license GPL-2.0-or-later \
   --target x86_64-pc-windows-msvc --executable target/release/freergb-module-razer-chroma.exe \
   --devices devices.json --file modules/razer-chroma/COPYING --file modules/razer-chroma/PROVENANCE.md \
+  --file packaging/modules/THIRD_PARTY_NOTICES.md \
   --out out/freergb-module-razer-chroma-0.1.0-x86_64-pc-windows-msvc.zip
 $T source --root . --manifest modules/razer-chroma/source-workspace.toml --path Cargo.lock \
   --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api \
@@ -554,7 +555,9 @@ Every binary package is listed together with its source archive in the signed
 catalog and uploaded next to it; the archive contains the module, the shared
 crates it builds against, a standalone workspace manifest, `Cargo.lock`, the
 generator script and the license files. Each package contains `COPYING`
-(GPL text) and `PROVENANCE.md`. Binaries are not bit-for-bit reproducible
+(GPL text), `PROVENANCE.md` and `THIRD_PARTY_NOTICES.md` (licences of the Rust
+crates linked into the modules, from `scripts/gen-notices.py`; packages published
+before 2026-12-24 get it with their next version). Binaries are not bit-for-bit reproducible
 across build directories (embedded paths); the archive is the complete
 corresponding source either way.
 

@@ -56,7 +56,7 @@ Recorded as owner decisions; not legal approval. Details: `RELEASE_SCOPE.md`.
 - Release scope D7 accepted: public beta, binaries plus source, online/telemetry/download counting off. Untested hardware features stay included but are listed as "untested" in release notes and the support matrix.
 - Known gaps accepted: no installer clean-machine test, no real-app visual pass, no screenshots.
 - No code-signing certificate and no CI for this release; local gates only.
-- Website: no Impressum planned (private, non-commercial). Whether a provider-identification duty applies to a worldwide website of a private person is an open lawyer question. External requests are removed (self-hosted fonts; GitHub release fetch only if documented) and a short privacy note page is added.
+- Website (superseded, see 2026-12-23 below): no Impressum planned (private, non-commercial). Whether a provider-identification duty applies to a worldwide website of a private person is an open lawyer question. External requests are removed (self-hosted fonts; GitHub release fetch only if documented) and a short privacy note page is added.
 
 ## Owner answer, module release (2026-12-22)
 
@@ -70,3 +70,17 @@ Recorded as an owner decision; not legal approval.
   are clear and its simulated packets match the upstream source byte for byte.
 - `steelseries` stays locked (origin not established for part of its code).
 - All of them are tested in simulation only.
+
+## Updates (2026-12-23)
+
+- Owner decision: freeRGB stays free of charge for good ("es bleibt definitiv
+  kostenlos"). This confirms D1 and liability requirement 1.
+- State, not a new decision: the website links to the owner's legal notice and privacy
+  policy at leotrax3d.dev, so the November entry "no Impressum planned" is out of date.
+- State: requests for module source go to the GitHub issue tracker
+  (`SOURCE_OFFER.md`). This was an engineering choice so that no private contact data is
+  published; the owner can name another contact.
+- Engineering decision (project coordinator, not the owner; can be reverted): the
+  SteelSeries Apex part that goes back to unlicensed SignalRGB plugins was removed from
+  `modules/steelseries`. The module stays locked.
+- Current overview: [STATUS_2026-12-23.md](STATUS_2026-12-23.md).

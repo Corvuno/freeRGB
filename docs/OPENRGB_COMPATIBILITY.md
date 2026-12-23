@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
+hardware-verified: 2, implemented: 914, blocked: 1, not-implemented: 1225.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 928 | 0 | 245 |
+| USB HID | 1175 | 2 | 914 | 0 | 259 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -202,7 +202,7 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | `SkyloongController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `SonyGamepadController` | USB HID | 5 | 0 | 5 | 0 | 0 | module:sony-gamepad |
 | `SRGBmodsController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
-| `SteelSeriesController` | USB HID | 76 | 0 | 76 | 0 | 0 | module:steelseries |
+| `SteelSeriesController` | USB HID | 76 | 0 | 62 | 0 | 14 | module:steelseries |
 | `StreamDeckController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `TecknetController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:tecknet |
 | `TForceXtreemController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
@@ -2207,21 +2207,21 @@ hardware-verified: 2, implemented: 928, blocked: 1, not-implemented: 1211.
 | SteelSeries Apex 3 | `SteelSeriesController` | USB HID | 1038:161a | module:steelseries | direct colour | implemented |
 | SteelSeries Apex 3 TKL | `SteelSeriesController` | USB HID | 1038:1622 | module:steelseries | direct colour | implemented |
 | SteelSeries Apex 350 | `SteelSeriesController` | USB HID | 1038:1206 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex 5 | `SteelSeriesController` | USB HID | 1038:161c | module:steelseries | direct colour | implemented |
-| SteelSeries Apex 7 | `SteelSeriesController` | USB HID | 1038:1612 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex 7 TKL | `SteelSeriesController` | USB HID | 1038:1618 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex 9 Mini | `SteelSeriesController` | USB HID | 1038:1620 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex 9 TKL | `SteelSeriesController` | USB HID | 1038:1634 | module:steelseries | direct colour | implemented |
+| SteelSeries Apex 5 | `SteelSeriesController` | USB HID | 1038:161c | — | — | not-implemented |
+| SteelSeries Apex 7 | `SteelSeriesController` | USB HID | 1038:1612 | — | — | not-implemented |
+| SteelSeries Apex 7 TKL | `SteelSeriesController` | USB HID | 1038:1618 | — | — | not-implemented |
+| SteelSeries Apex 9 Mini | `SteelSeriesController` | USB HID | 1038:1620 | — | — | not-implemented |
+| SteelSeries Apex 9 TKL | `SteelSeriesController` | USB HID | 1038:1634 | — | — | not-implemented |
 | SteelSeries Apex M750 | `SteelSeriesController` | USB HID | 1038:0616 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro | `SteelSeriesController` | USB HID | 1038:1610 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro 3 | `SteelSeriesController` | USB HID | 1038:1640 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL | `SteelSeriesController` | USB HID | 1038:1614 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL 2023 Wired | `SteelSeriesController` | USB HID | 1038:1628 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL 2023 Wireless | `SteelSeriesController` | USB HID | 1038:1630 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL 2023 Wireless | `SteelSeriesController` | USB HID | 1038:1632 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL Gen 3 Wired | `SteelSeriesController` | USB HID | 1038:1642 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL Gen 3 Wireless | `SteelSeriesController` | USB HID | 1038:1644 | module:steelseries | direct colour | implemented |
-| SteelSeries Apex Pro TKL Gen 3 Wireless | `SteelSeriesController` | USB HID | 1038:1646 | module:steelseries | direct colour | implemented |
+| SteelSeries Apex Pro | `SteelSeriesController` | USB HID | 1038:1610 | — | — | not-implemented |
+| SteelSeries Apex Pro 3 | `SteelSeriesController` | USB HID | 1038:1640 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL | `SteelSeriesController` | USB HID | 1038:1614 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL 2023 Wired | `SteelSeriesController` | USB HID | 1038:1628 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL 2023 Wireless | `SteelSeriesController` | USB HID | 1038:1630 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL 2023 Wireless | `SteelSeriesController` | USB HID | 1038:1632 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL Gen 3 Wired | `SteelSeriesController` | USB HID | 1038:1642 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL Gen 3 Wireless | `SteelSeriesController` | USB HID | 1038:1644 | — | — | not-implemented |
+| SteelSeries Apex Pro TKL Gen 3 Wireless | `SteelSeriesController` | USB HID | 1038:1646 | — | — | not-implemented |
 | SteelSeries Arctis 5 | `SteelSeriesController` | USB HID | 1038:1250 | module:steelseries | direct colour | implemented |
 | SteelSeries Arctis 5 | `SteelSeriesController` | USB HID | 1038:12aa | module:steelseries | direct colour | implemented |
 | SteelSeries Arctis Nova 3 | `SteelSeriesController` | USB HID | 1038:12ec | module:steelseries | direct colour | implemented |

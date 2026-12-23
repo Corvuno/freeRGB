@@ -8,4 +8,6 @@ Online and community features, telemetry and download counting are switched off 
 
 You install and use freeRGB at your own risk and responsibility. Because the software is provided free of charge, the developer is liable, to the extent permitted by law, only for intent and gross negligence and for defects that were fraudulently concealed. This does not limit liability that cannot be excluded or limited by law, in particular for injury to life, body or health, for intent or gross negligence, or under mandatory product liability law.
 
+freeRGB is not affiliated with any hardware vendor or other RGB software project. Product and company names belong to their respective owners and only describe compatibility.
+
 The licence terms (MIT / Apache-2.0, and GPL-2.0-or-later for modules) apply in addition, including their warranty disclaimers to the extent permitted by law.

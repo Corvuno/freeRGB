@@ -21743,10 +21743,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:161c",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex 7",
@@ -21754,10 +21754,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1612",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex 7 TKL",
@@ -21765,10 +21765,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1618",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex 9 Mini",
@@ -21776,10 +21776,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1620",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex 9 TKL",
@@ -21787,10 +21787,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1634",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex M750",
@@ -21809,10 +21809,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1610",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro 3",
@@ -21820,10 +21820,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1640",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL",
@@ -21831,10 +21831,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1614",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL 2023 Wired",
@@ -21842,10 +21842,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1628",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL 2023 Wireless",
@@ -21853,10 +21853,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1038:1630",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL 2023 Wireless",
@@ -21864,10 +21864,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1038:1632",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL Gen 3 Wired",
@@ -21875,10 +21875,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1642",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL Gen 3 Wireless",
@@ -21886,10 +21886,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1038:1644",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Apex Pro TKL Gen 3 Wireless",
@@ -21897,10 +21897,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1038:1646",
-   "implementation": "module:steelseries",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:steelseries: SteelSeries detector is inventoried but its controller-specific protocol is not ported"
   },
   {
    "name": "SteelSeries Arctis 5",

@@ -15,7 +15,7 @@ Not checked: a line-by-line comparison of the Rust code with upstream, the sourc
 ## Findings
 
 1. **The compatibility matrix overstates support.** It marks 1081 entries in modules as "implemented". The 96 locked modules hold 880 of them, but accept only 384. An unlock does not add 880 devices. 124 of the gap are MSI mainboards with wrong identifiers (see group B).
-2. **SteelSeries Apex.** `SteelSeriesApexController.cpp/.h` say "New driver based on SignalRGB Plugins" and freeRGB ports its key table and packets (14 Apex detector rows use this path). The repository `gitlab.com/signalrgb/signal-plugins` reports no licence (checked 2026-12-22). That OpenRGB ships the file under GPL does not prove the right to do so.
+2. **SteelSeries Apex.** `SteelSeriesApexController.cpp/.h` say "New driver based on SignalRGB Plugins" and freeRGB ports its key table and packets (14 Apex detector rows use this path). The repository `gitlab.com/signalrgb/signal-plugins` reports no licence (checked 2026-12-22). That OpenRGB ships the file under GPL does not prove the right to do so. **Update 2026-12-23:** this path was removed from the module.
 3. **`--list-devices` lists unsupported devices** in several modules. The release workflow packs that list into the module catalog.
 4. **Several modules are not runnable:** their `main.rs` never calls the module SDK.
 5. **The source job would fail** for modules whose committed table differs from the generator output. `cherry` also has a second, outdated generator (`port-cherry-keyboard-devices.mjs`) that would overwrite the table with a reduced one.
@@ -48,7 +48,8 @@ Keep locked until the named defect is fixed. No licence obstacle was found.
 
 ### C. Origin not established for part of the code (1 modules, 76 claimed entries)
 
-Keep locked. Remove the Apex Direct path (or rewrite it from own captures), then re-check.
+Keep locked. The Apex Direct path was removed on 2026-12-23; the re-check of the other
+devices is still to be done (open points in `modules/steelseries/PROVENANCE.md`).
 
 `steelseries`
 
@@ -196,7 +197,7 @@ Held back:
 | sinowealth | 0/11 | SinowealthController | Niels Westphal (crashniels), Matt Silva (thesilvanator), chrabonszcz, Rodrigo Tavares | GPL-2.0-or-later | several upstream keyboard files have no SPDX line (not ported) |
 | skydimo-hid | 1/1 | SkydimoHIDController | Bartholomew Ho <qiangqiang101@hotmail.com> | GPL-2.0-or-later | - |
 | sony-gamepad | 0/5 | SonyGamepadController | Pol Rius (alpemwarrior), Flora Aubry, Yoan Berthelot | GPL-2.0-or-later | no module host: only `--list-devices`; table differs from generator output (header line) |
-| steelseries | 76/76 | SteelSeriesController | B Horn (bahorn), Bobby Quantum (BobbyQuantum), Ensar S (esensar), Clari (clari7744) & JAO1988 (JAO1988), Edbgon, Chris M (Dr_No), Paul K. Gerke, Tomasz Gorczyca (eldiablo123), Morgan Guimard, E Karlsson (pilophae), A Ingram (Woodsy900), David Lee (RAMChYLD), Eric Samuelson (edbgon), Filipe S. (filipesn) | GPL-2.0-or-later | **Apex path comes from a SignalRGB-based driver; also ApexCtl and rivalcfg references** |
+| steelseries | 76/76 (62/76 since 2026-12-23) | SteelSeriesController | B Horn (bahorn), Bobby Quantum (BobbyQuantum), Ensar S (esensar), Clari (clari7744) & JAO1988 (JAO1988), Edbgon, Chris M (Dr_No), Paul K. Gerke, Tomasz Gorczyca (eldiablo123), Morgan Guimard, E Karlsson (pilophae), A Ingram (Woodsy900), David Lee (RAMChYLD), Eric Samuelson (edbgon), Filipe S. (filipesn) | GPL-2.0-or-later | **Apex path came from a SignalRGB-based driver, removed 2026-12-23; also ApexCtl and rivalcfg references** |
 | tecknet | 1/1 | TecknetController | Chris M (Dr_No) | GPL-2.0-or-later | - |
 | thermaltake-poseidon-z-rgb | 1/1 | ThermaltakePoseidonZRGBController | Adam Honse (CalcProgrammer1) | GPL-2.0-or-later | - |
 | thermaltake-riing | 51/51 | ThermaltakeRiingController | Adam Honse (CalcProgrammer1), Chris M (Dr_No), Sam B (4rcheria) | GPL-2.0-or-later | - |

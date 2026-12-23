@@ -7,13 +7,13 @@ freeRGB binaries and installers, with their declared licenses and the license
 texts shipped in each package. It is generated from `Cargo.lock`
 (`cargo metadata --locked`, normal dependencies only, targets
 `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`,
-`aarch64-unknown-linux-gnu`) and `apps/desktop/package-lock.json`
-(production entries only).
+`aarch64-unknown-linux-gnu`).
 
 Status: engineering inventory for review. It is not legal advice and makes no
 statement that every obligation is met. Declared license strings come from
-package metadata and were not independently verified. Components not covered by
-this generator are listed under [Not covered](#not-covered).
+package metadata and were not independently verified.
+Components not covered by this generator are listed under
+[Not covered](#not-covered).
 
 freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 
@@ -92,7 +92,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | clap_builder | 4.6.7 | MIT OR Apache-2.0 | (not declared) | https://github.com/clap-rs/clap | [LICENSE-APACHE](#text-4e3938f8fe), [LICENSE-MIT](#text-4498464c28) |
 | clap_derive | 4.6.7 | MIT OR Apache-2.0 | (not declared) | https://github.com/clap-rs/clap | [LICENSE-APACHE](#text-4e3938f8fe), [LICENSE-MIT](#text-4498464c28) |
 | clap_lex | 1.1.1 | MIT OR Apache-2.0 | (not declared) | https://github.com/clap-rs/clap | [LICENSE-APACHE](#text-4e3938f8fe), [LICENSE-MIT](#text-4498464c28) |
-| clipboard-win | 5.4.1 | BSL-1.0 | Douman | https://github.com/DoumanAsh/clipboard-win | none in package |
+| clipboard-win | 5.4.1 | BSL-1.0 | Douman | https://github.com/DoumanAsh/clipboard-win | [upstream](#text-8d8291caf1) |
 | clru | 0.6.3 | MIT | marmeladema | https://github.com/marmeladema/clru-rs | [LICENSE](#text-0cf169dd3a) |
 | codespan-reporting | 0.11.1 | Apache-2.0 | Brendan Zabarauskas | https://github.com/brendanzab/codespan | none in package |
 | codespan-reporting | 0.13.1 | Apache-2.0 | Brendan Zabarauskas | https://github.com/brendanzab/codespan | [LICENSE](#text-43070e2d4e) |
@@ -104,7 +104,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | const-oid | 0.10.3 | Apache-2.0 OR MIT | RustCrypto Developers | https://github.com/RustCrypto/formats | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-ea753cf1e3) |
 | const-oid | 0.9.6 | Apache-2.0 OR MIT | RustCrypto Developers | https://github.com/RustCrypto/formats/tree/master/const-oid | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-045a1c4f9a) |
 | convert_case | 0.10.0 | MIT | rutrum | https://github.com/rutrum/convert-case | [LICENSE](#text-aed7b1758e) |
-| cookie-factory | 0.3.3 | MIT | Geoffroy Couprie; Pierre Chifflier | https://github.com/rust-bakery/cookie-factory | none in package |
+| cookie-factory | 0.3.3 | MIT | Geoffroy Couprie; Pierre Chifflier | https://github.com/rust-bakery/cookie-factory | [upstream](#text-822f73f298) |
 | countme | 3.0.1 | MIT OR Apache-2.0 | Aleksey Kladov | https://github.com/matklad/countme | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | cpal | 0.17.3 | Apache-2.0 | (not declared) | https://github.com/RustAudio/cpal | [LICENSE](#text-43070e2d4e) |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils | [LICENSE-APACHE](#text-59013a5c8d), [LICENSE-MIT](#text-6334e52844) |
@@ -136,7 +136,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | drm | 0.14.1 | MIT | Tyler Slabinski; Victoria Brekenfeld | https://github.com/Smithay/drm-rs | [LICENSE](#text-30fefc3a7d) |
 | drm | 0.15.0 | MIT | Tyler Slabinski; Victoria Brekenfeld | https://github.com/Smithay/drm-rs | [LICENSE](#text-30fefc3a7d) |
 | drm-ffi | 0.9.1 | MIT | Tyler Slabinski | https://github.com/Smithay/drm-rs | [LICENSE](#text-30fefc3a7d) |
-| drm-fourcc | 2.2.0 | MIT | Daniel Franklin | https://github.com/danielzfranklin/drm-fourcc-rs | none in package |
+| drm-fourcc | 2.2.0 | MIT | Daniel Franklin | https://github.com/danielzfranklin/drm-fourcc-rs | [upstream](#text-30fefc3a7d) |
 | drm-sys | 0.8.1 | MIT | Tyler Slabinski | https://github.com/Smithay/drm-rs | [LICENSE](#text-30fefc3a7d) |
 | dtor | 0.8.1 | Apache-2.0 OR MIT | Matt Mastracci | https://github.com/mmastrac/rust-ctor | [LICENSE-APACHE](#text-6dc0e068dc), [LICENSE-MIT](#text-bccaa8b6c0) |
 | dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Kornel | https://gitlab.com/kornelski/dunce | [LICENSE](#text-6d489af629) |
@@ -187,7 +187,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | futures-task | 0.3.34 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/futures-rs | [LICENSE-APACHE](#text-ca1991cda7), [LICENSE-MIT](#text-b420d8add2) |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/futures-rs | [LICENSE-APACHE](#text-ca1991cda7), [LICENSE-MIT](#text-b420d8add2) |
 | gbm | 0.18.0 | MIT | Victoria Brekenfeld | https://github.com/Smithay/gbm.rs | [LICENSE](#text-e1926b3d9f) |
-| gbm-sys | 0.4.0 | MIT | Drakulix (Victor Brekenfeld) | https://github.com/Drakulix/gbm.rs/tree/master/gbm-sys | none in package |
+| gbm-sys | 0.4.0 | MIT | Drakulix (Victor Brekenfeld) | https://github.com/Drakulix/gbm.rs/tree/master/gbm-sys | [upstream](#text-e1926b3d9f) |
 | generic-array | 0.14.7 | MIT | Bartłomiej Kamiński; Aaron Trent | https://github.com/fizyk20/generic-array.git | [LICENSE](#text-ad4fcfaf8d) |
 | gethostname | 1.1.0 | Apache-2.0 | Sebastian Wiesner | https://codeberg.org/swsnr/gethostname.rs.git | [LICENSE](#text-769f80b5bc) |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 | The Rand Project Developers | https://github.com/rust-random/getrandom | [LICENSE-APACHE](#text-2f7ce0f0ad), [LICENSE-MIT](#text-478d530cbc) |
@@ -216,7 +216,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/hashbrown | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-ae9791f02f) |
 | heck | 0.5.0 | MIT OR Apache-2.0 | (not declared) | https://github.com/withoutboats/heck | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-033a9383ff) |
 | hex | 0.4.3 | MIT OR Apache-2.0 | KokaKiwi | https://github.com/KokaKiwi/rust-hex | [LICENSE-APACHE](#text-c5accbbd85), [LICENSE-MIT](#text-9dde4a6ad4) |
-| hexf-parse | 0.2.1 | CC0-1.0 | Kang Seonghoon | https://github.com/lifthrasiir/hexf | none in package |
+| hexf-parse | 0.2.1 | CC0-1.0 | Kang Seonghoon | https://github.com/lifthrasiir/hexf | [upstream](#text-f19f3f2a9d) |
 | hidapi | 2.6.7 | MIT | Roland Ruckerbauer; Osspial; Artyom Pavlov; mberndt123; niklasad1; Stefan Kerkmann | https://github.com/ruabmbua/hidapi-rs | [LICENSE.txt](#text-f8a31017df) |
 | htmlparser | 0.2.1 | MIT OR Apache-2.0 | Jeremie Drouet | https://github.com/jdrouet/htmlparser.git | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-c1ecaa7721) |
 | http | 1.5.0 | MIT OR Apache-2.0 | Alex Crichton; Carl Lerche; Sean McArthur | https://github.com/hyperium/http | [LICENSE-APACHE](#text-a7e117f398), [LICENSE-MIT](#text-f47894ff9c) |
@@ -278,12 +278,12 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | libc | 0.2.191 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/libc | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-c963022943) |
 | libloading | 0.8.9 | ISC | Simonas Kazlauskas | https://github.com/nagisa/rust_libloading/ | [LICENSE](#text-bbf1ea3140) |
 | libm | 0.2.16 | MIT | Alex Crichton; Amanieu d'Antras; Jorge Aparicio; Trevor Gross | https://github.com/rust-lang/compiler-builtins | [LICENSE.txt](#text-5f5535fee8) |
-| libseat | 0.2.4 | MIT | Poly | https://github.com/PolyMeilex/libseat-rs | none in package |
-| libseat-sys | 0.2.0 | MIT | Poly | https://github.com/PolyMeilex/libseat-rs | none in package |
+| libseat | 0.2.4 | MIT | Poly | https://github.com/PolyMeilex/libseat-rs | [upstream](#text-a2a75f8166) |
+| libseat-sys | 0.2.0 | MIT | Poly | https://github.com/PolyMeilex/libseat-rs | [upstream](#text-a2a75f8166) |
 | libspa | 0.10.1 | MIT | Tom Wagner; Guillaume Desmottes | https://gitlab.freedesktop.org/pipewire/pipewire-rs | [LICENSE](#text-615298f525) |
 | libspa-sys | 0.10.1 | MIT | Tom Wagner; Guillaume Desmottes | https://gitlab.freedesktop.org/pipewire/pipewire-rs | [LICENSE](#text-615298f525) |
 | libudev-sys | 0.1.4 | MIT | David Cuddeback | https://github.com/dcuddeback/libudev-sys | [LICENSE](#text-34d584cb59) |
-| libwayshot-xcap | 0.3.3 | BSD-2-Clause | Shinyzenith | https://github.com/nashaofu/wayshot | none in package |
+| libwayshot-xcap | 0.3.3 | BSD-2-Clause | Shinyzenith | https://github.com/nashaofu/wayshot | [upstream](#text-dc9fa19173) |
 | linebender_resource_handle | 0.1.1 | Apache-2.0 OR MIT | (not declared) | https://github.com/linebender/raw_resource_handle | [AUTHORS](#text-7cfabcfe59), [LICENSE-APACHE](#text-59899c6091), [LICENSE-MIT](#text-1847e0e069) |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Dan Gohman | https://github.com/sunfishcode/linux-raw-sys | [COPYRIGHT](#text-7813bacdaa), [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-Apache-2.0_WITH_LLVM-exception](#text-c97b461825), [LICENSE-MIT](#text-30fefc3a7d) |
 | linux-raw-sys | 0.4.15 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Dan Gohman | https://github.com/sunfishcode/linux-raw-sys | [COPYRIGHT](#text-7813bacdaa), [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-Apache-2.0_WITH_LLVM-exception](#text-c97b461825), [LICENSE-MIT](#text-30fefc3a7d) |
@@ -394,7 +394,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | ring | 0.17.14 | Apache-2.0 AND ISC | (not declared) | https://github.com/briansmith/ring | [LICENSE](#text-edb9c6dbff), [LICENSE-BoringSSL](#text-e5a78f2b81), [LICENSE-other-bits](#text-07414b6c33) |
 | rowan | 0.17.0 | MIT OR Apache-2.0 | Aleksey Kladov | https://github.com/rust-analyzer/rowan | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | roxmltree | 0.21.3 | MIT OR Apache-2.0 | Yevhenii Reizner | https://github.com/RazrFalcon/roxmltree | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-92f2a160c7) |
-| rspolib | 0.1.2 | MIT | (not declared) | https://github.com/mondeja/rspolib | none in package |
+| rspolib | 0.1.2 | MIT | (not declared) | https://github.com/mondeja/rspolib | [upstream](#text-0cb40def88) |
 | rustc-hash | 1.1.0 | Apache-2.0/MIT | The Rust Project Developers | https://github.com/rust-lang-nursery/rustc-hash | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT | The Rust Project Developers | https://github.com/rust-lang/rustc-hash | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
 | rustfft | 6.4.1 | MIT OR Apache-2.0 | Allen Welkie; Elliott Mahler | https://github.com/ejmahler/RustFFT | [LICENSE-APACHE](#text-c5accbbd85), [LICENSE-MIT](#text-c79d4b24c5) |
@@ -425,8 +425,8 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | simd-adler32 | 0.3.10 | MIT | Marvin Countryman | https://github.com/mcountryman/simd-adler32 | [LICENSE.md](#text-627eff66d6) |
 | simplecss | 0.2.2 | Apache-2.0 OR MIT | (not declared) | https://github.com/linebender/simplecss | [AUTHORS](#text-98e243d996), [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-c1ecaa7721) |
 | siphasher | 1.0.4 | MIT OR Apache-2.0 | Frank Denis | https://github.com/jedisct1/rust-siphash | [COPYING](#text-24e26e8fb7), [LICENSE-APACHE](#text-43070e2d4e), [LICENSE-MIT](#text-21a2121221) |
-| skia-bindings | 0.157.0 | MIT | LongYinan; Armin Sander | https://github.com/rust-skia/rust-skia | none in package |
-| skia-safe | 0.157.0 | MIT | Armin Sander | https://github.com/rust-skia/rust-skia | none in package |
+| skia-bindings | 0.157.0 | MIT | LongYinan; Armin Sander | https://github.com/rust-skia/rust-skia | [upstream](#text-13c427f9ba) |
+| skia-safe | 0.157.0 | MIT | Armin Sander | https://github.com/rust-skia/rust-skia | [upstream](#text-13c427f9ba) |
 | skrifa | 0.44.0 | MIT OR Apache-2.0 | (not declared) | https://github.com/googlefonts/fontations | [LICENSE-APACHE](#text-af2a770a05), [LICENSE-MIT](#text-f03893164c) |
 | skrifa | 0.50.0 | MIT OR Apache-2.0 | (not declared) | https://github.com/googlefonts/fontations | [LICENSE-APACHE](#text-af2a770a05), [LICENSE-MIT](#text-f03893164c) |
 | slab | 0.4.12 | MIT | Carl Lerche | https://github.com/tokio-rs/slab | [LICENSE](#text-12c7116c44) |
@@ -464,7 +464,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | sync_wrapper | 1.0.2 | Apache-2.0 | Actyx AG | https://github.com/Actyx/sync_wrapper | [LICENSE](#text-59899c6091) |
 | synstructure | 0.14.0 | MIT | Nika Layzell | https://github.com/mystor/synstructure | [LICENSE](#text-3a036676ec) |
 | sys-locale | 0.3.2 | MIT OR Apache-2.0 | 1Password | https://github.com/1Password/sys-locale | [LICENSE-APACHE](#text-43070e2d4e), [LICENSE-MIT](#text-29243dcc52) |
-| taffy | 0.15.1 | MIT | Alice Cecile; Johnathan Kelley; Nico Burns | https://github.com/DioxusLabs/taffy | none in package |
+| taffy | 0.15.1 | MIT | Alice Cecile; Johnathan Kelley; Nico Burns | https://github.com/DioxusLabs/taffy | [upstream](#text-e10a3d53c3) |
 | tauri-winrt-notification | 0.7.3 | MIT OR Apache-2.0 | allenbenz; Tauri Programme within The Commons Conservancy | https://github.com/tauri-apps/winrt-notification | [LICENSE.spdx](#text-c801c521ff), [LICENSE_APACHE-2.0](#text-59899c6091), [LICENSE_MIT](#text-89ff9689dc) |
 | termcolor | 1.4.1 | Unlicense OR MIT | Andrew Gallant | https://github.com/BurntSushi/termcolor | [COPYING](#text-65314a6c96), [LICENSE-MIT](#text-154c1af2b3), [UNLICENSE](#text-ca2abdf695) |
 | text-size | 1.1.1 | MIT OR Apache-2.0 | Aleksey Kladov; Christopher Durham (CAD97) | https://github.com/rust-analyzer/text-size | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-30fefc3a7d) |
@@ -642,35 +642,30 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | zvariant_derive | 5.15.1 | MIT | Zeeshan Ali Khan | https://github.com/z-galaxy/zbus/ | [LICENSE](#text-a0e7d0739e) |
 | zvariant_utils | 4.2.0 | MIT | Zeeshan Ali Khan; turbocooler | https://github.com/z-galaxy/zbus/ | [LICENSE](#text-30fefc3a7d) |
 
-## npm packages, desktop frontend (0)
+## Fonts and icons
 
-| Package | Version | License | Resolved from | License texts |
-|---|---|---|---|---|
-
-### Fonts
-
-The desktop GUI bundles the Inter variable font through the npm package
-`@fontsource-variable/inter`, declared **OFL-1.1**. The font license text is
-reproduced below (copy kept in `packaging/licenses/Inter-OFL-1.1.txt`).
+| Component | License | Source | License text |
+|---|---|---|---|
+| Inter typeface | OFL-1.1 | https://github.com/rsms/inter | [Inter-OFL.txt](#text-788299d6d2) |
+| Lucide icons | ISC | https://lucide.dev | [LICENSE](#text-ee35498e66) |
 
 ## Not covered
 
-- Libraries linked from the host system on Linux (for example GLib, udev,
-  GTK/WebKitGTK, X11, PulseAudio client libraries). They are separate packages
-  supplied by the distribution; the Debian package declares them as dependencies.
+- Libraries linked from the host system on Linux (for example udev, X11, Wayland
+  and PulseAudio client libraries). They are separate packages supplied by the
+  distribution; the Debian package declares them as dependencies.
 - The LibreHardwareMonitor runtime and its NuGet dependencies, bundled by the
   Windows installer build with its own notices (see `packaging/windows/`).
 - Downloadable hardware modules (GPL-2.0-or-later). They are not part of the
   installer; see `SOURCE_OFFER.md` and each module's `PROVENANCE.md`.
-- Build tools, dev dependencies and the Inno Setup compiler.
+- Build tools and dev dependencies.
 - The vendored `glib` backport under `vendor/glib` is listed with the Rust
   crates above and also installed as `licenses/glib-LICENSE.txt` on Windows.
 
 ### Crates without a license file in the package
 
-These crates ship no license-like file at the package root; only the declared
-license expression above is available. A reviewer should fetch the upstream
-repository text.
+These crates ship no license file. All of them offer the Apache License 2.0;
+freeRGB uses them under it ([text](#text-59899c6091)).
 
 - accesskit 0.25.2 (MIT OR Apache-2.0)
 - accesskit_atspi_common 0.21.2 (MIT OR Apache-2.0)
@@ -678,11 +673,8 @@ repository text.
 - accesskit_unix 0.24.2 (MIT OR Apache-2.0)
 - accesskit_windows 0.35.3 (MIT OR Apache-2.0)
 - accesskit_winit 0.34.3 (Apache-2.0)
-- clipboard-win 5.4.1 (BSL-1.0)
 - codespan-reporting 0.11.1 (Apache-2.0)
-- cookie-factory 0.3.3 (MIT)
 - dasp_sample 0.11.0 (MIT OR Apache-2.0)
-- drm-fourcc 2.2.0 (MIT)
 - ecolor 0.30.0 (MIT OR Apache-2.0)
 - eframe 0.30.0 (MIT OR Apache-2.0)
 - egui 0.30.0 (MIT OR Apache-2.0)
@@ -691,28 +683,19 @@ repository text.
 - egui_glow 0.30.0 (MIT OR Apache-2.0)
 - emath 0.30.0 (MIT OR Apache-2.0)
 - epaint 0.30.0 (MIT OR Apache-2.0)
-- gbm-sys 0.4.0 (MIT)
 - gl 0.14.0 (Apache-2.0)
 - gpu-alloc 0.6.2 (MIT OR Apache-2.0)
 - gpu-alloc-types 0.3.1 (MIT OR Apache-2.0)
 - gpu-descriptor 0.3.2 (MIT OR Apache-2.0)
 - gpu-descriptor-types 0.2.0 (MIT OR Apache-2.0)
-- hexf-parse 0.2.1 (CC0-1.0)
-- libseat 0.2.4 (MIT)
-- libseat-sys 0.2.0 (MIT)
-- libwayshot-xcap 0.3.3 (BSD-2-Clause)
 - lyon_algorithms 1.0.22 (MIT OR Apache-2.0)
 - lyon_extra 1.1.0 (MIT OR Apache-2.0)
 - lyon_geom 1.0.20 (MIT OR Apache-2.0)
 - lyon_path 1.0.19 (MIT OR Apache-2.0)
 - naga 23.1.0 (MIT OR Apache-2.0)
 - profiling 1.0.18 (MIT OR Apache-2.0)
-- rspolib 0.1.2 (MIT)
-- skia-bindings 0.157.0 (MIT)
-- skia-safe 0.157.0 (MIT)
 - spirv 0.3.0+sdk-1.3.268.0 (Apache-2.0)
 - spirv 0.4.0+sdk-1.4.341.0 (Apache-2.0)
-- taffy 0.15.1 (MIT)
 - wasmi 0.35.0 (MIT/Apache-2.0)
 - wasmi_collections 0.35.0 (MIT/Apache-2.0)
 - wasmi_core 0.35.0 (MIT/Apache-2.0)
@@ -908,9 +891,9 @@ Applies to: ab_glyph 0.2.32, ab_glyph_rasterizer 0.1.10, arboard 3.7.0, fdeflate
 
 <a id="text-30fefc3a7d"></a>
 
-### active-win-pos-rs 0.11.0 and 82 more
+### active-win-pos-rs 0.11.0 and 83 more
 
-Applies to: active-win-pos-rs 0.11.0, adler2 2.0.1, allocator-api2 0.2.22, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, borsh 1.9.0, concurrent-queue 2.5.0, countme 3.0.1, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, drm 0.14.1, drm 0.15.0, drm-ffi 0.9.1, drm-sys 0.8.1, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.14.2, glow 0.16.0, glow 0.18.0, io-lifetimes 1.0.11, itoa 1.0.18, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 0.38.44, rustix 1.1.5, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_repr 0.1.21, smol_str 0.2.2, smol_str 0.3.7, spin_on 0.1.1, syn 2.0.119, syn 3.0.9, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.12.4, unicode-ident 1.0.27, x11-dl 2.21.0, zbus-lockstep 0.5.2, zbus-lockstep-macros 0.5.2, zmij 1.0.23, zvariant_utils 4.2.0
+Applies to: active-win-pos-rs 0.11.0, adler2 2.0.1, allocator-api2 0.2.22, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, borsh 1.9.0, concurrent-queue 2.5.0, countme 3.0.1, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, drm 0.14.1, drm 0.15.0, drm-ffi 0.9.1, drm-fourcc 2.2.0, drm-sys 0.8.1, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.14.2, glow 0.16.0, glow 0.18.0, io-lifetimes 1.0.11, itoa 1.0.18, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 0.38.44, rustix 1.1.5, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_repr 0.1.21, smol_str 0.2.2, smol_str 0.3.7, spin_on 0.1.1, syn 2.0.119, syn 3.0.9, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.12.4, unicode-ident 1.0.27, x11-dl 2.21.0, zbus-lockstep 0.5.2, zbus-lockstep-macros 0.5.2, zmij 1.0.23, zvariant_utils 4.2.0
 
 ~~~text
 Permission is hereby granted, free of charge, to any
@@ -4602,6 +4585,38 @@ limitations under the License.
 ~~~~
 ~~~
 
+<a id="text-8d8291caf1"></a>
+
+### clipboard-win 5.4.1 and 2 more
+
+Applies to: clipboard-win 5.4.1, error-code 3.4.0, ryu 1.0.23
+
+~~~text
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
 <a id="text-0cf169dd3a"></a>
 
 ### clru 0.6.3
@@ -4856,6 +4871,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+~~~
+
+<a id="text-822f73f298"></a>
+
+### cookie-factory 0.3.3
+
+Applies to: cookie-factory 0.3.3
+
+~~~text
+MIT License
+
+Copyright (c) Geoffroy Couprie and the cookie-factory contributors
+(The package ships no license file. Author from its Cargo.toml, standard MIT text.)
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ~~~
 
 <a id="text-6334e52844"></a>
@@ -7564,38 +7616,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-<a id="text-8d8291caf1"></a>
-
-### error-code 3.4.0 and 1 more
-
-Applies to: error-code 3.4.0, ryu 1.0.23
-
-~~~text
-Boost Software License - Version 1.0 - August 17th, 2003
-
-Permission is hereby granted, free of charge, to any person or organization
-obtaining a copy of the software and accompanying documentation covered by
-this license (the "Software") to use, reproduce, display, distribute,
-execute, and transmit the Software, and to prepare derivative works of the
-Software, and to permit third-parties to whom the Software is furnished to
-do so, all subject to the following:
-
-The copyright notices in the Software and this entire statement, including
-the above license grant, this restriction and the following disclaimer,
-must be included in all copies of the Software, in whole or in part, and
-all derivative works of the Software, unless such copies or derivative
-works are solely in the form of machine-executable object code generated by
-a source language processor.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
-SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
-FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-~~~
-
 <a id="text-3bfacc197f"></a>
 
 ### euclid 0.22.14
@@ -8399,9 +8419,9 @@ limitations under the License.
 
 <a id="text-e1926b3d9f"></a>
 
-### gbm 0.18.0 and 2 more
+### gbm 0.18.0 and 3 more
 
-Applies to: gbm 0.18.0, input 0.10.0, input-sys 1.19.0
+Applies to: gbm 0.18.0, gbm-sys 0.4.0, input 0.10.0, input-sys 1.19.0
 
 ~~~text
 MIT License
@@ -9444,6 +9464,25 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+~~~
+
+<a id="text-f19f3f2a9d"></a>
+
+### hexf-parse 0.2.1
+
+Applies to: hexf-parse 0.2.1
+
+~~~text
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
 ~~~
 
 <a id="text-f8a31017df"></a>
@@ -11137,6 +11176,107 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ~~~
 
+<a id="text-788299d6d2"></a>
+
+### Inter typeface
+
+Applies to: Inter typeface
+
+~~~text
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+~~~
+
 <a id="text-ced9d1e361"></a>
 
 ### io-lifetimes 1.0.11
@@ -11785,6 +11925,43 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 ~~~
 
+<a id="text-a2a75f8166"></a>
+
+### libseat 0.2.4 and 1 more
+
+Applies to: libseat 0.2.4, libseat-sys 0.2.0
+
+~~~text
+MIT License
+
+Copyright (c) Poly (Bartłomiej Maryńczak)
+(The package ships no license file. Author from its Cargo.toml, standard MIT text.)
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~
+
 <a id="text-615298f525"></a>
 
 ### libspa 0.10.1 and 3 more
@@ -11841,6 +12018,37 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~
+
+<a id="text-dc9fa19173"></a>
+
+### libwayshot-xcap 0.3.3
+
+Applies to: libwayshot-xcap 0.3.3
+
+~~~text
+Copyright (c) 2022, Aakash Sen Sharma & Contributors
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~
 
 <a id="text-7cfabcfe59"></a>
@@ -12008,6 +12216,58 @@ the following restrictions:
    misrepresented as being the original software.
 
 3. This notice may not be removed or altered from any source distribution.
+~~~
+
+<a id="text-ee35498e66"></a>
+
+### Lucide icons
+
+Applies to: Lucide icons
+
+~~~text
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~
 
 <a id="text-2aca90f05d"></a>
@@ -15422,6 +15682,36 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
+<a id="text-0cb40def88"></a>
+
+### rspolib 0.1.2
+
+Applies to: rspolib 0.1.2
+
+~~~text
+MIT License
+
+Copyright (c) 2023-2025 Álvaro Mondéjar Rubio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~
+
 <a id="text-c79d4b24c5"></a>
 
 ### rustfft 6.4.1 and 1 more
@@ -16113,6 +16403,37 @@ Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
 http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 <LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
 option.
+~~~
+
+<a id="text-13c427f9ba"></a>
+
+### skia-bindings 0.157.0 and 1 more
+
+Applies to: skia-bindings 0.157.0, skia-safe 0.157.0
+
+~~~text
+MIT License
+
+Copyright (c) 2019 LongYinan & Armin Sander
+Copyright (c) 2019 rust-skia Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~
 
 <a id="text-12c7116c44"></a>
@@ -16925,6 +17246,37 @@ Applies to: sys-locale 0.3.2
 MIT License
 
 Copyright (c) 2021 1Password
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~
+
+<a id="text-e10a3d53c3"></a>
+
+### taffy 0.15.1
+
+Applies to: taffy 0.15.1
+
+~~~text
+MIT License
+
+Copyright (c) 2018 Visly Inc.
+Copyright (c) 2026 Taffy Authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

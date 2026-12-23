@@ -98,6 +98,11 @@ jobs:
           shared-key: workspace
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # After a dependency change: python3 scripts/gen-notices.py
+      - name: Third-party notices match Cargo.lock
+        if: runner.os == 'Linux'
+        run: python3 scripts/gen-notices.py --check
+
       - name: fmt
         run: cargo fmt --all -- --check
 
