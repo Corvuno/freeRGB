@@ -688,8 +688,9 @@ fn toggle(list: &mut Vec<(String, usize)>, entry: (String, usize)) {
 }
 
 const CHANNELS: [&str; 3] = ["red", "green", "blue"];
-/// Percent that is left at either end of the hue slider.
-const LEAST: f32 = 1.0;
+/// Percent that is left just before either end of the hue slider. Some LEDs
+/// show even a little red strongly, so at the end itself nothing is left.
+const LEAST: f32 = 0.2;
 
 /// Percent of red, green and blue that the header gets.
 fn balance(header: &Value) -> [f32; 3] {
@@ -701,7 +702,11 @@ fn balance(header: &Value) -> [f32; 3] {
 fn from_tone(tone: f32) -> [f32; 3] {
     let way = ((tone - 50.0) / 50.0).clamp(-1.0, 1.0);
     let share = 100.0 * (LEAST / 100.0).powf(way.abs());
-    let share = (share * 100.0).round() / 100.0;
+    let share = if way.abs() < 1.0 {
+        (share * 100.0).round() / 100.0
+    } else {
+        0.0
+    };
     if way >= 0.0 {
         [share, share, 100.0]
     } else {
@@ -955,17 +960,16 @@ mod tests {
 
     #[test]
     fn the_hue_slider_goes_from_warm_over_neutral_to_blue() {
-        assert_eq!(from_tone(0.0), [100.0, 100.0, 1.0]);
+        assert_eq!(from_tone(0.0), [100.0, 100.0, 0.0]);
         assert_eq!(from_tone(50.0), [100.0; 3]);
-        assert_eq!(from_tone(75.0), [10.0, 10.0, 100.0]);
-        assert_eq!(from_tone(100.0), [1.0, 1.0, 100.0]);
+        assert_eq!(from_tone(100.0), [0.0, 0.0, 100.0]);
         for tone in [0.0, 12.5, 50.0, 67.5, 100.0] {
             assert!((to_tone(from_tone(tone)) - tone).abs() < 0.5, "{tone}");
         }
         let kit = to_tone(balance(
             &json!({"balance": {"red": 20, "green": 20, "blue": 100}}),
         ));
-        assert!((kit - 67.5).abs() < 0.5, "{kit}");
+        assert!((kit - 63.0).abs() < 0.5, "{kit}");
     }
 
     #[test]

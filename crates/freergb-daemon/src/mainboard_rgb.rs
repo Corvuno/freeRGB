@@ -86,8 +86,9 @@ impl Balance {
         let old = color.to_array().map(f32::from);
         let new = [old[0] * self.red, old[1] * self.green, old[2] * self.blue];
         let top = strongest(new);
+        // Black, or a pure colour of a channel that mixtures leave out.
         if top <= 0.0 {
-            return freergb_core::Rgb::BLACK;
+            return color;
         }
         let scale = strongest(old) / top;
         let [r, g, b] = new.map(|v| (v * scale).round() as u8);
@@ -1072,6 +1073,9 @@ mod tests {
         );
         assert_eq!(half.apply(rgb(100, 200, 0)), rgb(140, 200, 0));
         assert_eq!(half.apply(rgb(0, 0, 0)), rgb(0, 0, 0));
+        let no_red = Balance { red: 0.0, ..half };
+        assert_eq!(no_red.apply(rgb(68, 0, 185)), rgb(0, 0, 185));
+        assert_eq!(no_red.apply(rgb(200, 0, 0)), rgb(200, 0, 0));
         for v in [rgb(1, 2, 3), rgb(255, 254, 253)] {
             assert_eq!(Balance::default().apply(v), v);
         }
