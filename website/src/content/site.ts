@@ -26,7 +26,7 @@ export const hero = {
   primaryWindows: "Download for Windows",
   primaryLinux: "Install on Linux",
   note: "Beta for testing only, at your own risk. Most devices have not been tested on real hardware.",
-  shotNote: "Simulated devices. The screenshots show the look of the next version; beta.9 looks different.",
+  shotNote: "Simulated devices.",
   screenshotAlt:
     "The freeRGB lighting view: a preview of the devices above a grid of effects, with speed and cycle controls on the right.",
 }

@@ -76,6 +76,8 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: ./packaging/windows/build-installer.ps1
+      - name: No program needs the Visual C++ runtime
+        run: python scripts/check-windows-imports.py target/installer-stage target/release/freergb-setup.exe
       - name: Verify candidate artifact checksums and provenance
         run: python scripts/check-release.py --artifacts target/dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -91,7 +93,10 @@ jobs:
         run: ./scripts/test-installer.ps1
       - name: Upgrade from the published beta.7
         shell: pwsh
-        run: ./scripts/test-installer-upgrade.ps1
+        run: ./scripts/test-installer-upgrade.ps1 -From 0.1.0-beta.7
+      - name: Upgrade from the published beta.9
+        shell: pwsh
+        run: ./scripts/test-installer-upgrade.ps1 -From 0.1.0-beta.9
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

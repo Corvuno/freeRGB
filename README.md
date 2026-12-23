@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/leotrax3d/freeRGB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/leotrax3d/freeRGB/ci.yml?style=flat-square&label=CI" alt="CI"></a>
-  <a href="docs/RELEASE_NOTES_0.1.0-beta.9.md"><img src="https://img.shields.io/badge/status-beta-orange?style=flat-square" alt="Beta"></a>
+  <a href="docs/RELEASE_NOTES_0.1.0-beta.10.md"><img src="https://img.shields.io/badge/status-beta-orange?style=flat-square" alt="Beta"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey?style=flat-square" alt="Windows and Linux">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green?style=flat-square" alt="MIT or Apache-2.0"></a>
 </p>
@@ -51,7 +51,7 @@
 
 </details>
 
-<sub>Screenshots show the app with simulated devices, fans and sensor readings. They show the look of the next version; beta.9 looks different.</sub>
+<sub>Screenshots show the app with simulated devices, fans and sensor readings.</sub>
 
 ## What it does
 
@@ -81,7 +81,7 @@ Debian 13 or newer) from [Releases](https://github.com/leotrax3d/freeRGB/release
 On Linux, open freeRGB and it starts its background service itself; if Linux does not
 let it use your devices yet, it offers to set that up.
 
-- **Coming from beta.5 to beta.8?** Install beta.9 once by hand over the old version.
+- **Coming from beta.5 to beta.8?** Install the current version once by hand over the old one.
   Your profiles are kept; automatic updates work again afterwards.
 - The Windows installer is not signed yet, so SmartScreen may warn you.
 
