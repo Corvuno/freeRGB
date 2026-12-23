@@ -133,3 +133,10 @@
     autostart entry, which works for every package and without systemd. The udev rules are
     offered with `pkexec` and only when a supported device is connected but closed. See
     INSTALL.md.
+27. **Further HID interfaces of one device (2026-12-23).** Modules may reach more
+    interfaces of the device they were assigned, and of no other. The signed package
+    lists them, the daemon finds and opens them, and anything uncertain is refused,
+    because VID and PID cannot tell two equal devices apart. This is module API 5
+    instead of an optional field, so older versions refuse such modules rather than
+    send every report to the wrong interface. Simulated tests only. See
+    HARDWARE_MODULES.md, further interfaces of the same device.

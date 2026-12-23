@@ -148,6 +148,8 @@ members = [
     "modules/xpg-summoner-keyboard",
     "modules/intel-arc-a770-le",
     "modules/roccat-kone-xp",
+    "modules/roccat-vulcan",
+    "modules/logitech-lightsync",
 ]
 
 [workspace.package]

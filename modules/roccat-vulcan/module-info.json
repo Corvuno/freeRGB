@@ -1,0 +1,1 @@
+{"id":"roccat-vulcan","name":"Roccat Vulcan, Magma, Pyro and Turtle Beach Vulcan II keyboards","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["1E7D=Roccat","10F5=Turtle Beach"],"devices":14,"detectors":14,"origin":{"project":"OpenRGB","url":"https://gitlab.com/CalcProgrammer1/OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

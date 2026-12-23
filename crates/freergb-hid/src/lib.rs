@@ -3,11 +3,13 @@
 
 pub mod descriptor;
 mod gate;
+mod sibling;
 
 use descriptor::ReportSizes;
 use freergb_device_api::{HidTransport, TransportError};
 use gate::{FairGate, GateGuard};
 use serde::Serialize;
+pub use sibling::{sibling, SiblingRule};
 use std::ffi::CString;
 
 /// Process-wide gate around every hidapi call.
@@ -45,6 +47,8 @@ pub enum HidError {
     NotFound(String),
     #[error("could not determine report sizes: {0}")]
     ReportSizes(String),
+    #[error("second interface of this device: {0}")]
+    Sibling(String),
 }
 
 /// Enumerates all HID interfaces. Read-only.
@@ -96,6 +100,7 @@ pub fn find(vid: u16, pid: u16, usage_page: u16, usage: u16) -> Result<HidInterf
 pub struct HidapiTransport {
     dev: hidapi::HidDevice,
     sizes: ReportSizes,
+    pad: bool,
 }
 
 impl HidapiTransport {
@@ -110,7 +115,21 @@ impl HidapiTransport {
         let n = dev.get_report_descriptor(&mut buf)?;
         let sizes = descriptor::parse_report_sizes(&buf[..n]).map_err(HidError::ReportSizes)?;
         tracing::debug!(path = %info.path, ?sizes, "opened HID interface");
-        Ok(Self { dev, sizes })
+        Ok(Self {
+            dev,
+            sizes,
+            pad: true,
+        })
+    }
+
+    /// Like [`Self::open`], but output reports keep their own length, as
+    /// hidapi sends them. Needed where one interface has output reports of
+    /// different lengths: on Linux padding would lengthen the short ones.
+    /// (Windows always takes the longest length; hidapi pads there itself.)
+    pub fn open_exact(info: &HidInterfaceInfo) -> Result<Self, HidError> {
+        let mut transport = Self::open(info)?;
+        transport.pad = false;
+        Ok(transport)
     }
 
     pub fn report_sizes(&self) -> ReportSizes {
@@ -143,7 +162,9 @@ impl HidTransport for HidapiTransport {
             )));
         }
         let mut buf = report.to_vec();
-        buf.resize(len, 0);
+        if self.pad {
+            buf.resize(len, 0);
+        }
         let _gate = io_gate();
         self.dev.write(&buf).map_err(io)
     }

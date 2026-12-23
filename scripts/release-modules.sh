@@ -70,11 +70,14 @@ pack() {
     # A module that ships a read-only identity probe policy keeps it in its package (docs/HARDWARE_MODULES.md).
     local probe=()
     if [ -f "modules/$id/probe-policy.json" ]; then probe=(--probe-policy "modules/$id/probe-policy.json"); fi
+    # Further interfaces of the same device (API 5).
+    local companion=()
+    if [ -f "modules/$id/companion-policy.json" ]; then companion=(--companion-policy "modules/$id/companion-policy.json"); fi
     "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
       --target "$target" --executable "$exe" --devices "$out/devices.json" \
       --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
       --file packaging/modules/THIRD_PARTY_NOTICES.md \
-      "${probe[@]}" \
+      "${probe[@]}" "${companion[@]}" \
       --out "$out/freergb-module-$id-$(version "$id")-$target.zip"
   done
   rm "$out/devices.json"

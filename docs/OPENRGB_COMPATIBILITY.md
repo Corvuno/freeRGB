@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
+hardware-verified: 2, implemented: 938, blocked: 1, not-implemented: 1201.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 919 | 0 | 254 |
+| USB HID | 1175 | 2 | 938 | 0 | 235 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -147,7 +147,7 @@ hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 | `LIFXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `LightSaltController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `LinuxLEDController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `LogitechController` | USB HID | 48 | 0 | 11 | 0 | 37 | module:logitech |
+| `LogitechController` | USB HID | 48 | 0 | 16 | 0 | 32 | module:logitech-lightsync, module:logitech |
 | `LuxaforController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:luxafor |
 | `MadCatzCyborgController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:madcatz-cyborg |
 | `ManliGPUController` | I2C/PCI (GPU) | 1 | 0 | 0 | 0 | 1 | — |
@@ -191,7 +191,7 @@ hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 | `RedragonController` | USB HID | 11 | 0 | 11 | 0 | 0 | module:redragon-mouse |
 | `RedSquareKeyroxController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `RobobloqLightStripController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `RoccatController` | USB HID | 28 | 0 | 13 | 0 | 15 | module:roccat-burst-core, module:roccat-burst-pro-air, module:roccat-elo, module:roccat-horde-aimo, module:roccat-kone-aimo, module:roccat-kone-pro, module:roccat-kone-pro-air, module:roccat-kone-xp, module:roccat-sense-aimo |
+| `RoccatController` | USB HID | 28 | 0 | 27 | 0 | 1 | module:roccat-burst-core, module:roccat-burst-pro-air, module:roccat-elo, module:roccat-horde-aimo, module:roccat-kone-aimo, module:roccat-kone-pro, module:roccat-kone-pro-air, module:roccat-kone-xp, module:roccat-vulcan, module:roccat-sense-aimo |
 | `RoyuanKeyboardController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
 | `SapphireGPUController` | I2C/PCI (GPU) | 33 | 0 | 0 | 0 | 33 | — |
 | `SayoDeviceController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:sayo-device |
@@ -1409,16 +1409,16 @@ hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 | LightSalt Peripherals | `LightSaltController` | USB HID | 0483:5750 | — | — | not-implemented |
 | Linux LED | `LinuxLEDController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Logitech G Powerplay Mousepad | `LogitechController` | USB HID | 046d:c53a | — | — | not-implemented |
-| Logitech G Pro Gaming Mouse | `LogitechController` | USB HID | 046d:c085 | — | — | not-implemented |
-| Logitech G Pro HERO Gaming Mouse | `LogitechController` | USB HID | 046d:c08c | — | — | not-implemented |
+| Logitech G Pro Gaming Mouse | `LogitechController` | USB HID | 046d:c085 | module:logitech-lightsync | direct colour | implemented |
+| Logitech G Pro HERO Gaming Mouse | `LogitechController` | USB HID | 046d:c08c | module:logitech-lightsync | direct colour | implemented |
 | Logitech G Pro Wireless Gaming Mouse | `LogitechController` | USB HID | 046d:4079 | — | — | not-implemented |
 | Logitech G Pro Wireless Gaming Mouse (wired) | `LogitechController` | USB HID | 046d:c088 | — | — | not-implemented |
 | Logitech G203 Lightsync | `LogitechController` | USB HID | 046d:c092 | module:logitech | direct colour | implemented |
 | Logitech G203 Lightsync | `LogitechController` | USB HID | 046d:c09d | module:logitech | direct colour | implemented |
-| Logitech G203 Prodigy | `LogitechController` | USB HID | 046d:c084 | — | — | not-implemented |
+| Logitech G203 Prodigy | `LogitechController` | USB HID | 046d:c084 | module:logitech-lightsync | direct colour | implemented |
 | Logitech G213 | `LogitechController` | USB HID | 046d:c336 | module:logitech | direct colour | implemented |
-| Logitech G303 Daedalus Apex | `LogitechController` | USB HID | 046d:c080 | — | — | not-implemented |
-| Logitech G403 HERO | `LogitechController` | USB HID | 046d:c08f | — | — | not-implemented |
+| Logitech G303 Daedalus Apex | `LogitechController` | USB HID | 046d:c080 | module:logitech-lightsync | direct colour | implemented |
+| Logitech G403 HERO | `LogitechController` | USB HID | 046d:c08f | module:logitech-lightsync | direct colour | implemented |
 | Logitech G403 Prodigy Gaming Mouse | `LogitechController` | USB HID | 046d:c083 | — | — | not-implemented |
 | Logitech G403 Wireless Gaming Mouse | `LogitechController` | USB HID | 046d:405d | — | — | not-implemented |
 | Logitech G403 Wireless Gaming Mouse (wired) | `LogitechController` | USB HID | 046d:c082 | — | — | not-implemented |
@@ -2110,22 +2110,22 @@ hardware-verified: 2, implemented: 919, blocked: 1, not-implemented: 1220.
 | Roccat Kone Pro Air (Wired) | `RoccatController` | USB HID | 1e7d:2c92 | module:roccat-kone-pro-air | direct colour | implemented |
 | Roccat Kone XP | `RoccatController` | USB HID | 1e7d:2c8b | module:roccat-kone-xp | direct colour | implemented |
 | Roccat Kova | `RoccatController` | USB HID | 1e7d:2cee | — | — | not-implemented |
-| Roccat Magma | `RoccatController` | USB HID | 1e7d:3124 | — | — | not-implemented |
-| Roccat Magma Mini | `RoccatController` | USB HID | 1e7d:69a0 | — | — | not-implemented |
-| Roccat Pyro | `RoccatController` | USB HID | 1e7d:314c | — | — | not-implemented |
+| Roccat Magma | `RoccatController` | USB HID | 1e7d:3124 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Magma Mini | `RoccatController` | USB HID | 1e7d:69a0 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Pyro | `RoccatController` | USB HID | 1e7d:314c | module:roccat-vulcan | direct colour | implemented |
 | Roccat Sense Aimo Mid | `RoccatController` | USB HID | 1e7d:343a | module:roccat-sense-aimo | direct colour | implemented |
 | Roccat Sense Aimo XXL | `RoccatController` | USB HID | 1e7d:343b | module:roccat-sense-aimo | direct colour | implemented |
-| Roccat Vulcan 100 Aimo | `RoccatController` | USB HID | 1e7d:307a | — | — | not-implemented |
-| Roccat Vulcan 120-Series Aimo | `RoccatController` | USB HID | 1e7d:3098 | — | — | not-implemented |
-| Roccat Vulcan II | `RoccatController` | USB HID | 1e7d:2f4e | — | — | not-implemented |
-| Roccat Vulcan II Max | `RoccatController` | USB HID | 1e7d:2ee2 | — | — | not-implemented |
-| Roccat Vulcan II Mini | `RoccatController` | USB HID | 1e7d:2f09 | — | — | not-implemented |
-| Roccat Vulcan Pro | `RoccatController` | USB HID | 1e7d:30f7 | — | — | not-implemented |
-| Roccat Vulcan TKL | `RoccatController` | USB HID | 1e7d:2fee | — | — | not-implemented |
-| Roccat Vulcan TKL Pro | `RoccatController` | USB HID | 1e7d:311a | — | — | not-implemented |
-| Turtle Beach Vulcan II | `RoccatController` | USB HID | 10f5:501b | — | — | not-implemented |
-| Turtle Beach Vulcan II TKL | `RoccatController` | USB HID | 10f5:5023 | — | — | not-implemented |
-| Turtle Beach Vulcan II TKL Pro | `RoccatController` | USB HID | 10f5:5001 | — | — | not-implemented |
+| Roccat Vulcan 100 Aimo | `RoccatController` | USB HID | 1e7d:307a | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan 120-Series Aimo | `RoccatController` | USB HID | 1e7d:3098 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan II | `RoccatController` | USB HID | 1e7d:2f4e | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan II Max | `RoccatController` | USB HID | 1e7d:2ee2 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan II Mini | `RoccatController` | USB HID | 1e7d:2f09 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan Pro | `RoccatController` | USB HID | 1e7d:30f7 | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan TKL | `RoccatController` | USB HID | 1e7d:2fee | module:roccat-vulcan | direct colour | implemented |
+| Roccat Vulcan TKL Pro | `RoccatController` | USB HID | 1e7d:311a | module:roccat-vulcan | direct colour | implemented |
+| Turtle Beach Vulcan II | `RoccatController` | USB HID | 10f5:501b | module:roccat-vulcan | direct colour | implemented |
+| Turtle Beach Vulcan II TKL | `RoccatController` | USB HID | 10f5:5023 | module:roccat-vulcan | direct colour | implemented |
+| Turtle Beach Vulcan II TKL Pro | `RoccatController` | USB HID | 10f5:5001 | module:roccat-vulcan | direct colour | implemented |
 | Akko 3068B Plus | `RoyuanKeyboardController` | USB HID | 3151:4003 | — | — | not-implemented |
 | Attack Shark K86 (USB Cable) | `RoyuanKeyboardController` | USB HID | 3151:4015 | — | — | not-implemented |
 | Epomaker TH80 Pro (USB Cable) | `RoyuanKeyboardController` | USB HID | 3151:4010 | — | — | not-implemented |

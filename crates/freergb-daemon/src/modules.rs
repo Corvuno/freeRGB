@@ -6,11 +6,11 @@
 //! network: installed modules work offline.
 use crate::{lock, SharedEngine};
 use freergb_device_api::{DeviceError, DeviceId, DeviceStatus, HidTransport};
-use freergb_hid::{HidInterfaceInfo, HidapiTransport};
+use freergb_hid::{HidError, HidInterfaceInfo, HidapiTransport, SiblingRule};
 use freergb_module_api::InterfaceInfo;
-use freergb_modules::host::{Launch, ModuleDevice};
+use freergb_modules::host::{Launch, ModuleDevice, Opener};
 use freergb_modules::setup::{device_key, Manager, Runtime, Seen};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub fn interface(info: &HidInterfaceInfo) -> InterfaceInfo {
@@ -167,32 +167,82 @@ fn attach(
             executable: verified.executable,
             directory: verified.directory,
         };
+        let companions = verified
+            .manifest
+            .companions
+            .as_ref()
+            .map(|policy| policy.for_device(&interface));
         let path = info.clone();
+        let exact = companions.is_some();
         // The daemon owns the handle; the module only receives report bytes.
-        let open: freergb_modules::host::Opener = Box::new(move || {
-            HidapiTransport::open(&path)
-                .map(|t| Box::new(t) as Box<dyn HidTransport>)
-                .map_err(|e| {
-                    let message = e.to_string();
-                    let lower = message.to_lowercase();
-                    if lower.contains("access")
-                        || lower.contains("denied")
-                        || lower.contains("permission")
-                    {
-                        DeviceError::Refused(format!(
-                            "Permission: cannot open the device ({message})"
-                        ))
-                    } else {
-                        DeviceError::Refused(format!("Busy or unavailable: {message}"))
-                    }
-                })
+        let open: Opener = Box::new(move || {
+            opened(if exact {
+                HidapiTransport::open_exact(&path)
+            } else {
+                HidapiTransport::open(&path)
+            })
         });
         KEYS.insert(id.0.clone(), key.clone());
         tracing::info!(device = %id, %module, "starting module device");
         let mut device = ModuleDevice::new(id, name, launch, interface, open);
         device.set_probe_policy(verified.manifest.probe);
+        if let Some(companions) = companions {
+            let reserved: BTreeSet<String> = builtin.keys().cloned().collect();
+            device.set_companions(
+                companions
+                    .into_iter()
+                    .map(|c| {
+                        let open = companion(info.clone(), &c, reserved.clone(), manager.clone());
+                        (c.port, open)
+                    })
+                    .collect(),
+            );
+        }
         lock(engine).add_device(Box::new(device));
     }
+}
+
+fn opened(result: Result<HidapiTransport, HidError>) -> Result<Box<dyn HidTransport>, DeviceError> {
+    result
+        .map(|t| Box::new(t) as Box<dyn HidTransport>)
+        .map_err(|e| {
+            let message = e.to_string();
+            let lower = message.to_lowercase();
+            if lower.contains("access") || lower.contains("denied") || lower.contains("permission")
+            {
+                DeviceError::Refused(format!("Permission: cannot open the device ({message})"))
+            } else {
+                DeviceError::Refused(format!("Busy or unavailable: {message}"))
+            }
+        })
+}
+
+/// Opens a permitted further interface of the device `main` belongs to. It is
+/// looked up again on every (re)connect, because device paths can change.
+fn companion(
+    main: HidInterfaceInfo,
+    rule: &freergb_module_api::companion::Interface,
+    builtin: BTreeSet<String>,
+    manager: Arc<Manager>,
+) -> Opener {
+    let rule = SiblingRule {
+        interface: rule.interface,
+        usage_page: rule.usage_page,
+        usage: rule.usage,
+    };
+    Box::new(move || {
+        opened(freergb_hid::sibling(&main, rule).and_then(|found| {
+            // Another driver may own that interface; it keeps it.
+            if builtin.contains(&found.path)
+                || manager
+                    .configured()
+                    .contains_key(&device_key(&interface(&found)))
+            {
+                return Err(HidError::Sibling("already used by another driver".into()));
+            }
+            HidapiTransport::open_exact(&found)
+        }))
+    })
 }
 
 /// Stops module devices for a setup key (retry) or a module (rollback).

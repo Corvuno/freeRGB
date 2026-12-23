@@ -90,6 +90,7 @@ impl Harness {
             bus: Some(policy),
             cooling: None,
             probe: None,
+            companions: None,
             transport: None,
             files: Default::default(),
         };

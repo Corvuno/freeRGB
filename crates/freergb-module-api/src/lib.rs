@@ -17,6 +17,7 @@
 //!   `{"v":1,"call":3,"error":"..."}`. Nothing else is sent unsolicited.
 
 pub mod bus;
+pub mod companion;
 pub mod cooling;
 pub mod layout;
 pub mod modes;
@@ -207,6 +208,9 @@ pub enum Method {
         /// Optional user configuration for variable-sized zone families.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         zones: Option<Vec<Zone>>,
+        /// API 5: companion ports the host opened for this device.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        companions: Vec<u8>,
     },
     /// RGB bytes in layout order, base64, exactly `3 * leds` bytes.
     Frame {
@@ -254,6 +258,13 @@ pub struct Call {
     pub len: usize,
     #[serde(default)]
     pub timeout_ms: i32,
+    /// API 5: companion port; 0 (omitted) is the assigned interface.
+    #[serde(default, skip_serializing_if = "is_main_port")]
+    pub port: u8,
+}
+
+fn is_main_port(port: &u8) -> bool {
+    *port == 0
 }
 
 /// Host -> module answer to a [`Call`].
@@ -399,6 +410,7 @@ mod tests {
                     name: "Header 1".into(),
                     leds: 12,
                 }]),
+                companions: vec![],
             },
         };
         let text = serde_json::to_string(&initialize).unwrap();

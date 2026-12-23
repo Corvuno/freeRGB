@@ -387,7 +387,10 @@ impl Store {
                     && manifest.bus.is_some()
             }
             Kind::Hid => {
-                manifest.schema == 1 && manifest.api.contains(&freergb_module_api::MODULE_API)
+                (manifest.schema == 1 && manifest.api.contains(&freergb_module_api::MODULE_API))
+                    || (manifest.schema == 5
+                        && manifest.api == [freergb_module_api::companion::API]
+                        && manifest.companions.is_some())
             }
             Kind::Cooling => {
                 manifest.schema == 3

@@ -33,8 +33,11 @@ def render(status):
 
 
 def update(readme, status):
+    # The block is optional: without markers there is nothing to keep current.
+    if START not in readme and END not in readme:
+        return readme
     if readme.count(START) != 1 or readme.count(END) != 1:
-        raise ValueError("README must contain exactly one progress marker pair")
+        raise ValueError("README must contain at most one progress marker pair")
     before, rest = readme.split(START)
     _, after = rest.split(END)
     return before + START + "\n" + render(status) + "\n" + END + after
