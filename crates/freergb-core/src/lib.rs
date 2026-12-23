@@ -20,3 +20,12 @@ pub use frame::Frame;
 pub use layout::{line_position, ring_position, LayoutError, Led, LedLayout};
 pub use screen::ScreenFrame;
 pub use temperatures::Temperatures;
+
+/// Program version, with the name of a special build (`FREERGB_BUILD` while
+/// compiling) so that a mix of two builds is visible.
+pub fn version() -> String {
+    match option_env!("FREERGB_BUILD") {
+        Some(build) => format!("{} ({build})", env!("CARGO_PKG_VERSION")),
+        None => env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}

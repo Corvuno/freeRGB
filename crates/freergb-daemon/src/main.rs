@@ -183,6 +183,7 @@ fn main() -> Result<()> {
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
+    tracing::info!(version = %freergb_core::version(), "freeRGB service");
     let mut args = Args::parse();
 
     let mut startup = StartupGuard::default();

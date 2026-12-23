@@ -84,7 +84,8 @@ component NavItem inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: "freeRGB";
+    in property <string> window-title: "freeRGB";
+    title: root.window-title;
     icon: @image-url("../../../assets/icons/freergb.png");
     preferred-width: 1280px;
     preferred-height: 820px;

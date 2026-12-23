@@ -24,6 +24,20 @@ enum Task {
     Automatic(bool),
 }
 
+/// Names the version, and the service's own when that is another one.
+fn window_title(service: Option<&str>) -> String {
+    let version = freergb_core::version();
+    match service {
+        Some(service) if service != version => {
+            format!(
+                "freeRGB {version} · {}: {service}",
+                t("settings.about.service")
+            )
+        }
+        _ => format!("freeRGB {version}"),
+    }
+}
+
 pub fn init(ctx: &Ctx) {
     let ui = ctx.ui();
     let g = ui.global::<Settings>();
@@ -68,7 +82,8 @@ pub fn init(ctx: &Ctx) {
         apply_theme(&c, theme);
     });
 
-    g.set_version(env!("CARGO_PKG_VERSION").into());
+    g.set_version(freergb_core::version().into());
+    ctx.ui().set_window_title(window_title(None).into());
     let (tx, rx) = mpsc::channel();
     let automatic = prefs::read::<bool>(AUTOMATIC);
     g.set_update_automatic(automatic);
@@ -106,12 +121,15 @@ pub fn init(ctx: &Ctx) {
         let ui = ctx.ui();
         let g = ui.global::<Settings>();
         match slice {
-            "connection" => g.set_service(
-                value["daemon_version"]
-                    .as_str()
-                    .map_or_else(|| t("settings.about.notConnected"), str::to_owned)
-                    .into(),
-            ),
+            "connection" => {
+                let service = value["daemon_version"].as_str();
+                ui.set_window_title(window_title(service).into());
+                g.set_service(
+                    service
+                        .map_or_else(|| t("settings.about.notConnected"), str::to_owned)
+                        .into(),
+                );
+            }
             "openrgb" => show_openrgb(&g, value),
             "openrgb_server" => {
                 g.set_server_available(value["available"] == true);

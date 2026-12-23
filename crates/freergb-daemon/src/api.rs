@@ -506,7 +506,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         }
         "daemon.version" => Ok(json!({
             "api_version": API_VERSION,
-            "daemon_version": env!("CARGO_PKG_VERSION"),
+            "daemon_version": freergb_core::version(),
         })),
         "devices.list" => Ok(json!(lock(engine).devices())),
         "devices.layout" => params["id"]
