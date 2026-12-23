@@ -50,6 +50,7 @@ members = [
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",
+    "modules/logitech-hidpp-mouse",
     "modules/corsair-peripheral",
     "modules/coolermaster",
     "modules/corsair-peripheral-v2",

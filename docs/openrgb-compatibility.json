@@ -12987,10 +12987,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4079",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G Pro Wireless Gaming Mouse (wired)",
@@ -12998,10 +12998,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c088",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G203 Lightsync",
@@ -13075,10 +13075,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c083",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G403 Wireless Gaming Mouse",
@@ -13086,10 +13086,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:405d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G403 Wireless Gaming Mouse (wired)",
@@ -13097,10 +13097,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c082",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G502 HERO Gaming Mouse",
@@ -13108,10 +13108,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c08b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G502 Proteus Spectrum Gaming Mouse",
@@ -13119,10 +13119,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c332",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G502 Wireless Gaming Mouse",
@@ -13130,10 +13130,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:407f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G502 Wireless Gaming Mouse (wired)",
@@ -13141,10 +13141,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "046d:c08d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G600 Gaming Mouse",
@@ -13185,10 +13185,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4086",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G703 HERO Wireless Gaming Mouse (wired)",
@@ -13196,10 +13196,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "046d:c090",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G703 Wireless Gaming Mouse",
@@ -13207,10 +13207,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4070",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G703 Wireless Gaming Mouse (wired)",
@@ -13218,10 +13218,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c087",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G733 Gaming Headset",
@@ -13284,10 +13284,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4053",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G900 Wireless Gaming Mouse (wired)",
@@ -13295,10 +13295,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c081",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G903 HERO Wireless Gaming Mouse",
@@ -13306,10 +13306,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4087",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G903 HERO Wireless Gaming Mouse (wired)",
@@ -13317,10 +13317,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c091",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G903 Wireless Gaming Mouse",
@@ -13328,10 +13328,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:4067",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G903 Wireless Gaming Mouse (wired)",
@@ -13339,10 +13339,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c086",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard",
@@ -13449,10 +13449,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:405f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWireless is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-hidpp-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech X56 Rhino Hotas Joystick",
