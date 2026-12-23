@@ -34,6 +34,7 @@ DEVICES = [
 BY_ID = {d["info"]["id"]: d for d in DEVICES}
 for d in DEVICES:
     d["hardware_verified"] = d["info"]["name"] in ("K70 CORE", "iCUE LINK Hub")
+FAN_ZONES = [{"name": f"Fan {i + 1}", "leds": list(range(i * 20, i * 20 + 20))} for i in range(3)]
 HEADERS = os.environ.get("DEMO_HEADERS") == "1"
 FANS = os.environ.get("DEMO_FANS") == "1"
 if HEADERS:
@@ -84,6 +85,19 @@ def forward(line):
         return s.makefile("rb").readline()
 
 
+def set_effect(device, change):
+    own = device.setdefault("effects", {"effect": None, "span": "target", "zones": []})
+    value = {"effect": change["effect"], "span": change.get("span", "target")}
+    if "zone" not in change:
+        own.update(value)
+    else:
+        own["zones"] = [z for z in own["zones"] if z["name"] != change["zone"]]
+        if change["effect"]:
+            own["zones"].append({"name": change["zone"], "leds": change["leds"]} | value)
+    if not own["effect"] and not own["zones"]:
+        del device["effects"]
+
+
 def handle(conn):
     with conn:
         line = conn.makefile("rb").readline()
@@ -109,6 +123,13 @@ def handle(conn):
         elif method == "devices.set_orientation" and params["id"] in BY_ID:
             BY_ID[params["id"]]["orientation"] = {k: v for k, v in params.items() if k != "id"}
             result = True
+        elif method == "device_effects.zones":
+            result = FAN_ZONES if params["id"] == "demo:fans" else []
+        elif method == "device_effects.set" and params["id"] in BY_ID:
+            set_effect(BY_ID[params["id"]], params)
+            result = True
+        elif method == "device_effects.clear":
+            result = {"cleared": sum(d.pop("effects", None) is not None for d in DEVICES)}
         elif FANS and method == "cooling.hwmon.get":
             result = hwmon()
         elif FANS and method == "onboarding.get":

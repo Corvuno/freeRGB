@@ -23,6 +23,7 @@ mod screen;
 mod sensors;
 mod settings;
 mod startup;
+mod targets;
 
 #[allow(unsafe_code, clippy::all)]
 mod ui {

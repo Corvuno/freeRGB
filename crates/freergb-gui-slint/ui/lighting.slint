@@ -12,6 +12,8 @@ export struct StageDevice {
     leds: [Shape],
     colors: [color],
     online: bool,
+    // Has an effect of its own.
+    own: bool,
 }
 export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
 export struct Field {
@@ -36,6 +38,19 @@ export global Lighting {
     in-out property <float> brightness: 1;
     in-out property <bool> on: true;
 
+    // What the page edits: entry 0 is all devices, then one entry per device.
+    in property <[string]> targets;
+    in-out property <int> target;
+    in property <string> target-id;
+    // Entry 0 is the whole device; empty when it has no zones.
+    in property <[string]> zones;
+    in-out property <int> zone;
+    in property <bool> own;
+    in-out property <bool> flow;
+    // How many devices differ from the main effect; empty when none does.
+    in property <string> exceptions;
+    in property <string> target-error;
+
     in property <bool> layered;
     in property <[LayerRow]> layers;
     in property <int> layer: 0;
@@ -52,6 +67,12 @@ export global Lighting {
     callback apply-saved(string);
     callback delete-saved(string);
     callback save-as(string);
+    callback select-device(string);
+    callback select-target(int);
+    callback select-zone(int);
+    callback reset-target();
+    callback same-everywhere();
+    callback set-flow(bool);
     callback set-number(string, float);
     callback set-color(string, color);
     callback set-brightness(float);
@@ -90,12 +111,27 @@ export component Stage inherits Rectangle {
         image-fit: fill;
         image-rendering: smooth;
     }
+    TouchArea { clicked => { Lighting.select-device(""); } }
     for device in Lighting.devices: Rectangle {
         x: root.ox + device.x * root.unit;
         y: root.oy + device.y * root.unit;
         width: device.w * root.unit;
         height: device.h * root.unit;
         opacity: device.online ? 1 : 0.35;
+        property <bool> chosen: Lighting.target-id == device.id;
+        accessible-role: button;
+        accessible-label: device.name;
+        accessible-checkable: true;
+        accessible-checked: self.chosen;
+        accessible-action-default => { Lighting.select-device(device.id); }
+        pointed := TouchArea {
+            x: -10px;
+            y: -10px;
+            width: parent.width + 20px;
+            height: parent.height + 36px;
+            mouse-cursor: pointer;
+            clicked => { Lighting.select-device(device.id); }
+        }
         for body in device.bodies: Rectangle {
             x: body.x * root.unit;
             y: body.y * root.unit;
@@ -114,11 +150,20 @@ export component Stage inherits Rectangle {
             border-radius: led.r * root.unit;
             background: device.colors[i];
         }
+        if chosen || pointed.has-hover: Rectangle {
+            x: -10px;
+            y: -10px;
+            width: parent.width + 20px;
+            height: parent.height + 20px;
+            border-radius: 14px;
+            border-width: chosen ? 2px : 1px;
+            border-color: chosen ? #fafafa : #71717a;
+        }
         Text {
-            y: parent.height + 7px;
+            y: parent.height + (chosen || pointed.has-hover ? 13px : 7px);
             width: max(parent.width, 120px);
             x: (parent.width - self.width) / 2;
-            text: device.name;
+            text: device.own ? "●  " + device.name : device.name;
             color: #e4e4e7;
             font-size: Theme.text-xs;
             horizontal-alignment: center;
@@ -277,6 +322,37 @@ component ScreenSource inherits VerticalLayout {
     if Screen.ready: SwitchRow { title: Tr.t("screen.bars"); checked <=> Screen.bars; toggled(v) => { Screen.ignore-bars(v); } }
 }
 
+// Which devices the effect is for. One quiet menu until something differs.
+component TargetPicker inherits VerticalLayout {
+    spacing: 10px;
+    Select {
+        label: Tr.t("lighting.target");
+        options: Lighting.targets;
+        selected <=> Lighting.target;
+        picked(i) => { Lighting.select-target(i); }
+    }
+    if Lighting.target > 0 && Lighting.zones.length > 0: Select {
+        label: Tr.t("lighting.target.zone");
+        options: Lighting.zones;
+        selected <=> Lighting.zone;
+        picked(i) => { Lighting.select-zone(i); }
+    }
+    if Lighting.target > 0 && !Lighting.own: Muted { text: Tr.t("lighting.target.follows"); wrap: word-wrap; }
+    if Lighting.target > 0 && Lighting.target-error != "": Muted { text: Lighting.target-error; wrap: word-wrap; }
+    if Lighting.target > 0 && Lighting.own: Button {
+        small: true;
+        icon: Icons.rotate-ccw;
+        text: Tr.t("lighting.target.reset");
+        clicked => { Lighting.reset-target(); }
+    }
+    if Lighting.target == 0 && Lighting.exceptions != "": Muted { text: Lighting.exceptions; wrap: word-wrap; }
+    if Lighting.target == 0 && Lighting.exceptions != "": Button {
+        small: true;
+        text: Tr.t("lighting.target.same");
+        clicked => { Lighting.same-everywhere(); }
+    }
+}
+
 export component LightingPage inherits VerticalLayout {
     PageHeader {
         title: Tr.t("lighting.title");
@@ -337,6 +413,10 @@ export component LightingPage inherits VerticalLayout {
                 pad-top: 0px;
                 width: 284px;
                 x: 0px;
+                // One device needs no choice, unless it has zones or its own effect.
+                if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: Section {
+                    TargetPicker { }
+                }
                 Section {
                     title: Lighting.current-label;
                     description: Lighting.note;
@@ -344,6 +424,7 @@ export component LightingPage inherits VerticalLayout {
                     if Lighting.layered: LayerEditor { }
                     if Lighting.mirrors-screen: ScreenSource { }
                     Fields { fields: Lighting.fields; }
+                    if Lighting.own: SwitchRow { title: Tr.t("lighting.target.flow"); checked <=> Lighting.flow; toggled(v) => { Lighting.set-flow(v); } }
                     Separator { }
                     HorizontalLayout {
                         spacing: 8px;

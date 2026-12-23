@@ -3,10 +3,12 @@
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::scene;
+use crate::targets::{self, Owns, Span, Target, ZoneLeds};
 use crate::ui::{EffectTile, Field, LayerRow, Lighting, Shape, StageDevice};
 use freergb_core::{AudioFeatures, Canvas, Region, Rgb};
 use freergb_effects::layers::{BlendMode, Layer};
 use freergb_effects::{Effect, EffectContext, EffectSpec};
+use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -24,8 +26,24 @@ struct Tile {
     effect: Box<dyn Effect>,
 }
 
-struct State {
+/// A running preview of an effect that single devices or zones have.
+struct Run {
     spec: EffectSpec,
+    effect: Box<dyn Effect>,
+    canvas: Canvas,
+}
+
+struct State {
+    /// The effect the page shows and edits: that of `target`.
+    spec: EffectSpec,
+    /// `None` = all devices, so the main effect.
+    target: Option<Target>,
+    main: EffectSpec,
+    owns: Owns,
+    runs: Vec<Run>,
+    /// Suggested zones of the targeted device.
+    suggested: Vec<ZoneLeds>,
+    /// Preview of the main effect.
     effect: Box<dyn Effect>,
     started: Instant,
     canvas: Canvas,
@@ -76,7 +94,12 @@ pub fn init(ctx: &Ctx) {
         .collect();
     let state: Shared = Rc::new(RefCell::new(State {
         effect: spec.build_with(&context),
+        main: spec.clone(),
         spec,
+        target: None,
+        owns: Owns::new(),
+        runs: Vec::new(),
+        suggested: Vec::new(),
         started: Instant::now(),
         canvas: Canvas::new(128, 48),
         edited: None,
@@ -109,18 +132,64 @@ pub fn init(ctx: &Ctx) {
     }
 
     g.on_select_effect(handler!(|ctx, state, name| {
-        if state.borrow().spec.name() != name.as_str() {
-            if let Some(spec) = EffectSpec::default_for(&name) {
-                state.borrow_mut().layer = 0;
-                edit(ctx, state, |s| *s = spec);
-            }
+        // A device that follows the others may be given the same effect as its own.
+        let new = {
+            let s = state.borrow();
+            let own = targets::shown(&s.owns, &s.main, s.target.as_ref()).2;
+            s.spec.name() != name.as_str() || (s.target.is_some() && !own)
+        };
+        if let (true, Some(spec)) = (new, EffectSpec::default_for(&name)) {
+            pick(ctx, state, spec);
         }
     }));
     g.on_select_installed(handler!(|ctx, state, id| {
-        let status = ctx.slice("marketplace");
-        if let Some(spec) = installed_spec(&status, &id) {
-            edit(ctx, state, |s| *s = spec);
+        if let Some(spec) = installed_spec(&ctx.slice("marketplace"), &id) {
+            pick(ctx, state, spec);
         }
+    }));
+    g.on_select_device(handler!(|ctx, state, id| {
+        let same = |t: &Target| t.device == id.as_str();
+        let again = state.borrow().target.as_ref().is_some_and(same);
+        let device = (!id.is_empty() && !again).then(|| id.to_string());
+        select_device(ctx, state, device);
+    }));
+    g.on_select_target(handler!(|ctx, state, i| {
+        let device = (i as usize)
+            .checked_sub(1)
+            .and_then(|i| Some(state.borrow().sources.get(i)?.id.clone()));
+        select_device(ctx, state, device);
+    }));
+    g.on_select_zone(handler!(|ctx, state, i| {
+        {
+            let mut s = state.borrow_mut();
+            let zone = (i as usize)
+                .checked_sub(1)
+                .and_then(|i| zones(&s).get(i).cloned());
+            if let Some(target) = &mut s.target {
+                target.zone = zone;
+            }
+        }
+        show_target_change(ctx, state);
+    }));
+    g.on_reset_target(handler!(|ctx, state| {
+        assign(ctx, state, None, Span::Target);
+        show_target_change(ctx, state);
+    }));
+    g.on_same_everywhere(handler!(|ctx, state| {
+        {
+            let mut s = state.borrow_mut();
+            s.owns.clear();
+            s.sync_runs();
+            s.edited = Some(Instant::now());
+        }
+        send(ctx, state, "device_effects.clear", json!({}));
+        show_target_change(ctx, state);
+    }));
+    g.on_set_flow(handler!(|ctx, state, flow| {
+        let spec = state.borrow().spec.clone();
+        let span = if flow { Span::Canvas } else { Span::Target };
+        assign(ctx, state, Some(spec), span);
+        show_target(ctx, state);
     }));
     g.on_set_number(handler!(|ctx, state, key, value| {
         edit_field(ctx, state, &key, json!(value));
@@ -138,17 +207,18 @@ pub fn init(ctx: &Ctx) {
     let s = state.clone();
     g.on_hovered(move |name| s.borrow_mut().hovered = name.into());
 
-    let c = ctx.clone();
-    g.on_apply_saved(move |name| {
-        c.call(
+    g.on_apply_saved(handler!(|ctx, state, name| {
+        let state = state.clone();
+        ctx.call(
             "custom_effects.get",
             json!({ "name": name.as_str() }),
-            |ctx, reply| match reply {
-                Ok(spec) => ctx.act("effects.set", spec, ""),
+            move |ctx, reply| match reply.map(serde_json::from_value) {
+                Ok(Ok(spec)) => pick(ctx, &state, spec),
+                Ok(Err(error)) => ctx.toast_error(&error.to_string()),
                 Err(error) => ctx.fail(&error),
             },
         );
-    });
+    }));
     let c = ctx.clone();
     g.on_delete_saved(move |name| {
         let done = tf("lighting.custom.deleted", &[("name", &name)]);
@@ -254,16 +324,11 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
                 return;
             }
             if let Ok(spec) = serde_json::from_value::<EffectSpec>(value.clone()) {
-                if spec != s.spec {
-                    s.effect = spec.build_with(&s.context);
-                    s.spec = spec;
-                }
+                s.set_main(spec);
             }
             drop(s);
             // Also on equal values: labels may need the new language.
-            show_tiles(&mut state.borrow_mut());
-            show_spec(ctx, state);
-            show_installed(ctx, state, &ctx.slice("marketplace"));
+            show_target_change(ctx, state);
         }
         "diagnostics" => {
             if let (Some(b), false) = (
@@ -277,7 +342,10 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
                 .is_some_and(|c| c.iter().any(|n| n == "Paused by you"));
             g.set_on(!paused);
         }
-        "devices" => show_devices(ctx, state, value),
+        "devices" => {
+            show_devices(ctx, state, value);
+            read_owns(ctx, state, value);
+        }
         "custom_effects" => {
             let names: Vec<SharedString> = value
                 .as_array()
@@ -398,6 +466,176 @@ fn sources(devices: &Value) -> Vec<scene::Source> {
         .collect()
 }
 
+impl State {
+    fn set_main(&mut self, spec: EffectSpec) {
+        if spec != self.main {
+            self.effect = spec.build_with(&self.context);
+            self.main = spec;
+        }
+    }
+
+    /// Keeps one running preview per effect in `owns`.
+    fn sync_runs(&mut self) {
+        let mut old = std::mem::take(&mut self.runs);
+        for spec in targets::specs(&self.owns) {
+            if self.runs.iter().any(|r| r.spec == *spec) {
+                continue;
+            }
+            let run = match old.iter().position(|r| r.spec == *spec) {
+                Some(i) => old.swap_remove(i),
+                None => Run {
+                    spec: spec.clone(),
+                    effect: spec.build_with(&self.context),
+                    canvas: Canvas::new(self.canvas.width(), self.canvas.height()),
+                },
+            };
+            self.runs.push(run);
+        }
+    }
+}
+
+fn zones(s: &State) -> Vec<ZoneLeds> {
+    let own = s.target.as_ref().and_then(|t| s.owns.get(&t.device));
+    targets::zones(own, &s.suggested)
+}
+
+fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
+    let items: Vec<SharedString> = items.into_iter().map(Into::into).collect();
+    ModelRc::new(VecModel::from(items))
+}
+
+/// Takes over the effects per device from `devices.list`.
+fn read_owns(ctx: &Ctx, state: &Shared, devices: &Value) {
+    let changed = {
+        let mut s = state.borrow_mut();
+        let gone = |t: &Target| !s.sources.iter().any(|d| d.id == t.device);
+        let lost = s.target.as_ref().is_some_and(gone);
+        if lost {
+            s.target = None;
+            s.suggested.clear();
+        }
+        let next = targets::from_devices(devices);
+        let new = !recent(s.edited) && next != s.owns;
+        if new {
+            s.owns = next;
+            s.sync_runs();
+        }
+        lost || new
+    };
+    if changed {
+        show_target_change(ctx, state);
+    } else {
+        show_target(ctx, state);
+    }
+}
+
+fn select_device(ctx: &Ctx, state: &Shared, device: Option<String>) {
+    {
+        let mut s = state.borrow_mut();
+        s.suggested.clear();
+        s.target = device.clone().map(|device| Target { device, zone: None });
+    }
+    show_target_change(ctx, state);
+    if let Some(id) = device {
+        let state = state.clone();
+        ctx.call(
+            "device_effects.zones",
+            json!({ "id": id }),
+            move |ctx, reply| {
+                // Without suggestions the device simply stays one piece.
+                let zones = reply.ok().and_then(|z| serde_json::from_value(z).ok());
+                {
+                    let mut s = state.borrow_mut();
+                    if s.target.as_ref().is_none_or(|t| t.device != id) {
+                        return;
+                    }
+                    s.suggested = zones.unwrap_or_default();
+                }
+                show_target(ctx, &state);
+            },
+        );
+    }
+}
+
+/// Shows the effect of the current target everywhere on the page.
+fn show_target_change(ctx: &Ctx, state: &Shared) {
+    {
+        let mut s = state.borrow_mut();
+        s.spec = targets::shown(&s.owns, &s.main, s.target.as_ref()).0;
+        show_tiles(&mut s);
+    }
+    show_spec(ctx, state);
+    show_installed(ctx, state, &ctx.slice("marketplace"));
+    show_target(ctx, state);
+}
+
+fn show_target(ctx: &Ctx, state: &Shared) {
+    let s = state.borrow();
+    let ui = ctx.ui();
+    let g = ui.global::<Lighting>();
+    let (_, span, own) = targets::shown(&s.owns, &s.main, s.target.as_ref());
+    let device = s.target.as_ref().map_or("", |t| t.device.as_str());
+    let names = s.sources.iter().map(|d| d.name.clone());
+    set_strings(
+        g.get_targets(),
+        std::iter::once(t("lighting.target.all")).chain(names),
+        |m| g.set_targets(m),
+    );
+    let at = s.sources.iter().position(|d| d.id == device);
+    g.set_target(at.map_or(0, |i| i as i32 + 1));
+    g.set_target_id(device.into());
+    let zones = zones(&s);
+    let zone = s.target.as_ref().and_then(|t| t.zone.as_ref());
+    let at = zone.and_then(|zone| zones.iter().position(|z| z.name == zone.name));
+    let whole = (!zones.is_empty()).then(|| t("lighting.target.whole"));
+    set_strings(
+        g.get_zones(),
+        whole.into_iter().chain(zones.into_iter().map(|z| z.name)),
+        |m| g.set_zones(m),
+    );
+    g.set_zone(at.map_or(0, |i| i as i32 + 1));
+    g.set_own(own);
+    g.set_flow(span == Span::Canvas);
+    let connected = |id: &&String| s.sources.iter().any(|d| d.id == **id);
+    let exceptions = s.owns.keys().filter(connected).count();
+    g.set_exceptions(if exceptions == 0 {
+        "".into()
+    } else {
+        let count = exceptions.to_string();
+        tf("lighting.target.exceptions", &[("count", &count)]).into()
+    });
+    let devices = ctx.slice("devices");
+    let error = devices
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|d| d["info"]["id"] == device)
+        .and_then(|d| d["effect_error"].as_str());
+    g.set_target_error(error.unwrap_or_default().into());
+    let rows = g.get_devices();
+    for i in 0..rows.row_count() {
+        if let Some(mut row) = rows.row_data(i) {
+            let own = s.owns.contains_key(row.id.as_str());
+            if row.own != own {
+                row.own = own;
+                rows.set_row_data(i, row);
+            }
+        }
+    }
+}
+
+/// Replaces a list only when it differs, so an open menu stays as it is.
+fn set_strings(
+    old: ModelRc<SharedString>,
+    next: impl Iterator<Item = String>,
+    set: impl FnOnce(ModelRc<SharedString>),
+) {
+    let next: Vec<String> = next.collect();
+    if !old.iter().eq(next.iter().map(SharedString::from)) {
+        set(strings(next));
+    }
+}
+
 fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     let next = sources(devices);
     let mut s = state.borrow_mut();
@@ -442,6 +680,7 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
             leds: shapes(&d.leds),
             colors: colors.clone().into(),
             online: d.online,
+            own: s.owns.contains_key(&d.id),
         })
         .collect();
     let ui = ctx.ui();
@@ -516,13 +755,20 @@ fn animate(ctx: &Ctx, state: &Shared) {
             .set_canvas(scene::canvas_image(&s.canvas));
         return;
     }
+    for run in &mut s.runs {
+        run.effect.render(at, &mut run.canvas);
+    }
     let g = ui.global::<Lighting>();
     let brightness = g.get_brightness();
+    let find = |spec: &EffectSpec| {
+        let run = s.runs.iter().find(|r| r.spec == *spec);
+        run.map(|r| &r.canvas)
+    };
     let colors: Vec<Vec<Rgb>> = s
         .scene
         .devices
         .iter()
-        .map(|d| scene::colors(d, &s.canvas, brightness))
+        .map(|d| scene::colors(d, &s.canvas, s.owns.get(&d.id), find, brightness))
         .collect();
     for (model, colors) in s.colors.iter().zip(&colors) {
         for (i, c) in colors.iter().enumerate() {
@@ -543,25 +789,79 @@ fn animate(ctx: &Ctx, state: &Shared) {
     }
 }
 
-/// Changes the effect locally and in the daemon.
-fn edit(ctx: &Ctx, state: &Shared, change: impl FnOnce(&mut EffectSpec)) {
-    {
-        let mut s = state.borrow_mut();
-        change(&mut s.spec);
-        s.effect = s.spec.build_with(&s.context);
-        s.edited = Some(Instant::now());
-        ctx.act("effects.set", json!(s.spec), "");
-        let active = s.spec.name();
-        for i in 0..s.tile_model.row_count() {
-            if let Some(mut row) = s.tile_model.row_data(i) {
-                if row.active != (row.name == active) {
-                    row.active = !row.active;
-                    s.tile_model.set_row_data(i, row);
-                }
+/// Sends a change of the effects; if it fails, the page returns to the state
+/// of the service.
+fn send(ctx: &Ctx, state: &Shared, method: &str, params: Value) {
+    let state = state.clone();
+    ctx.call(method, params, move |ctx, reply| match reply {
+        Ok(_) | Err(CallError::Superseded) => {}
+        Err(error) => {
+            ctx.fail(&error);
+            state.borrow_mut().edited = None;
+            for slice in ["effect", "devices"] {
+                on_slice(ctx, &state, slice, &ctx.slice(slice));
             }
         }
-    }
+    });
+}
+
+/// Gives the target an effect, or with `None` takes its own one away.
+fn assign(ctx: &Ctx, state: &Shared, effect: Option<EffectSpec>, span: Span) {
+    let (method, params) = {
+        let mut guard = state.borrow_mut();
+        let s = &mut *guard;
+        s.edited = Some(Instant::now());
+        match (&s.target, effect) {
+            (None, None) => return,
+            (None, Some(effect)) => {
+                let params = json!(effect);
+                s.set_main(effect);
+                ("effects.set", params)
+            }
+            (Some(target), effect) => {
+                let mut params = json!({ "id": target.device, "effect": effect, "span": span });
+                if let Some(zone) = &target.zone {
+                    params["zone"] = json!(zone.name);
+                    if effect.is_some() {
+                        params["leds"] = json!(zone.leds);
+                    }
+                }
+                targets::assign(&mut s.owns, target, effect, span);
+                s.sync_runs();
+                ("device_effects.set", params)
+            }
+        }
+    };
+    send(ctx, state, method, params);
+}
+
+/// Another effect for the target. It fills the device or zone, unless the user
+/// already chose otherwise there.
+fn pick(ctx: &Ctx, state: &Shared, spec: EffectSpec) {
+    let span = {
+        let mut s = state.borrow_mut();
+        s.layer = 0;
+        match targets::shown(&s.owns, &s.main, s.target.as_ref()) {
+            (_, span, true) => span,
+            _ => Span::Target,
+        }
+    };
+    assign(ctx, state, Some(spec), span);
+    show_target_change(ctx, state);
+}
+
+/// Changes the shown effect locally and in the daemon. A device that followed
+/// the others gets its own copy, which keeps looking the same otherwise.
+fn edit(ctx: &Ctx, state: &Shared, change: impl FnOnce(&mut EffectSpec)) {
+    let (spec, span) = {
+        let mut s = state.borrow_mut();
+        change(&mut s.spec);
+        let span = targets::shown(&s.owns, &s.main, s.target.as_ref()).1;
+        (s.spec.clone(), span)
+    };
+    assign(ctx, state, Some(spec), span);
     show_spec(ctx, state);
+    show_target(ctx, state);
 }
 
 fn edit_layer(ctx: &Ctx, state: &Shared, change: impl FnOnce(&mut Layer)) {
@@ -777,18 +1077,10 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
             blend: "".into(),
         })
         .collect();
-    let strings = |items: Vec<String>| {
-        ModelRc::new(VecModel::from(
-            items
-                .into_iter()
-                .map(SharedString::from)
-                .collect::<Vec<_>>(),
-        ))
-    };
     g.set_layers(ModelRc::new(VecModel::from(rows)));
     g.set_layer(index as i32);
     if let Some(layer) = layers.get(index) {
-        g.set_layer_effects(strings(layer_effects().map(label).collect()));
+        g.set_layer_effects(strings(layer_effects().map(label)));
         g.set_layer_effect(
             layer_effects()
                 .position(|n| n == layer.effect.name())
@@ -800,7 +1092,7 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
                 .and_then(|v| v.as_str().map(str::to_owned));
             t(&format!("lighting.blend.{}", name.unwrap_or_default()))
         };
-        g.set_blends(strings(BlendMode::ALL.iter().map(blend_key).collect()));
+        g.set_blends(strings(BlendMode::ALL.iter().map(blend_key)));
         g.set_layer_blend(
             BlendMode::ALL
                 .iter()
