@@ -9,6 +9,12 @@ pub fn lighting_control_header_bytes(device_type_byte: u8) -> Vec<u8> {
     p[5] = device_type_byte;
     p
 }
+/// `07 04`: software (02) or hardware (01) control of the special buttons.
+pub fn special_function(software: bool) -> [u8; REPORT_LEN] {
+    let mut p = [0u8; REPORT_LEN];
+    p[1..4].copy_from_slice(&[0x07, 0x04, if software { 2 } else { 1 }]);
+    p
+}
 pub fn mouse_direct(colors: &[freergb_core::Rgb]) -> Vec<u8> {
     let mut p = vec![0u8; REPORT_LEN];
     p[0] = 0;
@@ -83,31 +89,20 @@ fn submit(channel: u8, packet_count: u8, finish: u8) -> Vec<u8> {
     p[5] = finish;
     p
 }
-pub fn keyboard_normal(colors: &[freergb_core::Rgb]) -> Vec<Vec<u8>> {
-    let mut r = [0u8; 168];
-    let mut g = [0u8; 168];
-    let mut b = [0u8; 168];
-    for i in 0..colors.len().min(113) {
-        r[i] = colors[i].r;
-        g[i] = colors[i].g;
-        b[i] = colors[i].b;
+pub fn keyboard(colors: &[freergb_core::Rgb], layout: &crate::layouts::Layout) -> Vec<Vec<u8>> {
+    let mut banks = [[0u8; 168]; 3];
+    for (c, &key) in colors.iter().zip(layout.keys) {
+        banks[0][key as usize] = c.r;
+        banks[1][key as usize] = c.g;
+        banks[2][key as usize] = c.b;
     }
-    let out = vec![
-        // red
-        stream_packet(1, 60, &r[..60]),
-        stream_packet(2, 60, &r[60..120]),
-        stream_packet(3, 24, &r[120..144]),
-        submit(1, 3, 1),
-        // green
-        stream_packet(1, 60, &g[..60]),
-        stream_packet(2, 60, &g[60..120]),
-        stream_packet(3, 24, &g[120..144]),
-        submit(2, 3, 1),
-        // blue
-        stream_packet(1, 60, &b[..60]),
-        stream_packet(2, 60, &b[60..120]),
-        stream_packet(3, 24, &b[120..144]),
-        submit(3, 3, 2),
-    ];
+    let mut out = Vec::new();
+    for (channel, bank) in (1u8..).zip(&banks) {
+        out.push(stream_packet(1, 60, &bank[..60]));
+        out.push(stream_packet(2, 60, &bank[60..120]));
+        out.push(stream_packet(3, layout.tail, &bank[120..]));
+        // The last channel carries the "finished" value 2.
+        out.push(submit(channel, 3, if channel == 3 { 2 } else { 1 }));
+    }
     out
 }

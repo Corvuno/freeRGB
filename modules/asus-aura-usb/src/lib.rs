@@ -1,22 +1,88 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+//! ASUS Aura USB: the addressable header controllers and ROG/TUF keyboards.
+//! The other detector rows are listed but not driven.
 pub mod devices_table;
 pub mod report;
+pub mod scope_tkl;
 pub mod table;
+pub mod tuf;
+pub mod tuf_layouts;
 use freergb_core::{Led, LedLayout, Rgb};
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{
     Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
     Restore, Zone, MODULE_API,
 };
+use table::Family;
 pub const MODULE_ID: &str = "asus-aura-usb";
+/// `AURA_ADDRESSABLE_MAX_LEDS`
+pub const MAX_HEADER_LEDS: usize = 500;
+/// Upstream starts headers empty; freeRGB lights this many until configured.
+pub const DEFAULT_HEADER_LEDS: usize = 120;
+/// More headers than any known board; a larger answer is not trusted.
+const MAX_HEADERS: usize = 8;
+
+#[derive(Default)]
+enum State {
+    #[default]
+    Idle,
+    /// LED count per addressable header.
+    Headers(Vec<usize>),
+    ScopeTkl,
+    Tuf(&'static tuf_layouts::Layout, bool),
+}
+
 #[derive(Default)]
 pub struct AsusAuraUsb {
-    active: bool,
-    leds: usize,
+    state: State,
 }
-fn err(e: impl std::fmt::Display) -> ModuleError {
-    ModuleError::new(ErrorCode::Protocol, e.to_string())
+
+fn err(message: impl Into<String>) -> ModuleError {
+    ModuleError::new(ErrorCode::Protocol, message)
 }
+
+/// LED count per header, the zones and the firmware string.
+type Headers = (Vec<usize>, Vec<Zone>, Option<String>);
+
+fn headers(hid: &mut dyn Hid, zones: Option<&[Zone]>) -> Result<Headers, ModuleError> {
+    hid.write(&report::request(report::FIRMWARE_REQUEST))?;
+    let firmware = hid.read(65, 100)?;
+    let firmware = (firmware.get(1) == Some(&0x02)).then(|| {
+        firmware
+            .iter()
+            .skip(2)
+            .take(16)
+            .take_while(|b| b.is_ascii_graphic())
+            .map(|&b| char::from(b))
+            .collect()
+    });
+    hid.write(&report::request(report::CONFIG_REQUEST))?;
+    let reply = hid.read(65, 100)?;
+    if reply.get(1) != Some(&0x30) {
+        return Err(err("no ASUS Aura configuration table"));
+    }
+    // config table = reply[4..]; byte 0x02 is the addressable header count.
+    let count = usize::from(reply.get(6).copied().unwrap_or(0));
+    if count == 0 || count > MAX_HEADERS {
+        return Err(err(format!("unsupported ASUS Aura header count {count}")));
+    }
+    let zones: Vec<Zone> = match zones {
+        Some(z) if !z.is_empty() => {
+            if z.len() > count || z.iter().any(|z| z.leds > MAX_HEADER_LEDS) {
+                return Err(err("ASUS Aura zones exceed the headers or their length"));
+            }
+            z.to_vec()
+        }
+        _ => (1..=count)
+            .map(|n| Zone {
+                name: format!("Addressable RGB Header {n}"),
+                leds: DEFAULT_HEADER_LEDS,
+            })
+            .collect(),
+    };
+    Ok((zones.iter().map(|z| z.leds).collect(), zones, firmware))
+}
+
 impl Module for AsusAuraUsb {
     fn info(&self) -> ModuleInfo {
         ModuleInfo {
@@ -35,38 +101,104 @@ impl Module for AsusAuraUsb {
         zones: Option<&[Zone]>,
         hid: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
+        self.state = State::Idle;
         let id = table::identify(i);
-        if !id.supported {
-            return Err(err(id.reason.unwrap_or_else(|| "unsupported".into())));
-        }
-        hid.write(&report::config_request()).map_err(err)?;
-        let config = hid.read(65, 100).map_err(err)?;
-        let default_leds = config.get(0x1b).copied().unwrap_or(1).max(1) as usize;
-        self.leds = zones
-            .map(|z| z.iter().map(|x| x.leds).sum())
-            .unwrap_or(default_leds)
-            .clamp(1, 240);
-        self.active = true;
-        let leds = (0..self.leds)
-            .map(|n| Led {
-                name: format!("Aura LED {}", n + 1),
-                pos: (n as u16, 0),
-            })
-            .collect();
+        let family = table::family(i).ok_or_else(|| {
+            ModuleError::new(
+                ErrorCode::Unsupported,
+                id.reason.clone().unwrap_or_default(),
+            )
+        })?;
+        let name = id.model.unwrap_or_else(|| "ASUS Aura USB".into());
+        let (kind, width, height, leds, zones, firmware) = match family {
+            Family::Addressable => {
+                let (counts, zones, firmware) = headers(hid, zones)?;
+                let total: usize = counts.iter().sum();
+                if total == 0 || total > freergb_module_api::MAX_LEDS {
+                    return Err(err("ASUS Aura frame must have 1 to 4096 LEDs"));
+                }
+                // Upstream selects direct mode per non-empty header before colours.
+                for (channel, &count) in counts.iter().enumerate() {
+                    if count > 0 {
+                        hid.write(&report::addressable_direct_mode(channel as u8))?;
+                    }
+                }
+                let width = counts.iter().copied().max().unwrap_or(0);
+                let leds = zones
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(row, zone)| {
+                        (0..zone.leds).map(move |n| Led {
+                            name: format!("{}, LED {}", zone.name, n + 1),
+                            pos: (n as u16, row as u16),
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                let rows = counts.len();
+                self.state = State::Headers(counts);
+                (
+                    DeviceKind::LightingController,
+                    width,
+                    rows,
+                    leds,
+                    zones,
+                    firmware,
+                )
+            }
+            Family::ScopeTkl => {
+                let leds = scope_tkl::LEDS
+                    .iter()
+                    .map(|&(_, x, y, name)| Led {
+                        name: name.into(),
+                        pos: (x.into(), y.into()),
+                    })
+                    .collect();
+                let zones = [("Keyboard", 86), ("Logo", 2), ("Underglow", 26)]
+                    .map(|(name, leds)| Zone {
+                        name: name.into(),
+                        leds,
+                    })
+                    .to_vec();
+                self.state = State::ScopeTkl;
+                (DeviceKind::Keyboard, 18, 9, leds, zones, None)
+            }
+            Family::Tuf => {
+                let (layouts, per_key) = tuf::model(i).ok_or_else(|| err("unknown keyboard"))?;
+                let layout = tuf::layout(layouts, hid)?;
+                let leds: Vec<_> = layout
+                    .keys
+                    .iter()
+                    .map(|&(_, x, y, name)| Led {
+                        name: name.into(),
+                        pos: (x.into(), y.into()),
+                    })
+                    .collect();
+                let zones = vec![Zone {
+                    name: "Keyboard".into(),
+                    leds: leds.len(),
+                }];
+                self.state = State::Tuf(layout, per_key);
+                (
+                    DeviceKind::Keyboard,
+                    layout.width.into(),
+                    layout.height.into(),
+                    leds,
+                    zones,
+                    None,
+                )
+            }
+        };
         Ok(Capabilities {
-            name: id.model.unwrap_or_else(|| "ASUS Aura USB".into()),
-            kind: DeviceKind::LightingController,
+            name,
+            kind,
             layout: LedLayout {
-                width: self.leds as u16,
-                height: 1,
+                width: width as u16,
+                height: height as u16,
                 leds,
             },
-            firmware: None,
+            firmware,
             restore: Restore::LastFrame,
-            zones: vec![Zone {
-                name: "Aura".into(),
-                leds: self.leds,
-            }],
+            zones,
         })
     }
     fn initialize(
@@ -77,23 +209,48 @@ impl Module for AsusAuraUsb {
         self.initialize_with_zones(i, None, h)
     }
     fn frame(&mut self, colors: &[Rgb], hid: &mut dyn Hid) -> Result<(), ModuleError> {
-        if !self.active || colors.len() != self.leds {
-            return Err(err("invalid Aura frame"));
+        match &self.state {
+            State::Idle => Err(err("ASUS Aura module is not initialized")),
+            State::Headers(counts) => {
+                if colors.len() != counts.iter().sum::<usize>() {
+                    return Err(err("invalid Aura frame length"));
+                }
+                let mut rest = colors;
+                for (channel, &count) in counts.iter().enumerate() {
+                    let (header, tail) = rest.split_at(count);
+                    rest = tail;
+                    for packet in report::direct_packets(channel as u8, header) {
+                        hid.write(&packet)?;
+                    }
+                }
+                Ok(())
+            }
+            State::ScopeTkl => {
+                if colors.len() != scope_tkl::LEDS.len() {
+                    return Err(err("invalid Aura frame length"));
+                }
+                for packet in report::keyboard_packets(colors) {
+                    hid.write(&packet)?;
+                }
+                // Upstream reads one report "to apply"; a timeout is not an error.
+                let _ = hid.read(65, 100);
+                Ok(())
+            }
+            State::Tuf(layout, per_key) => {
+                if colors.len() != layout.keys.len() {
+                    return Err(err("invalid Aura frame length"));
+                }
+                for packet in tuf::packets(layout, *per_key, colors) {
+                    hid.write(&packet)?;
+                    // Upstream waits up to 20 ms for the answer to each packet.
+                    let _ = hid.read(65, 20);
+                }
+                Ok(())
+            }
         }
-        for (offset, chunk) in colors.chunks(report::LEDS_PER_PACKET).enumerate() {
-            let last = offset + report::LEDS_PER_PACKET >= colors.len();
-            hid.write(&report::direct(
-                0,
-                offset * report::LEDS_PER_PACKET,
-                chunk,
-                last,
-            ))
-            .map_err(err)?;
-        }
-        Ok(())
     }
     fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
-        self.active = false;
+        self.state = State::Idle;
         Ok(())
     }
 }

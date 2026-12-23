@@ -9,15 +9,8 @@ fn main() {
         let devices: Vec<_> = DETECTORS
             .iter()
             .filter_map(|d| {
-                let interface = freergb_module_api::InterfaceInfo {
-                    vid: d.vid,
-                    pid: d.pid,
-                    interface: 0,
-                    usage_page: 0,
-                    usage: 0,
-                    product: None,
-                };
-                let id = table::identify(&interface);
+                // `identify` checks the interface; the catalog lists ids only.
+                let id = table::identify(&table::catalog_interface(d));
                 id.supported.then(|| {
                     serde_json::json!({
                         "name": d.name, "kind": id.kind.unwrap(),

@@ -6,9 +6,30 @@ use freergb_core::{Led, LedLayout, Rgb};
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{
     Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
-    Restore, Zone, MODULE_API,
+    Restore, Zone, MAX_LEDS, MODULE_API,
 };
 pub const MODULE_ID: &str = "drgb";
+/// Port of `DRGBController::GetChannelName`.
+pub fn channel_name(channels: usize, channel: usize) -> String {
+    let (label, number) = match (channels, channel) {
+        (6, 0) => ("Strimer ATX", 1),
+        (6, 1 | 2) => ("Channel C", channel),
+        (6, 3) => ("Strimer GPU", 1),
+        (6, _) => ("Channel D", channel - 3),
+        (10 | 12, _) => ("Channel ", channel + 1),
+        (14, 0..=3) => ("LCD ", channel + 1),
+        (14, 4 | 5) => ("LED ", channel + 1),
+        (14, _) => ("ARGB ", channel - 5),
+        (_, 0..=7) => ("Channel A", channel + 1),
+        (_, 8..=15) => ("Channel B", channel - 7),
+        (30, 16..=23) => ("Channel C", channel - 15),
+        (30, _) => ("Channel D", channel - 23),
+        (_, 16..=21) => ("Channel C", channel - 15),
+        (_, 22..=27) => ("Channel D", channel - 21),
+        _ => ("Channel E", channel - 27),
+    };
+    format!("{label}{number}")
+}
 #[derive(Default)]
 pub struct Drgb {
     channel_counts: Vec<usize>,
@@ -49,40 +70,51 @@ impl Module for Drgb {
         if dev.version != 1 && dev.version != 2 && dev.version != 3 && dev.version != 4 {
             return Err(err("DeepRGB version is not ported yet"));
         }
-        let channel_counts = match zones {
-            Some(z) if !z.is_empty() => z.iter().map(|z| z.leds).collect(),
-            _ => vec![dev.leds_per_channel; dev.channels],
-        };
-        let total: usize = channel_counts.iter().sum();
-        if total > 8192 {
-            return Err(err("DeepRGB frame exceeds 8192 LED Direct-mode limit"));
-        }
-        let leds = (0..total)
-            .map(|n| Led {
-                name: format!("LED {}", n),
-                pos: ((n % 30) as u16, (n / 30) as u16),
-            })
-            .collect::<Vec<_>>();
-        let zones_out = if zones.is_none_or(|z| z.is_empty()) {
-            channel_counts
-                .iter()
-                .enumerate()
-                .map(|(i, &c)| Zone {
-                    name: format!("Channel {}", i + 1),
-                    leds: c,
+        // Upstream starts every channel empty until the user sizes it. freeRGB
+        // lights them by default, shortened where the host's LED limit requires.
+        let default_leds = dev.leds_per_channel.min(MAX_LEDS / dev.channels);
+        let zones_out: Vec<Zone> = match zones {
+            Some(z) if !z.is_empty() => {
+                if z.len() > dev.channels || z.iter().any(|z| z.leds > dev.leds_per_channel) {
+                    return Err(err(
+                        "DeepRGB zones exceed the controller's channels or length",
+                    ));
+                }
+                z.to_vec()
+            }
+            _ => (0..dev.channels)
+                .map(|channel| Zone {
+                    name: channel_name(dev.channels, channel),
+                    leds: default_leds,
                 })
-                .collect()
-        } else {
-            zones.unwrap().to_vec()
+                .collect(),
         };
+        let channel_counts: Vec<usize> = zones_out.iter().map(|z| z.leds).collect();
+        let total: usize = channel_counts.iter().sum();
+        if total == 0 || total > MAX_LEDS {
+            return Err(err("DeepRGB frame must have 1 to 4096 LEDs"));
+        }
+        // One row per channel, so effects run along the strips.
+        let width = channel_counts.iter().copied().max().unwrap_or(0);
+        let leds = zones_out
+            .iter()
+            .enumerate()
+            .flat_map(|(row, zone)| {
+                (0..zone.leds).map(move |n| Led {
+                    name: format!("{}, LED {}", zone.name, n),
+                    pos: (n as u16, row as u16),
+                })
+            })
+            .collect();
+        let channel_counts_len = channel_counts.len();
         self.channel_counts = channel_counts;
         self.version = dev.version;
         Ok(Capabilities {
             name: "DRGB".into(),
             kind: DeviceKind::LightingController,
             layout: LedLayout {
-                width: total as u16,
-                height: 1,
+                width: width as u16,
+                height: channel_counts_len as u16,
                 leds,
             },
             firmware: None,

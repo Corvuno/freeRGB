@@ -148,7 +148,10 @@ pub fn frames_v4(counts: &[usize], colors: &[Rgb]) -> Vec<Vec<u8>> {
     let zones_count = counts;
     let mut data = vec![0u8; colors.len() * 3 + V4_HEADER_SIZE];
     for (z, &count) in zones_count.iter().enumerate() {
-        if z * 2 + 1 < data.len() {
+        // Upstream holds the count in a `u8`, so its high byte is always 0
+        // and 256 LEDs would read as none. The field is two bytes wide.
+        if z * 2 + 1 < V4_HEADER_SIZE {
+            data[z * 2] = (count >> 8) as u8;
             data[z * 2 + 1] = (count & 0xFF) as u8;
         }
     }
@@ -168,9 +171,6 @@ pub fn frames_v4(counts: &[usize], colors: &[Rgb]) -> Vec<Vec<u8>> {
             + (!(total - V4_ONE_PACKAGE_SIZE).is_multiple_of(V4_PACKAGE_SIZE)) as usize
     };
     let mut out = Vec::new();
-    // header color-less report is raw 1025? SendPacketFS uses ArrayData 65; raw branch writes 64 bytes. In freeRGB send separately 65-byte header.
-    // no separate header report for V4; it is embedded in the flat data buffer above
-
     for i in 0..n_packets {
         let count_for_packet = if i == 0 {
             total.min(V4_ONE_PACKAGE_SIZE)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pub mod devices_table;
+pub mod layouts;
 pub mod report;
 pub mod table;
 use freergb_core::{Led, LedLayout, Rgb};
@@ -13,7 +14,8 @@ pub const MODULE_ID: &str = "corsair-peripheral";
 #[derive(Default)]
 pub struct CorsairPeripheral {
     active: bool,
-    kind: u8, // 0=unknown,1=mouse,2=mat,3=headset
+    kind: u8, // 0=unknown,1=mouse,2=mat,3=headset,4=keyboard
+    keyboard: Option<&'static layouts::Layout>,
 }
 fn err(e: impl std::fmt::Display) -> ModuleError {
     ModuleError::new(ErrorCode::Protocol, e.to_string())
@@ -25,7 +27,7 @@ fn firmware_type(h: &mut dyn Hid) -> Result<u8, ModuleError> {
         buf[2] = 0x01;
         if h.write(&buf).is_ok() {
             match h.read(65, 1000) {
-                Ok(v) if v.len() > 0x15 && (v[0x14] == 0xC1 || v[0x14] == 0xC2) => {
+                Ok(v) if v.len() > 0x15 && matches!(v[0x14], 0xC0..=0xC2) => {
                     return Ok(v[0x14]);
                 }
                 _ => {}
@@ -36,7 +38,7 @@ fn firmware_type(h: &mut dyn Hid) -> Result<u8, ModuleError> {
         buf[2] = 0x01;
         let _ = h.send_feature(&buf);
         if let Ok(v) = h.get_feature(&[0x00], 65) {
-            if v.len() > 0x15 && (v[0x14] == 0xC1 || v[0x14] == 0xC2) {
+            if v.len() > 0x15 && matches!(v[0x14], 0xC0..=0xC2) {
                 return Ok(v[0x14]);
             }
         }
@@ -68,7 +70,12 @@ impl Module for CorsairPeripheral {
             ));
         }
         let typ = firmware_type(h)?;
-        // C1 mouse, C2 mousemat (default) or headset stand.
+        self.keyboard = table::keyboard_layout(i.pid);
+        if self.keyboard.is_some() != (typ == 0xC0) {
+            return Err(err("device type does not match the product"));
+        }
+        let mut size = (1u16, 0u16);
+        // C0 keyboard, C1 mouse, C2 mousemat (default) or headset stand.
         let (kind, leds, layout, zones, kind_byte, k) = match typ {
             0xC1 => {
                 let (l, z) = mouse_layout();
@@ -106,24 +113,33 @@ impl Module for CorsairPeripheral {
                 0x04u8,
                 2u8,
             ),
-            0xC0 => (
-                DeviceKind::Keyboard,
-                113usize,
-                (0..113usize)
-                    .map(|n| Led {
-                        name: format!("LED {}", n + 1),
-                        pos: (n as u16, 0),
+            0xC0 => {
+                let map = self.keyboard.ok_or_else(|| err("no keyboard layout"))?;
+                let leds: Vec<Led> = map
+                    .names
+                    .iter()
+                    .zip(map.pos)
+                    .map(|(&name, &pos)| Led {
+                        name: name.into(),
+                        pos,
                     })
-                    .collect(),
-                Zone {
+                    .collect();
+                size = leds
+                    .iter()
+                    .fold((0, 0), |(w, h), l| (w.max(l.pos.0 + 1), h.max(l.pos.1 + 1)));
+                let count = leds.len();
+                let zone = Zone {
                     name: "Keyboard".into(),
-                    leds: 113,
-                },
-                0x03u8,
-                4u8,
-            ),
-            _ => return Err(err("generic keyboard not ported")),
+                    leds: count,
+                };
+                (DeviceKind::Keyboard, count, leds, zone, 0x03u8, 4u8)
+            }
+            _ => return Err(err("unknown device type")),
         };
+        // Upstream's SpecialFunctionControl, for everything but keyboards.
+        if k != 4 {
+            h.write(&report::special_function(true)).map_err(err)?;
+        }
         // LightingControl software
         h.write(&report::lighting_control_header_bytes(kind_byte))
             .map_err(err)?;
@@ -133,8 +149,8 @@ impl Module for CorsairPeripheral {
             name: id.model.unwrap_or_else(|| "Corsair peripheral".into()),
             kind,
             layout: LedLayout {
-                width: 1,
-                height: leds as u16,
+                width: size.0.max(1),
+                height: if size.1 == 0 { leds as u16 } else { size.1 },
                 leds: layout,
             },
             firmware: None,
@@ -161,11 +177,11 @@ impl Module for CorsairPeripheral {
                 return Err(err("invalid headset stand frame"));
             }
             h.write(&report::stand_direct(colors)).map_err(err)?;
-        } else if self.kind == 4 {
-            if colors.len() != 113 {
+        } else if let (4, Some(map)) = (self.kind, self.keyboard) {
+            if colors.len() != map.keys.len() {
                 return Err(err("invalid keyboard frame"));
             }
-            for packet in report::keyboard_normal(colors) {
+            for packet in report::keyboard(colors, map) {
                 h.write(&packet).map_err(err)?;
             }
         } else {
@@ -176,8 +192,12 @@ impl Module for CorsairPeripheral {
     fn shutdown(
         &mut self,
         _: Option<freergb_core::Rgb>,
-        _: &mut dyn Hid,
+        h: &mut dyn Hid,
     ) -> Result<(), ModuleError> {
+        // Hand the special buttons back to the device, as SwitchMode(false) does.
+        if self.active && self.kind != 4 {
+            h.write(&report::special_function(false)).map_err(err)?;
+        }
         self.active = false;
         Ok(())
     }

@@ -49,24 +49,6 @@ impl Hid for Fake {
 }
 
 #[test]
-fn unsupported_handler_is_reported_not_guessed() {
-    // upstream: SetChannelLEDs picks SendPacket for the four high-speed PIDs;
-    // their channel_index maps and flag-channel writes are not ported.
-    let idx = crate::devices_table::DETECTORS
-        .iter()
-        .position(|d| d.name == "Nollie 32CH")
-        .unwrap();
-    let id = crate::table::identify(&iface_for(idx));
-    assert!(!id.supported);
-    assert!(id.reason.as_deref().unwrap().contains("not ported"));
-    let idx = crate::devices_table::DETECTORS
-        .iter()
-        .position(|d| d.name == "Nollie 32_OS2_1")
-        .unwrap();
-    assert!(!crate::table::identify(&iface_for(idx)).supported);
-}
-
-#[test]
 fn wrong_interface_is_not_supported() {
     let mut i = iface_for(
         crate::devices_table::DETECTORS
@@ -185,4 +167,44 @@ fn layouts_are_valid() {
             Err(_) => assert!(!id.supported, "row {} must match identify", row),
         }
     }
+}
+
+#[test]
+fn high_speed_devices_send_in_wire_order_with_flag_channels() {
+    let row = |name: &str| {
+        crate::devices_table::DETECTORS
+            .iter()
+            .position(|d| d.name == name)
+            .unwrap()
+    };
+    let mut m = crate::Nollie::default();
+    let mut h = Fake { writes: Vec::new() };
+    let caps = m
+        .initialize(&iface_for(row("Nollie 16CH")), &mut h)
+        .unwrap();
+    assert!(h.writes.is_empty());
+    assert_eq!(caps.layout.leds.len(), 16 * 256);
+    m.frame(&vec![Rgb { r: 1, g: 2, b: 3 }; 16 * 256], &mut h)
+        .unwrap();
+    let sent: Vec<_> = h.writes.iter().map(|w| (w[1], w[2])).collect();
+    assert_eq!(sent[0], (16, 0));
+    assert_eq!(sent[15], (31, 2));
+
+    // 32CH with channel 27 shortened: MOS on, empty channels still flagged.
+    let mut zones = vec![
+        freergb_module_api::Zone {
+            name: "c".into(),
+            leds: 0,
+        };
+        32
+    ];
+    zones[26].leds = 10;
+    h.writes.clear();
+    m.initialize_with_zones(&iface_for(row("Nollie 32CH")), Some(&zones), &mut h)
+        .unwrap();
+    assert_eq!(&h.writes[0][..3], &[0, 0x80, 1]);
+    h.writes.clear();
+    m.frame(&[Rgb::default(); 10], &mut h).unwrap();
+    let sent: Vec<_> = h.writes.iter().map(|w| (w[1], w[2], w[4])).collect();
+    assert_eq!(sent, [(15, 1, 0), (21, 0, 10), (31, 2, 0)]);
 }

@@ -18,16 +18,17 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
+    let trinity = d.is_some_and(|x| x.handler == "DetectLianLiGAIITrinity");
+    let hub = crate::unihub::Hub::of(i).is_some() || crate::strimer::matches(i);
     Identification {
-        // Detector inventory is not a protocol implementation: each row dispatches
-        // to its own UniHub/Strimer/GAII controller with unique framing. Note:
-        // the upstream LianLiUniHubSL* sources are GPL-2.0-only, which is a
-        // licensing constraint for those paths under this module's
-        // GPL-2.0-or-later license.
-        supported: false,
+        supported: trinity || hub,
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| DeviceKind::LightingController),
-        reason: Some(if d.is_some() {
+        reason: Some(if trinity {
+            "Lian Li GA II Trinity static colour (simulated only)".into()
+        } else if hub {
+            "Lian Li Uni Hub or Strimer colours (simulated only)".into()
+        } else if d.is_some() {
             "Lian Li detector is inventoried but its controller-specific protocol is not ported"
                 .into()
         } else {

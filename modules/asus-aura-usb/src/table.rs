@@ -9,23 +9,47 @@ pub struct Detector {
     pub interface: i32,
     pub usage_page: u16,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    /// `DetectAsusAuraUSBAddressable` and `DetectAsusAuraUSBTerminal`
+    Addressable,
+    /// `DetectAsusAuraUSBKeyboards`, `SCOPE_TKL_LAYOUT`
+    ScopeTkl,
+    /// `DetectAsusAuraTUFUSBKeyboard`
+    Tuf,
+}
+/// The driven family of an interface, if any.
+pub fn family(i: &InterfaceInfo) -> Option<Family> {
+    match (i.vid, i.pid) {
+        (0x0b05, 0x1867 | 0x1872 | 0x18a3 | 0x18a5 | 0x1889) => Some(Family::Addressable),
+        (0x0b05, 0x190c | 0x1954 | 0x19d0 | 0x1a05)
+            if i.interface == 1 && i.usage_page == 0xff00 =>
+        {
+            Some(Family::ScopeTkl)
+        }
+        _ => crate::tuf::model(i).map(|_| Family::Tuf),
+    }
+}
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = DETECTORS.iter().find(|d| {
         d.vid == i.vid
             && d.pid == i.pid
             && (d.interface < 0 || (d.interface == i.interface && d.usage_page == i.usage_page))
     });
+    let family = family(i);
     Identification {
-        // The detector list covers multiple controller-specific upstream
-        // implementations; it is not sufficient to claim the common packet.
-        supported: false,
+        supported: family.is_some(),
         model: d.map(|x| x.name.into()),
-        kind: d.map(|_| DeviceKind::LightingController),
-        reason: Some(if d.is_some() {
-            "ASUS Aura detector is inventoried but its complete controller protocol is not ported"
-                .into()
-        } else {
-            "no ASUS Aura HID detector for this interface".into()
+        kind: d.map(|_| match family {
+            Some(Family::ScopeTkl | Family::Tuf) => DeviceKind::Keyboard,
+            _ => DeviceKind::LightingController,
+        }),
+        reason: family.is_none().then(|| {
+            if d.is_some() {
+                "this ASUS Aura controller or interface is not ported".into()
+            } else {
+                "no ASUS Aura HID detector for this interface".into()
+            }
         }),
     }
 }

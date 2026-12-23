@@ -6,6 +6,7 @@
 // port does not carry yet, so such devices are reported as unsupported
 // instead of being driven incorrectly.
 use crate::devices_table::{DETECTORS, DEVICES};
+use crate::kraken::Kraken;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 
 pub const RAZER_VID: u16 = 0x1532;
@@ -98,7 +99,13 @@ impl Device {
         if self.keyboard_layout {
             return Some("keyboard layout mapping (KeyboardLayoutManager) is not ported yet");
         }
-        if self.rows == 0 || self.cols == 0 || self.led_count() != (self.rows * self.cols) as usize
+        // A single row may have columns without an LED (Basilisk V3 Pro 35K,
+        // V4 Pro): upstream sends the whole row, the rest is sent dark here.
+        let cells = (self.rows * self.cols) as usize;
+        if self.rows == 0
+            || self.cols == 0
+            || self.led_count() > cells
+            || (self.rows > 1 && self.led_count() != cells)
         {
             return Some("zone table does not cover the device matrix");
         }
@@ -138,6 +145,13 @@ impl Device {
     }
 }
 
+/// The Kraken protocol an interface uses, if it is one of the headsets.
+pub fn kraken(interface: &InterfaceInfo) -> Option<Kraken> {
+    let detector = DETECTORS.iter().find(|d| d.matches(interface))?;
+    let device = device(interface.pid)?;
+    Kraken::of(detector.function, device.pid, device.transaction_id)
+}
+
 pub fn device(pid: u16) -> Option<&'static Device> {
     // Upstream keeps the last match ("for all ... if pid == ... index = i").
     DEVICES.iter().rev().find(|d| d.pid == pid)
@@ -158,7 +172,11 @@ pub fn identify(interface: &InterfaceInfo) -> (Option<&'static Device>, Identifi
         );
     };
     let device = device(interface.pid);
-    let reason = if detector.function != "DetectRazerControllers" {
+    let kraken = device.and_then(|d| Kraken::of(detector.function, d.pid, d.transaction_id));
+    let reason = if let (Some(kraken), Some(d)) = (kraken, device) {
+        (d.led_count() == 0 || d.led_count() > kraken.max_leds() as usize)
+            .then(|| "LED count does not fit one Kraken report".to_owned())
+    } else if detector.function != "DetectRazerControllers" {
         Some(format!(
             "uses upstream {} which is not ported yet",
             detector.function

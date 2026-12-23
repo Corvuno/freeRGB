@@ -6,14 +6,15 @@ use freergb_core::{Led, LedLayout, Rgb};
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{
     Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
-    Restore, Zone, MODULE_API,
+    Restore, Zone, MAX_LEDS, MODULE_API,
 };
 pub const MODULE_ID: &str = "nollie";
 #[derive(Default)]
 pub struct Nollie {
     pid: u16,
     channels: Vec<usize>,
-    protocol: &'static str,
+    /// Wire channel of each output; empty for the 65-byte devices.
+    map: &'static [u8],
     active: bool,
 }
 fn err(e: impl std::fmt::Display) -> ModuleError {
@@ -47,28 +48,32 @@ impl Module for Nollie {
         &mut self,
         i: &InterfaceInfo,
         z: Option<&[Zone]>,
-        _: &mut dyn Hid,
+        h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
-        let (d, _name, protocol) =
+        let (d, _name, _) =
             table::device_with_name(i).ok_or_else(|| err("unsupported Nollie device"))?;
-        if protocol != "fixed" {
-            return Err(err(
-                "Nollie high-speed protocol path is not ported (audit); this device is unsupported",
-            ));
-        }
+        self.active = false;
         self.pid = d.pid;
-        self.protocol = d.protocol;
+        self.map = report::channel_map(d.vid, d.pid);
+        // Upstream starts channels empty; light what fits into one frame.
+        let default = d.leds.min(MAX_LEDS / d.channels);
         self.channels = z
-            .map(|x| x.iter().map(|q| q.leds.clamp(0, 1024)).collect())
-            .unwrap_or_else(|| vec![d.leds; d.channels]);
-        if self.channels.len() != d.channels {
-            return Err(err("Nollie zone count does not match device channels"));
+            .map(|x| x.iter().map(|q| q.leds).collect())
+            .unwrap_or_else(|| vec![default; d.channels]);
+        if self.channels.len() != d.channels
+            || self.channels.iter().any(|&n| n > d.leds)
+            || self.channels.iter().sum::<usize>() > MAX_LEDS
+        {
+            return Err(err("Nollie zones do not fit the device's channels"));
+        }
+        // `DeviceConfigureZone`, only for configured zones of the 32CH.
+        if z.is_some() && (d.vid, d.pid) == (0x3061, 0x4714) {
+            h.write(&report::mos(self.channels[26] <= 20))?;
         }
         self.active = true;
-        let total: usize = self.channels.iter().sum();
+        let width = self.channels.iter().copied().max().unwrap_or(0);
         let mut leds = Vec::new();
         let mut zones = Vec::new();
-        let mut off = 0;
         for (c, n) in self.channels.iter().enumerate() {
             let cname = channel_name(c);
             zones.push(Zone {
@@ -81,14 +86,12 @@ impl Module for Nollie {
                     pos: (k as u16, c as u16),
                 });
             }
-            off += n;
         }
-        let _ = off;
         Ok(Capabilities {
             name: table::identify(i).model.unwrap_or_else(|| "Nollie".into()),
             kind: DeviceKind::LightingController,
             layout: LedLayout {
-                width: total.min(u16::MAX as usize) as u16,
+                width: width as u16,
                 height: d.channels as u16,
                 leds,
             },
@@ -112,28 +115,40 @@ impl Module for Nollie {
             return Err(err("invalid Nollie frame"));
         }
         let mut off = 0;
-        for (ch, n) in self.channels.iter().enumerate() {
-            let colors = &c[off..off + *n];
-            if self.protocol == "high" {
-                let flag = if ch == 15 {
-                    1
-                } else if ch == 31 {
-                    2
-                } else {
-                    0
-                };
-                h.write(&report::high_speed(ch, colors, flag))
-                    .map_err(err)?;
-            } else {
+        let outputs: Vec<&[Rgb]> = self
+            .channels
+            .iter()
+            .map(|&n| {
+                off += n;
+                &c[off - n..off]
+            })
+            .collect();
+        if self.map.is_empty() {
+            for (ch, colors) in outputs.iter().enumerate() {
                 for (chunk_idx, chunk) in colors.chunks(21).enumerate() {
-                    h.write(&report::fixed(self.pid, ch, chunk_idx, chunk))
-                        .map_err(err)?;
+                    h.write(&report::fixed(self.pid, ch, chunk_idx, chunk))?;
                 }
             }
-            off += *n;
-        }
-        if self.protocol != "high" {
-            h.write(&report::update()).map_err(err)?;
+            h.write(&report::update())?;
+        } else {
+            // In wire order; 15 and 31 are sent even when empty, their flag
+            // byte makes the controller show what it received.
+            let mut order: Vec<(u8, &[Rgb])> = self.map.iter().copied().zip(outputs).collect();
+            order.sort_by_key(|&(wire, _)| wire);
+            for (wire, colors) in order {
+                let flag = match wire {
+                    15 => 1,
+                    31 => 2,
+                    _ => 0,
+                };
+                if flag == 0 && colors.is_empty() {
+                    continue;
+                }
+                h.write(&report::high_speed(wire.into(), colors, flag))?;
+                if flag != 0 {
+                    std::thread::sleep(std::time::Duration::from_millis(8));
+                }
+            }
         }
         Ok(())
     }

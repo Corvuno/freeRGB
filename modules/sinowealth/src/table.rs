@@ -21,22 +21,28 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
+    let supported = d.is_some_and(|d| d.handler == "DetectSinowealthKeyboard10c") && i.usage == 1;
     Identification {
-        // Detector inventory is not a protocol implementation: the family spans
-        // mice (Glorious Model O/D wired + wireless with dongle/cable detection,
-        // Everest GT-100), the ZET Fury Pro, Genesis Xenon 200, Genesis Thor 300
-        // and the Sinowealth keyboards (010C/0016) — with different packet sizes
-        // (59/154/520/1032), plane orders, feature/write transports and init
-        // sequences. The audited branch version had duplicated rows (26) and
-        // reused builders across controllers.
-        supported: false,
+        supported,
         model: d.map(|x| x.name.into()),
-        kind: d.map(|_| DeviceKind::Accessory),
-        reason: Some(if d.is_some() {
-            "Sinowealth detector is inventoried but its controller-specific protocol is not ported"
-                .into()
-        } else {
-            "no Sinowealth HID detector for this interface".into()
-        }),
+        kind: d.map(|d| kind(d.handler)),
+        reason: (!supported).then(|| reason(d.map(|d| d.handler)).into()),
+    }
+}
+fn kind(handler: &str) -> DeviceKind {
+    if handler.contains("Keyboard") {
+        DeviceKind::Keyboard
+    } else {
+        DeviceKind::Mouse
+    }
+}
+fn reason(handler: Option<&str>) -> &'static str {
+    match handler {
+        None => "no Sinowealth HID detector for this interface",
+        Some("DetectSinowealthKeyboard10c") => "only the usage 1 collection is driven",
+        Some("DetectSinowealthKeyboard" | "DetectSinowealthKeyboard16") => {
+            "disabled upstream: the ids are shared with keyboards it has bricked"
+        }
+        Some(_) => "upstream only changes this device's saved settings; not ported",
     }
 }

@@ -13,21 +13,16 @@ fn info_for(pid: u16) -> InterfaceInfo {
     let d = crate::devices_table::DETECTORS
         .iter()
         .find(|d| d.pid == pid)
-        .unwrap_or(&crate::devices_table::DETECTORS[0]);
-    InterfaceInfo {
-        vid: d.vid,
-        pid,
-        interface: 0,
-        usage_page: 0,
-        usage: 0,
-        product: None,
-    }
+        .unwrap();
+    crate::table::catalog_interface(d)
 }
 
 #[derive(Default)]
 struct Fake {
     features: Vec<Vec<u8>>,
     writes: Vec<Vec<u8>>,
+    /// Byte 4 of every feature report read back.
+    answer: u8,
 }
 impl Hid for Fake {
     fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
@@ -41,60 +36,90 @@ impl Hid for Fake {
         self.features.push(b.to_vec());
         Ok(b.len())
     }
-    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
-        unreachable!()
+    fn get_feature(&mut self, _: &[u8], len: usize) -> Result<Vec<u8>, ModuleError> {
+        let mut reply = vec![0; len];
+        reply[4] = self.answer;
+        Ok(reply)
     }
 }
 
 #[test]
-fn supported_set_matches_the_audit() {
-    // four-zone, k500, m300, legacy ANSI (C935/C957/C967) and Gen7 C977 supported;
-    // k510, Gen10 (C195/C197), Gen7 laptops and Y750 (C956) unsupported.
-    for d in crate::devices_table::DETECTORS.iter() {
-        let id = crate::table::identify(&info_for(d.pid));
-        assert_eq!(
-            id.supported,
-            crate::table::SUPPORTED.contains(&(d.pid, d.protocol)),
-            "row {} ({})",
-            d.pid,
-            d.protocol
-        );
+fn every_row_but_the_k510_is_supported_on_its_interface() {
+    for d in crate::devices_table::DETECTORS {
+        let id = crate::table::identify(&crate::table::catalog_interface(d));
+        assert_eq!(id.supported, d.pid != 0x619a, "{}", d.name);
     }
-    // 14 supported detector rows
+    let mut other = info_for(0xc968);
+    other.usage = 0x01;
+    assert!(!crate::table::identify(&other).supported);
+}
+
+fn colors(count: usize) -> Vec<Rgb> {
+    vec![Rgb { r: 1, g: 2, b: 3 }; count]
+}
+
+#[test]
+fn legacy_keyboard_reads_its_layout_and_batches_by_zone_id() {
+    let mut m = crate::Lenovo::default();
+    let mut h = Fake {
+        answer: 41,
+        ..Fake::default()
+    };
+    // Y760 Japan: 149 keys, 13 logo, 106 vents, 99 neon.
+    let caps = m.initialize(&info_for(0xc968), &mut h).unwrap();
+    assert_eq!(caps.layout.leds.len(), 367);
+    assert_eq!(&h.features[0][..2], &[7, 0xb2]);
+    assert_eq!(&h.features[1][..2], &[7, 0x07]);
+    h.features.clear();
+    m.frame(&colors(367), &mut h).unwrap();
+    let headers: Vec<_> = h.features.iter().map(|p| (p[1], p[2])).collect();
     assert_eq!(
-        crate::devices_table::DETECTORS
-            .iter()
-            .filter(|d| crate::table::SUPPORTED.contains(&(d.pid, d.protocol)))
-            .count(),
-        14
+        headers,
+        [
+            (0xa1, 47),
+            (0xa1, 47),
+            (0xa1, 47),
+            (0xa1, 8),
+            (0xa2, 13),
+            (0xa3, 47),
+            (0xa3, 47),
+            (0xa3, 12),
+            (0xa4, 47),
+            (0xa4, 47),
+            (0xa4, 5)
+        ]
     );
-    // k510 is not supported because frame sends no packets
-    let k510 = crate::table::identify(&info_for(0x619a));
-    assert!(!k510.supported);
-    assert!(k510.reason.as_deref().unwrap().contains("not fully ported"));
-    // Gen10 header/zone-ids missing
-    assert!(!crate::table::identify(&info_for(0xc195)).supported);
-    assert!(!crate::table::identify(&info_for(0xc197)).supported);
-    assert!(!crate::table::identify(&info_for(0xc956)).supported);
-    assert!(!crate::table::identify(&info_for(0xc978)).supported);
+    h.features.clear();
+    m.shutdown(None, &mut h).unwrap();
+    assert_eq!(&h.features[0][..2], &[7, 0xb1]);
 }
 
 #[test]
-fn legacy_packets_are_byte_exact() {
-    // upstream: LenovoUSBController.cpp sendLedsDirect start 0xA0+zone, 47 LEDs/packet
-    let colors = vec![Rgb { r: 1, g: 2, b: 3 }; 108];
-    let p = crate::report::legacy(0xC935, &colors);
-    assert_eq!(p.len(), 3); // Y740: 108 LEDs in 47+47+14 chunks
-    assert_eq!(&p[0][..5], &[0x07, 0xA1, 47, 0, 110]); // first LED id 0x6E
-    assert_eq!(&p[0][5..8], &[1, 2, 3]);
-}
+fn gen7_and_gen10_packets() {
+    let mut m = crate::Lenovo::default();
+    let mut h = Fake {
+        answer: 3,
+        ..Fake::default()
+    };
+    let caps = m.initialize(&info_for(0xc978), &mut h).unwrap();
+    assert_eq!(caps.layout.leds.len(), 120);
+    assert_eq!(&h.features[0][..5], &[7, 0xca, 0xc0, 3, 0]);
+    assert_eq!(&h.features[1][..6], &[7, 0xd0, 0xc0, 3, 1, 3]);
+    h.features.clear();
+    m.frame(&colors(120), &mut h).unwrap();
+    assert_eq!(h.features.len(), 1);
+    assert_eq!(&h.features[0][..10], &[7, 0xa1, 0xc0, 3, 1, 0, 1, 2, 3, 2]);
+    // The logo keeps its zone id in the second byte.
+    assert_eq!(&h.features[0][4 + 111 * 5..][..2], &[0xdd, 5]);
 
-#[test]
-fn gen7_packets_are_byte_exact() {
-    // upstream: LenovoUSBController_Gen7_8.cpp setLedsDirect (non-Gen10)
-    let colors = vec![Rgb { r: 1, g: 2, b: 3 }; 101];
-    let p = crate::report::gen7(0xC977, &colors);
-    assert_eq!(&p[..10], &[0x07, 0xA1, 0xC0, 0x03, 1, 0, 1, 2, 3, 2]); // entry: id, zone, r, g, b, next id
+    let caps = m.initialize(&info_for(0xc195), &mut h).unwrap();
+    assert_eq!(caps.layout.leds.len(), 24);
+    h.features.clear();
+    m.frame(&colors(24), &mut h).unwrap();
+    assert_eq!(&h.features[0][..6], &[7, 0xd0, 2, 0, 1, 3]);
+    assert_eq!(&h.features[1][..6], &[7, 0xa1, 120, 0, 1, 0]);
+    // Nothing is ever saved to the keyboard.
+    assert!(h.features.iter().all(|p| p[1] != 0xcb));
 }
 
 #[test]
@@ -114,27 +139,28 @@ fn four_zone_m300_k500_packets_are_byte_exact() {
 }
 
 #[test]
-fn unsupported_rows_fail_initialize_without_io() {
-    for pid in [0x619Au16, 0xC195, 0xC197, 0xC956, 0xC978] {
-        let mut m = crate::Lenovo::default();
-        let mut h = Fake::default();
-        assert!(m.initialize(&info_for(pid), &mut h).is_err());
-        assert!(h.features.is_empty() && h.writes.is_empty());
-    }
+fn the_k510_fails_initialize_without_io() {
+    let mut m = crate::Lenovo::default();
+    let mut h = Fake::default();
+    assert!(m.initialize(&info_for(0x619a), &mut h).is_err());
+    assert!(h.features.is_empty() && h.writes.is_empty());
 }
 
 #[test]
 fn k500_matrix_and_layouts_are_valid() {
     // upstream: LenovoK500Controller.cpp k500_matrix has 104 (byte,bit) pairs
     assert_eq!(crate::k500_matrix::MATRIX.len(), 104);
-    // legacy id tables match the upstream device data (checked against LenovoDevices.h)
-    assert_eq!(crate::legacy_ids::Y740_ALL.len(), 108);
-    assert_eq!(crate::legacy_ids::Y750_ALL.len(), 148);
-    assert_eq!(crate::legacy_ids::Y760_KEYBOARD.len(), 145);
-    for supported_pid in [0xC963u16, 0x60D5, 0x60E4, 0xC977] {
+    for d in crate::devices_table::DETECTORS {
+        if d.pid == 0x619a {
+            continue;
+        }
         let mut m = crate::Lenovo::default();
         let mut h = Fake::default();
-        let caps = m.initialize(&info_for(supported_pid), &mut h).unwrap();
+        let caps = m.initialize(&info_for(d.pid), &mut h).unwrap();
         assert!(!caps.layout.leds.is_empty());
+        for led in &caps.layout.leds {
+            assert!(led.pos.0 < caps.layout.width && led.pos.1 < caps.layout.height);
+        }
+        m.frame(&colors(caps.layout.leds.len()), &mut h).unwrap();
     }
 }

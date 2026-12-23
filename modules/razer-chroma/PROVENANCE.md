@@ -29,6 +29,17 @@ used.
 | `Controllers/RazerController/RazerController/RGBController_Razer.cpp` | `src/lib.rs` | Direct mode: brightness set to the device maximum when Direct is selected; LED naming from `SetupZones` (zone name, plus " LED n" for zones with more than one LED); LED order (zones in table order, rows then columns) |
 | `Controllers/RazerController/RazerDeviceGuard.cpp` | `src/guard.rs` | Machine-wide mutex `Global\RazerLinkReadWriteGuardMutex` held around each report write (coexistence with Razer software) |
 
+## Kraken headsets
+
+`src/kraken.rs` ports `SetDirect` (and for V3 the Direct mode and brightness
+reports) of `RazerKrakenV3Controller` and `RazerKrakenV4Controller`. Firmware
+and serial queries are not ported. The other Kraken controller
+(`RazerKrakenController`, 7.1 models) writes device memory addresses and is not
+ported. Simulated only.
+
+A single-row device may now have more matrix columns than LEDs (Basilisk V3 Pro
+35K, V4 Pro); the columns without an LED are sent dark.
+
 ## Changes made for freeRGB (modifications per GPL section 2a)
 
 * Translated from C++ to Rust. The device and detector tables are generated

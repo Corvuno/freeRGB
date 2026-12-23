@@ -2602,6 +2602,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-coolermaster-argb-gen2"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-coolermaster-mm712"
 version = "0.1.0"
 dependencies = [
@@ -2657,7 +2666,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-peripheral"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2720,7 +2729,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-drgb"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2936,7 +2945,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-lenovo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3071,7 +3080,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-nollie"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3125,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-razer-chroma"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",

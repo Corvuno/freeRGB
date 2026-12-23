@@ -18,6 +18,7 @@
 
 pub mod devices_table;
 pub mod guard;
+pub mod kraken;
 pub mod report;
 pub mod table;
 
@@ -27,6 +28,7 @@ use freergb_module_api::{
     Capabilities, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo, Restore, Zone,
     MODULE_API,
 };
+use kraken::Kraken;
 use report::{Report, Target, REPORT_LEN};
 use std::thread::sleep;
 use std::time::Duration;
@@ -43,6 +45,7 @@ pub struct RazerChroma {
     device: Option<&'static Device>,
     target: Option<Target>,
     guard: guard::DeviceGuard,
+    kraken: Option<Kraken>,
 }
 
 /// Upstream SetupZones: zone name, plus " LED n" when a zone has >1 LED.
@@ -134,11 +137,16 @@ impl RazerChroma {
     /// RazerController::SetLEDs: one report per matrix row with 1 ms gaps,
     /// then the custom-frame mode report that applies it.
     fn set_leds(&self, hid: &mut dyn Hid, colors: &[Rgb]) -> Result<(), ModuleError> {
+        if let Some(kraken) = self.kraken {
+            let _lock = self.guard.lock();
+            hid.write(&kraken.colors(colors))?;
+            return Ok(());
+        }
         let (device, target) = (self.device.unwrap(), self.target.unwrap());
         let cols = device.cols as usize;
         for row in 0..device.rows as usize {
-            let rgb: Vec<u8> = colors[row * cols..(row + 1) * cols]
-                .iter()
+            let rgb: Vec<u8> = (row * cols..(row + 1) * cols)
+                .map(|n| colors.get(n).copied().unwrap_or_default())
                 .flat_map(|c| [c.r, c.g, c.b])
                 .collect();
             let stop = (cols - 1) as u8;
@@ -187,6 +195,23 @@ impl Module for RazerChroma {
                     .unwrap_or_else(|| "unsupported".into()),
             )
         })?;
+        self.kraken = table::kraken(interface);
+        if let Some(kraken) = self.kraken {
+            for report in kraken.setup() {
+                let _lock = self.guard.lock();
+                hid.write(&report)?;
+            }
+            self.device = Some(device);
+            let (layout, zones) = layout(device);
+            return Ok(Capabilities {
+                name: device.name.into(),
+                kind: device.kind,
+                layout,
+                firmware: None,
+                restore: Restore::LastFrame,
+                zones,
+            });
+        }
         let target = Target {
             report_id: device.report_index(),
             transaction_id: device.transaction_id,

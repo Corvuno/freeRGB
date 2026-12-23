@@ -37,46 +37,70 @@ fn info_for(row: usize) -> InterfaceInfo {
     }
 }
 
+#[derive(Default)]
+struct Fake {
+    features: Vec<Vec<u8>>,
+}
+impl Hid for Fake {
+    fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!()
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        unreachable!()
+    }
+    fn send_feature(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.features.push(b.to_vec());
+        Ok(b.len())
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        unreachable!()
+    }
+}
+
 #[test]
-fn no_device_is_claimed_as_supported() {
-    for row in 0..crate::devices_table::DETECTORS.len() {
+fn only_the_keyboards_are_supported() {
+    for row in 0..7 {
         let id = crate::table::identify(&info_for(row));
-        assert!(!id.supported, "row {} must not claim support", row);
-        assert!(id.reason.as_deref().unwrap().contains("not ported"));
+        assert_eq!(id.supported, row < 4, "row {row}");
+    }
+    let mut other = info_for(0);
+    other.interface = 2;
+    assert!(!crate::table::identify(&other).supported);
+    let mut hid = Fake::default();
+    assert!(crate::Evga::default()
+        .initialize(&info_for(4), &mut hid)
+        .is_err());
+    assert!(hid.features.is_empty());
+}
+
+#[test]
+fn z15_and_z20_frames() {
+    for (row, leds, height) in [(1, 108, 6), (2, 132, 9)] {
+        let mut m = crate::Evga::default();
+        let mut hid = Fake::default();
+        let caps = m.initialize(&info_for(row), &mut hid).unwrap();
+        assert_eq!((caps.layout.leds.len(), caps.layout.height), (leds, height));
+        assert_eq!(caps.zones.iter().map(|z| z.leds).sum::<usize>(), leds);
+        assert!(hid.features.is_empty(), "initialize writes nothing");
+        m.frame(
+            &vec![freergb_core::Rgb { r: 1, g: 2, b: 3 }; leds],
+            &mut hid,
+        )
+        .unwrap();
+        let report = &hid.features[0];
+        assert_eq!(report.len(), 792);
+        assert_eq!(&report[..4], &[6, 0xea, 2, 1]);
+        // Escape uses slot 1
+        assert_eq!(&report[12..16], &[0xff, 1, 2, 3]);
+        let sum = report[8..]
+            .iter()
+            .fold(report[7], |a, &b| a.wrapping_add(b));
+        assert_eq!(sum, 0);
     }
 }
 
 #[test]
-fn wrong_interface_or_usage_is_not_supported() {
-    let mut i = info_for(0);
-    i.interface = 2;
-    assert!(!crate::table::identify(&i).supported);
-    let mut i2 = info_for(0);
-    i2.usage_page = 0x0012;
-    assert!(!crate::table::identify(&i2).supported);
-}
-
-#[test]
-fn unsupported_initialize_fails_without_io() {
-    struct Fake;
-    impl Hid for Fake {
-        fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-    }
-    let mut m = crate::Evga;
-    let mut h = Fake;
-    assert!(m.initialize(&info_for(0), &mut h).is_err());
-    assert!(m.initialize(&info_for(4), &mut h).is_err());
-    assert!(m.initialize(&info_for(6), &mut h).is_err());
-    assert!(m.frame(&[], &mut h).is_err());
+fn every_key_has_its_own_slot() {
+    let slots: std::collections::HashSet<_> = crate::keys::KEYS.iter().map(|k| k.0).collect();
+    assert_eq!(slots.len(), crate::keys::KEYS.len());
 }

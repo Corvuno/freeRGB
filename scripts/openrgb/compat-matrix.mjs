@@ -70,11 +70,19 @@ for (const fam of readdirSync(controllers, { withFileTypes: true }).filter((e) =
   const texts = files.map((p) => strip(readFileSync(p, "utf8")));
   const local = {};
   texts.forEach((t) => collect(t, local));
-  const value = (expr) => {
+  const value = (expr, own = {}) => {
     const e = expr.replace(/[()\s]/g, "");
     if (/^(0x[0-9A-Fa-f]+|\d+)$/.test(e)) return Number(e);
-    return local[e] ?? globalConsts[e];
+    return own[e] ?? local[e] ?? globalConsts[e];
   };
+  // One family can give a name such as LENOVO_USAGE a different value in each
+  // detect file, so the registering file's own constants come first.
+  const owned = new Map(texts.map((t) => {
+    const own = {};
+    collect(t, own);
+    for (const m of t.matchAll(/\b([A-Z][A-Z0-9_]*(?:PAGE|USAGE))(?:\s*=\s*|[ \t]+)(0[xX][0-9A-Fa-f]+|\d+)/g)) own[m[1]] = Number(m[2]);
+    return [t, own];
+  }));
   for (const text of texts) for (const m of text.matchAll(registerRe)) {
     const [macro, body] = [m[1], m[2]];
     if (/DISABLED|BUS_DETECTOR/.test(macro)) continue;
@@ -90,7 +98,7 @@ for (const fam of readdirSync(controllers, { withFileTypes: true }).filter((e) =
     let ids = null;
     if (kind[0] === "PCI") ids = nums.map(hex).join(":");
     else if (kind[1].ids.length) ids = `${hex(nums[0]) ?? "?"}:${any(args[kind[1].ids[1]]) ? "*" : hex(nums[1]) ?? "?"}`;
-    devices.push({ name: /^[A-Z_]+$/.test(name) ? (globalConsts[name] ?? name) : name, family: fam.name, transport: kind[1].transport, macro, ids, probes: probesFor(macro, args, ids, value) });
+    devices.push({ name: /^[A-Z_]+$/.test(name) ? (globalConsts[name] ?? name) : name, family: fam.name, transport: kind[1].transport, macro, ids, probes: probesFor(macro, args, ids, (e) => value(e, owned.get(text))) });
   }
 }
 

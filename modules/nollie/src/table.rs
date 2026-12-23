@@ -18,32 +18,16 @@ pub struct Device {
     pub leds: usize,
     /// "high" = 1025-byte SendPacket path, "fixed" = 65-byte SendPacketFS chunks
     /// followed by SendUpdate (upstream NollieController.cpp SetChannelLEDs).
-    /// Only the "fixed" path is fully ported; the "high" path needs the per-device
-    /// channel_index maps, sorted channel order and flag-channel writes that
-    /// upstream performs in RGBController_Nollie.cpp DeviceUpdateLEDs.
     pub protocol: &'static str,
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     match device_with_name(i) {
-        Some((_d, name, protocol)) => {
-            if protocol == "fixed" {
-                Identification {
-                    supported: true,
-                    model: Some(name.into()),
-                    kind: Some(DeviceKind::LightingController),
-                    reason: None,
-                }
-            } else {
-                Identification {
-                    supported: false,
-                    model: Some(name.into()),
-                    kind: Some(DeviceKind::LightingController),
-                    reason: Some(
-                        "Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported".into(),
-                    ),
-                }
-            }
-        }
+        Some((_d, name, _)) => Identification {
+            supported: true,
+            model: Some(name.into()),
+            kind: Some(DeviceKind::LightingController),
+            reason: None,
+        },
         None => Identification {
             supported: false,
             model: None,

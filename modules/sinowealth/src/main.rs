@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Module executable: speaks the freeRGB module protocol on stdin/stdout.
-//! `--list-devices` prints the supported device matches for the catalog
-//! (currently empty: the audited protocol paths are not ported).
+//! `--list-devices` prints the supported device matches for the catalog.
 use freergb_module_sinowealth::devices_table::DETECTORS;
 use freergb_module_sinowealth::table;
 
@@ -15,14 +14,14 @@ fn main() {
                     pid: d.pid,
                     interface: d.interface as i32,
                     usage_page: d.usage_page,
-                    usage: 0,
+                    usage: 1,
                     product: None,
                 };
                 let id = table::identify(&interface);
                 id.supported.then(|| {
                     serde_json::json!({
                         "name": d.name, "kind": id.kind.unwrap(),
-                        "vid": d.vid, "pid": d.pid, "interface": d.interface,
+                        "vid": d.vid, "pid": d.pid,
                     })
                 })
             })
@@ -30,5 +29,5 @@ fn main() {
         println!("{}", serde_json::to_string_pretty(&devices).unwrap());
         return;
     }
-    freergb_module_api::sdk::run(freergb_module_sinowealth::Sinowealth);
+    freergb_module_api::sdk::run(freergb_module_sinowealth::Sinowealth::default());
 }

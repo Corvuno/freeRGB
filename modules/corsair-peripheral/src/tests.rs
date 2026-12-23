@@ -125,7 +125,73 @@ fn mouse_full_sequence_is_byte_exact() {
     };
     let caps = m.initialize(&i, &mut h).unwrap();
     assert_eq!(caps.layout.leds.len(), 15);
-    // firmware read write + LightingControl write = at least 2
-    assert!(h.writes.len() >= 2);
+    // Query, special function control, then lighting control.
+    assert_eq!(h.writes.len(), 3);
+    assert_eq!(&h.writes[1][..4], &[0, 0x07, 0x04, 0x02]);
+    assert_eq!(&h.writes[2][1..3], &[0x07, 0x05]);
     m.shutdown(None, &mut h).unwrap();
+    assert_eq!(&h.writes[3][..4], &[0, 0x07, 0x04, 0x01]);
+}
+
+struct Keyboard(Vec<Vec<u8>>);
+impl freergb_module_api::sdk::Hid for Keyboard {
+    fn write(&mut self, b: &[u8]) -> Result<usize, freergb_module_api::ModuleError> {
+        self.0.push(b.to_vec());
+        Ok(b.len())
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, freergb_module_api::ModuleError> {
+        let mut v = vec![0u8; 65];
+        v[0x14] = 0xC0;
+        Ok(v)
+    }
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, freergb_module_api::ModuleError> {
+        panic!("not used when the read answers")
+    }
+    fn get_feature(
+        &mut self,
+        _: &[u8],
+        _: usize,
+    ) -> Result<Vec<u8>, freergb_module_api::ModuleError> {
+        panic!("not used when the read answers")
+    }
+}
+
+fn keyboard_info(pid: u16) -> InterfaceInfo {
+    InterfaceInfo {
+        vid: 0x1b1c,
+        pid,
+        interface: 1,
+        usage_page: 0xffc2,
+        usage: 0,
+        product: None,
+    }
+}
+
+#[test]
+fn keyboards_only_get_query_lighting_control_and_colours() {
+    for (pid, leds, tail) in [(0x1b13, 113, 24), (0x1b33, 116, 24), (0x1b11, 135, 48)] {
+        let mut m = crate::CorsairPeripheral::default();
+        let mut h = Keyboard(Vec::new());
+        let caps = m.initialize(&keyboard_info(pid), &mut h).unwrap();
+        assert_eq!(caps.layout.leds.len(), leds);
+        assert_eq!(h.0.len(), 2);
+        assert_eq!(&h.0[1][1..6], &[0x07, 0x05, 0x02, 0x00, 0x03]);
+        let c = freergb_core::Rgb { r: 1, g: 2, b: 3 };
+        m.frame(&vec![c; leds], &mut h).unwrap();
+        let sent = &h.0[2..];
+        assert_eq!(sent.len(), 12);
+        assert_eq!(sent[2][3], tail);
+        assert_eq!(&sent[3][1..6], &[0x07, 0x28, 1, 3, 1]);
+        assert_eq!(&sent[11][1..6], &[0x07, 0x28, 3, 3, 2]);
+        assert_eq!((sent[0][5], sent[4][5], sent[8][5]), (1, 2, 3));
+    }
+}
+
+#[test]
+fn keyboards_that_need_key_mapping_writes_are_refused() {
+    for pid in [
+        0x1b3d, 0x1b4f, 0x1b2d, 0x1b82, 0x1b38, 0x1b49, 0x1b6b, 0x1b55, 0x1b48,
+    ] {
+        assert!(!crate::table::identify(&keyboard_info(pid)).supported);
+    }
 }

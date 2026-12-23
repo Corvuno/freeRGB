@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::devices_table::DETECTORS;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
-/// (pid, protocol) pairs with a fully ported Direct-mode path.
+/// (pid, protocol) pairs with a ported colour path. The K510 (0x619A) is left
+/// out: it has stored effects only, which would be written to the keyboard.
 pub const SUPPORTED: &[(u16, &str)] = &[
     (0xC963, "four-zone"),
     (0xC985, "four-zone"),
@@ -13,9 +14,18 @@ pub const SUPPORTED: &[(u16, &str)] = &[
     (0x60D5, "k500"),
     (0x60E4, "m300"),
     (0xC935, "legacy"),
+    (0xC956, "legacy"),
     (0xC957, "legacy"),
     (0xC967, "legacy"),
+    (0xC968, "legacy"),
     (0xC977, "gen7-8"),
+    (0xC978, "gen7-8"),
+    (0xC987, "gen7-8"),
+    (0xC988, "gen7-8"),
+    (0xC997, "gen7-8"),
+    (0xC998, "gen7-8"),
+    (0xC195, "gen7-8"),
+    (0xC197, "gen7-8"),
 ];
 #[derive(Debug)]
 pub struct Detector {
@@ -33,31 +43,34 @@ pub struct Device {
     pub protocol: &'static str,
     pub leds: usize,
 }
-/// Protocols/pairs whose Direct-mode path is fully ported and audited:
-/// four-zone (33-byte feature), k500 (Customize feature + RGB write), m300
-/// (Static write), legacy ANSI framing (Y740/Y760S/Y760 feature groups) and the
-/// byte-exact Gen7 keyboard 0xC977.
-///
-/// Not supported (audit): k510 0x619A (frame sends no packets), Gen10 0xC195/0xC197
-/// (wrong packet header + missing D0 re-assert + 0xC197 missing logo LED 0xDD),
-/// Gen7 laptops with logo/vents/neon zones (0xC978/0xC987/0xC988/0xC997/0xC998:
-/// zone-ID high bytes zeroed), Y750 0xC956 (table LED count 145 makes the
-/// additional LEDs unreachable).
+/// `LENOVO_PAGE`, and the usage of the four-zone or the per-LED keyboards. The
+/// ITE chips expose several interfaces under one product id.
+fn right_interface(protocol: &str, i: &InterfaceInfo) -> bool {
+    match protocol {
+        "four-zone" => i.usage_page == 0xff89 && i.usage == 0xcc,
+        "legacy" | "gen7-8" => i.usage_page == 0xff89 && i.usage == 0x07,
+        "k500" => i.interface == 3,
+        "m300" => i.usage_page == 0xff01 && i.usage == 0x01,
+        _ => true,
+    }
+}
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid);
     match d {
-        Some(d) if SUPPORTED.contains(&(d.pid, d.protocol)) => Identification {
-            supported: true,
-            model: Some(d.name.into()),
-            kind: Some(DeviceKind::Accessory),
-            reason: None,
-        },
+        Some(d) if SUPPORTED.contains(&(d.pid, d.protocol)) && right_interface(d.protocol, i) => {
+            Identification {
+                supported: true,
+                model: Some(d.name.into()),
+                kind: Some(DeviceKind::Accessory),
+                reason: None,
+            }
+        }
         Some(d) => Identification {
             supported: false,
             model: Some(d.name.into()),
             kind: Some(DeviceKind::Accessory),
             reason: Some(format!(
-                "Lenovo detector {} is inventoried but its {} protocol path is not fully ported (audit)",
+                "Lenovo {}: wrong interface, or its {} protocol has no colour path without saving",
                 d.name, d.protocol
             )),
         },
@@ -71,4 +84,20 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
 }
 pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
     DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid)
+}
+/// The interface each detector asks for.
+pub fn catalog_interface(d: &Detector) -> InterfaceInfo {
+    let (usage_page, usage) = match d.protocol {
+        "legacy" | "gen7-8" => (0xff89, 0x07),
+        "m300" => (0xff01, 0x01),
+        _ => (0xff89, 0xcc),
+    };
+    InterfaceInfo {
+        vid: d.vid,
+        pid: d.pid,
+        interface: if d.protocol == "k500" { 3 } else { 0 },
+        usage_page,
+        usage,
+        product: None,
+    }
 }

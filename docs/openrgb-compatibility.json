@@ -1327,10 +1327,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1867",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Addressable",
@@ -1338,10 +1338,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1872",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Addressable",
@@ -1349,10 +1349,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:18a3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Addressable",
@@ -1360,10 +1360,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:18a5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1374,7 +1374,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1385,7 +1385,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1407,7 +1407,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1418,7 +1418,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Ally",
@@ -1429,7 +1429,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Ally X",
@@ -1440,7 +1440,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG AURA Terminal",
@@ -1448,10 +1448,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1889",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Azoth 2.4GHz",
@@ -1459,10 +1459,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a85",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Azoth USB",
@@ -1470,10 +1470,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a83",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Balteus",
@@ -1561,7 +1561,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Falchion (Wired)",
@@ -1569,10 +1569,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:193c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Falchion (Wireless)",
@@ -1580,10 +1580,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:193e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Gladius II",
@@ -1858,7 +1858,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Ryuo AIO",
@@ -1869,7 +1869,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Spatha Wired",
@@ -1880,7 +1880,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Spatha Wireless",
@@ -1891,7 +1891,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "Asus ROG Spatha X 2.4GHz",
@@ -1935,7 +1935,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix Flare",
@@ -1943,10 +1943,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1875",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Flare CoD Black Ops 4 Edition",
@@ -1954,10 +1954,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18af",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Flare II",
@@ -1965,10 +1965,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19fe",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Flare II Animate",
@@ -1976,10 +1976,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19fc",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Flare PNK LTD",
@@ -1987,10 +1987,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18cf",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact",
@@ -2034,7 +2034,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix Impact II Moonlight White",
@@ -2089,7 +2089,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix LC III",
@@ -2100,7 +2100,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix Scope",
@@ -2108,10 +2108,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18f8",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope II",
@@ -2119,10 +2119,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1ab3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope II 96 RX Wireless USB",
@@ -2130,10 +2130,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1b78",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope II 96 Wireless USB",
@@ -2141,10 +2141,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1aae",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope II RX",
@@ -2152,10 +2152,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1ab5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope NX TKL Moonlight White",
@@ -2163,10 +2163,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19d0",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope NX Wireless Deluxe 2.4GHz",
@@ -2174,10 +2174,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19f8",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope NX Wireless Deluxe USB",
@@ -2185,10 +2185,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:19f6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope RX",
@@ -2196,10 +2196,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1951",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope RX EVA-02 Edition",
@@ -2207,10 +2207,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1b12",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope RX TKL Wireless Deluxe",
@@ -2218,10 +2218,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1a05",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope TKL",
@@ -2229,10 +2229,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:190c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope TKL PNK LTD",
@@ -2240,10 +2240,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1954",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix XG279Q",
@@ -2265,7 +2265,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix XG27AQM",
@@ -2276,7 +2276,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix XG27W",
@@ -2287,7 +2287,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
   },
   {
    "name": "ASUS ROG Strix XG32VC",
@@ -2339,10 +2339,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1945",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K3",
@@ -2350,10 +2350,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:194b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K3 GEN II",
@@ -2361,10 +2361,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1b30",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K3 GEN II MIKU EDITION",
@@ -2372,10 +2372,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1c5e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K5",
@@ -2383,10 +2383,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1899",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming K7",
@@ -2394,10 +2394,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:18aa",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: ASUS Aura detector is inventoried but its complete controller protocol is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS TUF Gaming M3",
@@ -3351,10 +3351,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:0173",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-argb-gen2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master ARGB Gen 2 A1 Mini",
@@ -3362,10 +3362,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01cb",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-argb-gen2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master ARGB Gen 2 A1 V2",
@@ -3373,10 +3373,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "2516:01c9",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:coolermaster: Cooler Master detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:coolermaster-argb-gen2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cooler Master CK530",
@@ -4146,7 +4146,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K55 RGB PRO XT",
@@ -4165,10 +4165,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b37",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K65 Mini",
@@ -4187,10 +4187,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b17",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K65 RGB RAPIDFIRE",
@@ -4198,10 +4198,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b39",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K68 RED",
@@ -4209,10 +4209,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b3f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K68 RED SHADOW",
@@ -4220,10 +4220,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1ba5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K68 RGB",
@@ -4234,7 +4234,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K70 LUX",
@@ -4242,10 +4242,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b36",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 LUX RGB",
@@ -4253,10 +4253,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b33",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 RGB",
@@ -4264,10 +4264,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b13",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 RGB MK.2",
@@ -4278,7 +4278,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K70 RGB MK.2 Low Profile",
@@ -4289,7 +4289,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K70 RGB MK.2 SE",
@@ -4300,7 +4300,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K70 RGB PRO Optomechanical",
@@ -4308,10 +4308,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bc6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 RGB RAPIDFIRE",
@@ -4322,7 +4322,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K95 RGB",
@@ -4330,10 +4330,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b11",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K95 RGB PLATINUM",
@@ -4344,7 +4344,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair K95 RGB PLATINUM SE",
@@ -4355,7 +4355,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair M65",
@@ -4484,10 +4484,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b20",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Strafe MK.2",
@@ -4498,7 +4498,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface"
   },
   {
    "name": "Corsair Strafe Red",
@@ -4506,10 +4506,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b44",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral: Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported"
+   "implementation": "module:corsair-peripheral",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Dark Core RGB Pro SE (Wired)",
@@ -8612,7 +8612,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
   },
   {
    "name": "EVGA X20 Gaming Mouse",
@@ -8623,7 +8623,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
   },
   {
    "name": "EVGA X20 USB Receiver",
@@ -8634,7 +8634,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
   },
   {
    "name": "EVGA Z15 Keyboard",
@@ -8642,10 +8642,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3842:260e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:evga-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVGA Z15 Keyboard",
@@ -8653,10 +8653,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3842:2608",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:evga-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVGA Z20 Keyboard",
@@ -8664,10 +8664,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3842:260a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:evga-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVGA Z20 Keyboard",
@@ -8675,10 +8675,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3842:2610",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evga-usb: EVGA detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:evga-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Endorfy Omnis",
@@ -12580,10 +12580,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c195",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 5 Gen 10 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 10",
@@ -12591,10 +12591,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c197",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 10 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 5",
@@ -12602,10 +12602,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c956",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 5 is inventoried but its legacy protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 6",
@@ -12613,10 +12613,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c968",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 6 is inventoried but its legacy protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 7",
@@ -12624,10 +12624,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c978",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 7 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 8",
@@ -12635,10 +12635,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c988",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 8 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 9",
@@ -12646,10 +12646,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c997",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 9 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7 Gen 9",
@@ -12657,10 +12657,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c998",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7 Gen 9 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion 7S Gen 5",
@@ -12701,10 +12701,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:c987",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion 7S Gen 8 is inventoried but its gen7-8 protocol path is not fully ported (audit)"
+   "implementation": "module:lenovo",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lenovo Legion K500",
@@ -12726,7 +12726,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:lenovo: Lenovo detector Lenovo Legion K510 Mini Pro is inventoried but its k510 protocol path is not fully ported (audit)"
+   "evidence": "module:lenovo: Lenovo Lenovo Legion K510 Mini Pro: wrong interface, or its k510 protocol has no colour path without saving"
   },
   {
    "name": "Lenovo Legion M300",
@@ -12789,10 +12789,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0416:7373",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li GA II Trinity Performance",
@@ -12800,10 +12800,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0416:7371",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Strimer L Connect",
@@ -12811,10 +12811,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a200",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Uni Hub",
@@ -12844,10 +12844,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a101",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Uni Hub - AL V2",
@@ -12855,10 +12855,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a104",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Uni Hub - SL",
@@ -12877,10 +12877,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a102",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Uni Hub - SL V2",
@@ -12888,10 +12888,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a103",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Uni Hub - SL V2 v0.5",
@@ -12899,10 +12899,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0cf2:a105",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:lianli: Lian Li detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:lianli",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li Universal Screen",
@@ -16573,10 +16573,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "16d5:4716",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 16_OS2_1",
@@ -16584,10 +16584,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "16d5:2a16",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 16CH",
@@ -16595,10 +16595,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "3061:4716",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 1CH",
@@ -16650,10 +16650,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "16d5:4714",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 32_OS2_1",
@@ -16661,10 +16661,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "16d5:2a32",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 32CH",
@@ -16672,10 +16672,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "3061:4714",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:nollie: Nollie high-speed devices need the upstream channel_index maps, sorted channel order and flag-channel writes, which are not ported"
+   "implementation": "module:nollie",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Nollie 8_OS2",
@@ -18311,10 +18311,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:00d6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: zone table does not cover the device matrix"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Basilisk V3 Pro 35K Phantom Green (Wireless)",
@@ -18322,10 +18322,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:00d7",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: zone table does not cover the device matrix"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Basilisk V3 X HyperSpeed",
@@ -18344,10 +18344,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:00e2",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: zone table does not cover the device matrix"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Basilisk V4 Pro (Wireless)",
@@ -18355,10 +18355,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:00e3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: zone table does not cover the device matrix"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow 2019",
@@ -19631,10 +19631,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0554",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV3Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken Kitty V3 Pro (Wired)",
@@ -19642,10 +19642,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0587",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV4Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken Kitty V3 Pro (Wireless)",
@@ -19653,10 +19653,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0588",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV4Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken Ultimate",
@@ -19675,10 +19675,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0549",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV3Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken V3 HyperSense",
@@ -19686,10 +19686,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0533",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV3Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken V3 X",
@@ -19697,10 +19697,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0537",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV3Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken V4 (Wired)",
@@ -19708,10 +19708,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:056b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV4Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Kraken V4 (Wireless)",
@@ -19719,10 +19719,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:056c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerKrakenV4Controllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Lancehead 2017 (Wired)",
@@ -21295,7 +21295,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Genesis Thor 300",
@@ -21306,7 +21306,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Genesis Xenon 200",
@@ -21317,7 +21317,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model D / D-",
@@ -21328,7 +21328,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model D / D- Wireless",
@@ -21339,7 +21339,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model D / D- Wireless",
@@ -21350,7 +21350,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model O / O-",
@@ -21361,7 +21361,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model O / O- Wireless",
@@ -21372,7 +21372,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Glorious Model O / O- Wireless",
@@ -21383,7 +21383,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Sinowealth Keyboard",
@@ -21391,10 +21391,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "258a:010c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:sinowealth",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ZET Fury Pro",
@@ -21405,7 +21405,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:sinowealth: Sinowealth detector is inventoried but its controller-specific protocol is not ported"
+   "evidence": "module:sinowealth: upstream only changes this device's saved settings; not ported"
   },
   {
    "name": "Skydimo SK0902",

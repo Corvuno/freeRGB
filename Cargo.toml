@@ -125,6 +125,7 @@ members = [
     "modules/amd-wraith-prism",
     "modules/creative-soundblaster-xg6",
     "modules/coolermaster-argb",
+    "modules/coolermaster-argb-gen2",
     "modules/hyperx-alloy-origins",
     "modules/hyperx-alloy-origins-core",
     "modules/hyperx-alloy-origins-60-65",

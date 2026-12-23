@@ -29,18 +29,32 @@ pub fn supported_pid(pid: u16) -> bool {
             | 0x0a34
     )
 }
+/// Keyboards that upstream drives with the lighting control write alone. The
+/// K55, K68 RGB, K70 MK.2 family, Strafe MK.2 and K95 Platinum also need key
+/// mapping writes and stay unported, see PROVENANCE.md.
+pub fn keyboard_layout(pid: u16) -> Option<&'static crate::layouts::Layout> {
+    use crate::layouts::{K70_LUX_RGB, K95, NORMAL};
+    match pid {
+        0x1b11 => Some(&K95),
+        0x1b33 => Some(&K70_LUX_RGB),
+        0x1b13 | 0x1b17 | 0x1b20 | 0x1b36 | 0x1b37 | 0x1b39 | 0x1b3f | 0x1b44 | 0x1ba5 | 0x1bc6 => {
+            Some(&NORMAL)
+        }
+        _ => None,
+    }
+}
 fn kind_for(pid: u16) -> DeviceKind {
     match pid {
         0x1b3b | 0x0a34 => DeviceKind::LightingController,
-        0x1b3f | 0x1ba5 | 0x1b13 | 0x1b17 | 0x1b37 | 0x1b39 | 0x1b36 | 0x1bc6 | 0x1b82 | 0x1b20
-        | 0x1b44 => DeviceKind::Keyboard,
+        p if keyboard_layout(p).is_some() => DeviceKind::Keyboard,
         _ => DeviceKind::Mouse,
     }
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid);
     if let Some(d) = d {
-        if supported_pid(d.pid) {
+        // Keyboards only on the vendor interface upstream opens.
+        if supported_pid(d.pid) || (keyboard_layout(d.pid).is_some() && i.usage_page == 0xffc2) {
             return Identification {
                 supported: true,
                 model: Some(d.name.into()),
@@ -54,7 +68,7 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| DeviceKind::Accessory),
         reason: Some(if d.is_some() {
-            "Corsair peripheral detector is inventoried; K55/K95/K70 Pro/K68 keyboard paths remain unported".into()
+            "Corsair peripheral detector is inventoried; this keyboard is not ported or this is not its lighting interface".into()
         } else {
             "no Corsair peripheral HID detector for this VID/PID".into()
         }),

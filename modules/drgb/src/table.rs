@@ -25,19 +25,6 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         supported,
         model: d.map(|x| x.name.into()),
         kind: supported.then_some(DeviceKind::LightingController),
-        reason: (!supported).then(|| {
-            if d.is_some() {
-                "DeepRGB detector is inventoried but only version-1 Direct-mode path is pending"
-                    .into()
-            } else {
-                "no DeepRGB HID detector for this interface".into()
-            }
-        }),
+        reason: (!supported).then(|| "no DeepRGB HID detector for this interface".into()),
     }
-}
-pub fn device(i: &InterfaceInfo) -> Option<&'static Device> {
-    (crate::devices_table::DEVICES
-        .iter()
-        .find(|d| d.pid == i.pid))
-    .filter(|d| d.version == 1)
 }

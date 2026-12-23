@@ -166,3 +166,38 @@ fn v3_sends_the_channel_counts_before_the_colours() {
     assert_eq!(&p[0][..5], &[0, 0x60, 0xbb, 0, 1]);
     assert_eq!(&p[1][..5], &[0, 0xc8, 1, 2, 3]);
 }
+
+#[test]
+fn every_controller_starts_within_the_host_limit() {
+    for (row, d) in crate::devices_table::DETECTORS.iter().enumerate() {
+        let mut h = RecordingWrite { writes: Vec::new() };
+        let mut m = crate::Drgb::default();
+        let caps = m.initialize(&info_for(row), &mut h).unwrap();
+        assert!(
+            caps.layout.leds.len() <= freergb_module_api::MAX_LEDS,
+            "{}",
+            d.name
+        );
+        assert!(h.writes.is_empty());
+        for led in &caps.layout.leds {
+            assert!(led.pos.0 < caps.layout.width && led.pos.1 < caps.layout.height);
+        }
+    }
+}
+
+#[test]
+fn v4_sends_both_bytes_of_a_channel_length() {
+    let p = crate::report::frames_v4(&[512, 3], &[freergb_core::Rgb::default(); 515]);
+    assert_eq!(&p[0][5..9], &[2, 0, 0, 3]);
+    // upstream SendPacket: 316 LEDs in the first report, the rest in the next
+    assert_eq!(&p[0][1..5], &[100, 101, 1, 60]);
+    assert_eq!(&p[1][1..5], &[101, 101, 0, 199]);
+}
+
+#[test]
+fn channel_names_follow_upstream() {
+    assert_eq!(crate::channel_name(6, 3), "Strimer GPU1");
+    assert_eq!(crate::channel_name(14, 6), "ARGB 1");
+    assert_eq!(crate::channel_name(30, 29), "Channel D6");
+    assert_eq!(crate::channel_name(36, 35), "Channel E8");
+}

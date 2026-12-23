@@ -40,6 +40,33 @@ pub fn fixed(pid: u16, channel: usize, packet: usize, colors: &[Rgb]) -> Vec<u8>
     p
 }
 
+/// `channel_index` of `NollieDevices.cpp`: the wire channel of each output.
+/// Empty for the devices that take 65-byte packets.
+pub fn channel_map(vid: u16, pid: u16) -> &'static [u8] {
+    const CH32: [u8; 32] = [
+        5, 4, 3, 2, 1, 0, 15, 14, 26, 27, 28, 29, 30, 31, 8, 9, 19, 18, 17, 16, 7, 6, 25, 24, 23,
+        22, 21, 20, 13, 12, 11, 10,
+    ];
+    const CH16: [u8; 16] = [
+        19, 18, 17, 16, 24, 25, 26, 27, 20, 21, 22, 23, 31, 30, 29, 28,
+    ];
+    const N16: [u8; 16] = [3, 2, 1, 0, 8, 9, 10, 11, 4, 5, 6, 7, 15, 14, 13, 12];
+    match (vid, pid) {
+        (_, 0x4714 | 0x2a32) => &CH32,
+        (0x3061, 0x4716) => &CH16,
+        (_, 0x4716 | 0x2a16) => &N16,
+        _ => &[],
+    }
+}
+
+/// `SetMos`: the Nollie 32CH switches an output when channel 27 is short.
+pub fn mos(on: bool) -> Vec<u8> {
+    let mut p = vec![0; 65];
+    p[1] = 0x80;
+    p[2] = u8::from(on);
+    p
+}
+
 pub fn update() -> Vec<u8> {
     let mut p = vec![0; 65];
     p[1] = 0xff;

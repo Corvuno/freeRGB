@@ -24,18 +24,23 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
+    let supported = d.is_some_and(|d| d.protocol == "keyboard");
     Identification {
-        // Detector inventory is not a protocol implementation: the audited branch
-        // version fabricated 65/40/136-byte packets; upstream needs the keyboard
-        // packet_map offsets with multiple controller IDs, mouse SetLed with
-        // feature-report queries and delays, and the X12 read/state machine.
-        supported: false,
+        supported,
         model: d.map(|x| x.name.into()),
-        kind: d.map(|_| DeviceKind::Accessory),
-        reason: Some(if d.is_some() {
-            "EVGA detector is inventoried but its controller-specific protocol is not ported".into()
-        } else {
-            "no EVGA HID detector for this interface".into()
+        kind: d.map(|d| {
+            if d.protocol == "keyboard" {
+                DeviceKind::Keyboard
+            } else {
+                DeviceKind::Mouse
+            }
+        }),
+        reason: (!supported).then(|| {
+            if d.is_some() {
+                "the EVGA mouse protocols are not ported".into()
+            } else {
+                "no EVGA HID detector for this interface".into()
+            }
         }),
     }
 }

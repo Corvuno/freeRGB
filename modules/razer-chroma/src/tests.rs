@@ -99,11 +99,36 @@ fn every_supported_layout_is_valid_and_matches_the_device_matrix() {
         layout
             .validate()
             .unwrap_or_else(|e| panic!("{}: {e}", device.name));
-        assert_eq!(
-            layout.leds.len(),
-            (device.rows * device.cols) as usize,
+        // Only a single row may leave columns without an LED.
+        let cells = (device.rows * device.cols) as usize;
+        assert!(
+            layout.leds.len() == cells || (device.rows == 1 && layout.leds.len() < cells),
             "{}",
             device.name
         );
     }
+}
+
+#[test]
+fn kraken_reports_are_byte_exact() {
+    use crate::kraken::Kraken;
+    let c = freergb_core::Rgb { r: 1, g: 2, b: 3 };
+    let setup = Kraken::V3.setup();
+    assert_eq!(&setup[0][..5], &[0x40, 1, 0, 0x0f, 8]);
+    assert_eq!(&setup[1][..5], &[0x40, 2, 0, 0, 0xff]);
+    let v3 = Kraken::V3.colors(&[c]);
+    assert_eq!((v3.len(), &v3[..6]), (15, &[0x40u8, 3, 0, 1, 2, 3][..]));
+    let v4 = Kraken::of("DetectRazerKrakenV4Controllers", 0x056c, 0x60).unwrap();
+    let report = v4.colors(&[c; 9]);
+    assert_eq!(report.len(), 64);
+    assert_eq!(&report[..10], &[2, 0, 0x60, 0, 0, 0, 32, 0x0f, 3, 0x80]);
+    assert_eq!(&report[14..18], &[8, 1, 2, 3]);
+    assert_eq!(&report[62..], &[0, 0]);
+}
+
+#[test]
+fn every_supported_single_row_device_has_room_for_its_leds() {
+    let basilisk = crate::table::device(0x00e2).unwrap();
+    assert!(basilisk.unsupported_reason().is_none());
+    assert!(basilisk.led_count() < basilisk.cols as usize);
 }

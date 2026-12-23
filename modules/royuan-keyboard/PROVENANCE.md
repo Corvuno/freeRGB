@@ -30,6 +30,12 @@ path sends 65-byte feature reports with per-protocol checksum types
 | DetectRoyuanGK68HEProKeyboardControllers | nicht portiert (audit) | 1 |
 | DetectRoyuanLegacyKeyboardControllers | nicht portiert (audit) | 3 |
 
+## Why it stays unported (2026-12-23)
+
+Every upstream mode, the GK68HE Pro direct mode included, is entered with
+`SET_LEDPARAM` (07), and upstream marks all of them as saving automatically.
+No colour path is known that leaves the keyboard's memory alone.
+
 ## Changes
 
 * Direct mode only (module API), nothing claimed as supported; the audited branch's
