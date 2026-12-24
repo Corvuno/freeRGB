@@ -17,8 +17,8 @@ export struct DeviceRow {
     slot: int,
     // Mirrored in the device's own directions first, then turned clockwise.
     rotation: int, flip-x: bool, flip-y: bool,
-    // Link for a fault report on devices nobody has tested yet, else empty.
-    report: string,
+    // Key of its setup, by which it can be removed again; empty for a built-in one.
+    setup: string,
     // Wired to a motherboard header; fans and pumps are a ring.
     part: bool, fan: bool, ring: bool, dots: [Dot],
     // Already clicked while the order of the fans is found.
@@ -31,7 +31,7 @@ export struct DeviceRow {
 export enum Turn { clockwise, mirror-x, mirror-y }
 export struct SetupRow {
     key: string, name: string, kind: string, phase: string, tone: Tone, hint: string,
-    progress: float, can-start: bool, can-retry: bool, can-forget: bool, report: string,
+    progress: float, can-start: bool, can-retry: bool, can-forget: bool,
 }
 
 export global Devices {
@@ -59,6 +59,8 @@ export global Devices {
     // The names of the devices that move together; empty unless there are two.
     in property <string> group;
     callback mark(int, bool);
+    // The part that shows its lower right corner on the hardware, by its id.
+    in property <string> lit;
     // Corners of a box, whether earlier choices stay, and the view.
     callback mark-box(float, float, float, float, bool, int);
     callback unmark();
@@ -89,16 +91,6 @@ export component KindIcon inherits Rectangle {
     border-radius: Theme.radius;
     background: Theme.muted;
     Icon { size: 20px; color: Theme.muted-foreground; source: Kinds.icon(root.kind); }
-}
-
-component Untested inherits HorizontalLayout {
-    in property <string> report;
-    spacing: 8px;
-    Muted { text: Tr.t("devices.untested"); wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
-    VerticalLayout {
-        alignment: center;
-        Button { small: true; variant: ghost; icon: Icons.external-link; text: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
-    }
 }
 
 // Readings side by side; the icon says what is measured, its tooltip which one.
@@ -153,6 +145,10 @@ component DeviceCard inherits Card {
                 alignment: center;
                 Button { small: true; variant: ghost; icon: Icons.flashlight; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
             }
+            if root.data.setup != "": VerticalLayout {
+                alignment: center;
+                DeleteButton { question: Tr.t("setup.card.forgetConfirm"); label: Tr.named("setup.card.forget", root.data.name); clicked => { Devices.setup-forget(root.data.setup); } }
+            }
             // Only devices the user entered have settings.
             if root.data.network: VerticalLayout {
                 alignment: center;
@@ -160,7 +156,6 @@ component DeviceCard inherits Card {
             }
         }
         if root.data.sensors.length > 0: Sensors { sensors: root.data.sensors; }
-        if root.data.report != "": Untested { report: root.data.report; }
         if root.data.fault != "": Text { text: root.data.fault; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
         HorizontalLayout {
             spacing: 12px;
@@ -205,8 +200,7 @@ component SetupCard inherits Card {
             spacing: 3px;
             Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
             Muted { text: root.data.hint; wrap: word-wrap; }
-            if root.data.report != "": Untested { report: root.data.report; }
-            if root.data.progress >= 0: Progress { value: root.data.progress; }
+                if root.data.progress >= 0: Progress { value: root.data.progress; }
         }
         VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
         if root.data.can-start: VerticalLayout { alignment: center; Button { variant: primary; small: true; text: Tr.t("setup.wizard.setUp"); clicked => { Devices.setup-start(root.data.key); } } }
@@ -385,7 +379,7 @@ component LayoutTab inherits HorizontalLayout {
                 function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
                 key-pressed(e) => {
                     if (!root.chosen) { return reject; }
-                    if (e.text == Key.Escape && root.group) { Devices.unmark(); return accept; }
+                    if (e.text == Key.Escape && (root.group || Devices.lit != "")) { Devices.unmark(); return accept; }
                     if (root.group && e.modifiers.shift) { return reject; }
                     // Shift changes the size instead of the place.
                     if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
@@ -417,6 +411,7 @@ component LayoutTab inherits HorizontalLayout {
                 Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
                 Rectangle { horizontal-stretch: 1; }
             }
+            if Devices.lit != "": Muted { text: Tr.t("layout.corner.hint"); wrap: word-wrap; }
         }
         if !root.finding && Devices.places.length > 1: Muted { text: Tr.t("layout.group.hint"); wrap: word-wrap; }
         if Devices.fans > 1 && root.view != 2: Section {

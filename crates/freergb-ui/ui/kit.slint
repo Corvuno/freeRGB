@@ -268,6 +268,7 @@ export component Section inherits Card {
                     font-size: Theme.text-lg;
                     font-weight: Theme.medium;
                     vertical-alignment: center;
+                    overflow: elide;
                     accessible-role: text;
                 }
                 if root.hint != "": Info { text: root.hint; }

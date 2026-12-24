@@ -314,7 +314,10 @@ part and saves it. `mainboard_rgb.light {key,header,start,count}` shows a run of
 LEDs of a saved header for eight seconds, the first one green, the last one red
 and the ones between white, with the other headers dark; `count` 0 ends it. The
 Headers page uses it to count the LEDs of a part, the Layout page to find the
-order in which fans are wired. `devices.list` reports the `parts` of a connected
+order in which fans are wired. With `{key,header,part,corner:true}` the part shows
+its lower right corner on the layout in white and the LEDs after it in green,
+while the other parts keep a tenth of the effect. The Layout page uses this to
+compare the turn of a part with the real one. `devices.list` reports the `parts` of a connected
 controller with their first LED, and named layouts store the places of parts.
 
 RPC: `mainboard_rgb.get`, `mainboard_rgb.save {settings}`; saving new wiring releases the
