@@ -54,13 +54,23 @@ pub struct Header {
     pub parts: Vec<Part>,
 }
 
-/// Percent of red, green and blue.
+/// Percent of red, green and blue, and how bright the header is.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Balance {
     pub red: f32,
     pub green: f32,
     pub blue: f32,
+    #[serde(default = "full", skip_serializing_if = "is_full")]
+    pub brightness: f32,
+}
+
+fn full() -> f32 {
+    100.0
+}
+
+fn is_full(percent: &f32) -> bool {
+    *percent == full()
 }
 
 impl Default for Balance {
@@ -69,29 +79,32 @@ impl Default for Balance {
             red: 100.0,
             green: 100.0,
             blue: 100.0,
+            brightness: full(),
         }
     }
 }
 
 impl Balance {
     fn is_valid(self) -> bool {
-        [self.red, self.green, self.blue]
+        [self.red, self.green, self.blue, self.brightness]
             .iter()
             .all(|v| (0.0..=100.0).contains(v))
     }
-    /// Changes the mixture and keeps the strongest channel as strong as it was,
-    /// so pure colours stay as they are.
+    /// Changes the mixture, in which the strongest channel stays as strong as it
+    /// was, so that pure colours stay as they are. Then dims the result.
     fn apply(self, color: freergb_core::Rgb) -> freergb_core::Rgb {
         let strongest = |v: [f32; 3]| v[0].max(v[1]).max(v[2]);
         let old = color.to_array().map(f32::from);
         let new = [old[0] * self.red, old[1] * self.green, old[2] * self.blue];
         let top = strongest(new);
         // Black, or a pure colour of a channel that mixtures leave out.
-        if top <= 0.0 {
-            return color;
-        }
-        let scale = strongest(old) / top;
-        let [r, g, b] = new.map(|v| (v * scale).round() as u8);
+        let (mixed, scale) = if top <= 0.0 {
+            (old, 1.0)
+        } else {
+            (new, strongest(old) / top)
+        };
+        let scale = scale * self.brightness / 100.0;
+        let [r, g, b] = mixed.map(|v| (v * scale).round() as u8);
         freergb_core::Rgb::new(r, g, b)
     }
 }
@@ -400,7 +413,7 @@ impl Settings {
                     return Err(format!("ARGB LED counts must be 0..={MAX_LEDS}"));
                 }
                 if !header.balance.is_valid() {
-                    return Err("Colour balance must be 0..=100 percent".into());
+                    return Err("Colour balance and brightness must be 0..=100 percent".into());
                 }
                 validate_parts(header)?;
                 if let Some(name) = &header.name {
@@ -768,7 +781,12 @@ impl MainboardRgb {
                 let shares = [balance.red, balance.green, balance.blue];
                 let places = header.order.bytes(freergb_core::Rgb::new(0, 1, 2));
                 let [red, green, blue] = places.map(|i| shares[usize::from(i)]);
-                balance = Balance { red, green, blue };
+                balance = Balance {
+                    red,
+                    green,
+                    blue,
+                    ..balance
+                };
             }
             if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
                 for color in colors {
@@ -974,6 +992,7 @@ mod tests {
                     red: 20.0,
                     green: 50.0,
                     blue: 100.0,
+                    ..Balance::default()
                 },
                 ..Header::default()
             }],
@@ -1055,6 +1074,7 @@ mod tests {
             red: 70.0,
             green: 50.0,
             blue: 100.0,
+            ..Balance::default()
         };
         assert!(!with(Balance::default()).rewires(&with(half)));
         assert!(with(half).validate().is_ok());
@@ -1076,6 +1096,22 @@ mod tests {
         let no_red = Balance { red: 0.0, ..half };
         assert_eq!(no_red.apply(rgb(68, 0, 185)), rgb(0, 0, 185));
         assert_eq!(no_red.apply(rgb(200, 0, 0)), rgb(200, 0, 0));
+        let dim = Balance {
+            brightness: 50.0,
+            ..no_red
+        };
+        assert_eq!(dim.apply(rgb(68, 0, 184)), rgb(0, 0, 92));
+        assert_eq!(dim.apply(rgb(200, 0, 0)), rgb(100, 0, 0));
+        assert!(with(Balance {
+            brightness: -1.0,
+            ..half
+        })
+        .validate()
+        .is_err());
+        // Settings of the version before had no brightness.
+        let old = r#"{"red": 2.77, "green": 2.77, "blue": 100}"#;
+        let old: Balance = serde_json::from_str(old).unwrap();
+        assert_eq!(old.brightness, 100.0);
         for v in [rgb(1, 2, 3), rgb(255, 254, 253)] {
             assert_eq!(Balance::default().apply(v), v);
         }

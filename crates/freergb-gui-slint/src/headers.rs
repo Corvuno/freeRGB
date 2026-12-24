@@ -12,6 +12,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 /// Driven controller families: (vid, pids, ARGB headers, label).
 const FAMILIES: &[(u64, &[u64], usize, &str)] = &[
@@ -440,6 +441,8 @@ struct State {
     /// Headers that show red, green and blue below the hue.
     fine: Vec<(String, usize)>,
     saving: bool,
+    /// The balance that was sent last, for which header.
+    balanced: Option<(Instant, String, usize, [f32; 4])>,
 }
 
 struct Page {
@@ -553,15 +556,18 @@ pub fn init(ctx: &Ctx) {
     });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_balance(move |key, i, channel, percent| {
-        let (view, i) = (c.slice("mainboard_rgb"), i as usize);
-        let mut values = balance(&view["settings"]["controllers"][key.as_str()][i]);
-        if let Some(value) = values.get_mut(channel as usize) {
-            *value = percent;
-            set_balance(&c, &p, &key, i, values);
-        }
+        set_balance(&c, &p, &key, i as usize, |values| {
+            if let Some(value) = values.get_mut(channel as usize) {
+                *value = percent;
+            }
+        });
     });
     let (c, p) = (ctx.clone(), page.clone());
-    g.on_set_tone(move |key, i, tone| set_balance(&c, &p, &key, i as usize, from_tone(tone)));
+    g.on_set_tone(move |key, i, tone| {
+        set_balance(&c, &p, &key, i as usize, |values| {
+            values[..3].copy_from_slice(&from_tone(tone))
+        });
+    });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_toggle_fine(move |key, i| {
         toggle(
@@ -696,17 +702,19 @@ fn toggle(list: &mut Vec<(String, usize)>, entry: (String, usize)) {
     }
 }
 
-const CHANNELS: [&str; 3] = ["red", "green", "blue"];
+const BALANCE: [&str; 4] = ["red", "green", "blue", "brightness"];
 /// Percent that is left just before either end of the hue slider. Some LEDs
 /// show even a little red strongly, so at the end itself nothing is left.
 const LEAST: f32 = 0.2;
+/// Until then the daemon has told about a moved slider.
+const SETTLE: Duration = Duration::from_secs(3);
 
 /// Where one user's Sapphire Nitro+ matched the fans beside it.
 const CARD_TONE: f32 = 79.0;
 
-/// Percent of red, green and blue that the header gets.
-fn balance(header: &Value) -> [f32; 3] {
-    CHANNELS.map(|c| header["balance"][c].as_f64().unwrap_or(100.0) as f32)
+/// Percent of red, green, blue and brightness that the header gets.
+fn balance(header: &Value) -> [f32; 4] {
+    BALANCE.map(|c| header["balance"][c].as_f64().unwrap_or(100.0) as f32)
 }
 
 /// The balance for a place on the hue slider. Equal steps multiply, because
@@ -727,7 +735,7 @@ fn from_tone(tone: f32) -> [f32; 3] {
 }
 
 /// The place on the hue slider that comes closest to a balance.
-fn to_tone([red, green, blue]: [f32; 3]) -> f32 {
+fn to_tone([red, green, blue, _]: [f32; 4]) -> f32 {
     let warm = (red.max(LEAST) * green.max(LEAST)).sqrt();
     let way = (warm / blue.max(LEAST)).ln() / (LEAST / 100.0).ln();
     50.0 + 50.0 * way.clamp(-1.0, 1.0)
@@ -735,12 +743,27 @@ fn to_tone([red, green, blue]: [f32; 3]) -> f32 {
 
 /// Goes to the lights at once: the right value is found by looking at them.
 /// Other changes that wait for Save stay as they are.
-fn set_balance(ctx: &Ctx, page: &Page, key: &str, index: usize, values: [f32; 3]) {
-    let [red, green, blue] = values.map(|v| (f64::from(v) * 100.0).round() / 100.0);
-    let balance = json!({ "red": red, "green": green, "blue": blue });
-    if let Some(draft) = &mut page.state.borrow_mut().draft {
+fn set_balance(
+    ctx: &Ctx,
+    page: &Page,
+    key: &str,
+    index: usize,
+    change: impl FnOnce(&mut [f32; 4]),
+) {
+    let mut state = page.state.borrow_mut();
+    // The daemon's answer may not show the slider that was moved just before.
+    let mut values = match &state.balanced {
+        Some((at, k, i, values)) if at.elapsed() < SETTLE && k == key && *i == index => *values,
+        _ => balance(&ctx.slice("mainboard_rgb")["settings"]["controllers"][key][index]),
+    };
+    change(&mut values);
+    state.balanced = Some((Instant::now(), key.to_owned(), index, values));
+    let [red, green, blue, brightness] = values.map(|v| (f64::from(v) * 100.0).round() / 100.0);
+    let balance = json!({ "red": red, "green": green, "blue": blue, "brightness": brightness });
+    if let Some(draft) = &mut state.draft {
         header_mut(draft, key, index).insert("balance".into(), balance.clone());
     }
+    drop(state);
     ctx.act(
         "mainboard_rgb.balance",
         json!({ "key": key, "header": index, "balance": balance }),
@@ -879,6 +902,7 @@ fn show(ctx: &Ctx, page: &Page) {
                         green: balance(header)[1],
                         blue: balance(header)[2],
                         tone: to_tone(balance(header)),
+                        brightness: balance(header)[3],
                         fine: state.fine.contains(&(c.key.clone(), i)),
                         has_fallback: c.key.starts_with("0b05:"),
                         fallback: match header["fallback"]["mode"].as_str() {
@@ -976,7 +1000,9 @@ mod tests {
         assert_eq!(from_tone(50.0), [100.0; 3]);
         assert_eq!(from_tone(100.0), [0.0, 0.0, 100.0]);
         for tone in [0.0, 12.5, 50.0, 67.5, 100.0] {
-            assert!((to_tone(from_tone(tone)) - tone).abs() < 0.5, "{tone}");
+            let [red, green, blue] = from_tone(tone);
+            let back = to_tone([red, green, blue, 40.0]);
+            assert!((back - tone).abs() < 0.5, "{tone}");
         }
         let kit = to_tone(balance(
             &json!({"balance": {"red": 20, "green": 20, "blue": 100}}),
