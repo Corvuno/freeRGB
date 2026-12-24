@@ -401,6 +401,7 @@ fn run_worker(
         match dev.status() {
             DeviceStatus::Connected => {
                 if let Err(e) = dev.poll() {
+                    tracing::warn!(device = %dev.info().id, error = %e, "device check failed");
                     publish(dev.as_ref(), &view, Some(Some(e.to_string())));
                     if e.is_gone() {
                         return;
