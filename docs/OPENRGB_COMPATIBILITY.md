@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
+hardware-verified: 2, implemented: 965, blocked: 1, not-implemented: 1174.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 963 | 0 | 210 |
+| USB HID | 1175 | 2 | 965 | 0 | 208 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -147,7 +147,7 @@ hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
 | `LIFXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `LightSaltController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `LinuxLEDController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `LogitechController` | USB HID | 48 | 0 | 36 | 0 | 12 | module:logitech-lightsync, module:logitech-hidpp-mouse, module:logitech |
+| `LogitechController` | USB HID | 48 | 0 | 38 | 0 | 10 | module:logitech-lightspeed-receiver, module:logitech-lightsync, module:logitech-hidpp-mouse, module:logitech |
 | `LuxaforController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:luxafor |
 | `MadCatzCyborgController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:madcatz-cyborg |
 | `ManliGPUController` | I2C/PCI (GPU) | 1 | 0 | 0 | 0 | 1 | — |
@@ -1408,7 +1408,7 @@ hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
 | LIFX | `LIFXController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | LightSalt Peripherals | `LightSaltController` | USB HID | 0483:5750 | — | — | not-implemented |
 | Linux LED | `LinuxLEDController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| Logitech G Powerplay Mousepad | `LogitechController` | USB HID | 046d:c53a | — | — | not-implemented |
+| Logitech G Powerplay Mousepad | `LogitechController` | USB HID | 046d:c53a | module:logitech-lightspeed-receiver | direct colour | implemented |
 | Logitech G Pro Gaming Mouse | `LogitechController` | USB HID | 046d:c085 | module:logitech-lightsync | direct colour | implemented |
 | Logitech G Pro HERO Gaming Mouse | `LogitechController` | USB HID | 046d:c08c | module:logitech-lightsync | direct colour | implemented |
 | Logitech G Pro Wireless Gaming Mouse | `LogitechController` | USB HID | 046d:4079 | module:logitech-hidpp-mouse | direct colour | implemented |
@@ -1452,7 +1452,7 @@ hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
 | Logitech G933 Lightsync Headset | `LogitechController` | USB HID | 046d:0a5b | module:logitech | direct colour | implemented |
 | Logitech G935 Gaming Headset | `LogitechController` | USB HID | 046d:0a87 | — | — | not-implemented |
 | Logitech HID++ 2.0 | `LogitechController` | USB HID | 046d:* | — | — | not-implemented |
-| Logitech Lightspeed Receiver | `LogitechController` | USB HID | 046d:c539 | — | — | not-implemented |
+| Logitech Lightspeed Receiver | `LogitechController` | USB HID | 046d:c539 | module:logitech-lightspeed-receiver | direct colour | implemented |
 | Logitech Powerplay Mat | `LogitechController` | USB HID | 046d:405f | module:logitech-hidpp-mouse | direct colour | implemented |
 | Logitech X56 Rhino Hotas Joystick | `LogitechController` | USB HID | 0738:2221 | module:logitech | direct colour | implemented |
 | Logitech X56 Rhino Hotas Throttle | `LogitechController` | USB HID | 0738:a221 | module:logitech | direct colour | implemented |

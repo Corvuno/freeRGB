@@ -25,7 +25,11 @@ version() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],
 # other modules are not maintained.
 workspace_manifest() {
   sed "s/razer-chroma/$1/g" modules/razer-chroma/source-workspace.toml |
-    if [ "$1" = razer-keyboard ]; then sed 's|"modules/razer-keyboard",|&\n    "modules/razer-chroma",|'; else cat; fi
+    case $1 in
+      razer-keyboard) sed 's|"modules/razer-keyboard",|&\n    "modules/razer-chroma",|' ;;
+      logitech-lightspeed-receiver) sed 's|"modules/logitech-lightspeed-receiver",|&\n    "modules/logitech-hidpp-mouse",|' ;;
+      *) cat ;;
+    esac
 }
 info() { jq -r "$2" "modules/$1/module-info.json" | tr -d '\r'; }
 
@@ -94,6 +98,7 @@ source_archives() {
       --path "modules/$id" --path scripts/openrgb)
     # razer-keyboard builds on the tables and reports of razer-chroma.
     if [ "$id" = razer-keyboard ]; then paths+=(--path modules/razer-chroma); fi
+    if [ "$id" = logitech-lightspeed-receiver ]; then paths+=(--path modules/logitech-hidpp-mouse); fi
     rm -rf "$work/check"; mkdir "$work/check"
     workspace_manifest "$id" > "$work/manifest.toml"
     "$tool" source --root . --manifest "$work/manifest.toml" "${paths[@]}" --out "$archive"

@@ -96,9 +96,9 @@ pub fn find(i: &InterfaceInfo) -> Option<&'static Device> {
         .find(|d| d.pid == i.pid && d.interface.is_none_or(|n| n == i.interface))
 }
 
-fn request(feature: u8, function: u8, data: &[u8]) -> [u8; LONG_LEN] {
+fn request(device: u8, feature: u8, function: u8, data: &[u8]) -> [u8; LONG_LEN] {
     let mut b = [0; LONG_LEN];
-    b[..4].copy_from_slice(&[LONG, DEVICE_INDEX, feature, function]);
+    b[..4].copy_from_slice(&[LONG, device, feature, function]);
     b[4..4 + data.len()].copy_from_slice(data);
     b
 }
@@ -107,17 +107,18 @@ fn request(feature: u8, function: u8, data: &[u8]) -> [u8; LONG_LEN] {
 /// the next report, whatever it is; here an error or silence is a failure.
 fn exchange(
     hid: &mut dyn Hid,
+    device: u8,
     feature: u8,
     function: u8,
     data: &[u8],
 ) -> Result<[u8; 16], ModuleError> {
-    hid.write(&request(feature, function, data))?;
+    hid.write(&request(device, feature, function, data))?;
     for _ in 0..MAX_OTHER_REPORTS {
         let r = hid.read(LONG_LEN, ANSWER_TIMEOUT_MS)?;
         if r.is_empty() {
             break;
         }
-        if r.len() < 4 || !matches!(r[0], 0x10 | 0x11) || r[1] != DEVICE_INDEX {
+        if r.len() < 4 || !matches!(r[0], 0x10 | 0x11) || r[1] != device {
             continue;
         }
         if r[2..4] == [feature, function] {
@@ -138,6 +139,14 @@ fn exchange(
         ErrorCode::Timeout,
         "device did not answer (a wireless mouse may be asleep)",
     ))
+}
+
+/// The lights of one device: who it is on the wire and what it has.
+#[derive(Debug, Clone)]
+pub struct Lights {
+    device: u8,
+    feature: u8,
+    zones: Vec<Zone>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -163,59 +172,75 @@ fn unsupported(message: &str) -> ModuleError {
     ModuleError::new(ErrorCode::Unsupported, message)
 }
 
-/// `getFeatureIndex` and `getRGBconfig`: reads only.
-fn discover(hid: &mut dyn Hid) -> Result<(u8, Vec<Zone>), ModuleError> {
-    let [high, low] = RGB_PAGE.to_be_bytes();
-    let feature = exchange(hid, 0, GET_FEATURE, &[high, low])?[0];
-    if feature == 0 {
-        return Err(unsupported("device has no colour feature 0x8070"));
-    }
-    let count = exchange(hid, feature, GET_INFO, &[])?[0];
-    if count == 0 || count > MAX_ZONES {
-        return Err(unsupported("implausible number of light zones"));
-    }
-    let mut zones = Vec::new();
-    for zone in 0..count {
-        let info = exchange(hid, feature, GET_ZONE_INFO, &[zone])?;
-        let effects = info[3];
-        if info[0] != zone || effects > MAX_EFFECTS {
-            return Err(unsupported("implausible light zone"));
+impl Lights {
+    /// `getFeatureIndex` and `getRGBconfig`: reads only. `device` is 0xFF for
+    /// the device itself, or its slot on a receiver.
+    pub fn discover(hid: &mut dyn Hid, device: u8) -> Result<Self, ModuleError> {
+        let [high, low] = RGB_PAGE.to_be_bytes();
+        let feature = exchange(hid, device, 0, GET_FEATURE, &[high, low])?[0];
+        if feature == 0 {
+            return Err(unsupported("device has no colour feature 0x8070"));
         }
-        let mut fixed = None;
-        for effect in 0..effects {
-            let e = exchange(hid, feature, GET_EFFECT_INFO, &[zone, effect])?;
-            if u16::from_be_bytes([e[2], e[3]]) == EFFECT_FIXED {
-                fixed.get_or_insert(effect);
+        let count = exchange(hid, device, feature, GET_INFO, &[])?[0];
+        if count == 0 || count > MAX_ZONES {
+            return Err(unsupported("implausible number of light zones"));
+        }
+        let mut zones = Vec::new();
+        for zone in 0..count {
+            let info = exchange(hid, device, feature, GET_ZONE_INFO, &[zone])?;
+            let effects = info[3];
+            if info[0] != zone || effects > MAX_EFFECTS {
+                return Err(unsupported("implausible light zone"));
             }
+            let mut fixed = None;
+            for effect in 0..effects {
+                let e = exchange(hid, device, feature, GET_EFFECT_INFO, &[zone, effect])?;
+                if u16::from_be_bytes([e[2], e[3]]) == EFFECT_FIXED {
+                    fixed.get_or_insert(effect);
+                }
+            }
+            zones.push(Zone {
+                index: zone,
+                location: u16::from_be_bytes([info[1], info[2]]),
+                effect: fixed.ok_or_else(|| unsupported("a light zone has no fixed colour"))?,
+            });
         }
-        zones.push(Zone {
-            index: zone,
-            location: u16::from_be_bytes([info[1], info[2]]),
-            effect: fixed.ok_or_else(|| unsupported("a light zone has no fixed colour"))?,
-        });
+        Ok(Self {
+            device,
+            feature,
+            zones,
+        })
     }
-    Ok((feature, zones))
-}
 
-/// `setMode` for the fixed colour. Byte 12 of the data stays 0: RAM only.
-fn paint(
-    feature: u8,
-    zones: &[Zone],
-    colors: &[Rgb],
-    hid: &mut dyn Hid,
-) -> Result<(), ModuleError> {
-    for (z, c) in zones.iter().zip(colors) {
-        let data = [z.index, z.effect, c.r, c.g, c.b];
-        exchange(hid, feature, SET_EFFECT, &data)?;
+    /// `setDirectMode(true)`: software controls the lights from here on.
+    pub fn take_control(&self, hid: &mut dyn Hid) -> Result<(), ModuleError> {
+        exchange(hid, self.device, self.feature, SET_SW_CONTROL, &[1, 1]).map(|_| ())
     }
-    Ok(())
+
+    pub fn len(&self) -> usize {
+        self.zones.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.zones.is_empty()
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = String> + '_ {
+        self.zones.iter().map(|z| zone_name(z.location))
+    }
+
+    /// `setMode` for the fixed colour. Byte 12 of the data stays 0: RAM only.
+    pub fn paint(&self, colors: &[Rgb], hid: &mut dyn Hid) -> Result<(), ModuleError> {
+        for (z, c) in self.zones.iter().zip(colors) {
+            let data = [z.index, z.effect, c.r, c.g, c.b];
+            exchange(hid, self.device, self.feature, SET_EFFECT, &data)?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Default)]
-pub struct LogitechMouse {
-    feature: u8,
-    zones: Vec<Zone>,
-}
+pub struct LogitechMouse(Option<Lights>);
 
 impl Module for LogitechMouse {
     fn info(&self) -> ModuleInfo {
@@ -244,22 +269,17 @@ impl Module for LogitechMouse {
         i: &InterfaceInfo,
         hid: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
-        self.zones.clear();
+        self.0 = None;
         let d = find(i).ok_or_else(|| unsupported("not a supported Logitech mouse"))?;
-        let (feature, zones) = discover(hid)?;
-        // `setDirectMode(true)`: software controls the lights from here on.
-        exchange(hid, feature, SET_SW_CONTROL, &[1, 1])?;
-        let mut layout = LedLayout::strip(zones.len() as u16);
-        layout.leds = zones
-            .iter()
+        let lights = Lights::discover(hid, DEVICE_INDEX)?;
+        lights.take_control(hid)?;
+        let mut layout = LedLayout::strip(lights.len() as u16);
+        layout.leds = lights
+            .names()
             .zip(layout.leds)
-            .map(|(z, led)| Led {
-                name: zone_name(z.location),
-                ..led
-            })
+            .map(|(name, led)| Led { name, ..led })
             .collect();
-        self.feature = feature;
-        self.zones = zones;
+        self.0 = Some(lights);
         Ok(Capabilities {
             name: d.name.into(),
             kind: d.kind,
@@ -271,16 +291,15 @@ impl Module for LogitechMouse {
     }
 
     fn frame(&mut self, colors: &[Rgb], hid: &mut dyn Hid) -> Result<(), ModuleError> {
-        if self.zones.is_empty() || colors.len() != self.zones.len() {
-            return Err(ModuleError::new(ErrorCode::Protocol, "invalid frame"));
+        match &self.0 {
+            Some(l) if l.len() == colors.len() => l.paint(colors, hid),
+            _ => Err(ModuleError::new(ErrorCode::Protocol, "invalid frame")),
         }
-        paint(self.feature, &self.zones, colors, hid)
     }
 
     fn shutdown(&mut self, color: Option<Rgb>, hid: &mut dyn Hid) -> Result<(), ModuleError> {
-        let zones = std::mem::take(&mut self.zones);
-        if let Some(c) = color {
-            paint(self.feature, &zones, &vec![c; zones.len()], hid)?;
+        if let (Some(l), Some(c)) = (self.0.take(), color) {
+            l.paint(&vec![c; l.len()], hid)?;
         }
         Ok(())
     }

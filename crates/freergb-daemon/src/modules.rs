@@ -88,6 +88,13 @@ impl Keys {
 
 static KEYS: Keys = Keys(std::sync::Mutex::new(BTreeMap::new()));
 
+/// Logitech Lightspeed receivers and the Powerplay mat's receiver. The Linux
+/// kernel creates a HID device for every mouse behind them, so offering the
+/// receiver too would drive one mouse twice.
+fn kernel_presents_devices(info: &HidInterfaceInfo) -> bool {
+    info.vid == 0x046D && matches!(info.pid, 0xC539 | 0xC53A)
+}
+
 /// Called by every hardware scan. `builtin` names interfaces a built-in
 /// adapter handles; `allow_start` is false while other RGB software runs.
 pub fn scan(
@@ -99,6 +106,12 @@ pub fn scan(
     let Some(manager) = lock(engine).modules.clone() else {
         return;
     };
+    let list: Vec<HidInterfaceInfo> = list
+        .iter()
+        .filter(|i| !(cfg!(target_os = "linux") && kernel_presents_devices(i)))
+        .cloned()
+        .collect();
+    let list = list.as_slice();
     let seen: Vec<Seen> = list
         .iter()
         .map(|info| Seen {
@@ -249,4 +262,28 @@ fn companion(
 pub fn stop(engine: &SharedEngine, select: impl Fn(&str) -> bool) -> usize {
     let ids = KEYS.ids_for(|s| select(s));
     lock(engine).remove_devices(|id| ids.contains(&id.0))
+}
+
+#[cfg(test)]
+mod kernel_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_receivers_are_left_to_the_kernel() {
+        let info = |pid| HidInterfaceInfo {
+            vid: 0x046D,
+            pid,
+            interface: 2,
+            usage_page: 0xFF00,
+            usage: 1,
+            manufacturer: None,
+            product: None,
+            serial: None,
+            path: String::new(),
+        };
+        assert!(kernel_presents_devices(&info(0xC539)));
+        assert!(kernel_presents_devices(&info(0xC53A)));
+        assert!(!kernel_presents_devices(&info(0xC08B)));
+        assert!(!kernel_presents_devices(&info(0x407F)));
+    }
 }

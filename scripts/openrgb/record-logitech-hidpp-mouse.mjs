@@ -14,7 +14,7 @@ const write = (name, text) => fs.writeFileSync(path.join(tmp, name), text);
 
 write('hidapi.h', `#pragma once
 #include <cstddef>
-struct hid_device {};
+struct hid_device { int port; };
 void hid_close(hid_device*);
 int hid_write(hid_device*, const unsigned char*, size_t);
 int hid_read(hid_device*, unsigned char*, size_t);
@@ -36,11 +36,23 @@ write('harness.cpp', `#include <cstdio>
 #include <deque>
 #include <string>
 #include "LogitechProtocolCommon.h"
-static std::deque<std::string> queue;
+static std::deque<std::string> queues[2];
 void hid_close(hid_device*) {}
-int hid_write(hid_device*, const unsigned char* b, size_t n)
+static bool receiver = false;
+int hid_write(hid_device* d, const unsigned char* b, size_t n)
 {
-    printf("W "); for(size_t i = 0; i < n; i++) printf("%02x", b[i]); puts("");
+    std::deque<std::string>& queue = queues[d->port];
+    if(receiver) printf("W%d ", d->port); else printf("W "); for(size_t i = 0; i < n; i++) printf("%02x", b[i]); puts("");
+    if(b[0] == 0x10)
+    {
+        // The receiver: notifications off, one paired G502 (407F) in slot 1.
+        std::string s((const char*)b, 4);
+        s.resize(7, '\\0');
+        if(b[2] == 0x81 && b[3] == 0x02) s[5] = 1;
+        queue.push_back(s);
+        if(b[2] == 0x80 && b[3] == 0x02) queue.push_back(std::string("\\x10\\x01\\x41\\x04\\x02\\x7f\\x40", 7));
+        return (int)n;
+    }
     std::string r((const char*)b, 4);
     r.resize(20, '\\0');
     if(b[2] == 0) { r[4] = (b[4] == 0x80) ? 7 : 3; }
@@ -51,17 +63,33 @@ int hid_write(hid_device*, const unsigned char* b, size_t n)
     queue.push_back(r);
     return (int)n;
 }
-int hid_read_timeout(hid_device*, unsigned char* b, size_t n, int)
+int hid_read_timeout(hid_device* d, unsigned char* b, size_t n, int)
 {
+    std::deque<std::string>& queue = queues[d->port];
     if(queue.empty()) return 0;
     std::string r = queue.front(); queue.pop_front();
     memcpy(b, r.data(), r.size() < n ? r.size() : n);
     return (int)r.size();
 }
 int hid_read(hid_device* d, unsigned char* b, size_t n) { return hid_read_timeout(d, b, n, 0); }
-int main()
+int main(int argc, char**)
 {
-    hid_device dev;
+    if(argc > 1)
+    {
+        // As DetectLogitechLightspeedReceiver: usage 1 and usage 2 of the receiver.
+        receiver = true;
+        hid_device shortd{0}, longd{1};
+        usages both = {{1, &shortd}, {2, &longd}};
+        wireless_map found;
+        getWirelessDevice(both, 0xC539, &found);
+        char path[] = "";
+        logitech_device mouse(path, both, found.begin()->second, true);
+        mouse.setDirectMode(true);
+        mouse.setMode(1, 0, 0, 0x11, 0x22, 0x33, 0);
+        mouse.setMode(1, 0, 1, 0x44, 0x55, 0x66, 0);
+        return 0;
+    }
+    hid_device dev{0};
     char path[] = "";
     // As DetectLogitechWired: one handle, usage 2, device index 0xFF.
     logitech_device mouse(path, {{2, &dev}}, LOGITECH_DEFAULT_DEVICE_INDEX, false);
@@ -72,10 +100,19 @@ int main()
 }
 `);
 const exe = path.join(tmp, 'harness');
-execFileSync('g++', ['-std=c++17', '-include', 'cstdint', '-include', 'mutex', '-include', 'memory', '-include', 'thread', '-o', exe,
+execFileSync('g++', ['-std=c++17', '-DWIN32', '-include', 'cstdint', '-include', 'mutex', '-include', 'memory', '-include', 'thread', '-o', exe,
   `-I${tmp}`, `-I${family}`, path.join(family, 'LogitechProtocolCommon.cpp'), path.join(tmp, 'harness.cpp')], { stdio: 'inherit' });
 const text = execFileSync(exe, { encoding: 'utf8' });
+// Upstream never sets the register address of its first read and write, so it
+// is whatever lay on the stack. Record 00, the register the code means.
+const receiver = execFileSync(exe, ['receiver'], { encoding: 'utf8' })
+  .replace(/^W0 10ff81../m, 'W0 10ff8100')
+  .replace(/^W0 10ff80../m, 'W0 10ff8000');
 fs.rmSync(tmp, { recursive: true });
 fs.writeFileSync(path.join(process.cwd(), 'modules', 'logitech-hidpp-mouse', 'tests', 'data', 'upstream.txt'),
   '# Recorded from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac by scripts/openrgb/record-logitech-hidpp-mouse.mjs; do not edit.\n'
   + text);
+fs.writeFileSync(path.join(process.cwd(), 'modules', 'logitech-lightspeed-receiver', 'tests', 'data', 'upstream.txt'),
+  '# Recorded from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac by scripts/openrgb/record-logitech-hidpp-mouse.mjs; do not edit.\n'
+  + '# W0 = short reports (usage 1), W1 = long reports (usage 2).\n'
+  + receiver);

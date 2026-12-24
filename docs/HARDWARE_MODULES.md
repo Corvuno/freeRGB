@@ -326,6 +326,10 @@ API 1 modules and packages are unchanged and need no rebuild. Versions up to bet
 read the catalog entry, call the module incompatible ("module speaks protocol [5]")
 and offer every other module as before; they also refuse the package itself.
 
+On Linux the daemon offers no Logitech Lightspeed receiver (046D:C539, C53A) to
+modules: the kernel creates a HID device for each mouse behind it. The module
+`logitech-lightspeed-receiver` therefore only has an effect on Windows.
+
 ## Optional HID timing extension, version 1
 
 The outer HID protocol remains version 1. Existing modules work unchanged:

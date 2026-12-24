@@ -12954,10 +12954,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c53a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechLightspeedReceiver is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-lightspeed-receiver",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G Pro Gaming Mouse",
@@ -13438,10 +13438,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c539",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechLightspeedReceiver is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-lightspeed-receiver",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech Powerplay Mat",
