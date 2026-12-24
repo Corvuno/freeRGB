@@ -237,6 +237,15 @@ fn add_parts(settings: &mut Value, key: &str, index: usize, pick: usize, count: 
         return;
     };
     let name = part_name(name, kind);
+    if *kind == "card" {
+        // Kept when the header already has a balance of its own.
+        header_mut(settings, key, index)
+            .entry("balance")
+            .or_insert_with(|| {
+                let [red, green, blue] = from_tone(CARD_TONE);
+                json!({ "red": red, "green": green, "blue": blue })
+            });
+    }
     for _ in 0..count {
         let controllers = settings["controllers"].as_object().into_iter().flatten();
         let same = controllers
@@ -691,6 +700,9 @@ const CHANNELS: [&str; 3] = ["red", "green", "blue"];
 /// Percent that is left just before either end of the hue slider. Some LEDs
 /// show even a little red strongly, so at the end itself nothing is left.
 const LEAST: f32 = 0.2;
+
+/// Where one user's Sapphire Nitro+ matched the fans beside it.
+const CARD_TONE: f32 = 79.0;
 
 /// Percent of red, green and blue that the header gets.
 fn balance(header: &Value) -> [f32; 3] {
