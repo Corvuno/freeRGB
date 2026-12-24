@@ -2,6 +2,7 @@
 pub mod devices_table;
 pub mod report;
 pub mod table;
+pub mod zones;
 use freergb_core::{Led, LedLayout, Rgb};
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{
@@ -20,6 +21,7 @@ pub struct Logitech {
     hidpp_fp8070: bool,
     hidpp_perkey: bool,
     hidpp_headset: bool,
+    zones: Option<zones::Zones>,
 }
 fn err(e: impl std::fmt::Display) -> ModuleError {
     ModuleError::new(ErrorCode::Protocol, e.to_string())
@@ -105,6 +107,12 @@ impl Module for Logitech {
         z: Option<&[Zone]>,
         h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
+        self.zones = None;
+        if let Some(port) = zones::port(i) {
+            let (zones, capabilities) = zones::Zones::open(port, i, h)?;
+            self.zones = Some(zones);
+            return Ok(capabilities);
+        }
         let id = table::identify(i);
         let handler = table::handler(i).ok_or_else(|| err("unsupported Logitech HID device"))?;
         if !id.supported {
@@ -118,9 +126,6 @@ impl Module for Logitech {
             5
         } else if handler.ends_with("MouseG203L") {
             3
-        } else if handler.ends_with("MouseG203") {
-            // G203 Prodigy: one Lightsync zone (upstream addLogitechLightsyncMouse1zone).
-            1
         } else if handler.contains("KeyboardG815") {
             117
         } else if handler.contains("KeyboardG915") {
@@ -133,15 +138,11 @@ impl Module for Logitech {
             } else {
                 117
             }
-        } else if handler.contains("G600") || handler.contains("MouseGPRO") {
+        } else if handler.contains("G600") {
             1
-        } else if handler.contains("MouseG303") || handler.contains("MouseG403") {
-            2
         } else {
             20
         };
-        let lightspeed =
-            handler.contains("DetectLogitechWireless") || handler.contains("DetectLogitechWired");
         if handler.contains("HIDPP20") {
             if let Some(headset_idx) = optional_root_feature(h, [0x06, 0x20])? {
                 self.hidpp_idx = headset_idx;
@@ -183,13 +184,8 @@ impl Module for Logitech {
                     self.hidpp_zones = (0..rgb_count).map(|n| n as u8).collect();
                 }
             }
-        } else if lightspeed {
-            let (feature, fp8070, count) = discover_rgb_effects(h)?;
-            self.hidpp_idx = feature;
-            self.hidpp_fp8070 = fp8070;
-            self.hidpp_zones = (0..count).map(|n| n as u8).collect();
         }
-        let default_leds = if handler.contains("HIDPP20") || lightspeed {
+        let default_leds = if handler.contains("HIDPP20") {
             self.hidpp_zones.len()
         } else {
             default_leds
@@ -251,6 +247,9 @@ impl Module for Logitech {
         self.initialize_with_zones(i, None, h)
     }
     fn frame(&mut self, c: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
+        if let Some(zones) = &mut self.zones {
+            return zones.frame(c, h);
+        }
         if !self.active || c.len() != self.leds {
             return Err(err("invalid Logitech frame"));
         }
@@ -302,44 +301,9 @@ impl Module for Logitech {
                     &frame[4..20],
                 )?;
             }
-        } else if self.handler.contains("DetectLogitechWireless")
-            || self.handler.contains("DetectLogitechWired")
-        {
-            for (zone, color) in c.iter().enumerate() {
-                hidpp_call(
-                    h,
-                    self.hidpp_idx,
-                    if self.hidpp_fp8070 { 0x30 } else { 0x10 },
-                    &report::lightspeed_effect(
-                        self.hidpp_idx,
-                        self.hidpp_fp8070,
-                        zone as u8,
-                        *color,
-                    )[4..20],
-                )?;
-            }
         } else if self.handler.contains("MouseG203L") {
             h.write(&report::g203l(c)).map_err(err)?;
             h.write(&report::g203_apply()).map_err(err)?;
-        } else if self.handler.ends_with("MouseG203") {
-            // The G203 Prodigy uses the Lightsync 1-zone path with a direct-mode
-            // switch, not the G203 Lightsync packets. Refuse rather than send them.
-            return Err(err(
-                "G203 Prodigy needs the Lightsync 1-zone path with direct-mode switch; not ported",
-            ));
-        } else if self.handler.contains("MouseG303")
-            || self.handler.contains("MouseG403")
-            || self.handler.contains("MouseGPRO")
-        {
-            let function = if self.handler.contains("MouseGPRO") {
-                0x3c
-            } else {
-                0x3a
-            };
-            for (zone, color) in c.iter().enumerate() {
-                h.write(&report::lightsync(function, zone, *color))
-                    .map_err(err)?;
-            }
         } else if self.handler.contains("KeyboardG815") {
             for (n, color) in c.iter().enumerate() {
                 h.write(&report::g815_little(report::g815_key(n), *color))
@@ -359,8 +323,17 @@ impl Module for Logitech {
         }
         Ok(())
     }
-    fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
+    fn tick_interval_ms(&self) -> Option<u64> {
+        self.zones.as_ref().map(|_| zones::TICK_MS)
+    }
+    fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        self.zones.as_mut().map_or(Ok(()), |zones| zones.tick(h))
+    }
+    fn shutdown(&mut self, _: Option<Rgb>, h: &mut dyn Hid) -> Result<(), ModuleError> {
         self.active = false;
+        if let Some(mut zones) = self.zones.take() {
+            zones.release(h)?;
+        }
         Ok(())
     }
 }

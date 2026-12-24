@@ -73,10 +73,6 @@ fn bytes() {
         &[0x11, 0xff, 0x10, 0x1f, 4, 1, 2, 3]
     );
     assert_eq!(
-        &report::lightsync(0x3a, 0, Rgb { r: 1, g: 2, b: 3 })[..10],
-        &[0x11, 1, 0x0e, 0x3a, 0, 1, 1, 2, 3, 2]
-    );
-    assert_eq!(
         &report::x56_color(Rgb { r: 1, g: 2, b: 3 })[..6],
         &[9, 0, 3, 1, 2, 3]
     );
@@ -177,7 +173,7 @@ fn unported_handler_is_reported_not_guessed() {
     assert!(!table::identify(&i).supported);
     let d2 = devices_table::DETECTORS
         .iter()
-        .find(|x| x.handler == "DetectLogitechLightspeedReceiver")
+        .find(|x| x.handler == "DetectLogitechKeyboardG815")
         .unwrap();
     let i = InterfaceInfo {
         vid: d2.vid,
@@ -215,19 +211,4 @@ fn g933_initialize_sends_direct_mode_packets() {
     assert_eq!(h.w[1], report::g933_direct(1));
 }
 
-#[test]
-fn g203_prodigy_is_not_claimed_and_never_gets_g203_lightsync_bytes() {
-    // 046d:c084 is G203 Prodigy (handler DetectLogitechMouseG203), not the G203
-    // Lightsync (c092/c09d) that uses the G203 packets.
-    let i = freergb_module_api::InterfaceInfo {
-        vid: 0x046D,
-        pid: 0xC084,
-        interface: 1,
-        usage_page: 0xFF00,
-        usage: 0,
-        product: None,
-    };
-    let id = crate::table::identify(&i);
-    assert!(!id.supported);
-    assert!(id.reason.is_some());
-}
+mod zones;

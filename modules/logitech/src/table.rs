@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::devices_table::DETECTORS;
+use crate::zones;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 #[derive(Debug)]
 pub struct Detector {
@@ -21,8 +22,17 @@ pub const SUPPORTED_HANDLERS: &[&str] = &[
     "DetectLogitechX56",
 ];
 pub fn identify(i: &InterfaceInfo) -> Identification {
+    let port = zones::port(i);
     let d = DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid);
     match d {
+        Some(d) if zones::known(i.vid, i.pid) => Identification {
+            supported: port.is_some(),
+            model: Some(d.name.into()),
+            kind: Some(port.map_or(DeviceKind::Accessory, |p| p.kind)),
+            reason: port
+                .is_none()
+                .then(|| "this interface does not carry the lighting commands".into()),
+        },
         Some(d) if SUPPORTED_HANDLERS.contains(&d.handler) => Identification {
             supported: true,
             model: Some(d.name.into()),
