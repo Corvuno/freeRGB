@@ -1452,5 +1452,10 @@
   "settings.report.note": "不會自動傳送任何內容。名稱、路徑和位址已移除，但傳送前請先閱讀。",
   "settings.report.save": "另存為檔案",
   "settings.report.open": "在 GitHub 上開啟",
-  "settings.report.saved": "報告已儲存"
+  "settings.report.saved": "報告已儲存",
+  "match.title": "比對顏色",
+  "match.warmth": "冷暖",
+  "match.tint": "綠 – 粉",
+  "match.reset": "重設此裝置",
+  "match.done": "完成"
 }

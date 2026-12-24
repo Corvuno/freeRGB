@@ -1452,5 +1452,10 @@
   "settings.report.note": "Midagi ei saadeta iseenesest. Nimed, failiteed ja aadressid on eemaldatud, kuid loe aruanne enne saatmist läbi.",
   "settings.report.save": "Salvesta failina",
   "settings.report.open": "Ava GitHubis",
-  "settings.report.saved": "Aruanne salvestatud"
+  "settings.report.saved": "Aruanne salvestatud",
+  "match.title": "Ühtlusta värvid",
+  "match.warmth": "Soojus",
+  "match.tint": "Roheline – roosa",
+  "match.reset": "Lähtesta see seade",
+  "match.done": "Valmis"
 }

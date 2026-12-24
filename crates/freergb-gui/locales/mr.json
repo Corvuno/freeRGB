@@ -1452,5 +1452,10 @@
   "settings.report.note": "काहीही आपोआप पाठवले जात नाही. नावे, पाथ आणि पत्ते काढले आहेत, तरी पाठवण्यापूर्वी वाचा.",
   "settings.report.save": "फाइल म्हणून जतन करा",
   "settings.report.open": "GitHub वर उघडा",
-  "settings.report.saved": "अहवाल जतन झाला"
+  "settings.report.saved": "अहवाल जतन झाला",
+  "match.title": "रंग जुळवा",
+  "match.warmth": "उबदारपणा",
+  "match.tint": "हिरवा – गुलाबी",
+  "match.reset": "हे उपकरण रीसेट करा",
+  "match.done": "झाले"
 }

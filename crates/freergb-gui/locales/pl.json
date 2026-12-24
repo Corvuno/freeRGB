@@ -1462,5 +1462,10 @@
   "settings.report.note": "Nic nie jest wysyłane samoczynnie. Nazwy, ścieżki i adresy usunięto, ale przeczytaj raport przed wysłaniem.",
   "settings.report.save": "Zapisz do pliku",
   "settings.report.open": "Otwórz na GitHubie",
-  "settings.report.saved": "Raport zapisany"
+  "settings.report.saved": "Raport zapisany",
+  "match.title": "Dopasuj kolory",
+  "match.warmth": "Ciepło",
+  "match.tint": "Zielony – różowy",
+  "match.reset": "Przywróć to urządzenie",
+  "match.done": "Gotowe"
 }

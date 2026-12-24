@@ -1452,5 +1452,10 @@
   "settings.report.note": "Tidak ada yang dikirim otomatis. Nama, jalur, dan alamat sudah dihapus, tetapi bacalah sebelum mengirim.",
   "settings.report.save": "Simpan sebagai berkas",
   "settings.report.open": "Buka di GitHub",
-  "settings.report.saved": "Laporan disimpan"
+  "settings.report.saved": "Laporan disimpan",
+  "match.title": "Samakan warna",
+  "match.warmth": "Kehangatan",
+  "match.tint": "Hijau – merah muda",
+  "match.reset": "Atur ulang perangkat ini",
+  "match.done": "Selesai"
 }

@@ -1462,5 +1462,10 @@
   "settings.report.note": "Nič se ne pošlje samo. Imena, poti in naslovi so odstranjeni, vendar poročilo pred pošiljanjem preberite.",
   "settings.report.save": "Shrani kot datoteko",
   "settings.report.open": "Odpri na GitHubu",
-  "settings.report.saved": "Poročilo shranjeno"
+  "settings.report.saved": "Poročilo shranjeno",
+  "match.title": "Uskladi barve",
+  "match.warmth": "Toplina",
+  "match.tint": "Zelena – roza",
+  "match.reset": "Ponastavi to napravo",
+  "match.done": "Končano"
 }

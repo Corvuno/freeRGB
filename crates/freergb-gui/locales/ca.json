@@ -1457,5 +1457,10 @@
   "settings.report.note": "No s'envia res automàticament. S'han eliminat noms, camins i adreces, però llegeix-lo abans d'enviar-lo.",
   "settings.report.save": "Desa com a fitxer",
   "settings.report.open": "Obre a GitHub",
-  "settings.report.saved": "Informe desat"
+  "settings.report.saved": "Informe desat",
+  "match.title": "Iguala els colors",
+  "match.warmth": "Calidesa",
+  "match.tint": "Verd – rosa",
+  "match.reset": "Restableix aquest dispositiu",
+  "match.done": "Fet"
 }

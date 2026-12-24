@@ -1452,5 +1452,10 @@
   "settings.report.note": "Hiçbir şey kendiliğinden gönderilmez. Adlar, yollar ve adresler çıkarıldı; yine de göndermeden önce okuyun.",
   "settings.report.save": "Dosya olarak kaydet",
   "settings.report.open": "GitHub'da aç",
-  "settings.report.saved": "Rapor kaydedildi"
+  "settings.report.saved": "Rapor kaydedildi",
+  "match.title": "Renkleri eşitle",
+  "match.warmth": "Sıcaklık",
+  "match.tint": "Yeşil – pembe",
+  "match.reset": "Bu aygıtı sıfırla",
+  "match.done": "Bitti"
 }

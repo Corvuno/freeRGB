@@ -1452,5 +1452,10 @@
   "settings.report.note": "不会自动发送任何内容。名称、路径和地址已删除，但发送前请先阅读。",
   "settings.report.save": "另存为文件",
   "settings.report.open": "在 GitHub 上打开",
-  "settings.report.saved": "报告已保存"
+  "settings.report.saved": "报告已保存",
+  "match.title": "匹配颜色",
+  "match.warmth": "冷暖",
+  "match.tint": "绿 – 粉",
+  "match.reset": "重置此设备",
+  "match.done": "完成"
 }

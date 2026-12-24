@@ -1452,5 +1452,10 @@
   "settings.report.note": "ไม่มีอะไรถูกส่งเอง ชื่อ พาธ และที่อยู่ถูกลบออกแล้ว แต่โปรดอ่านก่อนส่ง",
   "settings.report.save": "บันทึกเป็นไฟล์",
   "settings.report.open": "เปิดบน GitHub",
-  "settings.report.saved": "บันทึกรายงานแล้ว"
+  "settings.report.saved": "บันทึกรายงานแล้ว",
+  "match.title": "ปรับสีให้ตรงกัน",
+  "match.warmth": "ความอุ่น",
+  "match.tint": "เขียว – ชมพู",
+  "match.reset": "รีเซ็ตอุปกรณ์นี้",
+  "match.done": "เสร็จสิ้น"
 }

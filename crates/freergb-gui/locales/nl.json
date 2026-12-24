@@ -1452,5 +1452,10 @@
   "settings.report.note": "Er wordt niets vanzelf verstuurd. Namen, paden en adressen zijn verwijderd, maar lees het voor je het verstuurt.",
   "settings.report.save": "Als bestand opslaan",
   "settings.report.open": "Openen op GitHub",
-  "settings.report.saved": "Rapport opgeslagen"
+  "settings.report.saved": "Rapport opgeslagen",
+  "match.title": "Kleuren gelijktrekken",
+  "match.warmth": "Warmte",
+  "match.tint": "Groen – roze",
+  "match.reset": "Dit apparaat herstellen",
+  "match.done": "Klaar"
 }

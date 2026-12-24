@@ -1457,5 +1457,10 @@
   "settings.report.note": "Rien n'est envoyé automatiquement. Les noms, chemins et adresses ont été retirés, mais relisez-le avant de l'envoyer.",
   "settings.report.save": "Enregistrer dans un fichier",
   "settings.report.open": "Ouvrir sur GitHub",
-  "settings.report.saved": "Rapport enregistré"
+  "settings.report.saved": "Rapport enregistré",
+  "match.title": "Harmoniser les couleurs",
+  "match.warmth": "Chaleur",
+  "match.tint": "Vert – rose",
+  "match.reset": "Réinitialiser cet appareil",
+  "match.done": "Terminé"
 }

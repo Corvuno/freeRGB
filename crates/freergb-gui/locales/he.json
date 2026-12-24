@@ -1457,5 +1457,10 @@
   "settings.report.note": "דבר לא נשלח מעצמו. שמות, נתיבים וכתובות הוסרו, אך כדאי לקרוא את הדוח לפני השליחה.",
   "settings.report.save": "שמירה כקובץ",
   "settings.report.open": "פתיחה ב-GitHub",
-  "settings.report.saved": "הדוח נשמר"
+  "settings.report.saved": "הדוח נשמר",
+  "match.title": "התאמת צבעים",
+  "match.warmth": "חמימות",
+  "match.tint": "ירוק – ורוד",
+  "match.reset": "איפוס התקן זה",
+  "match.done": "סיום"
 }

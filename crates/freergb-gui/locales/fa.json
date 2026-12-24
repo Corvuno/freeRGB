@@ -1452,5 +1452,10 @@
   "settings.report.note": "هیچ چیز خودبه‌خود فرستاده نمی‌شود. نام‌ها، مسیرها و نشانی‌ها حذف شده‌اند، اما پیش از فرستادن آن را بخوانید.",
   "settings.report.save": "ذخیره به‌صورت پرونده",
   "settings.report.open": "باز کردن در GitHub",
-  "settings.report.saved": "گزارش ذخیره شد"
+  "settings.report.saved": "گزارش ذخیره شد",
+  "match.title": "هماهنگ‌سازی رنگ‌ها",
+  "match.warmth": "گرمی",
+  "match.tint": "سبز – صورتی",
+  "match.reset": "بازنشانی این دستگاه",
+  "match.done": "انجام شد"
 }

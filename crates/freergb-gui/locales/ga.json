@@ -1467,5 +1467,10 @@
   "settings.report.note": "Ní sheoltar aon rud uaidh féin. Baineadh ainmneacha, cosáin agus seoltaí, ach léigh é sula seolann tú é.",
   "settings.report.save": "Sábháil mar chomhad",
   "settings.report.open": "Oscail ar GitHub",
-  "settings.report.saved": "Sábháladh an tuairisc"
+  "settings.report.saved": "Sábháladh an tuairisc",
+  "match.title": "Meaitseáil dathanna",
+  "match.warmth": "Teas",
+  "match.tint": "Glas – bándearg",
+  "match.reset": "Athshocraigh an gléas seo",
+  "match.done": "Déanta"
 }

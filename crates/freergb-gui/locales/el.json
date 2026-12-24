@@ -1452,5 +1452,10 @@
   "settings.report.note": "Τίποτα δεν στέλνεται αυτόματα. Ονόματα, διαδρομές και διευθύνσεις αφαιρέθηκαν, αλλά διαβάστε την πριν τη στείλετε.",
   "settings.report.save": "Αποθήκευση ως αρχείο",
   "settings.report.open": "Άνοιγμα στο GitHub",
-  "settings.report.saved": "Η αναφορά αποθηκεύτηκε"
+  "settings.report.saved": "Η αναφορά αποθηκεύτηκε",
+  "match.title": "Ταίριασμα χρωμάτων",
+  "match.warmth": "Θερμότητα",
+  "match.tint": "Πράσινο – ροζ",
+  "match.reset": "Επαναφορά αυτής της συσκευής",
+  "match.done": "Τέλος"
 }

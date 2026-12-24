@@ -1452,5 +1452,10 @@
   "settings.report.note": "Hakuna kinachotumwa chenyewe. Majina, njia za faili na anwani zimeondolewa, lakini isome kabla ya kutuma.",
   "settings.report.save": "Hifadhi kama faili",
   "settings.report.open": "Fungua kwenye GitHub",
-  "settings.report.saved": "Ripoti imehifadhiwa"
+  "settings.report.saved": "Ripoti imehifadhiwa",
+  "match.title": "Linganisha rangi",
+  "match.warmth": "Joto",
+  "match.tint": "Kijani – waridi",
+  "match.reset": "Weka upya kifaa hiki",
+  "match.done": "Imekamilika"
 }

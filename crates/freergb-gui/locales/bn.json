@@ -1452,5 +1452,10 @@
   "settings.report.note": "কিছুই নিজে থেকে পাঠানো হয় না। নাম, পাথ ও ঠিকানা সরানো হয়েছে, তবু পাঠানোর আগে পড়ে নিন।",
   "settings.report.save": "ফাইল হিসেবে সংরক্ষণ",
   "settings.report.open": "GitHub-এ খুলুন",
-  "settings.report.saved": "রিপোর্ট সংরক্ষিত"
+  "settings.report.saved": "রিপোর্ট সংরক্ষিত",
+  "match.title": "রং মেলান",
+  "match.warmth": "উষ্ণতা",
+  "match.tint": "সবুজ – গোলাপি",
+  "match.reset": "এই ডিভাইস রিসেট করুন",
+  "match.done": "সম্পন্ন"
 }

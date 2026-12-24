@@ -1462,5 +1462,10 @@
   "settings.report.note": "Нічого не надсилається саме. Імена, шляхи й адреси вилучено, але прочитайте звіт перед надсиланням.",
   "settings.report.save": "Зберегти у файл",
   "settings.report.open": "Відкрити на GitHub",
-  "settings.report.saved": "Звіт збережено"
+  "settings.report.saved": "Звіт збережено",
+  "match.title": "Вирівняти кольори",
+  "match.warmth": "Теплота",
+  "match.tint": "Зелений – рожевий",
+  "match.reset": "Скинути цей пристрій",
+  "match.done": "Готово"
 }

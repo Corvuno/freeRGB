@@ -1452,5 +1452,10 @@
   "settings.report.note": "ఏదీ దానంతట అదే పంపబడదు. పేర్లు, పాత్‌లు, చిరునామాలు తొలగించబడ్డాయి, అయినా పంపే ముందు చదవండి.",
   "settings.report.save": "ఫైల్‌గా భద్రపరచు",
   "settings.report.open": "GitHubలో తెరువు",
-  "settings.report.saved": "నివేదిక భద్రపరచబడింది"
+  "settings.report.saved": "నివేదిక భద్రపరచబడింది",
+  "match.title": "రంగులను సరిపోల్చండి",
+  "match.warmth": "వెచ్చదనం",
+  "match.tint": "ఆకుపచ్చ – గులాబీ",
+  "match.reset": "ఈ పరికరాన్ని రీసెట్ చేయండి",
+  "match.done": "పూర్తయింది"
 }

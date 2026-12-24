@@ -1457,5 +1457,10 @@
   "settings.report.note": "Ништа се не шаље само. Имена, путање и адресе су уклоњени, али прочитајте извештај пре слања.",
   "settings.report.save": "Сачувај као датотеку",
   "settings.report.open": "Отвори на GitHub-у",
-  "settings.report.saved": "Извештај сачуван"
+  "settings.report.saved": "Извештај сачуван",
+  "match.title": "Ускладите боје",
+  "match.warmth": "Топлина",
+  "match.tint": "Зелена – розе",
+  "match.reset": "Ресетуј овај уређај",
+  "match.done": "Готово"
 }

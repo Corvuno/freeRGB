@@ -1457,5 +1457,10 @@
   "settings.report.note": "Nekas netiek nosūtīts pats. Vārdi, ceļi un adreses ir noņemti, bet pirms sūtīšanas izlasiet ziņojumu.",
   "settings.report.save": "Saglabāt kā failu",
   "settings.report.open": "Atvērt GitHub",
-  "settings.report.saved": "Ziņojums saglabāts"
+  "settings.report.saved": "Ziņojums saglabāts",
+  "match.title": "Saskaņot krāsas",
+  "match.warmth": "Siltums",
+  "match.tint": "Zaļš – rozā",
+  "match.reset": "Atiestatīt šo ierīci",
+  "match.done": "Gatavs"
 }

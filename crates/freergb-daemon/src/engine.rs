@@ -80,6 +80,8 @@ pub struct DeviceSummary {
     pub status: DeviceStatus,
     /// Per-device brightness (multiplied with the global brightness).
     pub brightness: f32,
+    /// White balance of this device: red, green and blue gain.
+    pub color_balance: [f32; 3],
     /// Where the device sits on the effect canvas (normalised).
     pub region: Region,
     /// Rotation and mirroring inside that region.
@@ -247,6 +249,10 @@ pub struct Engine {
     state_path: Option<PathBuf>,
     /// Per-device brightness by device id (persisted).
     device_brightness: std::collections::BTreeMap<String, f32>,
+    /// White balance by device id (persisted).
+    device_balance: std::collections::BTreeMap<String, [f32; 3]>,
+    /// Every device shows white until then, so their colours can be matched.
+    white_until: Option<Instant>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
@@ -488,6 +494,8 @@ impl Engine {
             fps_window: (now, 0, 0.0),
             state_path: None,
             device_brightness: Default::default(),
+            device_balance: Default::default(),
+            white_until: None,
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -833,6 +841,11 @@ impl Engine {
                 .unwrap_or_default(),
             correction: ColorCorrection {
                 brightness: self.device_brightness.get(&id_str).copied().unwrap_or(1.0),
+                gain: self
+                    .device_balance
+                    .get(&id_str)
+                    .copied()
+                    .unwrap_or([1.0; 3]),
                 ..ColorCorrection::default()
             },
         });
@@ -887,6 +900,14 @@ impl Engine {
         self.set_effect(s.effect);
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
+        self.device_balance = s.device_balance;
+        for w in &mut self.workers {
+            w.correction.gain = self
+                .device_balance
+                .get(&w.id.0)
+                .copied()
+                .unwrap_or([1.0; 3]);
+        }
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
         self.device_effects = s.device_effects;
@@ -928,6 +949,7 @@ impl Engine {
             effect: self.spec.clone(),
             brightness: self.brightness,
             device_brightness: self.device_brightness.clone(),
+            device_balance: self.device_balance.clone(),
             device_regions: self.device_regions.clone(),
             device_orientations: self.device_orientations.clone(),
             device_effects: self.device_effects.clone(),
@@ -1432,6 +1454,29 @@ impl Engine {
         true
     }
 
+    /// Sets one device's white balance; `[1.0; 3]` removes it. Gains only ever
+    /// dim a channel. Returns `false` if no such device.
+    pub fn set_device_balance(&mut self, id: &str, gain: [f32; 3]) -> bool {
+        let gain = gain.map(|g| g.clamp(0.0, 1.0));
+        let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
+            return false;
+        };
+        w.correction.gain = gain;
+        if gain == [1.0; 3] {
+            self.device_balance.remove(id);
+        } else {
+            self.device_balance.insert(id.to_owned(), gain);
+        }
+        self.persist();
+        true
+    }
+
+    /// Shows white on every device for `time`; zero ends it. It expires by
+    /// itself, so a closed app cannot leave the devices white.
+    pub fn show_white(&mut self, time: Duration) {
+        self.white_until = (!time.is_zero()).then(|| Instant::now() + time);
+    }
+
     pub fn set_brightness(&mut self, b: f32) {
         self.brightness = b.clamp(0.0, 1.0);
         self.persist();
@@ -1593,6 +1638,10 @@ impl Engine {
         });
 
         self.external.expire(now);
+        if self.white_until.is_some_and(|until| now >= until) {
+            self.white_until = None;
+        }
+        let white = self.white_until.is_some();
         let watched = self.subscribers.load(Ordering::Relaxed) > 0;
         for (index, w) in self.workers.iter().enumerate() {
             let (layout, key_map) = {
@@ -1640,6 +1689,9 @@ impl Engine {
                 if let Some(colors) = self.openrgb_server.colors(&w.id.0, layout.len()) {
                     frame = Frame::from_colors(colors.to_vec());
                 }
+            }
+            if white {
+                frame = Frame::solid(layout.len(), freergb_core::Rgb::WHITE);
             }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb.apply(
@@ -1763,6 +1815,7 @@ impl Engine {
                     info: v.info.clone(),
                     status: v.status.clone(),
                     brightness: w.correction.brightness,
+                    color_balance: w.correction.gain,
                     region: w.region,
                     orientation: w.orientation,
                     effects: self.device_effects.get(&w.id.0).cloned(),
@@ -2612,6 +2665,33 @@ mod tests {
         assert_eq!(catalog[0]["category"], "gpu");
         assert_eq!(catalog[0]["value"], 57.0);
         assert_eq!(engine.monitoring_sensors()[0].provider, "gpu.driver");
+    }
+
+    #[test]
+    fn white_balance_dims_channels_and_white_preview_expires() {
+        let red = EffectSpec::Solid { color: Rgb::RED };
+        let mut e = Engine::new(red, 30);
+        let dev = VirtualDevice::new("v", LedLayout::strip(4));
+        let log = dev.frame_log();
+        e.add_device(Box::new(dev));
+        assert!(wait_until(
+            || e.devices()[0].status == DeviceStatus::Connected
+        ));
+        let now = Instant::now();
+        assert_eq!(next_frame(&mut e, &log, now), [Rgb::RED; 4]);
+
+        assert!(e.set_device_balance("virtual:v", [1.0, 0.8, 2.0]));
+        assert!(!e.set_device_balance("virtual:nope", [1.0; 3]));
+        e.show_white(Duration::from_secs(5));
+        assert_eq!(next_frame(&mut e, &log, now), [Rgb::new(255, 204, 255); 4]);
+        let later = now + Duration::from_secs(60);
+        assert_eq!(next_frame(&mut e, &log, later), [Rgb::RED; 4]);
+
+        // Loading a profile keeps what belongs to the hardware.
+        e.apply_state(state::State::default());
+        assert_eq!(e.devices()[0].color_balance, [1.0, 0.8, 1.0]);
+        assert!(e.set_device_balance("virtual:v", [1.0; 3]));
+        assert!(e.current_state().device_balance.is_empty());
     }
 
     #[test]

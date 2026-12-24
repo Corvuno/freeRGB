@@ -1452,5 +1452,10 @@
   "settings.report.note": "Mitään ei lähetetä itsestään. Nimet, polut ja osoitteet on poistettu, mutta lue raportti ennen lähettämistä.",
   "settings.report.save": "Tallenna tiedostona",
   "settings.report.open": "Avaa GitHubissa",
-  "settings.report.saved": "Raportti tallennettu"
+  "settings.report.saved": "Raportti tallennettu",
+  "match.title": "Sovita värit",
+  "match.warmth": "Lämpö",
+  "match.tint": "Vihreä – pinkki",
+  "match.reset": "Palauta tämä laite",
+  "match.done": "Valmis"
 }

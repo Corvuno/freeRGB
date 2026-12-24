@@ -1452,5 +1452,10 @@
   "settings.report.note": "Semmi sem küldődik el magától. A neveket, útvonalakat és címeket eltávolítottuk, de küldés előtt olvassa el.",
   "settings.report.save": "Mentés fájlba",
   "settings.report.open": "Megnyitás a GitHubon",
-  "settings.report.saved": "Jelentés mentve"
+  "settings.report.saved": "Jelentés mentve",
+  "match.title": "Színek egyeztetése",
+  "match.warmth": "Melegség",
+  "match.tint": "Zöld – rózsaszín",
+  "match.reset": "Eszköz visszaállítása",
+  "match.done": "Kész"
 }

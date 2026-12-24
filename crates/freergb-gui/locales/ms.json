@@ -1452,5 +1452,10 @@
   "settings.report.note": "Tiada apa dihantar dengan sendiri. Nama, laluan dan alamat telah dibuang, tetapi bacalah sebelum menghantar.",
   "settings.report.save": "Simpan sebagai fail",
   "settings.report.open": "Buka di GitHub",
-  "settings.report.saved": "Laporan disimpan"
+  "settings.report.saved": "Laporan disimpan",
+  "match.title": "Padankan warna",
+  "match.warmth": "Kehangatan",
+  "match.tint": "Hijau – merah jambu",
+  "match.reset": "Tetapkan semula peranti ini",
+  "match.done": "Selesai"
 }

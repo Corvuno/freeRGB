@@ -1462,5 +1462,10 @@
   "settings.report.note": "Ничего не отправляется само. Имена, пути и адреса удалены, но прочитайте отчёт перед отправкой.",
   "settings.report.save": "Сохранить в файл",
   "settings.report.open": "Открыть на GitHub",
-  "settings.report.saved": "Отчёт сохранён"
+  "settings.report.saved": "Отчёт сохранён",
+  "match.title": "Выровнять цвета",
+  "match.warmth": "Теплота",
+  "match.tint": "Зелёный – розовый",
+  "match.reset": "Сбросить это устройство",
+  "match.done": "Готово"
 }

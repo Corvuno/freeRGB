@@ -1457,5 +1457,10 @@
   "settings.report.note": "Nulla viene inviato da solo. Nomi, percorsi e indirizzi sono stati rimossi, ma leggilo prima di inviarlo.",
   "settings.report.save": "Salva come file",
   "settings.report.open": "Apri su GitHub",
-  "settings.report.saved": "Rapporto salvato"
+  "settings.report.saved": "Rapporto salvato",
+  "match.title": "Uniforma i colori",
+  "match.warmth": "Calore",
+  "match.tint": "Verde – rosa",
+  "match.reset": "Ripristina questo dispositivo",
+  "match.done": "Fine"
 }

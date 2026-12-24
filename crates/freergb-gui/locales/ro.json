@@ -1457,5 +1457,10 @@
   "settings.report.note": "Nimic nu se trimite singur. Numele, căile și adresele au fost eliminate, dar citiți raportul înainte de trimitere.",
   "settings.report.save": "Salvează ca fișier",
   "settings.report.open": "Deschide pe GitHub",
-  "settings.report.saved": "Raport salvat"
+  "settings.report.saved": "Raport salvat",
+  "match.title": "Potrivește culorile",
+  "match.warmth": "Căldură",
+  "match.tint": "Verde – roz",
+  "match.reset": "Resetează acest dispozitiv",
+  "match.done": "Gata"
 }

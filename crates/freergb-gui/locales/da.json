@@ -1452,5 +1452,10 @@
   "settings.report.note": "Intet sendes af sig selv. Navne, stier og adresser er fjernet, men læs den, før du sender den.",
   "settings.report.save": "Gem som fil",
   "settings.report.open": "Åbn på GitHub",
-  "settings.report.saved": "Rapport gemt"
+  "settings.report.saved": "Rapport gemt",
+  "match.title": "Afstem farver",
+  "match.warmth": "Varme",
+  "match.tint": "Grøn – pink",
+  "match.reset": "Nulstil denne enhed",
+  "match.done": "Færdig"
 }

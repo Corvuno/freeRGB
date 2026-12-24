@@ -1452,5 +1452,10 @@
   "settings.report.note": "Read it before you send it.",
   "settings.report.save": "Save as file",
   "settings.report.open": "Open on GitHub",
-  "settings.report.saved": "Report saved"
+  "settings.report.saved": "Report saved",
+  "match.title": "Match colours",
+  "match.warmth": "Warmth",
+  "match.tint": "Green – pink",
+  "match.reset": "Undo for this device",
+  "match.done": "Done"
 }

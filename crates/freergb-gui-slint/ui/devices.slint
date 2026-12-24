@@ -3,6 +3,7 @@ import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Slider, Input, PageHeader, Scroll, Badge, Tone,
     EmptyState, Tabs, Progress, TipSpot, IconMark, DeleteButton } from "@freergb/kit.slint";
 import { HeadersTab } from "headers.slint";
+import { Match, MatchDialog } from "match.slint";
 import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
 import { TourSpot, TourTarget } from "tour.slint";
@@ -384,6 +385,10 @@ export component DevicesPage inherits Rectangle {
                 alignment: center;
                 Button { icon: Icons.layout-dashboard; text: Tr.t("layout.arrange"); clicked => { Devices.arrange(); } }
             }
+            if Devices.tab == 0 && Devices.rows.length > 1: VerticalLayout {
+                alignment: center;
+                Button { icon: Icons.contrast; label: Tr.t("match.title"); clicked => { Match.start(); } }
+            }
             if Devices.tab == 0 && Strips.available: VerticalLayout {
                 alignment: center;
                 Button { icon: Icons.plus; text: Tr.t("network.add"); clicked => { Strips.add(); } }
@@ -437,4 +442,5 @@ export component DevicesPage inherits Rectangle {
         if Devices.tab == 2: HeadersTab { vertical-stretch: 1; }
     }
     if Strips.open: StripDialog { width: 100%; height: 100%; }
+    if Match.open: MatchDialog { width: 100%; height: 100%; }
 }

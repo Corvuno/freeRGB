@@ -1462,5 +1462,10 @@
   "settings.report.note": "Nic se neodešle samo. Jména, cesty a adresy byly odstraněny, přesto si hlášení před odesláním přečtěte.",
   "settings.report.save": "Uložit do souboru",
   "settings.report.open": "Otevřít na GitHubu",
-  "settings.report.saved": "Hlášení uloženo"
+  "settings.report.saved": "Hlášení uloženo",
+  "match.title": "Sladit barvy",
+  "match.warmth": "Teplota",
+  "match.tint": "Zelená – růžová",
+  "match.reset": "Obnovit toto zařízení",
+  "match.done": "Hotovo"
 }

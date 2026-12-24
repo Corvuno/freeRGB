@@ -1452,5 +1452,10 @@
   "settings.report.note": "Нищо не се изпраща само. Имената, пътищата и адресите са премахнати, но прочетете доклада, преди да го изпратите.",
   "settings.report.save": "Запазване като файл",
   "settings.report.open": "Отваряне в GitHub",
-  "settings.report.saved": "Докладът е запазен"
+  "settings.report.saved": "Докладът е запазен",
+  "match.title": "Изравняване на цветовете",
+  "match.warmth": "Топлина",
+  "match.tint": "Зелено – розово",
+  "match.reset": "Нулиране на това устройство",
+  "match.done": "Готово"
 }

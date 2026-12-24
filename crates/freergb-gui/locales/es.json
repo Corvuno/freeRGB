@@ -1457,5 +1457,10 @@
   "settings.report.note": "Nada se envía solo. Se han quitado nombres, rutas y direcciones, pero léelo antes de enviarlo.",
   "settings.report.save": "Guardar como archivo",
   "settings.report.open": "Abrir en GitHub",
-  "settings.report.saved": "Informe guardado"
+  "settings.report.saved": "Informe guardado",
+  "match.title": "Igualar colores",
+  "match.warmth": "Calidez",
+  "match.tint": "Verde – rosa",
+  "match.reset": "Restablecer este dispositivo",
+  "match.done": "Listo"
 }

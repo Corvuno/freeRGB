@@ -1452,5 +1452,10 @@
   "settings.report.note": "कुछ भी अपने आप नहीं भेजा जाता। नाम, पाथ और पते हटा दिए गए हैं, फिर भी भेजने से पहले पढ़ लें।",
   "settings.report.save": "फ़ाइल के रूप में सहेजें",
   "settings.report.open": "GitHub पर खोलें",
-  "settings.report.saved": "रिपोर्ट सहेजी गई"
+  "settings.report.saved": "रिपोर्ट सहेजी गई",
+  "match.title": "रंग मिलाएँ",
+  "match.warmth": "गर्माहट",
+  "match.tint": "हरा – गुलाबी",
+  "match.reset": "इस डिवाइस को रीसेट करें",
+  "match.done": "हो गया"
 }

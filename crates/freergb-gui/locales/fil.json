@@ -1452,5 +1452,10 @@
   "settings.report.note": "Walang kusang ipinapadala. Inalis ang mga pangalan, path at address, pero basahin muna bago ipadala.",
   "settings.report.save": "I-save bilang file",
   "settings.report.open": "Buksan sa GitHub",
-  "settings.report.saved": "Na-save ang ulat"
+  "settings.report.saved": "Na-save ang ulat",
+  "match.title": "Itugma ang mga kulay",
+  "match.warmth": "Init",
+  "match.tint": "Berde – rosas",
+  "match.reset": "I-reset ang device na ito",
+  "match.done": "Tapos"
 }

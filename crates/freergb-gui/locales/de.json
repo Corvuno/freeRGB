@@ -1452,5 +1452,10 @@
   "settings.report.note": "Vor dem Senden durchlesen.",
   "settings.report.save": "Als Datei speichern",
   "settings.report.open": "Auf GitHub öffnen",
-  "settings.report.saved": "Bericht gespeichert"
+  "settings.report.saved": "Bericht gespeichert",
+  "match.title": "Farben angleichen",
+  "match.warmth": "Wärme",
+  "match.tint": "Grün – Pink",
+  "match.reset": "Für dieses Gerät zurücksetzen",
+  "match.done": "Fertig"
 }

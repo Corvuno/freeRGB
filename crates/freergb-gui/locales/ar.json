@@ -1472,5 +1472,10 @@
   "settings.report.note": "لا يُرسل شيء تلقائيًا. أُزيلت الأسماء والمسارات والعناوين، لكن يرجى قراءته قبل الإرسال.",
   "settings.report.save": "حفظ كملف",
   "settings.report.open": "فتح على GitHub",
-  "settings.report.saved": "تم حفظ التقرير"
+  "settings.report.saved": "تم حفظ التقرير",
+  "match.title": "مطابقة الألوان",
+  "match.warmth": "الدفء",
+  "match.tint": "أخضر – وردي",
+  "match.reset": "إعادة ضبط هذا الجهاز",
+  "match.done": "تم"
 }

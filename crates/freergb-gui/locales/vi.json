@@ -1452,5 +1452,10 @@
   "settings.report.note": "Không có gì tự động được gửi. Tên, đường dẫn và địa chỉ đã được xóa, nhưng hãy đọc trước khi gửi.",
   "settings.report.save": "Lưu thành tệp",
   "settings.report.open": "Mở trên GitHub",
-  "settings.report.saved": "Đã lưu báo cáo"
+  "settings.report.saved": "Đã lưu báo cáo",
+  "match.title": "Cân chỉnh màu",
+  "match.warmth": "Độ ấm",
+  "match.tint": "Xanh lá – hồng",
+  "match.reset": "Đặt lại thiết bị này",
+  "match.done": "Xong"
 }

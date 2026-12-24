@@ -1452,5 +1452,10 @@
   "settings.report.note": "کچھ بھی خود بخود نہیں بھیجا جاتا۔ نام، راستے اور پتے ہٹا دیے گئے ہیں، پھر بھی بھیجنے سے پہلے پڑھ لیں۔",
   "settings.report.save": "فائل کے طور پر محفوظ کریں",
   "settings.report.open": "GitHub پر کھولیں",
-  "settings.report.saved": "رپورٹ محفوظ ہو گئی"
+  "settings.report.saved": "رپورٹ محفوظ ہو گئی",
+  "match.title": "رنگ ملائیں",
+  "match.warmth": "گرمائش",
+  "match.tint": "سبز – گلابی",
+  "match.reset": "اس آلے کو ری سیٹ کریں",
+  "match.done": "ہو گیا"
 }

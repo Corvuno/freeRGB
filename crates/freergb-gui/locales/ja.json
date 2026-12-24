@@ -1452,5 +1452,10 @@
   "settings.report.note": "自動で送信されることはありません。名前、パス、アドレスは削除していますが、送信前に内容を確認してください。",
   "settings.report.save": "ファイルに保存",
   "settings.report.open": "GitHub で開く",
-  "settings.report.saved": "レポートを保存しました"
+  "settings.report.saved": "レポートを保存しました",
+  "match.title": "色を合わせる",
+  "match.warmth": "色温度",
+  "match.tint": "緑 – ピンク",
+  "match.reset": "このデバイスを元に戻す",
+  "match.done": "完了"
 }

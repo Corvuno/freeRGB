@@ -1452,5 +1452,10 @@
   "settings.report.note": "아무것도 자동으로 전송되지 않습니다. 이름, 경로, 주소는 제거했지만 보내기 전에 읽어 보세요.",
   "settings.report.save": "파일로 저장",
   "settings.report.open": "GitHub에서 열기",
-  "settings.report.saved": "보고서를 저장했습니다"
+  "settings.report.saved": "보고서를 저장했습니다",
+  "match.title": "색상 맞추기",
+  "match.warmth": "색온도",
+  "match.tint": "녹색 – 분홍",
+  "match.reset": "이 장치 초기화",
+  "match.done": "완료"
 }

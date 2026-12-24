@@ -1199,6 +1199,32 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 )),
             }
         }
+        "devices.set_color_balance" => {
+            let id = params.get("id").and_then(Value::as_str);
+            let gain = params
+                .get("gain")
+                .and_then(|g| serde_json::from_value::<[f32; 3]>(g.clone()).ok())
+                .filter(|g| g.iter().all(|v| (0.0..=1.0).contains(v)));
+            match (id, gain) {
+                (Some(id), Some(gain)) => {
+                    if lock(engine).set_device_balance(id, gain) {
+                        Ok(json!(true))
+                    } else {
+                        Err((-32004, format!("no device with id {id:?}")))
+                    }
+                }
+                _ => Err(invalid_params(
+                    "expected {\"id\": \"…\", \"gain\": [r, g, b]} with 0.0..=1.0",
+                )),
+            }
+        }
+        "devices.show_white" => match params["seconds"].as_u64().filter(|s| *s <= 30) {
+            Some(seconds) => {
+                lock(engine).show_white(std::time::Duration::from_secs(seconds));
+                Ok(json!(true))
+            }
+            None => Err(invalid_params("expected {\"seconds\": 0..=30}")),
+        },
         "cooling.fans.pause" => params["paused"]
             .as_bool()
             .ok_or_else(|| invalid_params("paused:boolean required"))
