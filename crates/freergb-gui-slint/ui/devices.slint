@@ -227,15 +227,26 @@ component Mover inherits TouchArea {
     in property <length> stage-width;
     in property <length> stage-height;
     callback grabbed;
+    // Where the pointer holds the device.
+    property <length> hold-x;
+    property <length> hold-y;
+    // A device that fills the canvas is held near its corner once it moves,
+    // because it gets smaller then.
+    in property <bool> fills;
     mouse-cursor: self.pressed ? grabbing : grab;
     pointer-event(e) => {
-        if (e.kind == PointerEventKind.down) { Devices.mark(root.index, e.modifiers.control || e.modifiers.shift); root.grabbed(); }
+        if (e.kind == PointerEventKind.down) { self.hold-x = self.mouse-x; self.hold-y = self.mouse-y; Devices.mark(root.index, e.modifiers.control || e.modifiers.shift); root.grabbed(); }
         if (e.kind == PointerEventKind.up) { Devices.set-region(root.index, root.data.x, root.data.y, root.data.w, root.data.h, true); }
     }
     moved => {
         if (self.pressed) {
-            Devices.set-region(root.index, root.data.x + (self.mouse-x - self.pressed-x) / root.stage-width,
-                root.data.y + (self.mouse-y - self.pressed-y) / root.stage-height, root.data.w, root.data.h, false);
+            if (root.fills) {
+                if (abs(self.mouse-x - self.hold-x) + abs(self.mouse-y - self.hold-y) < 6px) { return; }
+                self.hold-x = min(self.mouse-x, 0.04 * root.stage-width);
+                self.hold-y = min(self.mouse-y, 0.04 * root.stage-height);
+            }
+            Devices.set-region(root.index, root.data.x + (self.mouse-x - self.hold-x) / root.stage-width,
+                root.data.y + (self.mouse-y - self.hold-y) / root.stage-height, root.data.w, root.data.h, false);
         }
     }
 }
@@ -320,7 +331,7 @@ component LayoutTab inherits HorizontalLayout {
                 background: Theme.primary.with-alpha(0.08);
                 // A device below the parts must not keep them from being clicked;
                 // it moves by its name.
-                if (root.d.part || !Devices.mixed) && (root.d.w < 1 || root.d.h < 1): Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                if root.d.part ? (root.d.w < 1 || root.d.h < 1) : (root.view == 2 || !Devices.mixed): Mover { fills: root.d.w >= 1 && root.d.h >= 1; index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
                 if !root.group: Rectangle {
                     x: parent.width - 18px;
                     y: parent.height - 18px;
