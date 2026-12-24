@@ -26,6 +26,11 @@ changed are sent, and a failed write is followed by a full frame. Not ported: ef
 modes, the save command and the dial (upstream sets its colour only together with a
 save). Nothing is written to the keyboard's memory.
 
+Packets of a running effect follow each other after 1 ms instead of upstream's 5 ms, so
+that a frame of ten fits into 33 ms. This value is our own and needs a check on hardware.
+After a failed packet the module uses upstream's 5 ms, and colours that stay the same for
+half a second are sent once more at that pace.
+
 Inferred, not from upstream: the two extra keys of an ISO keyboard (left of Z and beside
 Enter) are placed in the unused wire slots 13 and 111. This needs a check on hardware.
 
