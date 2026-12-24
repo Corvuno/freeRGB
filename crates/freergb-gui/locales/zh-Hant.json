@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "名稱",
   "lighting.custom.submit": "儲存",
   "lighting.custom.saved": "已儲存 {name}",
+  "lighting.sets": "已儲存的顏色",
+  "lighting.sets.save": "儲存這些顏色",
   "lighting.f.colour": "顏色",
   "lighting.f.background": "背景",
   "lighting.f.duration": "持續時間",

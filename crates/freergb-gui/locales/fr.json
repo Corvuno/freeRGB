@@ -680,6 +680,8 @@
   "lighting.custom.namePlaceholder": "Nom",
   "lighting.custom.submit": "Enregistrer",
   "lighting.custom.saved": "{name} enregistré",
+  "lighting.sets": "Couleurs enregistrées",
+  "lighting.sets.save": "Enregistrer ces couleurs",
   "lighting.f.colour": "Couleur",
   "lighting.f.background": "Arrière-plan",
   "lighting.f.duration": "Durée",

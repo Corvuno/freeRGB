@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "نام",
   "lighting.custom.submit": "ذخیره",
   "lighting.custom.saved": "ذخیره شد {name}",
+  "lighting.sets": "رنگ‌های ذخیره‌شده",
+  "lighting.sets.save": "ذخیره این رنگ‌ها",
   "lighting.f.colour": "رنگ",
   "lighting.f.background": "پس‌زمینه",
   "lighting.f.duration": "مدت",

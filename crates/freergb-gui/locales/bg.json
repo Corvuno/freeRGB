@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Име",
   "lighting.custom.submit": "Запази",
   "lighting.custom.saved": "Запазено {name}",
+  "lighting.sets": "Запазени цветове",
+  "lighting.sets.save": "Запазване на тези цветове",
   "lighting.f.colour": "Цвят",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Продължителност",

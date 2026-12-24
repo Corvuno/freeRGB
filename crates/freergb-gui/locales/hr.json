@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Naziv",
   "lighting.custom.submit": "Spremi",
   "lighting.custom.saved": "Spremljeno {name}",
+  "lighting.sets": "Spremljene boje",
+  "lighting.sets.save": "Spremi ove boje",
   "lighting.f.colour": "Boja",
   "lighting.f.background": "Pozadina",
   "lighting.f.duration": "Trajanje",

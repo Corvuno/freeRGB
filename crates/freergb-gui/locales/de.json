@@ -679,6 +679,8 @@
   "lighting.custom.namePlaceholder": "Name",
   "lighting.custom.submit": "Speichern",
   "lighting.custom.saved": "{name} gespeichert",
+  "lighting.sets": "Gespeicherte Farben",
+  "lighting.sets.save": "Diese Farben speichern",
   "lighting.f.colour": "Farbe",
   "lighting.f.background": "Hintergrund",
   "lighting.f.duration": "Dauer",

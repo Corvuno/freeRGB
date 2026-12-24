@@ -683,6 +683,8 @@
   "lighting.custom.namePlaceholder": "Ime",
   "lighting.custom.submit": "Shrani",
   "lighting.custom.saved": "Shranjeno {name}",
+  "lighting.sets": "Shranjene barve",
+  "lighting.sets.save": "Shrani te barve",
   "lighting.f.colour": "Barva",
   "lighting.f.background": "Ozadje",
   "lighting.f.duration": "Trajanje",

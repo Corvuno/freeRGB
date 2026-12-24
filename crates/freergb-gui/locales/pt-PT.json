@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nome",
   "lighting.custom.submit": "Guardar",
   "lighting.custom.saved": "Guardado {name}",
+  "lighting.sets": "Cores guardadas",
+  "lighting.sets.save": "Guardar estas cores",
   "lighting.f.colour": "Cor",
   "lighting.f.background": "Fundo",
   "lighting.f.duration": "Duração",

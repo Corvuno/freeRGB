@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Namn",
   "lighting.custom.submit": "Spara",
   "lighting.custom.saved": "Sparade {name}",
+  "lighting.sets": "Sparade färger",
+  "lighting.sets.save": "Spara de här färgerna",
   "lighting.f.colour": "Färg",
   "lighting.f.background": "Bakgrund",
   "lighting.f.duration": "Varaktighet",

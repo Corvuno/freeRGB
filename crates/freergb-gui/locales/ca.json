@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nom",
   "lighting.custom.submit": "Desa",
   "lighting.custom.saved": "S'ha desat {name}",
+  "lighting.sets": "Colors desats",
+  "lighting.sets.save": "Desa aquests colors",
   "lighting.f.colour": "Color",
   "lighting.f.background": "Fons",
   "lighting.f.duration": "Durada",

@@ -683,6 +683,8 @@
   "lighting.custom.namePlaceholder": "Pavadinimas",
   "lighting.custom.submit": "Išsaugoti",
   "lighting.custom.saved": "Išsaugota {name}",
+  "lighting.sets": "Išsaugotos spalvos",
+  "lighting.sets.save": "Išsaugoti šias spalvas",
   "lighting.f.colour": "Spalva",
   "lighting.f.background": "Fonas",
   "lighting.f.duration": "Trukmė",

@@ -683,6 +683,8 @@
   "lighting.custom.namePlaceholder": "Isem",
   "lighting.custom.submit": "Sponi",
   "lighting.custom.saved": "Salvat {name}",
+  "lighting.sets": "Kuluri salvati",
+  "lighting.sets.save": "Issejvja dawn il-kuluri",
   "lighting.f.colour": "Kulur",
   "lighting.f.background": "Sfond",
   "lighting.f.duration": "Tul",

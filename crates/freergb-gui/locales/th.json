@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "ชื่อ",
   "lighting.custom.submit": "บันทึก",
   "lighting.custom.saved": "บันทึก {name} แล้ว",
+  "lighting.sets": "สีที่บันทึกไว้",
+  "lighting.sets.save": "บันทึกสีเหล่านี้",
   "lighting.f.colour": "สี",
   "lighting.f.background": "พื้นหลัง",
   "lighting.f.duration": "ระยะเวลา",

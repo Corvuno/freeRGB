@@ -681,6 +681,8 @@
   "lighting.custom.namePlaceholder": "Название",
   "lighting.custom.submit": "Сохранить",
   "lighting.custom.saved": "Сохранено {name}",
+  "lighting.sets": "Сохранённые цвета",
+  "lighting.sets.save": "Сохранить эти цвета",
   "lighting.f.colour": "Цвет",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Длительность",

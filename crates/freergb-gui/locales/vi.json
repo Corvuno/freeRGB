@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Tên",
   "lighting.custom.submit": "Lưu",
   "lighting.custom.saved": "Đã lưu {name}",
+  "lighting.sets": "Màu đã lưu",
+  "lighting.sets.save": "Lưu các màu này",
   "lighting.f.colour": "Màu",
   "lighting.f.background": "Nền",
   "lighting.f.duration": "Thời lượng",

@@ -679,6 +679,8 @@
   "lighting.custom.namePlaceholder": "Nosaukums",
   "lighting.custom.submit": "Saglabāt",
   "lighting.custom.saved": "Saglabāts {name}",
+  "lighting.sets": "Saglabātās krāsas",
+  "lighting.sets.save": "Saglabāt šīs krāsas",
   "lighting.f.colour": "Krāsa",
   "lighting.f.background": "Fons",
   "lighting.f.duration": "Ilgums",

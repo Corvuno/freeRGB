@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "नाम",
   "lighting.custom.submit": "सहेजें",
   "lighting.custom.saved": "{name} सहेजा गया",
+  "lighting.sets": "सहेजे गए रंग",
+  "lighting.sets.save": "ये रंग सहेजें",
   "lighting.f.colour": "रंग",
   "lighting.f.background": "बैकग्राउंड",
   "lighting.f.duration": "अवधि",

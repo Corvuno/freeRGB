@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nimi",
   "lighting.custom.submit": "Tallenna",
   "lighting.custom.saved": "Tallennettu {name}",
+  "lighting.sets": "Tallennetut värit",
+  "lighting.sets.save": "Tallenna nämä värit",
   "lighting.f.colour": "Väri",
   "lighting.f.background": "Tausta",
   "lighting.f.duration": "Kesto",

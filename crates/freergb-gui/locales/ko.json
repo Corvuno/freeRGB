@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "이름",
   "lighting.custom.submit": "저장",
   "lighting.custom.saved": "{name} 저장됨",
+  "lighting.sets": "저장된 색상",
+  "lighting.sets.save": "이 색상 저장",
   "lighting.f.colour": "색상",
   "lighting.f.background": "배경",
   "lighting.f.duration": "지속 시간",

@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nume",
   "lighting.custom.submit": "Salvează",
   "lighting.custom.saved": "Salvat {name}",
+  "lighting.sets": "Culori salvate",
+  "lighting.sets.save": "Salvează aceste culori",
   "lighting.f.colour": "Culoare",
   "lighting.f.background": "Fundal",
   "lighting.f.duration": "Durată",

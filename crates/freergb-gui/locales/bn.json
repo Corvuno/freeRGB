@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "নাম",
   "lighting.custom.submit": "সংরক্ষণ",
   "lighting.custom.saved": "সংরক্ষিত {name}",
+  "lighting.sets": "সংরক্ষিত রং",
+  "lighting.sets.save": "এই রংগুলো সংরক্ষণ করুন",
   "lighting.f.colour": "রং",
   "lighting.f.background": "পটভূমি",
   "lighting.f.duration": "স্থায়িত্ব",

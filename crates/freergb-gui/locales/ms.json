@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nama",
   "lighting.custom.submit": "Simpan",
   "lighting.custom.saved": "Disimpan {name}",
+  "lighting.sets": "Warna disimpan",
+  "lighting.sets.save": "Simpan warna ini",
   "lighting.f.colour": "Warna",
   "lighting.f.background": "Latar belakang",
   "lighting.f.duration": "Tempoh",

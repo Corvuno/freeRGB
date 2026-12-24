@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Назва",
   "lighting.custom.submit": "Зберегти",
   "lighting.custom.saved": "Збережено {name}",
+  "lighting.sets": "Збережені кольори",
+  "lighting.sets.save": "Зберегти ці кольори",
   "lighting.f.colour": "Колір",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Тривалість",

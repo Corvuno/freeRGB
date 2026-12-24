@@ -686,6 +686,8 @@
   "lighting.custom.namePlaceholder": "Ainm",
   "lighting.custom.submit": "Sábháil",
   "lighting.custom.saved": "Sábháilte {name}",
+  "lighting.sets": "Dathanna sábháilte",
+  "lighting.sets.save": "Sábháil na dathanna seo",
   "lighting.f.colour": "Dath",
   "lighting.f.background": "Cúlra",
   "lighting.f.duration": "Fad",

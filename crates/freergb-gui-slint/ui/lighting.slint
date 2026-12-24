@@ -1,6 +1,6 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
+import { Icon, Txt, Muted, Button, ButtonVariant, DeleteButton, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
     ColorField, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
 
 export struct Shape { x: float, y: float, w: float, h: float, r: float }
@@ -26,6 +26,8 @@ export struct Field {
     key: string, label: string, is-color: bool, is-switch: bool,
     value: float, minimum: float, maximum: float, step: float, text: string, color: color,
 }
+// Saved settings of an installed effect; `colors` are the first few of them.
+export struct SavedSet { name: string, active: bool, colors: [color] }
 export struct LayerRow { label: string, blend: string }
 
 export global Lighting {
@@ -41,6 +43,9 @@ export global Lighting {
     in property <string> note;
     in property <bool> mirrors-screen;
     in property <[Field]> fields;
+    // Saved settings of the installed effect that is shown.
+    in property <bool> installed-shown;
+    in property <[SavedSet]> sets;
     in-out property <float> brightness: 1;
     in-out property <bool> on: true;
 
@@ -73,6 +78,7 @@ export global Lighting {
     callback apply-saved(string);
     callback delete-saved(string);
     callback save-as(string);
+    callback apply-set(string);
     callback select-device(string);
     callback select-target(int);
     callback select-zone(int);
@@ -346,6 +352,9 @@ component Fields inherits VerticalLayout {
             toggled(v) => { Lighting.set-number(field.key, v ? 1 : 0); }
         }
         if !field.is-color && !field.is-switch: SliderField {
+            // So does a dragged slider.
+            property <float> now: field.value;
+            changed now => { self.value = self.now; }
             label: field.label;
             value-text: field.text;
             value: field.value;
@@ -353,6 +362,57 @@ component Fields inherits VerticalLayout {
             maximum: field.maximum;
             step: field.step;
             changed(v) => { Lighting.set-number(field.key, v); }
+        }
+    }
+}
+
+// Settings kept under a name: pick one, delete one, save the current ones.
+component SavedSets inherits VerticalLayout {
+    spacing: 4px;
+    Txt { text: Tr.t("lighting.sets"); font-size: Theme.text-sm; }
+    for set in Lighting.sets: Rectangle {
+        height: 36px;
+        border-radius: Theme.radius-sm;
+        background: set.active ? Theme.accent : row.has-hover ? Theme.muted : transparent;
+        accessible-role: button;
+        accessible-label: set.name;
+        accessible-checkable: true;
+        accessible-checked: set.active;
+        accessible-action-default => { Lighting.apply-set(set.name); }
+        row := TouchArea { mouse-cursor: pointer; clicked => { Lighting.apply-set(set.name); } }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == " " || event.text == Key.Return) { Lighting.apply-set(set.name); return accept; }
+                reject
+            }
+        }
+        FocusRing { shown: keys.has-focus; }
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 4px;
+            spacing: 8px;
+            Txt { text: set.name; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
+            HorizontalLayout {
+                spacing: 3px;
+                for c in set.colors: VerticalLayout {
+                    alignment: center;
+                    Rectangle { width: 12px; height: 12px; border-radius: 6px; border-width: 1px; border-color: Theme.input; background: c; }
+                }
+            }
+            VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("lighting.custom.delete", set.name); clicked => { Lighting.delete-saved(set.name); } } }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 4px;
+        spacing: 8px;
+        entry := Input { placeholder: Tr.t("lighting.custom.namePlaceholder"); label: Tr.t("lighting.sets.save"); accepted(v) => { Lighting.save-as(v); self.text = ""; } }
+        Button {
+            icon: Icons.save;
+            text: Tr.t("lighting.custom.submit");
+            label: Tr.t("lighting.sets.save");
+            enabled: entry.text != "";
+            clicked => { Lighting.save-as(entry.text); entry.text = ""; }
         }
     }
 }
@@ -515,10 +575,11 @@ export component LightingPage inherits VerticalLayout {
                     gap: 16px;
                     if Lighting.layered: LayerEditor { }
                     if Lighting.mirrors-screen: ScreenSource { }
+                    if Lighting.installed-shown: SavedSets { }
                     Fields { fields: Lighting.fields; }
                     if Lighting.own: SwitchRow { title: Tr.t("lighting.target.flow"); checked <=> Lighting.flow; toggled(v) => { Lighting.set-flow(v); } }
-                    Separator { }
-                    HorizontalLayout {
+                    if !Lighting.installed-shown: Separator { }
+                    if !Lighting.installed-shown: HorizontalLayout {
                         spacing: 8px;
                         entry := Input { placeholder: Tr.t("lighting.custom.name"); accepted(v) => { Lighting.save-as(v); self.text = ""; } }
                         Button {

@@ -679,6 +679,8 @@
   "lighting.custom.namePlaceholder": "பெயர்",
   "lighting.custom.submit": "சேமி",
   "lighting.custom.saved": "Saved {name}",
+  "lighting.sets": "சேமித்த நிறங்கள்",
+  "lighting.sets.save": "இந்த நிறங்களைச் சேமி",
   "lighting.f.colour": "நிறம்",
   "lighting.f.background": "பின்னணி",
   "lighting.f.duration": "கால அளவு",

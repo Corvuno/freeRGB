@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Name",
   "lighting.custom.submit": "Save",
   "lighting.custom.saved": "Saved {name}",
+  "lighting.sets": "الألوان المحفوظة",
+  "lighting.sets.save": "حفظ هذه الألوان",
   "lighting.f.colour": "Colour",
   "lighting.f.background": "Background",
   "lighting.f.duration": "Duration",

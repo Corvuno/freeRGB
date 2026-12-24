@@ -5,7 +5,7 @@ use crate::i18n::{t, tf};
 use crate::live;
 use crate::scene;
 use crate::targets::{self, Owns, Span, Target, ZoneLeds};
-use crate::ui::{EffectTile, Field, LayerRow, Lighting, Part, Shape, StageDevice};
+use crate::ui::{EffectTile, Field, LayerRow, Lighting, Part, SavedSet, Shape, StageDevice};
 use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb};
 use freergb_effects::layers::{BlendMode, Layer};
 use freergb_effects::{Effect, EffectContext, EffectSpec};
@@ -63,6 +63,8 @@ struct State {
     tile_model: Rc<VecModel<EffectTile>>,
     hovered: String,
     fields: Rc<VecModel<Field>>,
+    /// Contents of the library of custom effects, as far as they are read.
+    library: BTreeMap<String, EffectSpec>,
     context: EffectContext,
     audio: Arc<Mutex<AudioFeatures>>,
 }
@@ -120,6 +122,7 @@ pub fn init(ctx: &Ctx) {
         tile_model: Rc::default(),
         hovered: String::new(),
         fields: Rc::default(),
+        library: BTreeMap::new(),
         context,
         audio,
     }));
@@ -246,8 +249,27 @@ pub fn init(ctx: &Ctx) {
         let name = name.trim().to_owned();
         if !name.is_empty() {
             let done = tf("lighting.custom.saved", &[("name", &name)]);
-            let params = json!({ "name": name, "effect": state.borrow().spec });
-            ctx.act("custom_effects.save", params, done);
+            let spec = state.borrow().spec.clone();
+            let params = json!({ "name": name, "effect": spec });
+            let state = state.clone();
+            ctx.call(
+                "custom_effects.save",
+                params,
+                move |ctx, reply| match reply {
+                    Ok(_) => {
+                        state.borrow_mut().library.insert(name, spec);
+                        show_sets(ctx, &state.borrow());
+                        ctx.toast(&done);
+                    }
+                    Err(error) => ctx.fail(&error),
+                },
+            );
+        }
+    }));
+    g.on_apply_set(handler!(|ctx, state, name| {
+        let saved = state.borrow().library.get(name.as_str()).cloned();
+        if let Some(saved) = saved {
+            edit(ctx, state, |spec| take_settings(spec, &saved));
         }
     }));
 
@@ -367,6 +389,7 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
                 .flatten()
                 .filter_map(|n| Some(n.as_str()?.into()))
                 .collect();
+            read_library(ctx, state, &names);
             g.set_saved(ModelRc::new(VecModel::from(names)));
         }
         "marketplace" => {
@@ -377,6 +400,85 @@ fn on_slice(ctx: &Ctx, state: &Shared, slice: &str, value: &Value) {
             }
         }
         _ => {}
+    }
+}
+
+/// Reads the library entries that are not known yet and forgets deleted ones.
+fn read_library(ctx: &Ctx, state: &Shared, names: &[SharedString]) {
+    let missing: Vec<String> = {
+        let mut s = state.borrow_mut();
+        s.library.retain(|name, _| names.iter().any(|n| n == name));
+        let unread = names.iter().filter(|n| !s.library.contains_key(n.as_str()));
+        unread.map(|n| n.to_string()).collect()
+    };
+    show_sets(ctx, &state.borrow());
+    for name in missing {
+        let state = state.clone();
+        let params = json!({ "name": name });
+        ctx.call("custom_effects.get", params, move |ctx, reply| {
+            if let Ok(Ok(spec)) = reply.map(serde_json::from_value) {
+                state.borrow_mut().library.insert(name, spec);
+                show_sets(ctx, &state.borrow());
+            }
+        });
+    }
+}
+
+/// The saved settings of the installed effect the page shows.
+fn show_sets(ctx: &Ctx, s: &State) {
+    let sets = saved_sets(&s.spec, &s.library, &ctx.slice("marketplace"));
+    let g = ctx.ui();
+    let g = g.global::<Lighting>();
+    g.set_installed_shown(matches!(s.spec, EffectSpec::Marketplace { .. }));
+    g.set_sets(ModelRc::new(VecModel::from(sets)));
+}
+
+fn saved_sets(
+    shown: &EffectSpec,
+    library: &BTreeMap<String, EffectSpec>,
+    status: &Value,
+) -> Vec<SavedSet> {
+    let EffectSpec::Marketplace { id, .. } = shown else {
+        return Vec::new();
+    };
+    let current = package_fields(shown, status);
+    library
+        .iter()
+        .filter(|(_, spec)| matches!(spec, EffectSpec::Marketplace { id: of, .. } if of == id))
+        .map(|(name, spec)| {
+            let fields = package_fields(spec, status);
+            let colors: Vec<slint::Color> = fields
+                .iter()
+                .filter(|f| f.is_color)
+                .map(|f| f.color)
+                .take(5)
+                .collect();
+            SavedSet {
+                name: name.into(),
+                active: !fields.is_empty() && fields == current,
+                colors: ModelRc::new(VecModel::from(colors)),
+            }
+        })
+        .collect()
+}
+
+/// Takes over saved settings. The version stays the installed one, and settings
+/// it does not have are left out.
+fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec) {
+    if let (
+        EffectSpec::Marketplace { id, parameters, .. },
+        EffectSpec::Marketplace {
+            id: of,
+            parameters: from,
+            ..
+        },
+    ) = (spec, saved)
+    {
+        if id == of {
+            for (key, value) in parameters {
+                *value = from.get(key).copied().unwrap_or(*value);
+            }
+        }
     }
 }
 
@@ -1297,8 +1399,10 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
         let mut shown = fields(&s.spec);
         shown.extend(package_fields(&s.spec, &ctx.slice("marketplace")));
         update_fields(&s.fields, shown);
+        show_sets(ctx, &s);
         return;
     };
+    show_sets(ctx, &s);
     let index = s.layer.min(layers.len().saturating_sub(1));
     let rows: Vec<LayerRow> = layers
         .iter()
@@ -1433,6 +1537,48 @@ mod tests {
         assert_eq!(shown.len(), 1, "disabled packages cannot be selected");
         assert_eq!((shown[0].0, shown[0].1), ("aurora", "Aurora"));
         assert_eq!(shown[0].2[1], hex_color(Some("#40ffb0")));
+    }
+
+    #[test]
+    fn saved_settings_belong_to_their_effect_and_can_be_taken_back() {
+        let status = tests_status::status();
+        let shown = installed_spec(&status, "aurora").unwrap();
+        let mut mine = with_field(&shown, "param:speed", json!(2.5)).unwrap();
+        if let EffectSpec::Marketplace {
+            version,
+            parameters,
+            ..
+        } = &mut mine
+        {
+            *version = "0.9.0".into();
+            parameters.insert("retired".into(), 1.0);
+        }
+        let library = BTreeMap::from([
+            ("Evening".to_owned(), mine.clone()),
+            ("Standard".to_owned(), shown.clone()),
+            (
+                "Party".to_owned(),
+                EffectSpec::default_for("solid").unwrap(),
+            ),
+        ]);
+        let active = |spec: &EffectSpec| -> Vec<(String, bool)> {
+            let sets = saved_sets(spec, &library, &status);
+            sets.iter()
+                .map(|s| (s.name.to_string(), s.active))
+                .collect()
+        };
+        let sets = |evening, standard| {
+            vec![
+                ("Evening".to_owned(), evening),
+                ("Standard".to_owned(), standard),
+            ]
+        };
+        assert_eq!(active(&shown), sets(false, true));
+        let mut next = shown.clone();
+        take_settings(&mut next, &mine);
+        assert_eq!(active(&next), sets(true, false));
+        assert_eq!(next, with_field(&shown, "param:speed", json!(2.5)).unwrap());
+        assert!(active(&library["Party"]).is_empty());
     }
 
     #[test]

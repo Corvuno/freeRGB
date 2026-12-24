@@ -2814,7 +2814,7 @@ mod tests {
         e.marketplace = Some(manager);
         let poison = |parameters: &[(&str, f64)]| EffectSpec::Marketplace {
             id: "poison".into(),
-            version: "1.2.0".into(),
+            version: "1.3.0".into(),
             parameters: parameters
                 .iter()
                 .map(|(k, v)| ((*k).to_owned(), *v))
@@ -2848,18 +2848,18 @@ mod tests {
         // What an earlier build left behind: its own version, vouched for by nobody.
         let packages = store.join("packages/poison");
         for file in [
-            packages.join("1.2.0.json"),
-            packages.join("1.2.0.wasm"),
+            packages.join("1.3.0.json"),
+            packages.join("1.3.0.wasm"),
             store.join("installed.json"),
         ] {
             let mut bytes = std::fs::read(&file).unwrap();
             if file.extension().is_some_and(|e| e == "json") {
                 let text = String::from_utf8(bytes).unwrap();
-                bytes = text.replace("1.2.0", "1.1.0").into_bytes();
+                bytes = text.replace("1.3.0", "1.1.0").into_bytes();
             }
             std::fs::remove_file(&file).unwrap();
             let name = file.file_name().unwrap().to_str().unwrap();
-            std::fs::write(file.with_file_name(name.replace("1.2.0", "1.1.0")), bytes).unwrap();
+            std::fs::write(file.with_file_name(name.replace("1.3.0", "1.1.0")), bytes).unwrap();
         }
         let poison = |version: &str| EffectSpec::Marketplace {
             id: "poison".into(),
@@ -2881,8 +2881,8 @@ mod tests {
         let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
         e.marketplace = Some(Manager::new(store).unwrap());
         let e = e.with_state_file(path);
-        assert_eq!(e.effect(), &poison("1.2.0"));
-        assert_eq!(e.device_effects["board"].effect, Some(poison("1.2.0")));
+        assert_eq!(e.effect(), &poison("1.3.0"));
+        assert_eq!(e.device_effects["board"].effect, Some(poison("1.3.0")));
         // A version nobody has, with settings the installed one does not know.
         let mut unknown = poison("0.1.0");
         if let EffectSpec::Marketplace { parameters, .. } = &mut unknown {

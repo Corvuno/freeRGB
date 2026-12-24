@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Názov",
   "lighting.custom.submit": "Uložiť",
   "lighting.custom.saved": "Uložený {name}",
+  "lighting.sets": "Uložené farby",
+  "lighting.sets.save": "Uložiť tieto farby",
   "lighting.f.colour": "Farba",
   "lighting.f.background": "Pozadie",
   "lighting.f.duration": "Trvanie",

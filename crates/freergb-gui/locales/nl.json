@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Naam",
   "lighting.custom.submit": "Opslaan",
   "lighting.custom.saved": "{name} opgeslagen",
+  "lighting.sets": "Opgeslagen kleuren",
+  "lighting.sets.save": "Deze kleuren opslaan",
   "lighting.f.colour": "Kleur",
   "lighting.f.background": "Achtergrond",
   "lighting.f.duration": "Duur",
