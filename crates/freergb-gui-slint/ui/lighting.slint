@@ -4,17 +4,13 @@ import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Sl
     ColorField, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
 import { TourSpot, TourTarget } from "tour.slint";
 
-export struct Shape { x: float, y: float, w: float, h: float, r: float }
-// `kind`: 0 housing, 1 hub, 2 headband, 3 inside (scene::Part).
-export struct Part { kind: int, shape: Shape }
 export struct StageDevice {
     id: string,
     name: string,
     x: float, y: float, w: float, h: float,
-    bodies: [Part],
-    leds: [Shape],
-    colors: [color],
-    online: bool, on-mat: bool,
+    online: bool,
+    // Room for the name.
+    label: float,
     // Has an effect of its own.
     own: bool,
 }
@@ -29,8 +25,13 @@ export global Lighting {
     in property <[StageDevice]> devices;
     // The service has answered and found none.
     in property <bool> no-devices;
-    in property <float> scene-width: 900;
-    in property <float> scene-height: 300;
+    // The drawn devices with their light, in the same order.
+    in property <[image]> pictures;
+    // In pixels of the drawings.
+    in property <float> scene-width: 140;
+    in property <float> scene-height: 34;
+    // Reported by the stage: size of one such pixel.
+    in-out property <length> stage-pixel: 6px;
     in property <[EffectTile]> effects;
     in property <[EffectTile]> installed;
     // Height of a tile's picture as a share of its width.
@@ -93,28 +94,17 @@ export global Lighting {
     callback layer-set-limited(bool);
 }
 
-// One flat shape of a device, without shading or outline (scene::Part).
-component DeviceBody inherits Rectangle {
-    in property <Part> part;
-    in property <length> unit;
-    property <length> r: part.shape.r * unit;
-    property <color> ink: Theme.dark ? #26262b : #18181b;
-    if part.kind == 0: Rectangle { border-radius: root.r; background: root.ink; }
-    if part.kind == 1: Rectangle { border-radius: root.r; background: Theme.dark ? #3a3a41 : #35353b; }
-    if part.kind == 3: Rectangle { border-radius: root.r; background: Theme.dark ? #1b1b1f : #2a2a2f; }
-    if part.kind == 2: Rectangle {
-        clip: true;
-        Rectangle { y: 0; height: root.width; border-radius: root.r; border-width: 9 * root.unit; border-color: root.ink; }
-    }
-}
-
-// The user's devices on a neutral desk; colour comes from their LEDs only.
+// The user's devices as pixel art on one large LED panel, dark in both themes
+// like the panels of the effects. Everything lies on whole screen pixels.
 export component Stage inherits Rectangle {
     callback open-devices();
-    property <length> unit: min(min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height), 1.6px);
-    property <length> ox: (self.width - Lighting.scene-width * unit) / 2;
-    property <length> oy: (self.height - 18px - Lighting.scene-height * unit) / 2;
-    background: Theme.desk;
+    property <length> fitting: min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height);
+    property <length> unit: clamp(Math.floor(fitting / 1phx), 1, Math.round(8px / 1phx)) * 1phx;
+    property <length> ox: Math.round((self.width - Lighting.scene-width * unit) / 2 / 1phx) * 1phx;
+    property <length> oy: Math.round((self.height - 18px - Lighting.scene-height * unit) / 2 / 1phx) * 1phx;
+    init => { Lighting.stage-pixel = root.unit; }
+    changed unit => { Lighting.stage-pixel = root.unit; }
+    background: Lighting.no-devices ? Theme.desk : Theme.panel;
     border-radius: Theme.radius-card;
     clip: true;
     accessible-role: image;
@@ -131,22 +121,7 @@ export component Stage inherits Rectangle {
             Button { small: true; text: Tr.t("nav.devices"); icon: Icons.computer; clicked => { root.open-devices(); } }
         }
     }
-    for device in Lighting.devices: Rectangle {
-        x: root.ox + device.x * root.unit;
-        y: root.oy + device.y * root.unit;
-        width: device.w * root.unit;
-        height: device.h * root.unit;
-        opacity: device.online ? 1 : 0.35;
-        for part in device.bodies: DeviceBody {
-            x: part.shape.x * root.unit;
-            y: part.shape.y * root.unit;
-            width: part.shape.w * root.unit;
-            height: part.shape.h * root.unit;
-            part: part;
-            unit: root.unit;
-        }
-    }
-    for device in Lighting.devices: Rectangle {
+    for device[i] in Lighting.devices: Rectangle {
         x: root.ox + device.x * root.unit;
         y: root.oy + device.y * root.unit;
         width: device.w * root.unit;
@@ -166,14 +141,7 @@ export component Stage inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { Lighting.select-device(device.id); }
         }
-        for led[i] in device.leds: Rectangle {
-            x: led.x * root.unit;
-            y: led.y * root.unit;
-            width: led.w * root.unit;
-            height: led.h * root.unit;
-            border-radius: led.r * root.unit;
-            background: device.colors[i];
-        }
+        Image { width: 100%; height: 100%; source: Lighting.pictures[i]; image-fit: fill; image-rendering: pixelated; }
         if chosen || pointed.has-hover: Rectangle {
             x: -8px;
             y: -8px;
@@ -181,14 +149,14 @@ export component Stage inherits Rectangle {
             height: parent.height + 16px;
             border-radius: 14px;
             border-width: chosen ? 2px : 1px;
-            border-color: !chosen ? Theme.ring : device.on-mat ? #fafafa : Theme.foreground;
+            border-color: chosen ? #fafafa : #71717a;
         }
         Text {
-            y: parent.height + 9px + 4 * root.unit;
-            width: max(parent.width, 120px);
+            y: parent.height + 11px;
+            width: device.label * root.unit;
             x: (parent.width - self.width) / 2;
             text: device.own ? "●  " + device.name : device.name;
-            color: device.on-mat ? (chosen ? #fafafa : #a1a1aa) : chosen ? Theme.foreground : Theme.muted-foreground;
+            color: chosen ? #fafafa : #a1a1aa;
             font-size: Theme.text-xs;
             font-weight: chosen ? Theme.medium : 400;
             horizontal-alignment: center;

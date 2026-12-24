@@ -37,7 +37,10 @@ export global Devices {
     in property <bool> untested;
     in-out property <int> tab;
     in-out property <int> picked: 0;
+    // The effect as an LED panel, in the size that the layout tab reports.
     in property <image> canvas;
+    in-out property <length> panel-width;
+    in-out property <length> panel-height;
     callback set-brightness(string, float);
     callback set-region(int, float, float, float, float, bool);
     callback turn(int, Turn);
@@ -240,10 +243,13 @@ component LayoutTab inherits HorizontalLayout {
     room := Rectangle {
         horizontal-stretch: 1;
         border-radius: Theme.radius-card;
-        background: Theme.desk;
+        background: Theme.panel;
         clip: true;
+        init => { Devices.panel-width = self.width; Devices.panel-height = self.height; }
+        changed width => { Devices.panel-width = self.width; }
+        changed height => { Devices.panel-height = self.height; }
         // The running effect, spread the way the devices pick it up.
-        Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: smooth; opacity: 0.35; }
+        Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: pixelated; }
         for d[i] in Devices.rows: Rectangle {
             x: d.x * room.width;
             y: d.y * room.height;
@@ -251,8 +257,7 @@ component LayoutTab inherits HorizontalLayout {
             height: d.h * room.height;
             border-radius: Theme.radius;
             border-width: 1px;
-            border-color: Theme.foreground.with-alpha(0.35);
-            background: Theme.background.with-alpha(0.25);
+            border-color: #fafafa.with-alpha(0.4);
             Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
         }
         // The chosen device lies above the others, so it can always be moved.
@@ -263,8 +268,7 @@ component LayoutTab inherits HorizontalLayout {
             height: root.d.h * room.height;
             border-radius: Theme.radius;
             border-width: 2px;
-            border-color: Theme.primary;
-            background: Theme.primary.with-alpha(0.08);
+            border-color: #fafafa;
             Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
             Rectangle {
                 x: parent.width - 18px;
@@ -272,7 +276,7 @@ component LayoutTab inherits HorizontalLayout {
                 width: 12px;
                 height: 12px;
                 border-radius: 3px;
-                background: Theme.primary;
+                background: #fafafa;
                 TouchArea {
                     x: -6px;
                     y: -6px;

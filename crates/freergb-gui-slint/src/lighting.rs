@@ -7,7 +7,7 @@ use crate::live;
 use crate::matrix::{self, Matrix};
 use crate::scene;
 use crate::targets::{self, Owns, Span, Target, ZoneLeds};
-use crate::ui::{EffectTile, Field, LayerRow, Lighting, Part, Shape, StageDevice};
+use crate::ui::{EffectTile, Field, LayerRow, Lighting, StageDevice};
 use freergb_core::{AudioFeatures, Canvas, LedLayout, Region, Rgb, ScreenFrame};
 use freergb_effects::layers::{BlendMode, Layer};
 use freergb_effects::{Effect, EffectContext, EffectSpec, ScreenHandle};
@@ -74,7 +74,11 @@ struct State {
     /// LED positions per device id, as far as the service told them.
     places: BTreeMap<String, Vec<(f32, f32)>>,
     scene: scene::Scene,
-    colors: Vec<Rc<VecModel<slint::Color>>>,
+    /// The drawn devices and what they show, in the order of `scene`.
+    pictures: Rc<VecModel<slint::Image>>,
+    shown: Vec<Vec<Rgb>>,
+    /// Screen pixels per pixel of the drawing.
+    pitch: usize,
     tiles: Vec<Tile>,
     tile_model: Rc<VecModel<EffectTile>>,
     /// Colours of the installed effects in `installed_model`.
@@ -137,7 +141,9 @@ pub fn init(ctx: &Ctx) {
         sources: Vec::new(),
         places: BTreeMap::new(),
         scene: scene::Scene::default(),
-        colors: Vec::new(),
+        pictures: Rc::default(),
+        shown: Vec::new(),
+        pitch: 0,
         tiles,
         tile_model: Rc::default(),
         installed: Vec::new(),
@@ -686,10 +692,6 @@ fn show_target(ctx: &Ctx, state: &Shared) {
     }
 }
 
-fn rows<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
-    ModelRc::new(VecModel::from(items.collect::<Vec<_>>()))
-}
-
 /// Replaces a list only when it differs, so an open menu stays as it is.
 fn set_strings(
     old: ModelRc<SharedString>,
@@ -718,39 +720,22 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     }
     s.scene = scene::arrange(&next, STAGE_ASPECT);
     s.sources = next;
-    let shape = |s: &scene::Shape| Shape {
-        x: s.x,
-        y: s.y,
-        w: s.w,
-        h: s.h,
-        r: s.r,
-    };
-    s.colors = s
-        .scene
-        .devices
-        .iter()
-        .map(|d| Rc::new(VecModel::from(vec![slint::Color::default(); d.leds.len()])))
-        .collect();
+    s.shown = Vec::new();
+    let empty = vec![slint::Image::default(); s.scene.devices.len()];
+    s.pictures.set_vec(empty);
     let devices: Vec<StageDevice> = s
         .scene
         .devices
         .iter()
-        .zip(&s.colors)
-        .map(|(d, colors)| StageDevice {
+        .map(|d| StageDevice {
             id: d.id.as_str().into(),
             name: d.name.as_str().into(),
             x: d.x,
             y: d.y,
             w: d.w,
             h: d.h,
-            bodies: rows(d.bodies.iter().map(|(part, s)| Part {
-                kind: *part as i32,
-                shape: shape(s),
-            })),
-            leds: rows(d.leds.iter().map(shape)),
-            colors: colors.clone().into(),
             online: d.online,
-            on_mat: d.on_mat,
+            label: d.label,
             own: s.owns.contains_key(&d.id),
         })
         .collect();
@@ -758,6 +743,7 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
     let g = ui.global::<Lighting>();
     g.set_scene_width(s.scene.w.max(1.0));
     g.set_scene_height(s.scene.h.max(1.0));
+    g.set_pictures(s.pictures.clone().into());
     g.set_devices(ModelRc::new(VecModel::from(devices)));
     drop(s);
     for id in unknown {
@@ -884,12 +870,29 @@ fn animate(ctx: &Ctx, state: &Shared) {
     let s = &mut *guard;
     let at = s.started.elapsed();
     demo_audio(&s.audio, at.as_secs_f32());
-    s.effect.render(at, &mut s.canvas);
     if ctx.page() == 1 {
-        ui.global::<crate::ui::Devices>()
-            .set_canvas(scene::canvas_image(&s.canvas));
+        let g = ui.global::<crate::ui::Devices>();
+        let scale = ui.window().scale_factor();
+        let size = |v: f32| (v * scale).round() as usize;
+        let (width, height) = (size(g.get_panel_width()), size(g.get_panel_height()));
+        if g.get_tab() == 1 && width > 0 && height > 0 {
+            // The page knows where a device is while it is moved.
+            let rows = g.get_rows();
+            let devices: Vec<Region> = rows
+                .iter()
+                .map(|d| Region {
+                    x: d.x,
+                    y: d.y,
+                    w: d.w,
+                    h: d.h,
+                })
+                .collect();
+            let matrix = Matrix::wide(width, height, scale);
+            g.set_canvas(layout_panel(s, at, matrix, &devices));
+        }
         return;
     }
+    s.effect.render(at, &mut s.canvas);
     for run in &mut s.runs {
         run.effect.render(at, &mut run.canvas);
     }
@@ -911,15 +914,35 @@ fn animate(ctx: &Ctx, state: &Shared) {
         })
         .collect();
     drop(live);
-    for (model, colors) in s.colors.iter().zip(&colors) {
-        for (i, c) in colors.iter().enumerate() {
-            let [r, g, b] = matrix::shown(*c).map(|v| v as u8);
-            let next = slint::Color::from_rgb_u8(r, g, b);
-            if model.row_data(i) != Some(next) {
-                model.set_row_data(i, next);
-            }
+    let pitch = (g.get_stage_pixel() * ui.window().scale_factor()).round() as usize;
+    if pitch != s.pitch || s.shown.len() != colors.len() {
+        s.pitch = pitch;
+        s.shown.clear();
+    }
+    for (i, (device, colors)) in s.scene.devices.iter().zip(&colors).enumerate() {
+        if s.shown.get(i) != Some(colors) {
+            s.pictures
+                .set_row_data(i, scene::picture(device, colors, pitch));
         }
     }
+    s.shown = colors;
+}
+
+/// The effect on the layout page, dimmed where no device picks it up.
+fn layout_panel(s: &mut State, at: Duration, matrix: Matrix, devices: &[Region]) -> slint::Image {
+    const DIM: f32 = 0.3;
+    let mut lights = Canvas::new(matrix.columns, matrix.rows);
+    s.effect.render(at, &mut lights);
+    let mut panel = lights.clone();
+    for (column, row) in (0..matrix.rows).flat_map(|r| (0..matrix.columns).map(move |c| (c, r))) {
+        let (x, y) = matrix.place(column, row);
+        let inside = |r: &Region| x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+        if !devices.iter().any(inside) {
+            let light = lights.get(column, row).unwrap_or_default();
+            panel.set(column, row, Rgb::BLACK.lerp(light, DIM));
+        }
+    }
+    matrix.image(&panel)
 }
 
 /// One frame of the effect tiles.
