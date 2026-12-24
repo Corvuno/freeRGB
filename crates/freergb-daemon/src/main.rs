@@ -131,6 +131,8 @@ fn data_dir() -> Option<std::path::PathBuf> {
     base
 }
 
+const STARTUP_MEMORY_AFTER: Duration = Duration::from_secs(30);
+
 fn module_manager(args: &Args) -> Result<Option<Arc<freergb_modules::setup::Manager>>> {
     use freergb_modules::{setup::Manager, source::Source, store::Store, trust::TrustedKeys};
     if args.no_modules {
@@ -422,7 +424,22 @@ fn main() -> Result<()> {
             .spawn(move || render_loop(engine, stop, rescan, scan_opts))?
     };
 
-    let rt = tokio::runtime::Runtime::new()?;
+    if cfg!(windows) {
+        // Drivers and the module catalog are loaded by then.
+        std::thread::Builder::new()
+            .name("startup-memory".into())
+            .spawn(|| {
+                std::thread::sleep(STARTUP_MEMORY_AFTER);
+                freergb_desktop::release_startup_memory();
+            })?;
+    }
+
+    // The local API needs few threads; the default is one per processor thread.
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers)
+        .enable_all()
+        .build()?;
     let shutdown = Arc::new(Notify::new());
     let api_result = rt.block_on(async {
         tokio::select! {

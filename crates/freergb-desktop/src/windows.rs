@@ -33,6 +33,14 @@ pub fn uptime() -> Duration {
     })
 }
 
+#[allow(unsafe_code)]
+pub fn release_startup_memory() {
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+    // SAFETY: the pseudo handle of this process is always valid; both sizes at
+    // their maximum are the documented request to empty the working set.
+    unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) };
+}
+
 pub fn foreground() -> Option<String> {
     let window = active_win_pos_rs::get_active_window().ok()?;
     Some(window.process_path.file_name()?.to_str()?.to_owned())

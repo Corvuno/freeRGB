@@ -64,6 +64,14 @@ pub fn boot_identity() -> Option<String> {
     None
 }
 
+/// Gives back the memory only the start of this process needed. Windows keeps
+/// such pages in the process until memory runs short; what is used again comes
+/// back by itself, so call it once and not regularly. Linux needs nothing.
+pub fn release_startup_memory() {
+    #[cfg(windows)]
+    platform::release_startup_memory();
+}
+
 /// Ctrl plus the given modifiers plus F1–F12.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Key {

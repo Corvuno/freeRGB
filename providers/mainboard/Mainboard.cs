@@ -440,6 +440,7 @@ internal static class Mainboard
         try
         {
             string request;
+            var memory = new MemoryUse();
             while ((request = Console.ReadLine()) != null)
             {
                 bool probe = direct && request.StartsWith("probe100 ",StringComparison.Ordinal);
@@ -464,6 +465,8 @@ internal static class Mainboard
                 if (Encoding.UTF8.GetByteCount(json) >= 262144) json = Json.Serialize(Empty("faulted", "Motherboard snapshot exceeds the message limit."));
                 Console.WriteLine(json);
                 Console.Out.Flush();
+                json = null;
+                memory.Snapshot();
             }
         }
         finally

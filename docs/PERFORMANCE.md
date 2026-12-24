@@ -71,6 +71,13 @@ the lighting page open (private working set, 2026-12-23):
 | open, previews at 60 pictures a second | 11.4 | 20 | 2.3 |
 | minimised | 10.8 | 0 | 2.2 |
 
+The background processes hand back the memory only their start needed, `freergbd` after
+30 s and the .NET motherboard helpers after 30 snapshots. In a test process of the
+helpers' code (`providers/mainboard/tests/BrokerTests.cs`, 300 simulated sensors, same
+runner, 2026-12-24) the working set, shared pages included, was 9.4 MB after that
+instead of 31.5 MB and stayed there for 90 more snapshots. Reserved memory hardly
+changed (28.2 instead of 29.5 MB). `freergbd` took 1.6 MiB.
+
 A PC with real devices needs more, above all in the background processes; the new
 renderer has not been measured on one yet. CI fails when the open window takes more
 than 30 MiB.
