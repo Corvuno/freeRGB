@@ -115,7 +115,9 @@ impl Process {
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
-            command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            // DETACHED_PROCESS: without a console, so that Windows does not
+            // start a conhost.exe for every module.
+            command.creation_flags(0x0000_0008);
         }
         let mut child = command.spawn().map_err(|e| {
             ModuleError::new(ErrorCode::Internal, format!("cannot start module: {e}"))

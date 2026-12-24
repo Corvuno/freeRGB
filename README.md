@@ -71,7 +71,7 @@ full parity yet; global shortcuts and application rules need X11 on Linux.
 
 **Memory use:** on one Windows desktop PC, beta.10 took about 134 MiB for the open
 window and about 103 MiB for everything in the background, including motherboard
-sensors. Reducing this is in progress
+sensors. The next version needs far less for the window
 ([measurements and their limits](docs/PERFORMANCE.md)).
 
 ## Install

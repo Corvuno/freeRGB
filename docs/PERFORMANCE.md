@@ -39,8 +39,8 @@ modules. Resident memory (`VmRSS`) 15 s after the window opened, three runs.
 | `freergb-gui`, default renderer on emulated graphics (llvmpipe) | 168.5-191.9 |
 
 The last row mostly measures the emulated graphics driver. The default renderer
-on a real GPU was not measured. Most users get that renderer, so do not quote the
-44 MiB of the software renderer as what the window needs.
+on a real GPU was not measured. It was the default on every system up to beta.10,
+so do not quote the 44 MiB of the software renderer as what the window needs.
 
 ### One Windows PC
 
@@ -60,12 +60,27 @@ the memory column of Task Manager, window open.
 | two hardware modules | 0.8 |
 | **All together** | **237.2** |
 
+Most of the window's memory came from drawing it with OpenGL, which loads the graphics
+driver into the process. After beta.10 the software renderer is the default on Windows
+(`FREERGB_SOFTWARE_RENDERER=0` returns to OpenGL). `scripts/smoke-gui.ps1` measures it
+on a Windows CI runner without a graphics card, with one virtual device, no modules and
+the lighting page open (private working set, 2026-12-23):
+
+| State | `freergb-gui` (MiB) | CPU (% of one core) | `freergbd` (MiB) |
+|---|---:|---:|---:|
+| open, previews at 60 pictures a second | 11.4 | 20 | 2.3 |
+| minimised | 10.8 | 0 | 2.2 |
+
+A PC with real devices needs more, above all in the background processes; the new
+renderer has not been measured on one yet. CI fails when the open window takes more
+than 30 MiB.
+
 ## What this does not cover
 
 - Real hardware. Simulated devices accept a frame at once, so USB/HID transfer
   time and the cost of vendor protocols and hardware modules are not included.
 - The GUI, which is a separate process (memory: see above).
-- Windows. The script reads `/proc` and runs on Linux only.
+- Windows, apart from the section above. The script reads `/proc` and runs on Linux only.
 - Audio, screen and marketplace effects.
 - Other programs. OpenRGB, SignalRGB and FanControl have not been measured here,
   so these numbers support no comparison with them.

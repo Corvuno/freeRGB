@@ -1,6 +1,7 @@
-//! Gets a window on screen on every PC: normally drawn by the graphics card,
-//! otherwise by the processor, and if both fail with a message that offers the
-//! previous GUI.
+//! Gets a window on screen on every PC. On Windows the processor draws it: that
+//! costs little and saves the graphics driver's memory, most of what the window
+//! needed (docs/PERFORMANCE.md). Elsewhere the graphics card draws, or the
+//! processor if that fails. If nothing works, a message offers the previous GUI.
 
 use crate::i18n::tf;
 use crate::prefs::config_root;
@@ -9,7 +10,8 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::Duration;
 
-/// Set by the user to draw without the graphics card, or to `RETRY` by ourselves.
+/// Set by the user to draw without the graphics card, or with it (`0`); set to
+/// `RETRY` by ourselves.
 const SOFTWARE: &str = "FREERGB_SOFTWARE_RENDERER";
 const RETRY: &str = "retry";
 const LEGACY: &str = "freergb-gui-legacy";
@@ -41,6 +43,14 @@ fn failed_before(marker: Option<&str>, age: Duration) -> bool {
     }
 }
 
+/// Whether the processor draws: what the user set, else the system's default.
+fn use_software(set: Option<&str>, failed: bool) -> bool {
+    match set {
+        Some(value) => value != "0",
+        None => cfg!(windows) || failed,
+    }
+}
+
 fn last_start() -> (Option<String>, Duration) {
     let Some(path) = marker() else {
         return (None, Duration::ZERO);
@@ -59,7 +69,7 @@ fn started(software: bool) {
         if let Some(path) = marker() {
             let _ = std::fs::remove_file(path);
         }
-    } else if std::env::var_os(SOFTWARE).is_none_or(|value| value == RETRY) {
+    } else if !cfg!(windows) && std::env::var_os(SOFTWARE).is_none_or(|value| value == RETRY) {
         mark(NO_GPU);
     }
 }
@@ -84,7 +94,11 @@ pub fn run(open: impl FnOnce(bool) -> Result<(), slint::PlatformError>) -> ExitC
         return ExitCode::FAILURE;
     }
     let (before, age) = last_start();
-    let software = std::env::var_os(SOFTWARE).is_some() || failed_before(before.as_deref(), age);
+    let set = std::env::var_os(SOFTWARE);
+    let software = use_software(
+        set.as_ref().map(|value| value.to_str().unwrap_or_default()),
+        failed_before(before.as_deref(), age),
+    );
     let result = if software {
         slint::BackendSelector::new()
             .renderer_name("software".into())
@@ -161,5 +175,14 @@ mod tests {
         assert!(!failed_before(Some("starting"), now), "a second window");
         assert!(failed_before(Some(NO_GPU), now));
         assert!(!failed_before(Some("software 0.0.0-old"), later));
+    }
+
+    #[test]
+    fn the_user_chooses_who_draws_the_window() {
+        assert!(!use_software(Some("0"), true));
+        assert!(use_software(Some("1"), false));
+        assert!(use_software(Some(RETRY), false));
+        assert!(use_software(None, true));
+        assert_eq!(use_software(None, false), cfg!(windows));
     }
 }

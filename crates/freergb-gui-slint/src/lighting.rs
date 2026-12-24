@@ -26,8 +26,6 @@ const EDIT_GRACE: Duration = Duration::from_millis(1500);
 const FRAME: Duration = Duration::from_millis(50);
 /// The effect tiles are far cheaper to draw than the stage and play smoothly.
 const TILE_FRAME: Duration = Duration::from_millis(16);
-/// The same without a graphics card.
-const TILE_FRAME_SOFTWARE: Duration = Duration::from_millis(33);
 /// Height of an effect tile as a share of its width.
 const TILE_SHAPE: f32 = 0.4;
 pub const STAGE_ASPECT: f32 = 1.9;
@@ -104,7 +102,7 @@ fn recent(at: Option<Instant>) -> bool {
     at.is_some_and(|at| at.elapsed() < EDIT_GRACE)
 }
 
-pub fn init(ctx: &Ctx, software: bool) {
+pub fn init(ctx: &Ctx) {
     let audio = Arc::new(Mutex::new(AudioFeatures::default()));
     let screen: ScreenHandle = Arc::default();
     let context = EffectContext {
@@ -369,12 +367,7 @@ pub fn init(ctx: &Ctx, software: bool) {
         std::mem::forget(timer);
     };
     repeat(FRAME, animate);
-    let tile_frame = if software {
-        TILE_FRAME_SOFTWARE
-    } else {
-        TILE_FRAME
-    };
-    repeat(tile_frame, animate_tiles);
+    repeat(TILE_FRAME, animate_tiles);
 }
 
 fn ctx_pause(ctx: &Ctx, paused: bool) {

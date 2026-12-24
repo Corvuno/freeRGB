@@ -209,7 +209,7 @@ jobs:
       - name: Windows daemon and process plugin smoke test
         shell: pwsh
         run: ./scripts/smoke-daemon.ps1 -WithPlugin
-      - name: GUI smoke test (no graphics driver, so the software renderer)
+      - name: GUI smoke test and memory of the window (software renderer, as shipped)
         shell: pwsh
         run: ./scripts/smoke-gui.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
