@@ -1480,5 +1480,22 @@
   "match.warmth": "Sħana",
   "match.tint": "Aħdar – roża",
   "match.reset": "Irrisettja dan l-apparat",
-  "match.done": "Lest"
+  "match.done": "Lest",
+  "cooling.simple.auto": "Awtomatiku",
+  "cooling.simple.quiet": "Kwiet",
+  "cooling.simple.balanced": "Bilanċjat",
+  "cooling.simple.strong": "Qawwi",
+  "cooling.simple.front": "Quddiem",
+  "cooling.simple.back": "Wara",
+  "cooling.simple.top": "Fuq",
+  "cooling.simple.title": "X'jisimhom il-fannijiet tiegħek?",
+  "cooling.simple.faster": "Dawwar aktar malajr",
+  "cooling.simple.skip": "Tikkontrollax",
+  "cooling.simple.still": "Ma jdurux",
+  "cooling.simple.all": "Il-fannijiet kollha",
+  "cooling.simple.add": "Żid fannijiet",
+  "cooling.simple.none": "L-ebda fann għad m'għandu isem.",
+  "cooling.simple.searching": "Qed infittxu l-fannijiet …",
+  "cooling.simple.testing": "Il-fann qed jiġi ttestjat. Ikkonferma t-talba tal-Windows.",
+  "cooling.simple.testFailed": "{name} ma rrispondiex għat-test u jibqa' taħt il-BIOS."
 }

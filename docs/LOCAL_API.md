@@ -407,7 +407,7 @@ to `is_setter()`.
   `state` (`unavailable`, `identity_mismatch`, `incompatible_channel`, `stale`,
   `user_assigned`), `hardware_verified:false`, `writable:false`.
 * `cooling.bindings.save` takes `{config}` and replaces the complete set, returning
-  `true`. Each binding has `provider:"mainboard.lhm"`, `device_id`, `control_id`,
+  `true`. Each binding has `provider:"mainboard.lhm"|"mainboard.hwmon"`, `device_id`, `control_id`,
   optional nullable `tachometer_id`, `header`, `role:"fan"|"pump"`, and optional
   `electrical_mode:"unknown"|"pwm"|"dc"` (default `unknown`). Unknown fields are
   ignored. Version and other fields are required. Maximum 128 bindings/256 KiB;
@@ -418,6 +418,8 @@ to `is_setter()`.
   capability in cached inventory. Missing/stale references may be saved offline.
   Invalid input or available identity/kind/capability conflicts: `-32602`;
   persistence failure: `-32000`. Either leaves active configuration unchanged.
+  A Linux header (`mainboard.hwmon`) that is bound as a pump runs at 100 % from then
+  on, if freeRGB controls it at all.
 
 Get resolves cached readings only; missing values/age >3000 ms yield `stale`
 after identity/kind/availability checks. User annotations never enable writes,
@@ -625,7 +627,8 @@ GUI or daemon (`COOLING_BROAD_SUPPORT_PLAN.md`, work package 4).
   only with channel-test evidence. The helper asks for UAC and the service's
   `--configure-cooling` re-validates and writes the protected
   `mainboard-control-channels.json`, then reloads (service command 130). An empty
-  list disables background control.
+  list disables background control. If Windows or the user refuses the change,
+  `saved` returns to the set the service still runs.
 
 ## Guided channel test and channel evidence (additive, 2026-10-22)
 
@@ -844,7 +847,8 @@ completion, ABI, installation, permissions and error behavior.
 
 ## Linux hwmon fan control (additive, 2026-10-24)
 
-`cooling.hwmon.get`, `cooling.hwmon.set` and `cooling.hwmon.release` control
+`cooling.hwmon.get`, `cooling.hwmon.set`, `cooling.hwmon.release` and
+`cooling.hwmon.identify` control
 motherboard fan headers through the Linux kernel hwmon drivers. Parameters,
 limits and recovery behaviour: [COOLING_LINUX_HWMON.md](COOLING_LINUX_HWMON.md).
 The provider `mainboard.hwmon` is appended to `cooling.providers.list`, its

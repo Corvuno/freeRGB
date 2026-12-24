@@ -1,5 +1,6 @@
-//! Cooling page: curve editor (`curve`), live fan control (`fans`) and the
-//! rarely used settings (`expert`). Nothing here changes a fan without an
+//! Cooling page: the named fans and their choice (`simple`, `named`), the curve
+//! editor (`curve`), and on the expert page every header with all its settings
+//! (`fans`) and the rarely used ones (`expert`). Nothing here changes a fan without an
 //! explicit click, and never before the safety notice is accepted.
 
 mod board;
@@ -7,7 +8,9 @@ mod curve;
 mod expert;
 mod fans;
 mod import;
+mod named;
 mod safety;
+mod simple;
 
 use crate::ctx::Ctx;
 use crate::i18n::t;
@@ -58,6 +61,9 @@ struct State {
     /// Key of the live sensor for the marker, empty without sensors.
     source: String,
     sensors: Vec<Sensor>,
+    /// The fan whose curve is being edited, if it was opened from the list.
+    fan: Option<named::Fan>,
+    simple: simple::Simple,
     // Live control
     headers: BTreeMap<String, fans::Draft>,
     applied: BTreeMap<String, fans::Draft>,
@@ -89,6 +95,8 @@ impl Default for State {
             revision: 0,
             source: String::new(),
             sensors: Vec::new(),
+            fan: None,
+            simple: simple::Simple::default(),
             headers: BTreeMap::new(),
             applied: BTreeMap::new(),
             pick: fans::Selection::default(),
@@ -180,6 +188,7 @@ fn refresh(ctx: &Ctx, state: &mut State) {
     g.set_locked(locked(ctx));
     curve::show(ctx, state);
     board::show(ctx, state);
+    simple::show(ctx, state);
     fans::show(ctx, state);
     expert::show(ctx, state);
 }
@@ -210,6 +219,9 @@ fn init_notice(ctx: &Ctx, shared: &Shared) {
         // Every reading starts with empty boxes.
         let mut s = s.borrow_mut();
         s.notice_checked = Default::default();
+        if !open {
+            simple::forget(&mut s);
+        }
         show_checks(&c, &s);
         let ui = c.ui();
         let g = ui.global::<Cooling>();
@@ -264,6 +276,7 @@ pub fn init(ctx: &Ctx) {
     let g = ui.global::<Cooling>();
     curve::init(ctx, &shared);
     board::init(ctx, &shared);
+    simple::init(ctx, &shared);
     fans::init(ctx, &shared);
     expert::init(ctx, &shared);
     import::init(ctx, &shared);
@@ -286,7 +299,7 @@ pub fn init(ctx: &Ctx) {
                 }
                 // Start with a saved curve instead of an unnamed one.
                 let first = value.as_object().and_then(|c| c.keys().next().cloned());
-                if let (false, Some(name)) = (s.opened, first) {
+                if let (false, None, Some(name)) = (s.opened, &s.fan, first) {
                     s.opened = true;
                     if s.name.is_none() && s.curve == s.base {
                         curve::open(ctx, &mut s, Some(name));
@@ -296,6 +309,7 @@ pub fn init(ctx: &Ctx) {
             "hwmon" => fans::settle(&mut s),
             _ => {}
         }
+        simple::follow(ctx, &mut s, &shared, slice, value);
         refresh(ctx, &mut s);
     });
 }

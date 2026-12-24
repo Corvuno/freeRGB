@@ -1465,5 +1465,22 @@
   "match.warmth": "Värme",
   "match.tint": "Grönt – rosa",
   "match.reset": "Återställ den här enheten",
-  "match.done": "Klar"
+  "match.done": "Klar",
+  "cooling.simple.auto": "Automatiskt",
+  "cooling.simple.quiet": "Tyst",
+  "cooling.simple.balanced": "Balanserat",
+  "cooling.simple.strong": "Kraftigt",
+  "cooling.simple.front": "Fram",
+  "cooling.simple.back": "Bak",
+  "cooling.simple.top": "Överst",
+  "cooling.simple.title": "Vad heter dina fläktar?",
+  "cooling.simple.faster": "Snurra snabbare",
+  "cooling.simple.skip": "Styr inte",
+  "cooling.simple.still": "Står stilla",
+  "cooling.simple.all": "Alla fläktar",
+  "cooling.simple.add": "Lägg till fläktar",
+  "cooling.simple.none": "Inga fläktar har fått namn ännu.",
+  "cooling.simple.searching": "Söker efter fläktar …",
+  "cooling.simple.testing": "Fläkten testas. Bekräfta frågan från Windows.",
+  "cooling.simple.testFailed": "{name} reagerade inte på testet och styrs fortsatt av BIOS."
 }

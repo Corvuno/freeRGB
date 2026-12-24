@@ -1465,5 +1465,22 @@
   "match.warmth": "Топлина",
   "match.tint": "Зелено – розово",
   "match.reset": "Нулиране на това устройство",
-  "match.done": "Готово"
+  "match.done": "Готово",
+  "cooling.simple.auto": "Автоматично",
+  "cooling.simple.quiet": "Тихо",
+  "cooling.simple.balanced": "Балансирано",
+  "cooling.simple.strong": "Силно",
+  "cooling.simple.front": "Отпред",
+  "cooling.simple.back": "Отзад",
+  "cooling.simple.top": "Отгоре",
+  "cooling.simple.title": "Как се казват вентилаторите ти?",
+  "cooling.simple.faster": "Завърти по-бързо",
+  "cooling.simple.skip": "Без управление",
+  "cooling.simple.still": "Не се въртят",
+  "cooling.simple.all": "Всички вентилатори",
+  "cooling.simple.add": "Добавяне на вентилатори",
+  "cooling.simple.none": "Още няма именувани вентилатори.",
+  "cooling.simple.searching": "Търсене на вентилатори …",
+  "cooling.simple.testing": "Вентилаторът се тества. Потвърди заявката на Windows.",
+  "cooling.simple.testFailed": "{name} не реагира на теста и остава под управлението на BIOS."
 }

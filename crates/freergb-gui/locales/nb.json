@@ -1465,5 +1465,22 @@
   "match.warmth": "Varme",
   "match.tint": "Grønn – rosa",
   "match.reset": "Tilbakestill denne enheten",
-  "match.done": "Ferdig"
+  "match.done": "Ferdig",
+  "cooling.simple.auto": "Automatisk",
+  "cooling.simple.quiet": "Stille",
+  "cooling.simple.balanced": "Balansert",
+  "cooling.simple.strong": "Kraftig",
+  "cooling.simple.front": "Foran",
+  "cooling.simple.back": "Bak",
+  "cooling.simple.top": "Øverst",
+  "cooling.simple.title": "Hva heter viftene dine?",
+  "cooling.simple.faster": "Kjør raskere",
+  "cooling.simple.skip": "Ikke styr",
+  "cooling.simple.still": "Står stille",
+  "cooling.simple.all": "Alle vifter",
+  "cooling.simple.add": "Legg til vifter",
+  "cooling.simple.none": "Ingen vifter har fått navn ennå.",
+  "cooling.simple.searching": "Leter etter vifter …",
+  "cooling.simple.testing": "Viften testes. Bekreft forespørselen fra Windows.",
+  "cooling.simple.testFailed": "{name} reagerte ikke på testen og styres fortsatt av BIOS."
 }

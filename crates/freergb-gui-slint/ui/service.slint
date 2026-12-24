@@ -23,6 +23,11 @@ export global Service {
 export global Access {
     // Supported devices the system keeps closed; empty when all is well.
     in property <string> devices;
+    // Fans it keeps closed.
+    in property <string> fans;
+    out property <string> names: devices != "" && fans != "" ? devices + ", " + fans : devices + fans;
+    // This system can be asked for the rights at all.
+    in property <bool> available;
     in property <string> path;
     in property <string> rules;
     in property <string> problem;
@@ -59,9 +64,9 @@ export component ServiceSection inherits Section {
     in property <bool> connected;
     title: Tr.t("settings.about.service");
     if Service.login-available: SwitchRow { title: Tr.t("service.login"); checked <=> Service.login; toggled(v) => { Service.set-login(v); } }
-    if Access.devices != "": HorizontalLayout {
+    if Access.names != "" && Access.available: HorizontalLayout {
         spacing: 16px;
-        Muted { text: Tr.named("access.text", Access.devices); wrap: word-wrap; horizontal-stretch: 1; }
+        Muted { text: Tr.named("access.text", Access.names); wrap: word-wrap; horizontal-stretch: 1; }
         VerticalLayout { alignment: center; Button { text: Tr.t("access.install"); clicked => { Access.open = true; } } }
     }
     HorizontalLayout {
@@ -76,7 +81,7 @@ export component ServiceSection inherits Section {
 export component AccessBanner inherits Banner {
     tone: warning;
     icon: Icons.triangle-alert;
-    text: Tr.named("access.text", Access.devices);
+    text: Tr.named("access.text", Access.names);
     VerticalLayout { alignment: center; Button { small: true; text: Tr.t("access.install"); clicked => { Access.open = true; } } }
 }
 
@@ -85,7 +90,7 @@ export component AccessDialog inherits Modal {
     dialog-width: 620px;
     title: Tr.t("access.install");
     dismissed => { if (!Access.busy) { Access.decline(); } }
-    Txt { text: Tr.named("access.text", Access.devices); wrap: word-wrap; vertical-stretch: 0; accessible-role: text; }
+    Txt { text: Tr.named("access.text", Access.names); wrap: word-wrap; vertical-stretch: 0; accessible-role: text; }
     Muted { text: Tr.named("access.what", Access.path); wrap: word-wrap; vertical-stretch: 0; accessible-role: text; }
     HorizontalLayout { alignment: start; vertical-stretch: 0; Button { small: true; icon: root.details ? Icons.chevron-down : Icons.chevron-right; text: Tr.t("setup.card.details"); clicked => { root.details = !root.details; } } }
     if root.details: Rectangle {

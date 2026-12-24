@@ -1475,5 +1475,22 @@
   "match.warmth": "Теплота",
   "match.tint": "Зелений – рожевий",
   "match.reset": "Скинути цей пристрій",
-  "match.done": "Готово"
+  "match.done": "Готово",
+  "cooling.simple.auto": "Автоматично",
+  "cooling.simple.quiet": "Тихо",
+  "cooling.simple.balanced": "Збалансовано",
+  "cooling.simple.strong": "Сильно",
+  "cooling.simple.front": "Спереду",
+  "cooling.simple.back": "Ззаду",
+  "cooling.simple.top": "Зверху",
+  "cooling.simple.title": "Як називаються твої вентилятори?",
+  "cooling.simple.faster": "Обертати швидше",
+  "cooling.simple.skip": "Не керувати",
+  "cooling.simple.still": "Не обертаються",
+  "cooling.simple.all": "Усі вентилятори",
+  "cooling.simple.add": "Додати вентилятори",
+  "cooling.simple.none": "Ще жоден вентилятор не має назви.",
+  "cooling.simple.searching": "Пошук вентиляторів …",
+  "cooling.simple.testing": "Вентилятор перевіряється. Підтверди запит Windows.",
+  "cooling.simple.testFailed": "{name} не відреагував на перевірку й лишається під керуванням BIOS."
 }

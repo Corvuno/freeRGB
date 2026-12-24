@@ -1465,5 +1465,22 @@
   "match.warmth": "Varme",
   "match.tint": "Grøn – pink",
   "match.reset": "Nulstil denne enhed",
-  "match.done": "Færdig"
+  "match.done": "Færdig",
+  "cooling.simple.auto": "Automatisk",
+  "cooling.simple.quiet": "Stille",
+  "cooling.simple.balanced": "Balanceret",
+  "cooling.simple.strong": "Kraftig",
+  "cooling.simple.front": "Foran",
+  "cooling.simple.back": "Bagpå",
+  "cooling.simple.top": "Øverst",
+  "cooling.simple.title": "Hvad hedder dine blæsere?",
+  "cooling.simple.faster": "Kør hurtigere",
+  "cooling.simple.skip": "Styr ikke",
+  "cooling.simple.still": "Står stille",
+  "cooling.simple.all": "Alle blæsere",
+  "cooling.simple.add": "Tilføj blæsere",
+  "cooling.simple.none": "Ingen blæsere har fået navn endnu.",
+  "cooling.simple.searching": "Søger efter blæsere …",
+  "cooling.simple.testing": "Blæseren testes. Bekræft Windows-meddelelsen.",
+  "cooling.simple.testFailed": "{name} reagerede ikke på testen og styres fortsat af BIOS."
 }

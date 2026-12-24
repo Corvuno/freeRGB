@@ -1,13 +1,14 @@
-//! First-run setup in three short steps: find devices and install what they
-//! need, let each one light up once, pick an effect. It covers the window until
-//! the service reports it as done, then the tour takes over. Fans are left alone on purpose: the Cooling
-//! page asks for the safety notice before anything there can be controlled.
+//! First-run setup in four short steps: find devices and install what they
+//! need, let each one light up once, pick an effect, name the fans. It covers
+//! the window until the service reports it as done, then the tour takes over.
+//! Naming controls nothing; making a fan turn faster to find it asks for the
+//! safety notice first, as on the Cooling page.
 
 use crate::ctx::Ctx;
 use crate::devices::{report_url, setup_row};
 use crate::i18n::t;
 use crate::prefs;
-use crate::ui::{Access, Lighting, Onboarding, SetupState, Shell, WizardDevice};
+use crate::ui::{Access, FanList, Lighting, Onboarding, SetupState, Shell, WizardDevice};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -25,9 +26,12 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// Length of the service's light test.
 const PULSE: Duration = Duration::from_millis(2400);
 
+const COOLING_PAGE: i32 = 3;
+
 const DEVICES_STEP: i32 = 0;
 const TEST_STEP: i32 = 1;
 const EFFECT_STEP: i32 = 2;
+const FANS_STEP: i32 = 3;
 
 #[derive(Default)]
 struct State {
@@ -219,7 +223,7 @@ pub fn init(ctx: &Ctx) {
                 // Other software or the user keeps the light away from freeRGB.
                 let blocked = !c.ui().global::<Shell>().get_banner().is_empty();
                 if tests.is_empty() {
-                    finish(&c, &s);
+                    show_fans(&c);
                 } else if blocked {
                     show_effects(&c);
                 } else {
@@ -232,6 +236,7 @@ pub fn init(ctx: &Ctx) {
                 let next = s.borrow().test + 1;
                 show_test(&c, &s, next);
             }
+            EFFECT_STEP => show_fans(&c),
             _ => finish(&c, &s),
         }
     });
@@ -324,6 +329,7 @@ fn be_patient(ctx: &Ctx, state: &Shared) {
 
 /// Goes on with the tour of the app after the last step.
 fn finish(ctx: &Ctx, state: &Shared) {
+    ctx.ui().global::<FanList>().invoke_done();
     close(ctx, state);
     crate::tour::start(ctx);
 }
@@ -333,8 +339,9 @@ fn close(ctx: &Ctx, state: &Shared) {
     state.borrow_mut().closed = true;
     let ui = ctx.ui();
     ui.global::<Onboarding>().set_active(false);
+    ctx.set_page(ui.global::<Shell>().get_page());
     // The setup has shown the missing rights; no dialog on top.
-    if !ui.global::<Access>().get_devices().is_empty() {
+    if !ui.global::<Access>().get_names().is_empty() {
         ui.global::<Access>().set_asked(true);
     }
     ctx.call("modules.setup.complete", Value::Null, |_, _| {});
@@ -386,6 +393,13 @@ fn show_test(ctx: &Ctx, state: &Shared, index: usize) {
     g.set_test_count(count as i32);
     g.set_test_failed(false);
     pulse(ctx, state);
+}
+
+/// The fans, or why there are none: this step never drops out by itself.
+fn show_fans(ctx: &Ctx) {
+    // Their state is only fetched for the Cooling page.
+    ctx.set_page(COOLING_PAGE);
+    ctx.ui().global::<Onboarding>().set_step(FANS_STEP);
 }
 
 fn show_effects(ctx: &Ctx) {

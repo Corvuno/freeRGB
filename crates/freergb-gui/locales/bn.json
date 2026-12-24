@@ -1465,5 +1465,22 @@
   "match.warmth": "উষ্ণতা",
   "match.tint": "সবুজ – গোলাপি",
   "match.reset": "এই ডিভাইস রিসেট করুন",
-  "match.done": "সম্পন্ন"
+  "match.done": "সম্পন্ন",
+  "cooling.simple.auto": "স্বয়ংক্রিয়",
+  "cooling.simple.quiet": "নীরব",
+  "cooling.simple.balanced": "ভারসাম্যপূর্ণ",
+  "cooling.simple.strong": "শক্তিশালী",
+  "cooling.simple.front": "সামনে",
+  "cooling.simple.back": "পেছনে",
+  "cooling.simple.top": "উপরে",
+  "cooling.simple.title": "আপনার ফ্যানগুলোর নাম কী?",
+  "cooling.simple.faster": "দ্রুত ঘোরান",
+  "cooling.simple.skip": "নিয়ন্ত্রণ করবেন না",
+  "cooling.simple.still": "ঘুরছে না",
+  "cooling.simple.all": "সব ফ্যান",
+  "cooling.simple.add": "ফ্যান যোগ করুন",
+  "cooling.simple.none": "এখনও কোনো ফ্যানের নাম দেওয়া হয়নি।",
+  "cooling.simple.searching": "ফ্যান খোঁজা হচ্ছে …",
+  "cooling.simple.testing": "ফ্যান পরীক্ষা করা হচ্ছে। Windows-এর অনুরোধ নিশ্চিত করুন।",
+  "cooling.simple.testFailed": "{name} পরীক্ষায় সাড়া দেয়নি এবং BIOS-এর নিয়ন্ত্রণে থাকছে।"
 }

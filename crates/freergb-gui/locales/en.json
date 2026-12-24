@@ -1465,5 +1465,22 @@
   "match.warmth": "Warmth",
   "match.tint": "Green – pink",
   "match.reset": "Undo for this device",
-  "match.done": "Done"
+  "match.done": "Done",
+  "cooling.simple.auto": "Automatic",
+  "cooling.simple.quiet": "Quiet",
+  "cooling.simple.balanced": "Balanced",
+  "cooling.simple.strong": "Strong",
+  "cooling.simple.front": "Front",
+  "cooling.simple.back": "Back",
+  "cooling.simple.top": "Top",
+  "cooling.simple.title": "What are your fans called?",
+  "cooling.simple.faster": "Spin faster",
+  "cooling.simple.skip": "Don't control",
+  "cooling.simple.still": "Not spinning",
+  "cooling.simple.all": "All fans",
+  "cooling.simple.add": "Add fans",
+  "cooling.simple.none": "No fans named yet.",
+  "cooling.simple.searching": "Looking for fans …",
+  "cooling.simple.testing": "Testing the fan. Confirm the Windows prompt.",
+  "cooling.simple.testFailed": "{name} did not respond to the test and stays with the BIOS."
 }

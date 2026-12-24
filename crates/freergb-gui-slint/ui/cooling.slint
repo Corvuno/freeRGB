@@ -2,6 +2,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, Dragging } from "@freergb/kit.slint";
 import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
+import { FanList, FanNaming, FanControl } from "cooling_simple.slint";
 import { FansSection } from "cooling_fans.slint";
 import { ImportDialog, FanImport } from "cooling_import.slint";
 import { ExpertTab } from "cooling_expert.slint";
@@ -11,7 +12,10 @@ export struct SavedCurve { name: string, detail: string, active: bool }
 export struct SafetyText { title: string, text: string }
 
 export global Cooling {
+    // 0 fans, 1 expert settings, 2 the curve of one fan
     in-out property <int> tab;
+    // The fan whose curve is being edited.
+    in property <string> fan-name;
 
     // Curve editor
     in property <[CurvePointRow]> points;
@@ -374,14 +378,14 @@ component CurveCard inherits Card {
             height: 36px;
             spacing: 4px;
             // Only the curves; long collections become a list.
-            if Cooling.saved.length <= 5: HorizontalLayout {
+            if Cooling.fan-name == "" && Cooling.saved.length <= 5: HorizontalLayout {
                 spacing: 4px;
                 for curve in Cooling.saved: VerticalLayout {
                     alignment: center;
                     CurveChip { text: curve.name; active: curve.active; dot: curve.active && Cooling.unsaved; clicked => { if (!curve.active) { Cooling.open-curve(curve.name); } } }
                 }
             }
-            if Cooling.saved.length > 5: SyncSelect {
+            if Cooling.fan-name == "" && Cooling.saved.length > 5: SyncSelect {
                 width: 240px;
                 show-label: false;
                 label: Tr.t("cooling.curve.saved");
@@ -390,17 +394,18 @@ component CurveCard inherits Card {
                 source: Cooling.saved-index;
                 edited(i) => { Cooling.open-curve(Cooling.saved-names[i]); }
             }
-            if Cooling.unnamed: VerticalLayout { alignment: center; CurveChip { text: Tr.t("cooling.curvesSection.newCurve"); active: true; dot: Cooling.unsaved; } }
-            if !Cooling.unnamed: VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.plus; label: Tr.t("cooling.curvesSection.newCurve"); clicked => { Cooling.new-curve(); } } }
+            if Cooling.fan-name == "" && Cooling.unnamed: VerticalLayout { alignment: center; CurveChip { text: Tr.t("cooling.curvesSection.newCurve"); active: true; dot: Cooling.unsaved; } }
+            if Cooling.fan-name == "" && !Cooling.unnamed: VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.plus; label: Tr.t("cooling.curvesSection.newCurve"); clicked => { Cooling.new-curve(); } } }
             Rectangle { horizontal-stretch: 1; }
             if Cooling.unsaved: Button { variant: ghost; icon: Icons.rotate-ccw; label: Tr.t("cooling.channelBindings.discardEdits"); clicked => { Cooling.revert-curve(); } }
-            if Cooling.unsaved || Cooling.unnamed: Button {
+            if Cooling.fan-name != "": Button { variant: primary; enabled: Cooling.curve-ok; text: Tr.t("cooling.hwmonSection.apply"); clicked => { Cooling.save-curve(); } }
+            if Cooling.fan-name == "" && (Cooling.unsaved || Cooling.unnamed): Button {
                 variant: primary;
                 enabled: Cooling.curve-ok;
                 text: Tr.t("cooling.fanOverview.save");
                 clicked => { if (Cooling.unnamed) { Cooling.naming = true; } else { Cooling.save-curve(); } }
             }
-            if !Cooling.unnamed && !Cooling.unsaved: Button { variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + Cooling.title; clicked => { Cooling.delete-curve(); } }
+            if Cooling.fan-name == "" && !Cooling.unnamed && !Cooling.unsaved: Button { variant: ghost; icon: Icons.trash-2; label: Tr.t("cooling.channelBindings.remove") + " " + Cooling.title; clicked => { Cooling.delete-curve(); } }
         }
         if Cooling.problem != "" && !Cooling.naming: Text { text: Cooling.problem; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: text; }
         CurvePlot { height: 300px; }
@@ -469,7 +474,7 @@ component AskDialog inherits Modal {
     }
 }
 
-component SafetyDialog inherits Modal {
+export component SafetyDialog inherits Modal {
     dialog-width: 720px;
     title: Cooling.notice-title;
     dismissed => { Cooling.notice-show(false); }
@@ -517,22 +522,29 @@ component SafetyDialog inherits Modal {
 export component CoolingPage inherits Rectangle {
     VerticalLayout {
         PageHeader {
-            title: Cooling.tab == 0 ? Tr.t("nav.cooling") : Tr.t("cooling.tab.expert");
+            title: Cooling.tab == 2 ? Cooling.fan-name : Cooling.tab == 1 ? Tr.t("cooling.tab.expert") : FanList.naming ? Tr.t("cooling.simple.title") : Tr.t("nav.cooling");
+            if Cooling.tab == 0 && FanList.naming && FanList.any: VerticalLayout {
+                alignment: center;
+                Button { variant: primary; enabled: FanList.ready || !FanList.must-answer; text: Tr.t("common.done"); clicked => { FanList.done(); } }
+            }
             VerticalLayout {
                 alignment: center;
                 Button {
                     variant: ghost;
                     icon: Cooling.tab == 0 ? Icons.wrench : Icons.x;
                     label: Cooling.tab == 0 ? Tr.t("cooling.tab.expert") : Tr.t("nav.cooling");
-                    clicked => { Cooling.tab = Cooling.tab == 0 ? 1 : 0; }
+                    clicked => { if (Cooling.tab == 2) { FanList.leave-curve(); } else { Cooling.tab = Cooling.tab == 0 ? 1 : 0; } }
                 }
             }
         }
         if Cooling.tab == 0: Scroll {
+            if FanList.naming || !FanList.any: FanNaming { }
+            if !FanList.naming && FanList.any: FanControl { }
+        }
+        if Cooling.tab == 2: Scroll { CurveCard { } }
+        if Cooling.tab == 1: Scroll {
             CurveCard { }
             FansSection { locked: Cooling.locked; open-notice => { Cooling.notice-show(true); } }
-        }
-        if Cooling.tab == 1: Scroll {
             ExpertTab { locked: Cooling.locked; open-notice => { Cooling.notice-show(true); } withdraw => { Cooling.notice-withdraw(); } }
         }
     }

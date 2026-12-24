@@ -1465,5 +1465,22 @@
   "match.warmth": "Init",
   "match.tint": "Berde – rosas",
   "match.reset": "I-reset ang device na ito",
-  "match.done": "Tapos"
+  "match.done": "Tapos",
+  "cooling.simple.auto": "Awtomatiko",
+  "cooling.simple.quiet": "Tahimik",
+  "cooling.simple.balanced": "Balanse",
+  "cooling.simple.strong": "Malakas",
+  "cooling.simple.front": "Harap",
+  "cooling.simple.back": "Likod",
+  "cooling.simple.top": "Itaas",
+  "cooling.simple.title": "Ano ang pangalan ng mga fan mo?",
+  "cooling.simple.faster": "Pabilisin ang ikot",
+  "cooling.simple.skip": "Huwag kontrolin",
+  "cooling.simple.still": "Hindi umiikot",
+  "cooling.simple.all": "Lahat ng fan",
+  "cooling.simple.add": "Magdagdag ng fan",
+  "cooling.simple.none": "Wala pang fan na may pangalan.",
+  "cooling.simple.searching": "Naghahanap ng mga fan …",
+  "cooling.simple.testing": "Sinusubukan ang fan. Kumpirmahin ang tanong ng Windows.",
+  "cooling.simple.testFailed": "Hindi tumugon ang {name} sa pagsubok at mananatili sa BIOS."
 }

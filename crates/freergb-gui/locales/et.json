@@ -1465,5 +1465,22 @@
   "match.warmth": "Soojus",
   "match.tint": "Roheline – roosa",
   "match.reset": "Lähtesta see seade",
-  "match.done": "Valmis"
+  "match.done": "Valmis",
+  "cooling.simple.auto": "Automaatne",
+  "cooling.simple.quiet": "Vaikne",
+  "cooling.simple.balanced": "Tasakaalus",
+  "cooling.simple.strong": "Tugev",
+  "cooling.simple.front": "Ees",
+  "cooling.simple.back": "Taga",
+  "cooling.simple.top": "Üleval",
+  "cooling.simple.title": "Mis on su ventilaatorite nimed?",
+  "cooling.simple.faster": "Pööra kiiremini",
+  "cooling.simple.skip": "Ära juhi",
+  "cooling.simple.still": "Ei pöörle",
+  "cooling.simple.all": "Kõik ventilaatorid",
+  "cooling.simple.add": "Lisa ventilaatoreid",
+  "cooling.simple.none": "Ühelgi ventilaatoril pole veel nime.",
+  "cooling.simple.searching": "Ventilaatorite otsimine …",
+  "cooling.simple.testing": "Ventilaatorit testitakse. Kinnita Windowsi küsimus.",
+  "cooling.simple.testFailed": "{name} ei reageerinud testile ja jääb BIOS-i juhtida."
 }

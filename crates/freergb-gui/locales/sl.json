@@ -1475,5 +1475,22 @@
   "match.warmth": "Toplina",
   "match.tint": "Zelena – roza",
   "match.reset": "Ponastavi to napravo",
-  "match.done": "Končano"
+  "match.done": "Končano",
+  "cooling.simple.auto": "Samodejno",
+  "cooling.simple.quiet": "Tiho",
+  "cooling.simple.balanced": "Uravnoteženo",
+  "cooling.simple.strong": "Močno",
+  "cooling.simple.front": "Spredaj",
+  "cooling.simple.back": "Zadaj",
+  "cooling.simple.top": "Zgoraj",
+  "cooling.simple.title": "Kako se imenujejo tvoji ventilatorji?",
+  "cooling.simple.faster": "Zavrti hitreje",
+  "cooling.simple.skip": "Ne upravljaj",
+  "cooling.simple.still": "Se ne vrtijo",
+  "cooling.simple.all": "Vsi ventilatorji",
+  "cooling.simple.add": "Dodaj ventilatorje",
+  "cooling.simple.none": "Noben ventilator še nima imena.",
+  "cooling.simple.searching": "Iskanje ventilatorjev …",
+  "cooling.simple.testing": "Ventilator se preizkuša. Potrdi poziv sistema Windows.",
+  "cooling.simple.testFailed": "{name} se na preizkus ni odzval in ostaja pod nadzorom BIOS-a."
 }

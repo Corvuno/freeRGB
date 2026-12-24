@@ -63,6 +63,11 @@ the setup, and Settings opens it again.
 2. **Light test**: each connected device glows once (`modules.light_test`) and the
    user says whether it did. "No" shows what to try and links a fault report.
 3. **Effect**: six effects that suit any device.
+4. **Fans**: every fan the motherboard reports. Each one that turns needs a name, or
+   "Don't control". Headers where nothing turns are listed in a closed group. "Spin
+   faster" runs one fan at full speed for a few seconds to find it. Without fans the
+   step says why there are none and offers the motherboard setup; it is never skipped
+   silently.
 
 Then the tour starts (`src/tour.rs`, `ui/tour.slint`): five one-line notes over the
 real pages, each next to the control it is about. Everything else is dimmed, the
@@ -75,13 +80,18 @@ Handled on the way: service not running or still starting, missing Linux access
 rights, other RGB software, lighting paused, hardware held by the start guard, no
 connection to the module source, a failed module, no device found.
 
-Fans are left alone. The safety notice is no longer part of this setup: the Cooling
-page shows it, word for word, before fan control can be unlocked. Nothing here
-enables fan control or motherboard access.
+Naming controls nothing: the BIOS keeps every fan. The safety notice appears, word
+for word, before the first "Spin faster" or the first choice on the Cooling page.
+Nothing here starts a curve.
+
+The Cooling page then lists only the named fans, one line each, with four choices
+(automatic, quiet, balanced, strong) or an own curve. A fan that freeRGB controls is
+always listed, even without a name. All headers with every setting are on the expert
+page. Pumps have no curve.
 
 Tested with a simulated service only, not on a real PC.
 
-> The previous GUI has its own wizard (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
+> The previous GUI has its own wizard (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. Its fan identification is step 4 above in the current GUI.
 
 Goal: Installation -> automatic GUI start -> first-run wizard -> safety
 confirmation -> device detection -> extension downloads -> fan tests -> GUI.

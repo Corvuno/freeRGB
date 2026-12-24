@@ -1465,5 +1465,22 @@
   "match.warmth": "Độ ấm",
   "match.tint": "Xanh lá – hồng",
   "match.reset": "Đặt lại thiết bị này",
-  "match.done": "Xong"
+  "match.done": "Xong",
+  "cooling.simple.auto": "Tự động",
+  "cooling.simple.quiet": "Yên tĩnh",
+  "cooling.simple.balanced": "Cân bằng",
+  "cooling.simple.strong": "Mạnh",
+  "cooling.simple.front": "Trước",
+  "cooling.simple.back": "Sau",
+  "cooling.simple.top": "Trên",
+  "cooling.simple.title": "Các quạt của bạn tên là gì?",
+  "cooling.simple.faster": "Quay nhanh hơn",
+  "cooling.simple.skip": "Không điều khiển",
+  "cooling.simple.still": "Không quay",
+  "cooling.simple.all": "Tất cả quạt",
+  "cooling.simple.add": "Thêm quạt",
+  "cooling.simple.none": "Chưa có quạt nào được đặt tên.",
+  "cooling.simple.searching": "Đang tìm quạt …",
+  "cooling.simple.testing": "Đang kiểm tra quạt. Hãy xác nhận yêu cầu của Windows.",
+  "cooling.simple.testFailed": "{name} không phản hồi khi kiểm tra và vẫn do BIOS điều khiển."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "उबदारपणा",
   "match.tint": "हिरवा – गुलाबी",
   "match.reset": "हे उपकरण रीसेट करा",
-  "match.done": "झाले"
+  "match.done": "झाले",
+  "cooling.simple.auto": "स्वयंचलित",
+  "cooling.simple.quiet": "शांत",
+  "cooling.simple.balanced": "संतुलित",
+  "cooling.simple.strong": "जोरदार",
+  "cooling.simple.front": "पुढे",
+  "cooling.simple.back": "मागे",
+  "cooling.simple.top": "वर",
+  "cooling.simple.title": "तुमच्या पंख्यांची नावे काय आहेत?",
+  "cooling.simple.faster": "वेगाने फिरवा",
+  "cooling.simple.skip": "नियंत्रित करू नका",
+  "cooling.simple.still": "फिरत नाहीत",
+  "cooling.simple.all": "सर्व पंखे",
+  "cooling.simple.add": "पंखे जोडा",
+  "cooling.simple.none": "अजून कोणत्याही पंख्याला नाव नाही.",
+  "cooling.simple.searching": "पंखे शोधत आहे …",
+  "cooling.simple.testing": "पंख्याची चाचणी सुरू आहे. Windows ची विनंती मान्य करा.",
+  "cooling.simple.testFailed": "{name} ने चाचणीला प्रतिसाद दिला नाही आणि तो BIOS च्या नियंत्रणात राहील."
 }

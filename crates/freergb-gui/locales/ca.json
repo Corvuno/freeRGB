@@ -1470,5 +1470,22 @@
   "match.warmth": "Calidesa",
   "match.tint": "Verd – rosa",
   "match.reset": "Restableix aquest dispositiu",
-  "match.done": "Fet"
+  "match.done": "Fet",
+  "cooling.simple.auto": "Automàtic",
+  "cooling.simple.quiet": "Silenciós",
+  "cooling.simple.balanced": "Equilibrat",
+  "cooling.simple.strong": "Fort",
+  "cooling.simple.front": "Davant",
+  "cooling.simple.back": "Darrere",
+  "cooling.simple.top": "Dalt",
+  "cooling.simple.title": "Com es diuen els teus ventiladors?",
+  "cooling.simple.faster": "Gira més ràpid",
+  "cooling.simple.skip": "No controlis",
+  "cooling.simple.still": "Aturats",
+  "cooling.simple.all": "Tots els ventiladors",
+  "cooling.simple.add": "Afegeix ventiladors",
+  "cooling.simple.none": "Encara no hi ha cap ventilador amb nom.",
+  "cooling.simple.searching": "S'estan cercant ventiladors …",
+  "cooling.simple.testing": "S'està provant el ventilador. Confirma la sol·licitud de Windows.",
+  "cooling.simple.testFailed": "{name} no ha respost a la prova i continua sota el control de la BIOS."
 }

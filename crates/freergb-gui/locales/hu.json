@@ -1465,5 +1465,22 @@
   "match.warmth": "Melegség",
   "match.tint": "Zöld – rózsaszín",
   "match.reset": "Eszköz visszaállítása",
-  "match.done": "Kész"
+  "match.done": "Kész",
+  "cooling.simple.auto": "Automatikus",
+  "cooling.simple.quiet": "Csendes",
+  "cooling.simple.balanced": "Kiegyensúlyozott",
+  "cooling.simple.strong": "Erős",
+  "cooling.simple.front": "Elöl",
+  "cooling.simple.back": "Hátul",
+  "cooling.simple.top": "Felül",
+  "cooling.simple.title": "Hogy hívják a ventilátoraidat?",
+  "cooling.simple.faster": "Pörgetés gyorsabban",
+  "cooling.simple.skip": "Ne vezérelje",
+  "cooling.simple.still": "Nem forognak",
+  "cooling.simple.all": "Összes ventilátor",
+  "cooling.simple.add": "Ventilátorok hozzáadása",
+  "cooling.simple.none": "Még egyik ventilátornak sincs neve.",
+  "cooling.simple.searching": "Ventilátorok keresése …",
+  "cooling.simple.testing": "A ventilátor tesztelése folyik. Erősítsd meg a Windows kérését.",
+  "cooling.simple.testFailed": "{name} nem reagált a tesztre, és a BIOS vezérli tovább."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "Sıcaklık",
   "match.tint": "Yeşil – pembe",
   "match.reset": "Bu aygıtı sıfırla",
-  "match.done": "Bitti"
+  "match.done": "Bitti",
+  "cooling.simple.auto": "Otomatik",
+  "cooling.simple.quiet": "Sessiz",
+  "cooling.simple.balanced": "Dengeli",
+  "cooling.simple.strong": "Güçlü",
+  "cooling.simple.front": "Ön",
+  "cooling.simple.back": "Arka",
+  "cooling.simple.top": "Üst",
+  "cooling.simple.title": "Fanlarının adları ne?",
+  "cooling.simple.faster": "Daha hızlı döndür",
+  "cooling.simple.skip": "Kontrol etme",
+  "cooling.simple.still": "Dönmüyor",
+  "cooling.simple.all": "Tüm fanlar",
+  "cooling.simple.add": "Fan ekle",
+  "cooling.simple.none": "Henüz adı olan fan yok.",
+  "cooling.simple.searching": "Fanlar aranıyor …",
+  "cooling.simple.testing": "Fan test ediliyor. Windows istemini onayla.",
+  "cooling.simple.testFailed": "{name} teste yanıt vermedi ve BIOS kontrolünde kalıyor."
 }

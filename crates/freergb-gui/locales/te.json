@@ -1465,5 +1465,22 @@
   "match.warmth": "వెచ్చదనం",
   "match.tint": "ఆకుపచ్చ – గులాబీ",
   "match.reset": "ఈ పరికరాన్ని రీసెట్ చేయండి",
-  "match.done": "పూర్తయింది"
+  "match.done": "పూర్తయింది",
+  "cooling.simple.auto": "స్వయంచాలకం",
+  "cooling.simple.quiet": "నిశ్శబ్దం",
+  "cooling.simple.balanced": "సమతుల్యం",
+  "cooling.simple.strong": "బలంగా",
+  "cooling.simple.front": "ముందు",
+  "cooling.simple.back": "వెనుక",
+  "cooling.simple.top": "పైన",
+  "cooling.simple.title": "మీ ఫ్యాన్ల పేర్లు ఏమిటి?",
+  "cooling.simple.faster": "వేగంగా తిప్పు",
+  "cooling.simple.skip": "నియంత్రించవద్దు",
+  "cooling.simple.still": "తిరగడం లేదు",
+  "cooling.simple.all": "అన్ని ఫ్యాన్లు",
+  "cooling.simple.add": "ఫ్యాన్లను జోడించు",
+  "cooling.simple.none": "ఇంకా ఏ ఫ్యాన్‌కూ పేరు లేదు.",
+  "cooling.simple.searching": "ఫ్యాన్ల కోసం వెతుకుతోంది …",
+  "cooling.simple.testing": "ఫ్యాన్‌ను పరీక్షిస్తోంది. Windows అభ్యర్థనను నిర్ధారించండి.",
+  "cooling.simple.testFailed": "{name} పరీక్షకు స్పందించలేదు, BIOS నియంత్రణలోనే ఉంటుంది."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "Joto",
   "match.tint": "Kijani – waridi",
   "match.reset": "Weka upya kifaa hiki",
-  "match.done": "Imekamilika"
+  "match.done": "Imekamilika",
+  "cooling.simple.auto": "Kiotomatiki",
+  "cooling.simple.quiet": "Kimya",
+  "cooling.simple.balanced": "Wastani",
+  "cooling.simple.strong": "Nguvu",
+  "cooling.simple.front": "Mbele",
+  "cooling.simple.back": "Nyuma",
+  "cooling.simple.top": "Juu",
+  "cooling.simple.title": "Feni zako zinaitwaje?",
+  "cooling.simple.faster": "Zungusha haraka zaidi",
+  "cooling.simple.skip": "Usidhibiti",
+  "cooling.simple.still": "Hazizunguki",
+  "cooling.simple.all": "Feni zote",
+  "cooling.simple.add": "Ongeza feni",
+  "cooling.simple.none": "Bado hakuna feni yenye jina.",
+  "cooling.simple.searching": "Inatafuta feni …",
+  "cooling.simple.testing": "Feni inajaribiwa. Thibitisha ombi la Windows.",
+  "cooling.simple.testFailed": "{name} haikuitikia jaribio na inabaki chini ya BIOS."
 }

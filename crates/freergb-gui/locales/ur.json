@@ -1465,5 +1465,22 @@
   "match.warmth": "گرمائش",
   "match.tint": "سبز – گلابی",
   "match.reset": "اس آلے کو ری سیٹ کریں",
-  "match.done": "ہو گیا"
+  "match.done": "ہو گیا",
+  "cooling.simple.auto": "خودکار",
+  "cooling.simple.quiet": "خاموش",
+  "cooling.simple.balanced": "متوازن",
+  "cooling.simple.strong": "تیز",
+  "cooling.simple.front": "سامنے",
+  "cooling.simple.back": "پیچھے",
+  "cooling.simple.top": "اوپر",
+  "cooling.simple.title": "آپ کے پنکھوں کے نام کیا ہیں؟",
+  "cooling.simple.faster": "تیز گھمائیں",
+  "cooling.simple.skip": "کنٹرول نہ کریں",
+  "cooling.simple.still": "نہیں گھوم رہے",
+  "cooling.simple.all": "تمام پنکھے",
+  "cooling.simple.add": "پنکھے شامل کریں",
+  "cooling.simple.none": "ابھی کسی پنکھے کا نام نہیں ہے۔",
+  "cooling.simple.searching": "پنکھے تلاش کیے جا رہے ہیں …",
+  "cooling.simple.testing": "پنکھے کی جانچ ہو رہی ہے۔ Windows کی درخواست کی تصدیق کریں۔",
+  "cooling.simple.testFailed": "{name} نے جانچ کا جواب نہیں دیا اور BIOS کے کنٹرول میں رہے گا۔"
 }

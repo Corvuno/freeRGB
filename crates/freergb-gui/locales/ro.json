@@ -1470,5 +1470,22 @@
   "match.warmth": "Căldură",
   "match.tint": "Verde – roz",
   "match.reset": "Resetează acest dispozitiv",
-  "match.done": "Gata"
+  "match.done": "Gata",
+  "cooling.simple.auto": "Automat",
+  "cooling.simple.quiet": "Silențios",
+  "cooling.simple.balanced": "Echilibrat",
+  "cooling.simple.strong": "Puternic",
+  "cooling.simple.front": "Față",
+  "cooling.simple.back": "Spate",
+  "cooling.simple.top": "Sus",
+  "cooling.simple.title": "Cum se numesc ventilatoarele tale?",
+  "cooling.simple.faster": "Rotește mai repede",
+  "cooling.simple.skip": "Nu controla",
+  "cooling.simple.still": "Stau pe loc",
+  "cooling.simple.all": "Toate ventilatoarele",
+  "cooling.simple.add": "Adaugă ventilatoare",
+  "cooling.simple.none": "Niciun ventilator nu are încă un nume.",
+  "cooling.simple.searching": "Se caută ventilatoare …",
+  "cooling.simple.testing": "Ventilatorul este testat. Confirmă solicitarea Windows.",
+  "cooling.simple.testFailed": "{name} nu a răspuns la test și rămâne controlat de BIOS."
 }

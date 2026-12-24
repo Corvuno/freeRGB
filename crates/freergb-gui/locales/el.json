@@ -1465,5 +1465,22 @@
   "match.warmth": "Θερμότητα",
   "match.tint": "Πράσινο – ροζ",
   "match.reset": "Επαναφορά αυτής της συσκευής",
-  "match.done": "Τέλος"
+  "match.done": "Τέλος",
+  "cooling.simple.auto": "Αυτόματα",
+  "cooling.simple.quiet": "Αθόρυβα",
+  "cooling.simple.balanced": "Ισορροπημένα",
+  "cooling.simple.strong": "Δυνατά",
+  "cooling.simple.front": "Μπροστά",
+  "cooling.simple.back": "Πίσω",
+  "cooling.simple.top": "Πάνω",
+  "cooling.simple.title": "Πώς λέγονται οι ανεμιστήρες σου;",
+  "cooling.simple.faster": "Πιο γρήγορη περιστροφή",
+  "cooling.simple.skip": "Χωρίς έλεγχο",
+  "cooling.simple.still": "Δεν γυρίζουν",
+  "cooling.simple.all": "Όλοι οι ανεμιστήρες",
+  "cooling.simple.add": "Προσθήκη ανεμιστήρων",
+  "cooling.simple.none": "Κανένας ανεμιστήρας δεν έχει όνομα ακόμη.",
+  "cooling.simple.searching": "Αναζήτηση ανεμιστήρων …",
+  "cooling.simple.testing": "Ο ανεμιστήρας δοκιμάζεται. Επιβεβαίωσε το μήνυμα των Windows.",
+  "cooling.simple.testFailed": "Ο ανεμιστήρας {name} δεν ανταποκρίθηκε στη δοκιμή και μένει στο BIOS."
 }

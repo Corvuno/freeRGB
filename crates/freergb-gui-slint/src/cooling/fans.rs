@@ -70,7 +70,7 @@ pub fn state_label(state: &str) -> String {
 }
 
 /// `(sensor id, label)` of every hwmon temperature.
-fn temperatures(view: &Value) -> Vec<(String, String)> {
+pub fn temperatures(view: &Value) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for chip in items(&view["chips"]) {
         for temp in items(&chip["temps"]) {

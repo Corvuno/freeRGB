@@ -1465,5 +1465,22 @@
   "match.warmth": "Lämpö",
   "match.tint": "Vihreä – pinkki",
   "match.reset": "Palauta tämä laite",
-  "match.done": "Valmis"
+  "match.done": "Valmis",
+  "cooling.simple.auto": "Automaattinen",
+  "cooling.simple.quiet": "Hiljainen",
+  "cooling.simple.balanced": "Tasapainoinen",
+  "cooling.simple.strong": "Voimakas",
+  "cooling.simple.front": "Edessä",
+  "cooling.simple.back": "Takana",
+  "cooling.simple.top": "Ylhäällä",
+  "cooling.simple.title": "Mitkä ovat tuulettimiesi nimet?",
+  "cooling.simple.faster": "Pyöritä nopeammin",
+  "cooling.simple.skip": "Älä ohjaa",
+  "cooling.simple.still": "Eivät pyöri",
+  "cooling.simple.all": "Kaikki tuulettimet",
+  "cooling.simple.add": "Lisää tuulettimia",
+  "cooling.simple.none": "Yhtään tuuletinta ei ole vielä nimetty.",
+  "cooling.simple.searching": "Etsitään tuulettimia …",
+  "cooling.simple.testing": "Tuuletinta testataan. Vahvista Windowsin kehote.",
+  "cooling.simple.testFailed": "{name} ei reagoinut testiin ja jää BIOSin ohjaukseen."
 }

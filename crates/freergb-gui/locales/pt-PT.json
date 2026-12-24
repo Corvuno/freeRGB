@@ -1470,5 +1470,22 @@
   "match.warmth": "Temperatura",
   "match.tint": "Verde – rosa",
   "match.reset": "Repor este dispositivo",
-  "match.done": "Concluído"
+  "match.done": "Concluído",
+  "cooling.simple.auto": "Automático",
+  "cooling.simple.quiet": "Silencioso",
+  "cooling.simple.balanced": "Equilibrado",
+  "cooling.simple.strong": "Forte",
+  "cooling.simple.front": "Frente",
+  "cooling.simple.back": "Trás",
+  "cooling.simple.top": "Topo",
+  "cooling.simple.title": "Como se chamam as tuas ventoinhas?",
+  "cooling.simple.faster": "Rodar mais depressa",
+  "cooling.simple.skip": "Não controlar",
+  "cooling.simple.still": "Paradas",
+  "cooling.simple.all": "Todas as ventoinhas",
+  "cooling.simple.add": "Adicionar ventoinhas",
+  "cooling.simple.none": "Ainda nenhuma ventoinha tem nome.",
+  "cooling.simple.searching": "A procurar ventoinhas …",
+  "cooling.simple.testing": "A testar a ventoinha. Confirma o pedido do Windows.",
+  "cooling.simple.testFailed": "{name} não respondeu ao teste e continua sob controlo da BIOS."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "Warmte",
   "match.tint": "Groen – roze",
   "match.reset": "Dit apparaat herstellen",
-  "match.done": "Klaar"
+  "match.done": "Klaar",
+  "cooling.simple.auto": "Automatisch",
+  "cooling.simple.quiet": "Stil",
+  "cooling.simple.balanced": "Gebalanceerd",
+  "cooling.simple.strong": "Krachtig",
+  "cooling.simple.front": "Voor",
+  "cooling.simple.back": "Achter",
+  "cooling.simple.top": "Boven",
+  "cooling.simple.title": "Hoe heten je ventilatoren?",
+  "cooling.simple.faster": "Sneller draaien",
+  "cooling.simple.skip": "Niet regelen",
+  "cooling.simple.still": "Staan stil",
+  "cooling.simple.all": "Alle ventilatoren",
+  "cooling.simple.add": "Ventilatoren toevoegen",
+  "cooling.simple.none": "Nog geen ventilatoren met een naam.",
+  "cooling.simple.searching": "Ventilatoren zoeken …",
+  "cooling.simple.testing": "De ventilator wordt getest. Bevestig de vraag van Windows.",
+  "cooling.simple.testFailed": "{name} reageerde niet op de test en blijft bij het BIOS."
 }

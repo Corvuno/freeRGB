@@ -151,6 +151,7 @@ pub const ALLOWED: &[&str] = &[
     "cooling.hwmon.get",
     "cooling.hwmon.set",
     "cooling.hwmon.release",
+    "cooling.hwmon.identify",
     "macros.device_keys.get",
     "macros.device_keys.save",
     "macros.device_keys.enable",

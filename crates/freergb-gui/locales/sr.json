@@ -1470,5 +1470,22 @@
   "match.warmth": "Топлина",
   "match.tint": "Зелена – розе",
   "match.reset": "Ресетуј овај уређај",
-  "match.done": "Готово"
+  "match.done": "Готово",
+  "cooling.simple.auto": "Аутоматски",
+  "cooling.simple.quiet": "Тихо",
+  "cooling.simple.balanced": "Уравнотежено",
+  "cooling.simple.strong": "Снажно",
+  "cooling.simple.front": "Напред",
+  "cooling.simple.back": "Позади",
+  "cooling.simple.top": "Горе",
+  "cooling.simple.title": "Како се зову твоји вентилатори?",
+  "cooling.simple.faster": "Заврти брже",
+  "cooling.simple.skip": "Не управљај",
+  "cooling.simple.still": "Не окрећу се",
+  "cooling.simple.all": "Сви вентилатори",
+  "cooling.simple.add": "Додај вентилаторе",
+  "cooling.simple.none": "Још ниједан вентилатор нема име.",
+  "cooling.simple.searching": "Тражење вентилатора …",
+  "cooling.simple.testing": "Вентилатор се тестира. Потврди Windows упит.",
+  "cooling.simple.testFailed": "{name} није реаговао на тест и остаје под контролом BIOS-а."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "ความอุ่น",
   "match.tint": "เขียว – ชมพู",
   "match.reset": "รีเซ็ตอุปกรณ์นี้",
-  "match.done": "เสร็จสิ้น"
+  "match.done": "เสร็จสิ้น",
+  "cooling.simple.auto": "อัตโนมัติ",
+  "cooling.simple.quiet": "เงียบ",
+  "cooling.simple.balanced": "สมดุล",
+  "cooling.simple.strong": "แรง",
+  "cooling.simple.front": "ด้านหน้า",
+  "cooling.simple.back": "ด้านหลัง",
+  "cooling.simple.top": "ด้านบน",
+  "cooling.simple.title": "พัดลมของคุณชื่ออะไร",
+  "cooling.simple.faster": "หมุนเร็วขึ้น",
+  "cooling.simple.skip": "ไม่ควบคุม",
+  "cooling.simple.still": "ไม่หมุน",
+  "cooling.simple.all": "พัดลมทั้งหมด",
+  "cooling.simple.add": "เพิ่มพัดลม",
+  "cooling.simple.none": "ยังไม่มีพัดลมที่ตั้งชื่อ",
+  "cooling.simple.searching": "กำลังค้นหาพัดลม …",
+  "cooling.simple.testing": "กำลังทดสอบพัดลม โปรดยืนยันข้อความของ Windows",
+  "cooling.simple.testFailed": "{name} ไม่ตอบสนองต่อการทดสอบและยังคงให้ BIOS ควบคุม"
 }

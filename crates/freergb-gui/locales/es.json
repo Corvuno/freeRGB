@@ -1470,5 +1470,22 @@
   "match.warmth": "Calidez",
   "match.tint": "Verde – rosa",
   "match.reset": "Restablecer este dispositivo",
-  "match.done": "Listo"
+  "match.done": "Listo",
+  "cooling.simple.auto": "Automático",
+  "cooling.simple.quiet": "Silencioso",
+  "cooling.simple.balanced": "Equilibrado",
+  "cooling.simple.strong": "Fuerte",
+  "cooling.simple.front": "Delante",
+  "cooling.simple.back": "Detrás",
+  "cooling.simple.top": "Arriba",
+  "cooling.simple.title": "¿Cómo se llaman tus ventiladores?",
+  "cooling.simple.faster": "Girar más rápido",
+  "cooling.simple.skip": "No controlar",
+  "cooling.simple.still": "Parados",
+  "cooling.simple.all": "Todos los ventiladores",
+  "cooling.simple.add": "Añadir ventiladores",
+  "cooling.simple.none": "Todavía no hay ventiladores con nombre.",
+  "cooling.simple.searching": "Buscando ventiladores …",
+  "cooling.simple.testing": "Probando el ventilador. Confirma el aviso de Windows.",
+  "cooling.simple.testFailed": "{name} no respondió a la prueba y sigue bajo el control de la BIOS."
 }

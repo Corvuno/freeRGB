@@ -1465,5 +1465,22 @@
   "match.warmth": "Kehangatan",
   "match.tint": "Hijau – merah jambu",
   "match.reset": "Tetapkan semula peranti ini",
-  "match.done": "Selesai"
+  "match.done": "Selesai",
+  "cooling.simple.auto": "Automatik",
+  "cooling.simple.quiet": "Senyap",
+  "cooling.simple.balanced": "Seimbang",
+  "cooling.simple.strong": "Kuat",
+  "cooling.simple.front": "Depan",
+  "cooling.simple.back": "Belakang",
+  "cooling.simple.top": "Atas",
+  "cooling.simple.title": "Apakah nama kipas anda?",
+  "cooling.simple.faster": "Pusing lebih laju",
+  "cooling.simple.skip": "Jangan kawal",
+  "cooling.simple.still": "Tidak berpusing",
+  "cooling.simple.all": "Semua kipas",
+  "cooling.simple.add": "Tambah kipas",
+  "cooling.simple.none": "Belum ada kipas yang dinamakan.",
+  "cooling.simple.searching": "Mencari kipas …",
+  "cooling.simple.testing": "Kipas sedang diuji. Sahkan permintaan Windows.",
+  "cooling.simple.testFailed": "{name} tidak bertindak balas terhadap ujian dan kekal dikawal BIOS."
 }

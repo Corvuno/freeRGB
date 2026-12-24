@@ -147,3 +147,11 @@
     motherboard fan with its speed, and otherwise says why there is none and offers to
     set it up. Pairing a control with a speed of the same name is a display, not a
     confirmed mapping; pump and floor rules are unchanged. See SETUP_WIZARD.md.
+29. **Fans get names first (2026-12-24).** Testers could not use the Cooling page. The
+    owner decided that the first start asks for the name of every detected fan and that
+    only named fans are shown for control. Added to that: "Don't control" is a valid
+    answer, a header where nothing turns needs none, and a fan that freeRGB controls is
+    never hidden. The ready-made curves stay at or above the 40 % floor. Names are the
+    channel bindings, now also for Linux headers. On Windows, one permission covers all
+    fans of a change; fans on unverified chips are tested once before. See
+    SETUP_WIZARD.md.

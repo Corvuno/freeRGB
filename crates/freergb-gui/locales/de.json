@@ -1465,5 +1465,22 @@
   "match.warmth": "Wärme",
   "match.tint": "Grün – Pink",
   "match.reset": "Für dieses Gerät zurücksetzen",
-  "match.done": "Fertig"
+  "match.done": "Fertig",
+  "cooling.simple.auto": "Automatisch",
+  "cooling.simple.quiet": "Leise",
+  "cooling.simple.balanced": "Ausgewogen",
+  "cooling.simple.strong": "Stark",
+  "cooling.simple.front": "Vorne",
+  "cooling.simple.back": "Hinten",
+  "cooling.simple.top": "Oben",
+  "cooling.simple.title": "Wie heißen deine Lüfter?",
+  "cooling.simple.faster": "Schneller drehen",
+  "cooling.simple.skip": "Nicht steuern",
+  "cooling.simple.still": "Stehen still",
+  "cooling.simple.all": "Alle Lüfter",
+  "cooling.simple.add": "Lüfter hinzufügen",
+  "cooling.simple.none": "Noch kein Lüfter benannt.",
+  "cooling.simple.searching": "Lüfter werden gesucht …",
+  "cooling.simple.testing": "Der Lüfter wird getestet. Bestätige die Windows-Abfrage.",
+  "cooling.simple.testFailed": "{name} hat auf den Test nicht reagiert und bleibt beim BIOS."
 }

@@ -1465,5 +1465,22 @@
   "match.warmth": "色温度",
   "match.tint": "緑 – ピンク",
   "match.reset": "このデバイスを元に戻す",
-  "match.done": "完了"
+  "match.done": "完了",
+  "cooling.simple.auto": "自動",
+  "cooling.simple.quiet": "静か",
+  "cooling.simple.balanced": "バランス",
+  "cooling.simple.strong": "強力",
+  "cooling.simple.front": "前面",
+  "cooling.simple.back": "背面",
+  "cooling.simple.top": "上部",
+  "cooling.simple.title": "ファンの名前は?",
+  "cooling.simple.faster": "速く回す",
+  "cooling.simple.skip": "制御しない",
+  "cooling.simple.still": "停止中",
+  "cooling.simple.all": "すべてのファン",
+  "cooling.simple.add": "ファンを追加",
+  "cooling.simple.none": "まだ名前の付いたファンはありません。",
+  "cooling.simple.searching": "ファンを検索中 …",
+  "cooling.simple.testing": "ファンをテストしています。Windows の確認画面で許可してください。",
+  "cooling.simple.testFailed": "{name} はテストに反応しなかったため、BIOS の制御のままです。"
 }

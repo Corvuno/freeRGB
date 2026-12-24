@@ -1465,5 +1465,22 @@
   "match.warmth": "색온도",
   "match.tint": "녹색 – 분홍",
   "match.reset": "이 장치 초기화",
-  "match.done": "완료"
+  "match.done": "완료",
+  "cooling.simple.auto": "자동",
+  "cooling.simple.quiet": "조용함",
+  "cooling.simple.balanced": "균형",
+  "cooling.simple.strong": "강함",
+  "cooling.simple.front": "앞",
+  "cooling.simple.back": "뒤",
+  "cooling.simple.top": "위",
+  "cooling.simple.title": "팬 이름이 무엇인가요?",
+  "cooling.simple.faster": "더 빨리 돌리기",
+  "cooling.simple.skip": "제어 안 함",
+  "cooling.simple.still": "멈춰 있음",
+  "cooling.simple.all": "모든 팬",
+  "cooling.simple.add": "팬 추가",
+  "cooling.simple.none": "아직 이름을 붙인 팬이 없습니다.",
+  "cooling.simple.searching": "팬을 찾는 중 …",
+  "cooling.simple.testing": "팬을 테스트하는 중입니다. Windows 확인 창을 승인하세요.",
+  "cooling.simple.testFailed": "{name}이(가) 테스트에 반응하지 않아 BIOS가 계속 제어합니다."
 }

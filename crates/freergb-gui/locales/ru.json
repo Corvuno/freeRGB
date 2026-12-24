@@ -1475,5 +1475,22 @@
   "match.warmth": "Теплота",
   "match.tint": "Зелёный – розовый",
   "match.reset": "Сбросить это устройство",
-  "match.done": "Готово"
+  "match.done": "Готово",
+  "cooling.simple.auto": "Автоматически",
+  "cooling.simple.quiet": "Тихо",
+  "cooling.simple.balanced": "Сбалансированно",
+  "cooling.simple.strong": "Сильно",
+  "cooling.simple.front": "Спереди",
+  "cooling.simple.back": "Сзади",
+  "cooling.simple.top": "Сверху",
+  "cooling.simple.title": "Как называются ваши вентиляторы?",
+  "cooling.simple.faster": "Вращать быстрее",
+  "cooling.simple.skip": "Не управлять",
+  "cooling.simple.still": "Не вращаются",
+  "cooling.simple.all": "Все вентиляторы",
+  "cooling.simple.add": "Добавить вентиляторы",
+  "cooling.simple.none": "Пока ни у одного вентилятора нет имени.",
+  "cooling.simple.searching": "Поиск вентиляторов …",
+  "cooling.simple.testing": "Вентилятор проверяется. Подтвердите запрос Windows.",
+  "cooling.simple.testFailed": "{name} не отреагировал на проверку и остаётся под управлением BIOS."
 }

@@ -1475,5 +1475,22 @@
   "match.warmth": "Šiluma",
   "match.tint": "Žalia – rožinė",
   "match.reset": "Atkurti šį įrenginį",
-  "match.done": "Atlikta"
+  "match.done": "Atlikta",
+  "cooling.simple.auto": "Automatinis",
+  "cooling.simple.quiet": "Tylus",
+  "cooling.simple.balanced": "Subalansuotas",
+  "cooling.simple.strong": "Stiprus",
+  "cooling.simple.front": "Priekyje",
+  "cooling.simple.back": "Gale",
+  "cooling.simple.top": "Viršuje",
+  "cooling.simple.title": "Kaip vadinasi tavo ventiliatoriai?",
+  "cooling.simple.faster": "Sukti greičiau",
+  "cooling.simple.skip": "Nevaldyti",
+  "cooling.simple.still": "Nesisuka",
+  "cooling.simple.all": "Visi ventiliatoriai",
+  "cooling.simple.add": "Pridėti ventiliatorių",
+  "cooling.simple.none": "Dar nė vienas ventiliatorius neturi pavadinimo.",
+  "cooling.simple.searching": "Ieškoma ventiliatorių …",
+  "cooling.simple.testing": "Ventiliatorius tikrinamas. Patvirtink „Windows“ užklausą.",
+  "cooling.simple.testFailed": "{name} nesureagavo į bandymą ir lieka valdomas BIOS."
 }

@@ -1470,5 +1470,22 @@
   "match.warmth": "Calore",
   "match.tint": "Verde – rosa",
   "match.reset": "Ripristina questo dispositivo",
-  "match.done": "Fine"
+  "match.done": "Fine",
+  "cooling.simple.auto": "Automatico",
+  "cooling.simple.quiet": "Silenzioso",
+  "cooling.simple.balanced": "Bilanciato",
+  "cooling.simple.strong": "Forte",
+  "cooling.simple.front": "Davanti",
+  "cooling.simple.back": "Dietro",
+  "cooling.simple.top": "Sopra",
+  "cooling.simple.title": "Come si chiamano le tue ventole?",
+  "cooling.simple.faster": "Gira più veloce",
+  "cooling.simple.skip": "Non controllare",
+  "cooling.simple.still": "Ferme",
+  "cooling.simple.all": "Tutte le ventole",
+  "cooling.simple.add": "Aggiungi ventole",
+  "cooling.simple.none": "Nessuna ventola ha ancora un nome.",
+  "cooling.simple.searching": "Ricerca delle ventole …",
+  "cooling.simple.testing": "Test della ventola in corso. Conferma la richiesta di Windows.",
+  "cooling.simple.testFailed": "{name} non ha risposto al test e resta gestita dal BIOS."
 }

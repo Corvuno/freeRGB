@@ -370,7 +370,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     let unnamed = state.name.is_none();
     g.set_curve_ok(connected(ctx) && ctx.slice("curves").is_object() && curve.validate().is_ok());
     let problem = curve.validate().err().map(|e| explain(&e)).or_else(|| {
-        unnamed
+        (unnamed && state.fan.is_none())
             .then(|| name_problem(&state.new_name, &curves))
             .flatten()
     });
@@ -416,11 +416,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     g.set_saved_index(state.name.as_ref().map_or(-1, |n| index_of(&names, n)));
     g.set_saved_names(keep_list(Some(g.get_saved_names()), names));
 
-    let temperatures: Vec<_> = state
-        .sensors
-        .iter()
-        .filter(|s| s.is_temperature())
-        .collect();
+    let temperatures = offered(state);
     let names = temperatures
         .iter()
         .map(|s| {
@@ -464,6 +460,26 @@ fn round_off(curve: &mut FanCurve) {
     if curve.interpolation == CurveInterpolation::Linear {
         curve.interpolation = CurveInterpolation::Smooth;
     }
+}
+
+/// Temperatures the curve can follow. For one fan only those its controller
+/// can read, otherwise all, because they just move the marker.
+pub fn offered(state: &State) -> Vec<&Sensor> {
+    state
+        .sensors
+        .iter()
+        .filter(|s| s.is_temperature())
+        .filter(|s| match &state.fan {
+            None => true,
+            Some(fan) if fan.kernel() => s.device_id.starts_with(super::named::KERNEL),
+            Some(_) => {
+                s.device_id.starts_with(super::named::SERVICE)
+                    && ["/lpc/", "/amdcpu/", "/intelcpu/", "/gpu-"]
+                        .iter()
+                        .any(|kind| s.id.starts_with(kind))
+            }
+        })
+        .collect()
 }
 
 /// Loads a saved curve, or the default one as a new curve.
@@ -669,12 +685,9 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_set_source(move |index| {
         let mut s = s.borrow_mut();
-        s.source = s
-            .sensors
-            .iter()
-            .filter(|x| x.is_temperature())
-            .nth(index.max(0) as usize)
-            .map(Sensor::key)
+        s.source = offered(&s)
+            .get(index.max(0) as usize)
+            .map(|sensor| sensor.key())
             .unwrap_or_default();
         show(&c, &mut s);
     });
@@ -716,7 +729,13 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_new_curve(move || switch(&c, &s, None));
     let (c, s) = (ctx.clone(), shared.clone());
-    g.on_save_curve(move || save(&c, &s));
+    g.on_save_curve(move || {
+        if s.borrow().fan.is_some() {
+            super::simple::save_curve(&c, &s.borrow(), &s);
+        } else {
+            save(&c, &s);
+        }
+    });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_delete_curve(move || {
         let mut s = s.borrow_mut();

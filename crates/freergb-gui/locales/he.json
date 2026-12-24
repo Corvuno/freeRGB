@@ -1470,5 +1470,22 @@
   "match.warmth": "חמימות",
   "match.tint": "ירוק – ורוד",
   "match.reset": "איפוס התקן זה",
-  "match.done": "סיום"
+  "match.done": "סיום",
+  "cooling.simple.auto": "אוטומטי",
+  "cooling.simple.quiet": "שקט",
+  "cooling.simple.balanced": "מאוזן",
+  "cooling.simple.strong": "חזק",
+  "cooling.simple.front": "קדמי",
+  "cooling.simple.back": "אחורי",
+  "cooling.simple.top": "עליון",
+  "cooling.simple.title": "מה שמות המאווררים שלך?",
+  "cooling.simple.faster": "סיבוב מהיר יותר",
+  "cooling.simple.skip": "ללא שליטה",
+  "cooling.simple.still": "לא מסתובבים",
+  "cooling.simple.all": "כל המאווררים",
+  "cooling.simple.add": "הוספת מאווררים",
+  "cooling.simple.none": "עדיין אין מאווררים עם שם.",
+  "cooling.simple.searching": "מחפש מאווררים …",
+  "cooling.simple.testing": "המאוורר בבדיקה. יש לאשר את הבקשה של Windows.",
+  "cooling.simple.testFailed": "{name} לא הגיב לבדיקה ונשאר בשליטת ה-BIOS."
 }

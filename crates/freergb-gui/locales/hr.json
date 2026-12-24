@@ -1470,5 +1470,22 @@
   "match.warmth": "Toplina",
   "match.tint": "Zelena – ružičasta",
   "match.reset": "Poništi za ovaj uređaj",
-  "match.done": "Gotovo"
+  "match.done": "Gotovo",
+  "cooling.simple.auto": "Automatski",
+  "cooling.simple.quiet": "Tiho",
+  "cooling.simple.balanced": "Uravnoteženo",
+  "cooling.simple.strong": "Snažno",
+  "cooling.simple.front": "Naprijed",
+  "cooling.simple.back": "Straga",
+  "cooling.simple.top": "Gore",
+  "cooling.simple.title": "Kako se zovu tvoji ventilatori?",
+  "cooling.simple.faster": "Zavrti brže",
+  "cooling.simple.skip": "Ne upravljaj",
+  "cooling.simple.still": "Ne vrte se",
+  "cooling.simple.all": "Svi ventilatori",
+  "cooling.simple.add": "Dodaj ventilatore",
+  "cooling.simple.none": "Još nijedan ventilator nema ime.",
+  "cooling.simple.searching": "Traženje ventilatora …",
+  "cooling.simple.testing": "Ventilator se testira. Potvrdi upit sustava Windows.",
+  "cooling.simple.testFailed": "{name} nije reagirao na test i ostaje pod kontrolom BIOS-a."
 }

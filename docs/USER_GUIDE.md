@@ -119,10 +119,12 @@ gated. Read this before enabling it.
 - Fan control is opt-in. Windows motherboard access uses an optional protected
   component and a separate safety acknowledgement; nothing changes fan speeds
   until you complete guided setup.
-- The guided setup identifies each channel: it briefly runs a channel at a known
-  speed so you can confirm which physical fan it is, pairs it with its
-  tachometer, and then proposes a curve. Do this with the case open or the
-  fans visible, and one channel at a time.
+- The first start asks for the name of every fan. "Spin faster" briefly runs one at
+  full speed, so you can hear or see which one it is. Mark pumps as pumps. Choose
+  "Don't control" for a fan the BIOS should keep.
+- The Cooling page shows only the named fans. "Automatic" leaves a fan to the BIOS;
+  quiet, balanced and strong are ready-made curves; "Custom curve" opens the editor.
+  The pencil changes a name, the wrench opens every other setting.
 - Always keep a safety margin. Set a **minimum output** that keeps every fan
   spinning, use a sensor that really reflects the heat source, and keep the
   **critical-temperature fallback** enabled: if the sensor goes missing, goes

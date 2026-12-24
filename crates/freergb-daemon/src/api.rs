@@ -2,6 +2,7 @@
 //! tested without sockets. Method reference: `docs/LOCAL_API.md`.
 
 use crate::{lock, SharedEngine};
+use freergb_control::channels::ChannelRole;
 use freergb_core::Rgb;
 use freergb_effects::EffectSpec;
 use serde_json::{json, Value};
@@ -18,6 +19,13 @@ pub struct Reply {
     pub shutdown: bool,
     /// Set after `events.subscribe`: the connection now only carries events.
     pub subscription: Option<crate::events::Subscription>,
+}
+
+/// Motherboard channels of both systems, the ones the user can name.
+fn board_channels(engine: &crate::engine::Engine) -> Vec<crate::mainboard::Channel> {
+    let mut channels = engine.mainboard.channels();
+    channels.extend(engine.hwmon.channels());
+    channels
 }
 
 fn error(id: Value, code: i64, msg: impl Into<String>) -> Value {
@@ -586,15 +594,30 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         "cooling.hwmon.get" => Ok(lock(engine).hwmon.view()),
         "cooling.hwmon.set" => serde_json::from_value::<crate::hwmon::Assignment>(params.clone())
             .map_err(invalid_params)
-            .and_then(|assignment| {
+            .and_then(|mut assignment| {
                 let engine = lock(engine);
                 engine
                     .onboarding
                     .require_safety()
                     .map_err(|e| (-32006, e))?;
+                // What the user named a pump is one, whatever the request says.
+                assignment.pump |= engine.channel_bindings.role(&assignment.channel_id)
+                    == Some(ChannelRole::Pump);
                 engine
                     .hwmon
                     .assign(assignment)
+                    .map(|()| json!(true))
+                    .map_err(|e| (-32006, e))
+            }),
+        "cooling.hwmon.identify" => params["channel_id"]
+            .as_str()
+            .ok_or_else(|| invalid_params("channel_id required"))
+            .and_then(|channel| {
+                let engine = lock(engine);
+                engine
+                    .onboarding
+                    .require_safety()
+                    .and_then(|()| engine.hwmon.identify(channel))
                     .map(|()| json!(true))
                     .map_err(|e| (-32006, e))
             }),
@@ -1034,16 +1057,23 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             }),
         "cooling.bindings.get" => {
             let engine = lock(engine);
-            Ok(engine.channel_bindings.view(&engine.mainboard.channels()))
+            Ok(engine.channel_bindings.view(&board_channels(&engine)))
         }
         "cooling.bindings.save" => serde_json::from_value(params["config"].clone())
             .map_err(invalid_params)
             .and_then(|config| {
                 let mut engine = lock(engine);
-                let channels = engine.mainboard.channels();
+                let channels = board_channels(&engine);
                 engine
                     .channel_bindings
                     .save(config, &channels)
+                    .and_then(|()| {
+                        let bindings = &engine.channel_bindings;
+                        engine
+                            .hwmon
+                            .protect_pumps(|id| bindings.role(id) == Some(ChannelRole::Pump))
+                            .map_err(crate::channel_bindings::SaveError::Io)
+                    })
                     .map(|()| json!(true))
                     .map_err(|e| match e {
                         crate::channel_bindings::SaveError::Invalid(message) => {

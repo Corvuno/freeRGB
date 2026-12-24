@@ -31,6 +31,18 @@ udevadm control --reload-rules
 udevadm trigger --subsystem-match=hidraw
 udevadm settle --timeout=5 || true";
 
+/// Also runs as root when the kernel keeps fans closed. The rules hand them to
+/// a group, which counts from the next login; until then the user owns them.
+const FANS: &str = "
+getent group freergb >/dev/null || groupadd -r freergb
+user=$(id -nu \"$PKEXEC_UID\")
+usermod -aG freergb \"$user\"
+udevadm trigger --action=add --subsystem-match=hwmon
+udevadm settle --timeout=5 || true
+for file in /sys/class/hwmon/hwmon*/pwm[0-9]*; do
+  if [ \"$(stat -c %G \"$file\" 2>/dev/null)\" = freergb ]; then chown \"$PKEXEC_UID\" \"$file\" || true; fi
+done";
+
 /// Whether the rules cover a device, by lower-case hex vendor and product.
 fn covered(vendor: &str, product: &str) -> bool {
     let vendor = format!("ATTRS{{idVendor}}==\"{vendor}\"");
@@ -39,6 +51,20 @@ fn covered(vendor: &str, product: &str) -> bool {
         .filter(|line| line.starts_with("SUBSYSTEM==\"hidraw\"") && line.contains(&vendor))
         .filter_map(|line| line.split("ATTRS{idProduct}==\"").nth(1)?.split('"').next())
         .any(|products| products.split('|').any(|p| p == product))
+}
+
+/// Whether the rules open the fans of a hwmon chip, by its driver name.
+pub fn covers_fans(chip: &str) -> bool {
+    RULES
+        .split("SUBSYSTEM==\"hwmon\", ATTR{name}==\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .is_some_and(|names| {
+            names.split('|').any(|name| match name.strip_suffix('*') {
+                Some(start) => chip.starts_with(start),
+                None => chip == name,
+            })
+        })
 }
 
 /// Name of a supported device from the kernel's `uevent` text.
@@ -88,9 +114,18 @@ fn check(ctx: &Ctx) {
     let ui = ctx.ui();
     let g = ui.global::<Access>();
     g.set_devices(names.join(", ").into());
+    let fans = !g.get_fans().is_empty();
+    g.set_rules(
+        if fans {
+            format!("{RULES}\n{}", FANS.trim_start())
+        } else {
+            RULES.into()
+        }
+        .into(),
+    );
     if names.is_empty() {
         // Granted meanwhile, for example by hand.
-        if !g.get_busy() {
+        if !fans && !g.get_busy() {
             g.set_open(false);
         }
     } else if !g.get_asked() && !ui.global::<Onboarding>().get_active() {
@@ -100,9 +135,14 @@ fn check(ctx: &Ctx) {
 }
 
 /// `Ok(false)` means that the user closed the password prompt.
-fn install() -> Result<bool, String> {
+fn install(fans: bool) -> Result<bool, String> {
+    let script = if fans {
+        format!("{INSTALL}{FANS}")
+    } else {
+        INSTALL.to_owned()
+    };
     let mut child = Command::new("pkexec")
-        .args(["/bin/sh", "-c", INSTALL])
+        .args(["/bin/sh", "-c", &script])
         // An AppImage's libraries are not for system programs.
         .env_remove("LD_LIBRARY_PATH")
         .stdin(Stdio::piped())
@@ -136,6 +176,7 @@ pub fn init(ctx: &Ctx) {
     }
     let ui = ctx.ui();
     let g = ui.global::<Access>();
+    g.set_available(true);
     g.set_path(TARGET.into());
     g.set_rules(RULES.into());
     let c = ctx.clone();
@@ -151,8 +192,9 @@ pub fn init(ctx: &Ctx) {
         let g = ui.global::<Access>();
         g.set_busy(true);
         g.set_problem("".into());
-        std::thread::spawn(|| {
-            let result = install();
+        let fans = !g.get_fans().is_empty();
+        std::thread::spawn(move || {
+            let result = install(fans);
             on_ui(move |ctx| {
                 let ui = ctx.ui();
                 let g = ui.global::<Access>();
@@ -185,6 +227,12 @@ mod tests {
         assert!(covered("3061", "4701"), "from a module list");
         assert!(!covered("1b1c", "ffff"));
         assert!(!covered("046a", "1bfd"), "the vendor counts too");
+    }
+
+    #[test]
+    fn fans_of_board_chips_are_covered_but_not_graphics_cards() {
+        assert!(covers_fans("nct6799") && covers_fans("thinkpad"));
+        assert!(!covers_fans("amdgpu") && !covers_fans("thinkpad2"));
     }
 
     #[test]

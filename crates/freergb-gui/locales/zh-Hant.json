@@ -1465,5 +1465,22 @@
   "match.warmth": "冷暖",
   "match.tint": "綠 – 粉",
   "match.reset": "重設此裝置",
-  "match.done": "完成"
+  "match.done": "完成",
+  "cooling.simple.auto": "自動",
+  "cooling.simple.quiet": "安靜",
+  "cooling.simple.balanced": "平衡",
+  "cooling.simple.strong": "強力",
+  "cooling.simple.front": "前方",
+  "cooling.simple.back": "後方",
+  "cooling.simple.top": "上方",
+  "cooling.simple.title": "你的風扇叫什麼？",
+  "cooling.simple.faster": "加速轉動",
+  "cooling.simple.skip": "不控制",
+  "cooling.simple.still": "未轉動",
+  "cooling.simple.all": "所有風扇",
+  "cooling.simple.add": "新增風扇",
+  "cooling.simple.none": "還沒有命名的風扇。",
+  "cooling.simple.searching": "正在尋找風扇 …",
+  "cooling.simple.testing": "正在測試風扇。請確認 Windows 提示。",
+  "cooling.simple.testFailed": "{name} 對測試沒有反應，仍由 BIOS 控制。"
 }

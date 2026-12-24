@@ -4,6 +4,8 @@ import { Icons } from "@freergb/icons.slint";
 import { Icon, IconMark, Txt, Muted, Button, ButtonVariant, Card, Scroll, FocusRing, Banner, Tone, Progress, Badge, TipSpot } from "@freergb/kit.slint";
 import { Devices, KindIcon, Kinds } from "devices.slint";
 import { EffectTile, Lighting, TileGrid } from "lighting.slint";
+import { Cooling, SafetyDialog } from "cooling.slint";
+import { FanList, FanNaming } from "cooling_simple.slint";
 import { Access, AccessBanner, OfflinePage } from "service.slint";
 
 export enum SetupState { new, working, ready, failed }
@@ -24,7 +26,7 @@ export global Onboarding {
     in-out property <bool> known;
     // It may still be starting, or looking for devices for the first time.
     in-out property <bool> waiting;
-    // 0 devices, 1 light test, 2 effect
+    // 0 devices, 1 light test, 2 effect, 3 fans
     in-out property <int> step;
 
     in property <[WizardDevice]> devices;
@@ -206,7 +208,7 @@ component DevicesStep inherits VerticalLayout {
         }
         if !root.installing && !Onboarding.working: Button {
             variant: primary;
-            text: Onboarding.devices.length == 0 ? Tr.t("onboarding.summary.open") : Tr.t("onboarding.continue");
+            text: Tr.t("onboarding.continue");
             clicked => { Onboarding.next(); }
         }
     }
@@ -263,7 +265,21 @@ component EffectStep inherits VerticalLayout {
         TileGrid { tiles: Onboarding.effects; picked(name) => { Lighting.select-effect(name); } }
     }
     Footer {
-        Button { variant: primary; text: Tr.t("onboarding.summary.open"); clicked => { Onboarding.next(); } }
+        Button { variant: primary; text: Tr.t("onboarding.continue"); clicked => { Onboarding.next(); } }
+    }
+}
+
+component FansStep inherits VerticalLayout {
+    Scroll {
+        pad: max(28px, (self.width - 640px) / 2);
+        pad-top: 28px;
+        vertical-stretch: 1;
+        Title { text: FanList.any ? Tr.t("cooling.simple.title") : Tr.t("cooling.fanOverview.fans"); }
+        FanNaming { }
+    }
+    Footer {
+        if FanList.moving.length > 0: Muted { text: FanList.answered + " / " + FanList.moving.length; vertical-alignment: center; }
+        Button { variant: primary; enabled: FanList.ready; text: Tr.t("onboarding.summary.open"); clicked => { Onboarding.next(); } }
     }
 }
 
@@ -302,6 +318,7 @@ export component OnboardingPage inherits Rectangle {
         }
         if Onboarding.known && Onboarding.step == 1: TestStep { vertical-stretch: 1; }
         if Onboarding.known && Onboarding.step == 2: EffectStep { vertical-stretch: 1; }
+        if Onboarding.known && Onboarding.step == 3: FansStep { vertical-stretch: 1; }
     }
     // How far it is, in the middle of the top bar.
     if Onboarding.known: HorizontalLayout {
@@ -314,7 +331,8 @@ export component OnboardingPage inherits Rectangle {
         accessible-label: Tr.t("onboarding.progress");
         accessible-value: Onboarding.step + 1;
         accessible-value-minimum: 1;
-        accessible-value-maximum: 3;
-        for i in 3: Rectangle { border-radius: 2px; background: i <= Onboarding.step ? Theme.foreground : Theme.border; }
+        accessible-value-maximum: 4;
+        for i in 4: Rectangle { border-radius: 2px; background: i <= Onboarding.step ? Theme.foreground : Theme.border; }
     }
+    if Cooling.notice-open: SafetyDialog { width: 100%; height: 100%; }
 }

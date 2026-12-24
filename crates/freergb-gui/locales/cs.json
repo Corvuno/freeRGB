@@ -1475,5 +1475,22 @@
   "match.warmth": "Teplota",
   "match.tint": "Zelená – růžová",
   "match.reset": "Obnovit toto zařízení",
-  "match.done": "Hotovo"
+  "match.done": "Hotovo",
+  "cooling.simple.auto": "Automaticky",
+  "cooling.simple.quiet": "Tiše",
+  "cooling.simple.balanced": "Vyváženě",
+  "cooling.simple.strong": "Silně",
+  "cooling.simple.front": "Vpředu",
+  "cooling.simple.back": "Vzadu",
+  "cooling.simple.top": "Nahoře",
+  "cooling.simple.title": "Jak se jmenují tvoje ventilátory?",
+  "cooling.simple.faster": "Roztočit rychleji",
+  "cooling.simple.skip": "Neovládat",
+  "cooling.simple.still": "Netočí se",
+  "cooling.simple.all": "Všechny ventilátory",
+  "cooling.simple.add": "Přidat ventilátory",
+  "cooling.simple.none": "Zatím není pojmenovaný žádný ventilátor.",
+  "cooling.simple.searching": "Hledání ventilátorů …",
+  "cooling.simple.testing": "Ventilátor se testuje. Potvrď výzvu Windows.",
+  "cooling.simple.testFailed": "{name} na test nereaguje a zůstává pod kontrolou BIOSu."
 }

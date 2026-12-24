@@ -1470,5 +1470,22 @@
   "match.warmth": "Siltums",
   "match.tint": "Zaļš – rozā",
   "match.reset": "Atiestatīt šo ierīci",
-  "match.done": "Gatavs"
+  "match.done": "Gatavs",
+  "cooling.simple.auto": "Automātiski",
+  "cooling.simple.quiet": "Kluss",
+  "cooling.simple.balanced": "Līdzsvarots",
+  "cooling.simple.strong": "Spēcīgs",
+  "cooling.simple.front": "Priekšā",
+  "cooling.simple.back": "Aizmugurē",
+  "cooling.simple.top": "Augšā",
+  "cooling.simple.title": "Kā sauc tavus ventilatorus?",
+  "cooling.simple.faster": "Griezt ātrāk",
+  "cooling.simple.skip": "Nevadīt",
+  "cooling.simple.still": "Negriežas",
+  "cooling.simple.all": "Visi ventilatori",
+  "cooling.simple.add": "Pievienot ventilatorus",
+  "cooling.simple.none": "Vēl nevienam ventilatoram nav nosaukuma.",
+  "cooling.simple.searching": "Meklē ventilatorus …",
+  "cooling.simple.testing": "Ventilators tiek pārbaudīts. Apstiprini Windows uzvedni.",
+  "cooling.simple.testFailed": "{name} nereaģēja uz pārbaudi un paliek BIOS pārziņā."
 }

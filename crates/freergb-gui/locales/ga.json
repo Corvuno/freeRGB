@@ -1480,5 +1480,22 @@
   "match.warmth": "Teas",
   "match.tint": "Glas – bándearg",
   "match.reset": "Athshocraigh an gléas seo",
-  "match.done": "Déanta"
+  "match.done": "Déanta",
+  "cooling.simple.auto": "Uathoibríoch",
+  "cooling.simple.quiet": "Ciúin",
+  "cooling.simple.balanced": "Cothrom",
+  "cooling.simple.strong": "Láidir",
+  "cooling.simple.front": "Chun tosaigh",
+  "cooling.simple.back": "Ar chúl",
+  "cooling.simple.top": "Ar barr",
+  "cooling.simple.title": "Cad iad ainmneacha do ghaothrán?",
+  "cooling.simple.faster": "Cas níos tapúla",
+  "cooling.simple.skip": "Ná rialaigh",
+  "cooling.simple.still": "Gan casadh",
+  "cooling.simple.all": "Gach gaothrán",
+  "cooling.simple.add": "Cuir gaothráin leis",
+  "cooling.simple.none": "Níl ainm ar aon ghaothrán fós.",
+  "cooling.simple.searching": "Gaothráin á lorg …",
+  "cooling.simple.testing": "Tá an gaothrán á thástáil. Deimhnigh leid Windows.",
+  "cooling.simple.testFailed": "Níor fhreagair {name} don tástáil agus fanann sé faoin BIOS."
 }

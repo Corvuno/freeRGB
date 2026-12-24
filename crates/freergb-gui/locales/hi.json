@@ -1465,5 +1465,22 @@
   "match.warmth": "गर्माहट",
   "match.tint": "हरा – गुलाबी",
   "match.reset": "इस डिवाइस को रीसेट करें",
-  "match.done": "हो गया"
+  "match.done": "हो गया",
+  "cooling.simple.auto": "स्वचालित",
+  "cooling.simple.quiet": "शांत",
+  "cooling.simple.balanced": "संतुलित",
+  "cooling.simple.strong": "तेज़",
+  "cooling.simple.front": "आगे",
+  "cooling.simple.back": "पीछे",
+  "cooling.simple.top": "ऊपर",
+  "cooling.simple.title": "आपके पंखों के नाम क्या हैं?",
+  "cooling.simple.faster": "तेज़ घुमाएँ",
+  "cooling.simple.skip": "नियंत्रित न करें",
+  "cooling.simple.still": "नहीं घूम रहे",
+  "cooling.simple.all": "सभी पंखे",
+  "cooling.simple.add": "पंखे जोड़ें",
+  "cooling.simple.none": "अभी किसी पंखे का नाम नहीं है।",
+  "cooling.simple.searching": "पंखे खोजे जा रहे हैं …",
+  "cooling.simple.testing": "पंखे की जाँच हो रही है। Windows के अनुरोध की पुष्टि करें।",
+  "cooling.simple.testFailed": "{name} ने जाँच पर प्रतिक्रिया नहीं दी और BIOS के नियंत्रण में रहेगा।"
 }

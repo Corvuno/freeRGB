@@ -49,7 +49,10 @@ sudo udevadm control --reload-rules && sudo udevadm trigger -c add -s hwmon -s h
 
 The rule grants group write access only to `pwm*` attributes of SuperIO/EC fan
 drivers. The same file grants access to the motherboard RGB USB controllers.
-Without it, headers are listed read-only.
+Without it, headers are listed read-only. The app offers the same steps with one
+click ("Allow access"): after the system's password prompt it installs the rules,
+creates the group, adds the user to it and, because a group only counts from the next
+login, hands the covered `pwm*` files to the user until the next restart.
 
 ## Behaviour and safeguards
 
@@ -99,6 +102,7 @@ header moves (watch the RPM) before you rely on a curve.
 | `cooling.hwmon.get` | – | `started`, `board`, `paused`, `guard` (`ready`, `starting`, `lost`), `unrestricted`, `floor_percent`, `chips[]` (temps, fans, pwms with `channel_id`, `writable`, `paired_fan`), `assignments[]`, `status[]` |
 | `cooling.hwmon.set` | `{channel_id, mode:"manual", percent}` or `{channel_id, mode:"curve", curve, sensor_id}`, optional `pump`, `allow_stop` | `true`; needs the setup wizard's safety acknowledgement |
 | `cooling.hwmon.release` | `{channel_id}` or `{}` for all | `{released}` |
+| `cooling.hwmon.identify` | `{channel_id}` | `true`; full speed for 8 s so that the user finds the fan, then back to what controlled it before. Needs the safety acknowledgement, is never saved, and never lowers a speed. `cooling.hwmon.get` lists it in `identifying` |
 
 hwmon providers/channels also appear in `cooling.providers.list`
 (`mainboard.hwmon`), `cooling.channels.list` and `monitoring.sensors.list`;

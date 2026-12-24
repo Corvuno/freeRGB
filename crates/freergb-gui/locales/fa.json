@@ -1465,5 +1465,22 @@
   "match.warmth": "گرمی",
   "match.tint": "سبز – صورتی",
   "match.reset": "بازنشانی این دستگاه",
-  "match.done": "انجام شد"
+  "match.done": "انجام شد",
+  "cooling.simple.auto": "خودکار",
+  "cooling.simple.quiet": "بی‌صدا",
+  "cooling.simple.balanced": "متعادل",
+  "cooling.simple.strong": "قوی",
+  "cooling.simple.front": "جلو",
+  "cooling.simple.back": "عقب",
+  "cooling.simple.top": "بالا",
+  "cooling.simple.title": "نام فن‌های شما چیست؟",
+  "cooling.simple.faster": "چرخش سریع‌تر",
+  "cooling.simple.skip": "کنترل نشود",
+  "cooling.simple.still": "نمی‌چرخند",
+  "cooling.simple.all": "همهٔ فن‌ها",
+  "cooling.simple.add": "افزودن فن",
+  "cooling.simple.none": "هنوز هیچ فنی نام ندارد.",
+  "cooling.simple.searching": "در حال جستجوی فن‌ها …",
+  "cooling.simple.testing": "فن در حال آزمایش است. درخواست Windows را تأیید کنید.",
+  "cooling.simple.testFailed": "{name} به آزمایش پاسخ نداد و تحت کنترل BIOS می‌ماند."
 }

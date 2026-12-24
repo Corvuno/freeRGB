@@ -1465,5 +1465,22 @@
   "match.warmth": "வெப்பம்",
   "match.tint": "பச்சை – இளஞ்சிவப்பு",
   "match.reset": "இந்தச் சாதனத்தை மீட்டமை",
-  "match.done": "முடிந்தது"
+  "match.done": "முடிந்தது",
+  "cooling.simple.auto": "தானியங்கி",
+  "cooling.simple.quiet": "அமைதி",
+  "cooling.simple.balanced": "சமநிலை",
+  "cooling.simple.strong": "வலுவான",
+  "cooling.simple.front": "முன்",
+  "cooling.simple.back": "பின்",
+  "cooling.simple.top": "மேல்",
+  "cooling.simple.title": "உங்கள் விசிறிகளின் பெயர்கள் என்ன?",
+  "cooling.simple.faster": "வேகமாகச் சுழற்று",
+  "cooling.simple.skip": "கட்டுப்படுத்த வேண்டாம்",
+  "cooling.simple.still": "சுழலவில்லை",
+  "cooling.simple.all": "எல்லா விசிறிகளும்",
+  "cooling.simple.add": "விசிறிகளைச் சேர்",
+  "cooling.simple.none": "இன்னும் எந்த விசிறிக்கும் பெயரில்லை.",
+  "cooling.simple.searching": "விசிறிகள் தேடப்படுகின்றன …",
+  "cooling.simple.testing": "விசிறி சோதிக்கப்படுகிறது. Windows கோரிக்கையை உறுதிப்படுத்தவும்.",
+  "cooling.simple.testFailed": "{name} சோதனைக்குப் பதிலளிக்கவில்லை; BIOS கட்டுப்பாட்டிலேயே இருக்கும்."
 }

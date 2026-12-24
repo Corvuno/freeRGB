@@ -1475,5 +1475,22 @@
   "match.warmth": "Ciepło",
   "match.tint": "Zielony – różowy",
   "match.reset": "Przywróć to urządzenie",
-  "match.done": "Gotowe"
+  "match.done": "Gotowe",
+  "cooling.simple.auto": "Automatycznie",
+  "cooling.simple.quiet": "Cicho",
+  "cooling.simple.balanced": "Zrównoważony",
+  "cooling.simple.strong": "Mocno",
+  "cooling.simple.front": "Przód",
+  "cooling.simple.back": "Tył",
+  "cooling.simple.top": "Góra",
+  "cooling.simple.title": "Jak nazywają się twoje wentylatory?",
+  "cooling.simple.faster": "Zakręć szybciej",
+  "cooling.simple.skip": "Nie steruj",
+  "cooling.simple.still": "Nie obracają się",
+  "cooling.simple.all": "Wszystkie wentylatory",
+  "cooling.simple.add": "Dodaj wentylatory",
+  "cooling.simple.none": "Żaden wentylator nie ma jeszcze nazwy.",
+  "cooling.simple.searching": "Szukanie wentylatorów …",
+  "cooling.simple.testing": "Trwa test wentylatora. Potwierdź monit systemu Windows.",
+  "cooling.simple.testFailed": "{name} nie zareagował na test i pozostaje pod kontrolą BIOS-u."
 }
