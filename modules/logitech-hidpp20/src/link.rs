@@ -13,7 +13,10 @@ const BUSY: u8 = 0x08;
 const SLICE_MS: i32 = 10;
 /// A frame is latched only once its colours are staged, so "busy" is normal
 /// there and is asked again without counting as a lost request.
-const BUSY_RETRIES: usize = 25;
+const BUSY_RETRIES: usize = 20;
+/// Short, so that another program that paints without pause does not always get
+/// to the mouse before us.
+const BUSY_DELAY_MS: u64 = 3;
 
 /// How often a request is sent and how long each answer may take.
 #[derive(Clone, Copy)]
@@ -187,7 +190,7 @@ impl Link {
                     Report::Answer(Answer::Refused(BUSY)) => {
                         last = Answer::Refused(BUSY);
                         busy += 1;
-                        h.delay_ms(SLICE_MS as u64)?;
+                        h.delay_ms(BUSY_DELAY_MS)?;
                         break;
                     }
                     Report::Answer(answer) => return Ok(answer),
