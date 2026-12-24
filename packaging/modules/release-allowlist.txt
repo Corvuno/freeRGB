@@ -36,10 +36,12 @@ corsair-peripheral-v2
 creative-soundblaster-xg6
 cryorig-h7-quad-lumi
 dark-project
+das-keyboard
 dream-cheeky
 drgb
 evga-usb
 evision-keyboard
+fnatic-streak
 gaizonggai
 gamesir
 gigabyte-aorus-laptop
@@ -63,6 +65,8 @@ lenovo-motherboard-led
 lexip-mouse
 lianli
 logitech
+logitech-hidpp-mouse
+logitech-lightsync
 luxafor
 madcatz-cyborg
 msi-3-zone
@@ -87,6 +91,7 @@ roccat-kone-pro
 roccat-kone-pro-air
 roccat-kone-xp
 roccat-sense-aimo
+roccat-vulcan
 sayo-device
 sinowealth
 skydimo-hid
