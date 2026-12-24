@@ -3062,7 +3062,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-mountain-keyboard"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
