@@ -119,9 +119,88 @@ pub fn line_position(index: usize, count: usize) -> (f32, f32) {
     ((index as f32 + 0.5) / count.max(1) as f32, 0.5)
 }
 
+/// What a LED shows while a part is compared with its place on the layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    Off,
+    /// Closest to the lower right corner.
+    Corner,
+    /// Right after the corner on the cable, which tells a mirrored ring apart.
+    Next,
+}
+
+/// Marks the lower right corner of a part whose LEDs lie at `places` (`0..=1`
+/// within the part, already turned and mirrored).
+pub fn corner_marks(places: &[(f32, f32)], ring: bool) -> Vec<Mark> {
+    let count = places.len();
+    let mut marks = vec![Mark::Off; count];
+    let far = |(x, y): (f32, f32)| (1.0 - x).hypot(1.0 - y);
+    let mut order: Vec<f32> = places.iter().map(|p| far(*p)).collect();
+    order.sort_by(f32::total_cmp);
+    let Some(limit) = order.get(count.div_ceil(10).saturating_sub(1)) else {
+        return marks;
+    };
+    // Two LEDs of a ring can be equally close.
+    for (mark, place) in marks.iter_mut().zip(places) {
+        if far(*place) <= limit + 1e-3 {
+            *mark = Mark::Corner;
+        }
+    }
+    let width = marks.iter().filter(|m| **m == Mark::Corner).count();
+    let is_corner = |i: usize| marks[i] == Mark::Corner;
+    let next: Vec<usize> = if ring {
+        let last = (0..count).find(|i| is_corner(*i) && !is_corner((i + 1) % count));
+        last.map_or_else(Vec::new, |last| {
+            (1..=width).map(|n| (last + n) % count).collect()
+        })
+    } else if is_corner(0) {
+        (width..2 * width).collect()
+    } else {
+        (1..=width)
+            .filter_map(|n| (count - width).checked_sub(n))
+            .collect()
+    };
+    for i in next {
+        if let Some(mark) = marks.get_mut(i).filter(|m| **m == Mark::Off) {
+            *mark = Mark::Next;
+        }
+    }
+    marks
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_corner_mark_follows_turns_and_tells_a_mirrored_ring_apart() {
+        use crate::Orientation;
+        let marks = |ring: bool, count: usize, turn: &str| {
+            let turn: Orientation = serde_json::from_str(turn).unwrap();
+            let places: Vec<_> = (0..count)
+                .map(|i| {
+                    let position = if ring { ring_position } else { line_position };
+                    let (x, y) = position(i, count);
+                    turn.apply(x, y)
+                })
+                .collect();
+            let marks = corner_marks(&places, ring);
+            let of = |kind| (0..count).filter(|i| marks[*i] == kind).collect::<Vec<_>>();
+            (of(Mark::Corner), of(Mark::Next))
+        };
+        assert_eq!(marks(true, 12, "{}"), (vec![4, 5], vec![6, 7]));
+        let quarter = marks(true, 12, r#"{"rotation":90}"#);
+        assert_eq!(quarter, (vec![1, 2], vec![3, 4]));
+        // Mirrored, the same LEDs after it lie on the other side of the corner.
+        let mirrored = marks(true, 12, r#"{"flip_x":true}"#);
+        assert_eq!(mirrored, (vec![7, 8], vec![9, 10]));
+        assert_eq!(marks(false, 30, "{}"), (vec![27, 28, 29], vec![24, 25, 26]));
+        let turned = marks(false, 30, r#"{"rotation":180}"#);
+        assert_eq!(turned, (vec![0, 1, 2], vec![3, 4, 5]));
+        assert_eq!(marks(false, 4, "{}"), (vec![3], vec![2]));
+        assert_eq!(marks(false, 1, "{}"), (vec![0], vec![]));
+        assert_eq!(marks(true, 0, "{}"), (vec![], vec![]));
+    }
 
     fn led(name: &str, x: u16, y: u16) -> Led {
         Led {
