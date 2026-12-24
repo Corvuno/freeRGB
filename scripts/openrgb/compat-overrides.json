@@ -3,6 +3,10 @@
     "1b1c:1bfd": { "implementation": "native:bragi", "status": "hardware-verified", "functions": "direct colour, per-key, hardware mode restore", "evidence": "DEVICES.md K70 CORE log" },
     "1b1c:0c3f": { "implementation": "native:icue-link", "status": "hardware-verified", "functions": "direct colour (fans, pump, LCD ring), RPM telemetry", "evidence": "DEVICES.md iCUE LINK log" },
     "0b05:19af": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "MAINBOARD_RGB.md, mock tests" },
+    "0b05:18f3": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
+    "0b05:1939": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
+    "0b05:1aa6": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
+    "0b05:1bed": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
     "26ce:01a2": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
     "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" }
   },

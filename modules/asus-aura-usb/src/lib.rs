@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! ASUS Aura USB: the addressable header controllers and ROG/TUF keyboards.
+//! ASUS Aura USB: the addressable header controllers, ROG/TUF keyboards and
+//! the smaller devices in [`extra`].
 //! The other detector rows are listed but not driven.
 pub mod devices_table;
+pub mod extra;
 pub mod report;
 pub mod scope_tkl;
 pub mod table;
@@ -30,6 +32,8 @@ enum State {
     Headers(Vec<usize>),
     ScopeTkl,
     Tuf(&'static tuf_layouts::Layout, bool),
+    /// Controller and LED count.
+    Extra(extra::Extra, usize),
 }
 
 #[derive(Default)]
@@ -162,6 +166,27 @@ impl Module for AsusAuraUsb {
                 self.state = State::ScopeTkl;
                 (DeviceKind::Keyboard, 18, 9, leds, zones, None)
             }
+            Family::Extra(x) => {
+                let count = extra::start(x, hid)?;
+                let mut names = x.leds();
+                if names.is_empty() {
+                    names = (1..=count).map(|n| format!("LED {n}")).collect();
+                }
+                let leds: Vec<_> = names
+                    .into_iter()
+                    .enumerate()
+                    .map(|(n, name)| Led {
+                        name,
+                        pos: (n as u16, 0),
+                    })
+                    .collect();
+                let zones = vec![Zone {
+                    name: "Lighting".into(),
+                    leds: count,
+                }];
+                self.state = State::Extra(x, count);
+                (x.kind(), count, 1, leds, zones, None)
+            }
             Family::Tuf => {
                 let (layouts, per_key) = tuf::model(i).ok_or_else(|| err("unknown keyboard"))?;
                 let layout = tuf::layout(layouts, hid)?;
@@ -235,6 +260,12 @@ impl Module for AsusAuraUsb {
                 // Upstream reads one report "to apply"; a timeout is not an error.
                 let _ = hid.read(65, 100);
                 Ok(())
+            }
+            State::Extra(x, count) => {
+                if colors.len() != *count {
+                    return Err(err("invalid Aura frame length"));
+                }
+                extra::frame(*x, colors, hid)
             }
             State::Tuf(layout, per_key) => {
                 if colors.len() != layout.keys.len() {

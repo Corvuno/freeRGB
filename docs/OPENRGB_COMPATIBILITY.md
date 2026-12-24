@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
+hardware-verified: 2, implemented: 1008, blocked: 2, not-implemented: 1130.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 986 | 1 | 186 |
+| USB HID | 1175 | 2 | 1008 | 1 | 164 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -32,12 +32,12 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | `A4TechController` | USB HID | 6 | 0 | 6 | 0 | 0 | module:a4tech |
 | `AcerNitroHidKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:acer-nitro-hid-keyboard |
 | `AlienwareController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
-| `AlienwareKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `AlienwareKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:alienware-keyboard |
 | `AlienwareMonitorController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `AMBXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `AMDWraithPrismController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:amd-wraith-prism |
 | `AnnePro2Controller` | USB HID | 5 | 0 | 5 | 0 | 0 | module:annepro2 |
-| `AOCKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `AOCKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:aoc-keyboard |
 | `AOCMouseController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:aoc-mouse |
 | `AOCMousematController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:aoc-mousemat |
 | `ArcticController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -46,7 +46,7 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | `ASRockSMBusController` | SMBus/I2C, I2C/PCI (GPU) | 8 | 0 | 0 | 0 | 8 | — |
 | `AsusAuraCoreController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
 | `AsusAuraGPUController` | I2C/PCI (GPU) | 74 | 0 | 0 | 0 | 74 | — |
-| `AsusAuraUSBController` | USB HID | 101 | 0 | 83 | 0 | 18 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor, module:asus-aura-headset-stand |
+| `AsusAuraUSBController` | USB HID | 101 | 0 | 99 | 0 | 2 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor, module:asus-aura-headset-stand |
 | `AsusLegacyUSBController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `AsusMonitorController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:asus-monitor |
 | `AsusTUFLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -67,7 +67,7 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | `CorsairPeripheralController` | USB HID | 39 | 0 | 30 | 0 | 9 | module:corsair-peripheral, module:corsair-k55-pro-xt, module:corsair-k65-mini |
 | `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 31 | 0 | 6 | module:corsair-peripheral-v2, native:bragi |
 | `CorsairVengeanceController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
-| `CougarController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `CougarController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:cougar |
 | `CreativeController` | other (network/serial/OS), USB HID | 2 | 0 | 1 | 0 | 1 | module:creative-soundblaster-xg6 |
 | `CrucialController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
 | `CryorigH7QuadLumiController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:cryorig-h7-quad-lumi |
@@ -240,8 +240,8 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | AcerNitroHidKeyboardController | `AcerNitroHidKeyboardController` | USB HID | 0cf2:5130 | module:acer-nitro-hid-keyboard | direct colour | implemented |
 | Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0550 | — | — | not-implemented |
 | Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0551 | — | — | not-implemented |
-| Alienware AW410K | `AlienwareKeyboardController` | USB HID | 04f2:1968 | — | — | not-implemented |
-| Alienware AW510K | `AlienwareKeyboardController` | USB HID | 04f2:1830 | — | — | not-implemented |
+| Alienware AW410K | `AlienwareKeyboardController` | USB HID | 04f2:1968 | module:alienware-keyboard | direct colour | implemented |
+| Alienware AW510K | `AlienwareKeyboardController` | USB HID | 04f2:1830 | module:alienware-keyboard | direct colour | implemented |
 | Alienware AW3225QF | `AlienwareMonitorController` | USB HID | 187c:1013 | — | — | not-implemented |
 | Alienware AW3423DWF | `AlienwareMonitorController` | USB HID | 187c:100e | — | — | not-implemented |
 | Philips amBX | `AMBXController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
@@ -251,8 +251,8 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | Anne Pro 2 | `AnnePro2Controller` | USB HID | 04d9:a292 | module:annepro2 | direct colour | implemented |
 | Anne Pro 2 | `AnnePro2Controller` | USB HID | 04d9:a293 | module:annepro2 | direct colour | implemented |
 | Anne Pro 2 | `AnnePro2Controller` | USB HID | 3311:a297 | module:annepro2 | direct colour | implemented |
-| AOC GK500 | `AOCKeyboardController` | USB HID | 3938:1178 | — | — | not-implemented |
-| AOC GK500 | `AOCKeyboardController` | USB HID | 3938:1229 | — | — | not-implemented |
+| AOC GK500 | `AOCKeyboardController` | USB HID | 3938:1178 | module:aoc-keyboard | direct colour | implemented |
+| AOC GK500 | `AOCKeyboardController` | USB HID | 3938:1229 | module:aoc-keyboard | direct colour | implemented |
 | AOC GM500 | `AOCMouseController` | USB HID | 3938:1179 | module:aoc-mouse | direct colour | implemented |
 | AOC AGON AMM700 | `AOCMousematController` | USB HID | 3938:1162 | module:aoc-mousemat | direct colour | implemented |
 | Arctic RGB controller | `ArcticController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
@@ -355,13 +355,13 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | ASUS Aura Addressable | `AsusAuraUSBController` | USB HID | 0b05:1872 | module:asus-aura-usb | direct colour | implemented |
 | ASUS Aura Addressable | `AsusAuraUSBController` | USB HID | 0b05:18a3 | module:asus-aura-usb | direct colour | implemented |
 | ASUS Aura Addressable | `AsusAuraUSBController` | USB HID | 0b05:18a5 | module:asus-aura-usb | direct colour | implemented |
-| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:18f3 | — | — | not-implemented |
-| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1939 | — | — | not-implemented |
+| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:18f3 | native:asus-aura | direct colour, header configuration | implemented |
+| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1939 | native:asus-aura | direct colour, header configuration | implemented |
 | ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:19af | native:asus-aura | direct colour, header configuration | implemented |
-| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1aa6 | — | — | not-implemented |
-| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1bed | — | — | not-implemented |
-| ASUS ROG Ally | `AsusAuraUSBController` | USB HID | 0b05:1abe | — | — | not-implemented |
-| ASUS ROG Ally X | `AsusAuraUSBController` | USB HID | 0b05:1b4c | — | — | not-implemented |
+| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1aa6 | native:asus-aura | direct colour, header configuration | implemented |
+| ASUS Aura Motherboard | `AsusAuraUSBController` | USB HID | 0b05:1bed | native:asus-aura | direct colour, header configuration | implemented |
+| ASUS ROG Ally | `AsusAuraUSBController` | USB HID | 0b05:1abe | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Ally X | `AsusAuraUSBController` | USB HID | 0b05:1b4c | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG AURA Terminal | `AsusAuraUSBController` | USB HID | 0b05:1889 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Azoth 2.4GHz | `AsusAuraUSBController` | USB HID | 0b05:1a85 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Azoth USB | `AsusAuraUSBController` | USB HID | 0b05:1a83 | module:asus-aura-usb | direct colour | implemented |
@@ -399,14 +399,14 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | ASUS ROG Pugio | `AsusAuraUSBController` | USB HID | 0b05:1846 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Pugio II (Wired) | `AsusAuraUSBController` | USB HID | 0b05:1906 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Pugio II (Wireless) | `AsusAuraUSBController` | USB HID | 0b05:1908 | module:asus-aura-mouse | direct colour | implemented |
-| ASUS ROG Ryujin AIO | `AsusAuraUSBController` | USB HID | 0b05:18ae | — | — | not-implemented |
-| ASUS ROG Ryuo AIO | `AsusAuraUSBController` | USB HID | 0b05:1887 | — | — | not-implemented |
-| ASUS ROG Spatha Wired | `AsusAuraUSBController` | USB HID | 0b05:181c | — | — | not-implemented |
-| ASUS ROG Spatha Wireless | `AsusAuraUSBController` | USB HID | 0b05:1824 | — | — | not-implemented |
+| ASUS ROG Ryujin AIO | `AsusAuraUSBController` | USB HID | 0b05:18ae | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Ryuo AIO | `AsusAuraUSBController` | USB HID | 0b05:1887 | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Spatha Wired | `AsusAuraUSBController` | USB HID | 0b05:181c | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Spatha Wireless | `AsusAuraUSBController` | USB HID | 0b05:1824 | module:asus-aura-usb | direct colour | implemented |
 | Asus ROG Spatha X 2.4GHz | `AsusAuraUSBController` | USB HID | 0b05:1979 | module:asus-aura-mouse | direct colour | implemented |
 | Asus ROG Spatha X Dock | `AsusAuraUSBController` | USB HID | 0b05:1979 | module:asus-aura-mouse | direct colour | implemented |
 | Asus ROG Spatha X USB | `AsusAuraUSBController` | USB HID | 0b05:1977 | module:asus-aura-mouse | direct colour | implemented |
-| ASUS ROG Strix Evolve | `AsusAuraUSBController` | USB HID | 0b05:185b | — | — | not-implemented |
+| ASUS ROG Strix Evolve | `AsusAuraUSBController` | USB HID | 0b05:185b | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Flare | `AsusAuraUSBController` | USB HID | 0b05:1875 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Flare CoD Black Ops 4 Edition | `AsusAuraUSBController` | USB HID | 0b05:18af | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Flare II | `AsusAuraUSBController` | USB HID | 0b05:19fe | module:asus-aura-usb | direct colour | implemented |
@@ -420,8 +420,8 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | ASUS ROG Strix Impact II Wireless 2.4 Ghz | `AsusAuraUSBController` | USB HID | 0b05:1949 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II Wireless USB | `AsusAuraUSBController` | USB HID | 0b05:1947 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact III | `AsusAuraUSBController` | USB HID | 0b05:1a88 | module:asus-aura-mouse | direct colour | implemented |
-| ASUS ROG Strix LC | `AsusAuraUSBController` | USB HID | 0b05:879e | — | — | not-implemented |
-| ASUS ROG Strix LC III | `AsusAuraUSBController` | USB HID | 0b05:1b29 | — | — | not-implemented |
+| ASUS ROG Strix LC | `AsusAuraUSBController` | USB HID | 0b05:879e | module:asus-aura-usb | direct colour | implemented |
+| ASUS ROG Strix LC III | `AsusAuraUSBController` | USB HID | 0b05:1b29 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Scope | `AsusAuraUSBController` | USB HID | 0b05:18f8 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Scope II | `AsusAuraUSBController` | USB HID | 0b05:1ab3 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Scope II 96 RX Wireless USB | `AsusAuraUSBController` | USB HID | 0b05:1b78 | module:asus-aura-usb | direct colour | implemented |
@@ -436,9 +436,9 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | ASUS ROG Strix Scope TKL | `AsusAuraUSBController` | USB HID | 0b05:190c | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix Scope TKL PNK LTD | `AsusAuraUSBController` | USB HID | 0b05:1954 | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Strix XG279Q | `AsusAuraUSBController` | USB HID | 0b05:1919 | module:asus-aura-monitor | direct colour | implemented |
-| ASUS ROG Strix XG27AQ | `AsusAuraUSBController` | USB HID | 0b05:198c | — | — | not-implemented |
-| ASUS ROG Strix XG27AQM | `AsusAuraUSBController` | USB HID | 0b05:19bb | — | — | not-implemented |
-| ASUS ROG Strix XG27W | `AsusAuraUSBController` | USB HID | 0b05:1933 | — | — | not-implemented |
+| ASUS ROG Strix XG27AQ | `AsusAuraUSBController` | USB HID | 0b05:198c | module:asus-aura-monitor | direct colour | implemented |
+| ASUS ROG Strix XG27AQM | `AsusAuraUSBController` | USB HID | 0b05:19bb | module:asus-aura-monitor | direct colour | implemented |
+| ASUS ROG Strix XG27W | `AsusAuraUSBController` | USB HID | 0b05:1933 | module:asus-aura-monitor | direct colour | implemented |
 | ASUS ROG Strix XG32VC | `AsusAuraUSBController` | USB HID | 0b05:1968 | module:asus-aura-monitor | direct colour | implemented |
 | ASUS ROG Throne | `AsusAuraUSBController` | USB HID | 0b05:18d9 | module:asus-aura-headset-stand | direct colour | implemented |
 | ASUS ROG Throne QI | `AsusAuraUSBController` | USB HID | 0b05:18c5 | module:asus-aura-headset-stand | direct colour | implemented |
@@ -680,8 +680,8 @@ hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 | Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b66 | — | — | not-implemented |
 | Corsair Slipstream Wireless Receiver SW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b65 | — | — | not-implemented |
 | Corsair Vengeance RGB DRAM | `CorsairVengeanceController` | SMBus DRAM | dynamic | — | — | not-implemented |
-| Cougar 700K EVO Gaming Keyboard | `CougarController` | USB HID | 060b:7010 | — | — | not-implemented |
-| Cougar Revenger ST | `CougarController` | USB HID | 12cf:0412 | — | — | not-implemented |
+| Cougar 700K EVO Gaming Keyboard | `CougarController` | USB HID | 060b:7010 | module:cougar | direct colour | implemented |
+| Cougar Revenger ST | `CougarController` | USB HID | 12cf:0412 | module:cougar | direct colour | implemented |
 | Creative SoundBlaster AE-5 | `CreativeController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Creative SoundBlasterX G6 | `CreativeController` | USB HID | 041e:3256 | module:creative-soundblaster-xg6 | direct colour | implemented |
 | Crucial Ballistix | `CrucialController` | SMBus/I2C | dynamic | — | — | not-implemented |

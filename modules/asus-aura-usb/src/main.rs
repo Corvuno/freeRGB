@@ -4,17 +4,26 @@ fn main() {
         let devices: Vec<_> = freergb_module_asus_aura_usb::devices_table::DETECTORS
             .iter()
             .filter_map(|d| {
-                // The keyboards' interface is checked by `identify` (1, or 2
-                // for the K1 and K5); the catalog lists ids only, the same on
-                // every system.
-                [1, 2].into_iter().find_map(|interface| {
+                // `identify` checks the interface; the catalog lists ids only,
+                // the same on every system. These are the interfaces and usages
+                // upstream registers for the ported controllers.
+                [
+                    (1, 0xff00, 1),
+                    (2, 0xff00, 1),
+                    (2, 0xff31, 0x76),
+                    (0, 0xff72, 0xa1),
+                    (0, 0x00ff, 1),
+                    (1, 0x0008, 1),
+                ]
+                .into_iter()
+                .find_map(|(interface, usage_page, usage)| {
                     let id = freergb_module_asus_aura_usb::table::identify(
                         &freergb_module_api::InterfaceInfo {
                             vid: d.vid,
                             pid: d.pid,
                             interface,
-                            usage_page: 0xff00,
-                            usage: 1,
+                            usage_page,
+                            usage,
                             product: None,
                         },
                     );

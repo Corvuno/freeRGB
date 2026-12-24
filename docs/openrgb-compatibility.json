@@ -106,10 +106,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "04f2:1968",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:alienware-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Alienware AW510K",
@@ -117,10 +117,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "04f2:1830",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:alienware-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Alienware AW3225QF",
@@ -227,10 +227,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "3938:1178",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:aoc-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "AOC GK500",
@@ -238,10 +238,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "3938:1229",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:aoc-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "AOC GM500",
@@ -1371,10 +1371,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:18f3",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "native:asus-aura",
+   "status": "implemented",
+   "functions": "direct colour, header configuration",
+   "evidence": "registry.rs, same protocol as 19af, mock tests"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1382,10 +1382,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1939",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "native:asus-aura",
+   "status": "implemented",
+   "functions": "direct colour, header configuration",
+   "evidence": "registry.rs, same protocol as 19af, mock tests"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1404,10 +1404,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1aa6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "native:asus-aura",
+   "status": "implemented",
+   "functions": "direct colour, header configuration",
+   "evidence": "registry.rs, same protocol as 19af, mock tests"
   },
   {
    "name": "ASUS Aura Motherboard",
@@ -1415,10 +1415,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1bed",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "native:asus-aura",
+   "status": "implemented",
+   "functions": "direct colour, header configuration",
+   "evidence": "registry.rs, same protocol as 19af, mock tests"
   },
   {
    "name": "ASUS ROG Ally",
@@ -1426,10 +1426,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1abe",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Ally X",
@@ -1437,10 +1437,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0b05:1b4c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG AURA Terminal",
@@ -1855,10 +1855,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:18ae",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Ryuo AIO",
@@ -1866,10 +1866,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1887",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Spatha Wired",
@@ -1877,10 +1877,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:181c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Spatha Wireless",
@@ -1888,10 +1888,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:1824",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Asus ROG Spatha X 2.4GHz",
@@ -1932,10 +1932,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:185b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Flare",
@@ -2086,10 +2086,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:879e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix LC III",
@@ -2097,10 +2097,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1b29",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Scope",
@@ -2262,10 +2262,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:198c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix XG27AQM",
@@ -2273,10 +2273,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:19bb",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix XG27W",
@@ -2284,10 +2284,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1933",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix XG32VC",
@@ -4946,10 +4946,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "060b:7010",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:cougar",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Cougar Revenger ST",
@@ -4957,10 +4957,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "12cf:0412",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:cougar",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Creative SoundBlaster AE-5",
