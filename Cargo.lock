@@ -2678,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-coolermaster-keyboard-v2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2768,7 +2768,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-peripheral-v2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",

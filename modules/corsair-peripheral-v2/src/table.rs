@@ -21,8 +21,8 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
-    // Claimed: the eight simulated wired mice on the hardware handler, and the
-    // K55 RGB PRO on the software handler. The simulation covers open, probe,
+    // Claimed: the wired devices in the session tables, each on the handler
+    // upstream registers it with. The simulation covers open, probe,
     // software mode, colour framing and the keepalive tick.
     let kind = d.and_then(|x| {
         if x.handler == "DetectCorsairV2HardwareControllers"
@@ -35,10 +35,16 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
             Some(DeviceKind::Mouse)
         } else if x.handler == "DetectCorsairV2SoftwareControllers"
             && crate::session::is_keyboard_pid(x.pid)
-            // The K57 needs its own write command (0x80) and no reads; not ported.
-            && x.pid != crate::session::K57_WIRED_PID
         {
             Some(DeviceKind::Keyboard)
+        } else if x.handler == "DetectCorsairV2SoftwareControllers" {
+            crate::session::software_device(x.pid).map(|d| {
+                if d.mousemat {
+                    DeviceKind::Mousemat
+                } else {
+                    DeviceKind::Mouse
+                }
+            })
         } else {
             None
         }

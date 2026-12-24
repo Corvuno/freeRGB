@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
+hardware-verified: 2, implemented: 986, blocked: 2, not-implemented: 1152.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 976 | 1 | 196 |
+| USB HID | 1175 | 2 | 986 | 1 | 186 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -56,7 +56,7 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | `ClevoLightbarController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:clevo-lightbar |
 | `ColorfulGPUController` | I2C/PCI (GPU) | 40 | 0 | 0 | 0 | 40 | — |
 | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 2 | 0 | 0 | 0 | 2 | — |
-| `CoolerMasterController` | USB HID | 37 | 0 | 25 | 0 | 12 | module:coolermaster-argb, module:coolermaster-argb-gen2, module:coolermaster-keyboard-v2, module:coolermaster-gd160-desk, module:coolermaster-argb-monitor, module:coolermaster-keyboard-v1, module:coolermaster-mouse, module:coolermaster-mm712, module:coolermaster-mousemat |
+| `CoolerMasterController` | USB HID | 37 | 0 | 26 | 0 | 11 | module:coolermaster-argb, module:coolermaster-argb-gen2, module:coolermaster-keyboard-v2, module:coolermaster-gd160-desk, module:coolermaster-argb-monitor, module:coolermaster-keyboard-v1, module:coolermaster-mouse, module:coolermaster-mm712, module:coolermaster-mousemat |
 | `CorsairCommanderCoreController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-commander-core |
 | `CorsairDRAMController` | SMBus/I2C | 1 | 0 | 0 | 1 | 0 | — |
 | `CorsairHydro2Controller` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -65,7 +65,7 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | `CorsairICueLinkController` | USB HID | 1 | 1 | 0 | 0 | 0 | native:icue-link |
 | `CorsairLightingNodeController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-lighting-node |
 | `CorsairPeripheralController` | USB HID | 39 | 0 | 30 | 0 | 9 | module:corsair-peripheral, module:corsair-k55-pro-xt, module:corsair-k65-mini |
-| `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 22 | 0 | 15 | module:corsair-peripheral-v2, native:bragi |
+| `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 31 | 0 | 6 | module:corsair-peripheral-v2, native:bragi |
 | `CorsairVengeanceController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
 | `CougarController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `CreativeController` | other (network/serial/OS), USB HID | 2 | 0 | 1 | 0 | 1 | module:creative-soundblaster-xg6 |
@@ -549,7 +549,7 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | Cooler Master MasterKeys Pro L White | `CoolerMasterController` | USB HID | 2516:0047 | module:coolermaster-keyboard-v1 | direct colour | implemented |
 | Cooler Master MasterKeys Pro S | `CoolerMasterController` | USB HID | 2516:003c | module:coolermaster-keyboard-v1 | direct colour | implemented |
 | Cooler Master MK730 | `CoolerMasterController` | USB HID | 2516:008f | — | — | not-implemented |
-| Cooler Master MK750 | `CoolerMasterController` | USB HID | 2516:0067 | — | — | not-implemented |
+| Cooler Master MK750 | `CoolerMasterController` | USB HID | 2516:0067 | module:coolermaster-keyboard-v2 | direct colour | implemented |
 | Cooler Master MK850 | `CoolerMasterController` | USB HID | 2516:0069 | — | — | not-implemented |
 | Cooler Master MM530 | `CoolerMasterController` | USB HID | 2516:0065 | module:coolermaster-mouse | direct colour | implemented |
 | Cooler Master MM711 | `CoolerMasterController` | USB HID | 2516:0101 | module:coolermaster-mouse | direct colour | implemented |
@@ -643,15 +643,15 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | Corsair Strafe Red | `CorsairPeripheralController` | USB HID | 1b1c:1b44 | module:corsair-peripheral | direct colour | implemented |
 | Corsair Dark Core RGB Pro SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7e | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Dark Core RGB SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4b | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair Harpoon Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b5e | — | — | not-implemented |
-| Corsair Ironclaw Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4c | — | — | not-implemented |
+| Corsair Harpoon Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b5e | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair Ironclaw Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4c | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Ironclaw Wireless SE | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b00 | — | — | not-implemented |
-| Corsair Ironclaw Wireless SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b32 | — | — | not-implemented |
+| Corsair Ironclaw Wireless SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b32 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K100 MX Red | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7d | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K100 RGB Optical | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7c | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K100 RGB Optical | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc5 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K55 RGB PRO | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1ba4 | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair K57 RGB (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b6e | — | — | not-implemented |
+| Corsair K57 RGB (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b6e | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K60 RGB PRO | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1ba0 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K60 RGB PRO Low Profile | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bad | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K60 RGB PRO SE | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b8d | module:corsair-peripheral-v2 | direct colour | implemented |
@@ -667,14 +667,14 @@ hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 | Corsair Katar Pro | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b93 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Katar Pro V2 | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bba | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Katar Pro XT | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bac | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair M55 RGB PRO | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b70 | — | — | not-implemented |
-| Corsair M65 RGB Ultra Wired | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9e | — | — | not-implemented |
+| Corsair M55 RGB PRO | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b70 | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair M65 RGB Ultra Wired | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9e | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M65 RGB Ultra Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bb5 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M75 Gaming Mouse | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bf0 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M75 Wireless | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bdc | — | — | not-implemented |
-| Corsair M75 Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bf1 | — | — | not-implemented |
-| Corsair MM700 | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9b | — | — | not-implemented |
-| Corsair MM700 3XL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc9 | — | — | not-implemented |
+| Corsair M75 Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bf1 | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair MM700 | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9b | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair MM700 3XL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc9 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Scimitar Elite RGB | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1be3 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1ba6 | — | — | not-implemented |
 | Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b66 | — | — | not-implemented |
