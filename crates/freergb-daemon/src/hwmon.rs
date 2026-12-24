@@ -419,6 +419,23 @@ fn percent_to_raw(percent: f32) -> u8 {
     (percent.clamp(0.0, 100.0) * 255.0 / 100.0).round() as u8
 }
 
+/// No driver reports the motherboard's fan chip, although this is a desktop
+/// computer, which has one. Linux does not load these drivers by itself. On
+/// laptops and computers of unknown type nobody should go looking for it.
+fn driver_missing(chips: &[Chip], dmi: &Path) -> bool {
+    // Desktop, low profile, pizza box, mini and full tower, all in one, space
+    // saving, main server, sealed case, mini and stick computer (SMBIOS type 3).
+    let desktop = matches!(
+        read_i64(&dmi.join("chassis_type")),
+        Some(3..=7 | 13 | 15..=17 | 24 | 35 | 36)
+    );
+    let answers = |chip: &Chip| {
+        chip.pwms.iter().any(|pwm| pwm.enable.is_some())
+            || driver(&chip.name).is_some_and(|d| d.family != "asus_ec")
+    };
+    desktop && !chips.iter().any(answers)
+}
+
 impl HwmonProvider {
     pub fn new(root: PathBuf, dmi: PathBuf, state_dir: Option<PathBuf>) -> Self {
         Self {
@@ -840,7 +857,14 @@ impl HwmonProvider {
             )
         };
         ProviderSummary {
-            reason: "",
+            reason: if self.started
+                && shared.error.is_none()
+                && driver_missing(&shared.chips, &self.dmi)
+            {
+                "not_set_up"
+            } else {
+                ""
+            },
             id: PROVIDER,
             name: "Linux hwmon motherboard",
             status: status.into(),
@@ -1356,9 +1380,13 @@ pub(crate) fn journal_file(state_dir: &Path) -> PathBuf {
     state_dir.join("hwmon-control-journal.json")
 }
 
-/// Identifies the current start of the computer; empty if unknown.
+/// Identifies the current start of the computer; empty if unknown. Read once:
+/// no process outlives a restart, and on Windows the calculated start time can
+/// differ by a second between two calls.
 fn boot() -> String {
-    freergb_desktop::boot_identity().unwrap_or_default()
+    static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BOOT.get_or_init(|| freergb_desktop::boot_identity().unwrap_or_default())
+        .clone()
 }
 
 /// Finds the header of a journal entry under its present path. `None` if the
@@ -1568,6 +1596,22 @@ mod tests {
 
     fn chip_id(p: &HwmonProvider) -> String {
         lock(&p.shared).chips[0].id.clone()
+    }
+
+    #[test]
+    fn a_missing_driver_is_named_only_on_desktops() {
+        let f = Fixture::with_chip("driver", &[("name", "k10temp"), ("temp1_input", "40000")]);
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        let dmi = p.dmi.clone();
+        std::fs::create_dir_all(&dmi).unwrap();
+        for (chassis, reason) in [("3", "not_set_up"), ("10", ""), ("1", "")] {
+            std::fs::write(dmi.join("chassis_type"), chassis).unwrap();
+            assert_eq!(p.summary().reason, reason, "type {chassis}");
+        }
+        std::fs::write(dmi.join("chassis_type"), "3").unwrap();
+        lock(&p.shared).chips[0].name = "nct6799".into();
+        assert_eq!(p.summary().reason, "");
     }
 
     #[test]

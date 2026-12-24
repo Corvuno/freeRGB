@@ -134,22 +134,81 @@ fn check(ctx: &Ctx) {
     }
 }
 
-/// `Ok(false)` means that the user closed the password prompt.
+/// Loads the driver of the motherboard's fan chip, now and at every start. Linux
+/// does not do that by itself. A driver that finds no chip is taken out again.
+const DRIVER: &str = "
+[ -d \"/lib/modules/$(uname -r)\" ] || exit 22
+chip() {
+  for file in /sys/class/hwmon/hwmon*/name; do
+    case \"$(cat \"$file\" 2>/dev/null)\" in nct6*|it8*|f7*|f8*) return 0;; esac
+  done
+  return 1
+}
+found= reserved=
+for driver in nct6775 it87 f71882fg nct6683; do
+  before=no
+  if [ -d \"/sys/module/$driver\" ]; then before=yes; fi
+  if ! error=$(LC_ALL=C modprobe \"$driver\" 2>&1); then
+    case \"$error\" in *busy*) reserved=yes;; esac
+    continue
+  fi
+  sleep 1
+  if chip; then found=$driver; break; fi
+  reserved=yes
+  if [ $before = no ]; then modprobe -r \"$driver\" || true; fi
+done
+if [ -z \"$found\" ]; then
+  if [ -n \"$reserved\" ]; then exit 21; fi
+  exit 20
+fi
+mkdir -p /etc/modules-load.d
+echo \"$found\" > /etc/modules-load.d/freergb-fans.conf";
+
+pub enum Driver {
+    Loaded,
+    Declined,
+    /// No driver knows the chip.
+    Unknown,
+    /// A driver knows it, but the BIOS keeps the chip to itself.
+    Reserved,
+    /// The running kernel was updated and its drivers are gone.
+    Restart,
+    Failed(String),
+}
+
+/// One password prompt for the driver and the right to use its fans.
+pub fn load_fan_driver() -> Driver {
+    match run(&format!("{INSTALL}{DRIVER}{FANS}")) {
+        Ok(true) => Driver::Loaded,
+        Ok(false) => Driver::Declined,
+        Err((Some(20), _)) => Driver::Unknown,
+        Err((Some(21), _)) => Driver::Reserved,
+        Err((Some(22), _)) => Driver::Restart,
+        Err((_, error)) => Driver::Failed(error),
+    }
+}
+
 fn install(fans: bool) -> Result<bool, String> {
     let script = if fans {
         format!("{INSTALL}{FANS}")
     } else {
         INSTALL.to_owned()
     };
+    run(&script).map_err(|(_, error)| error)
+}
+
+/// Runs a script as root with the rules on its input. `Ok(false)` means that the
+/// user closed the password prompt.
+fn run(script: &str) -> Result<bool, (Option<i32>, String)> {
     let mut child = Command::new("pkexec")
-        .args(["/bin/sh", "-c", &script])
+        .args(["/bin/sh", "-c", script])
         // An AppImage's libraries are not for system programs.
         .env_remove("LD_LIBRARY_PATH")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("pkexec: {error}"))?;
+        .map_err(|error| (None, format!("pkexec: {error}")))?;
     // Fails if the prompt is refused; the exit code tells more.
     let _ = child
         .stdin
@@ -157,15 +216,15 @@ fn install(fans: bool) -> Result<bool, String> {
         .map(|mut stdin| stdin.write_all(RULES.as_bytes()));
     let output = child
         .wait_with_output()
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| (None, error.to_string()))?;
     let text = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     match output.status.code() {
         Some(0) => Ok(true),
         Some(126) => Ok(false),
         // Not authorized, usually because no desktop agent shows the prompt.
-        Some(127) => Err("polkit: no password prompt".to_owned()),
-        _ if text.is_empty() => Err(output.status.to_string()),
-        _ => Err(text),
+        Some(127) => Err((None, "polkit: no password prompt".to_owned())),
+        code if text.is_empty() => Err((code, output.status.to_string())),
+        code => Err((code, text)),
     }
 }
 
@@ -252,6 +311,60 @@ mod tests {
         let names = blocked(&class, |node| node == Path::new("/dev/hidraw3"));
         std::fs::remove_dir_all(&class).unwrap();
         assert_eq!(names, ["Corsair K70 CORE"]);
+    }
+
+    /// Runs the driver part with stand-ins for the kernel, never on the real one.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_driver_that_finds_the_chip_is_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("freergb-driver-{}", std::process::id()));
+        let try_with = |modprobe: &str, kernel: bool| {
+            let _ = std::fs::remove_dir_all(&root);
+            let write = |path: &str, text: &str| {
+                let path = root.join(path);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, text).unwrap();
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            };
+            write("sys/class/hwmon/hwmon0/name", "k10temp\n");
+            write("bin/uname", "#!/bin/sh\necho 7.4\n");
+            write("bin/sleep", "#!/bin/sh\n");
+            write(
+                "bin/modprobe",
+                &format!("#!/bin/sh\ncd {}\n{modprobe}", root.display()),
+            );
+            if kernel {
+                write("lib/modules/7.4/x", "");
+            }
+            let at = root.display();
+            let script = format!("set -e{DRIVER}")
+                .replace("/sys/", &format!("{at}/sys/"))
+                .replace("/lib/modules/", &format!("{at}/lib/modules/"))
+                .replace("/etc/", &format!("{at}/etc/"));
+            let status = Command::new("/bin/sh")
+                .args(["-c", &script])
+                .env("PATH", format!("{at}/bin:/usr/bin:/bin"))
+                .status()
+                .unwrap();
+            let kept = std::fs::read_to_string(root.join("etc/modules-load.d/freergb-fans.conf"));
+            let taken_out = root.join("removed").exists();
+            let _ = std::fs::remove_dir_all(&root);
+            (status.code(), kept.unwrap_or_default(), taken_out)
+        };
+        const NONE: &str = "echo 'No such device' >&2; exit 1";
+        let second = format!(
+            "[ $1 = it87 ] || {{ {NONE}; }}\nmkdir sys/class/hwmon/hwmon1\necho it8688 > sys/class/hwmon/hwmon1/name"
+        );
+        assert_eq!(try_with(&second, true), (Some(0), "it87\n".into(), false));
+        assert_eq!(try_with(NONE, true), (Some(20), String::new(), false));
+        // Loads, but the BIOS claims the chip: nothing appears.
+        let silent =
+            format!("[ $1 = -r ] && {{ touch removed; exit; }}\n[ $1 = nct6775 ] || {{ {NONE}; }}");
+        assert_eq!(try_with(&silent, true), (Some(21), String::new(), true));
+        let busy = "echo 'Device or resource busy' >&2; exit 1";
+        assert_eq!(try_with(busy, true).0, Some(21));
+        assert_eq!(try_with(NONE, false).0, Some(22));
     }
 
     #[test]

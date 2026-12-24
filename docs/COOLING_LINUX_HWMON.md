@@ -24,13 +24,23 @@ What the kernel driver supports, freeRGB supports:
 CPU/GPU/NVMe temperatures (`k10temp`, `coretemp`, `amdgpu`, `nvme`, …) are
 offered as curve inputs.
 
-If no header appears, load the board's driver and make it persistent:
+Linux does not load these drivers by itself. If none of them reports a chip on a
+desktop computer, the Cooling page and the fan step of the first start say so and
+offer "Set up": after the password prompt it tries `nct6775`, `it87`, `f71882fg`
+and `nct6683`, keeps the one that finds the chip, writes it to
+`/etc/modules-load.d/freergb-fans.conf` and grants access to the fans. Laptops and
+computers of unknown type are not offered this. It was tested with stand-ins only,
+not on a real board. By hand:
 
 ```bash
 sudo sensors-detect            # from lm-sensors; suggests the module
 sudo modprobe nct6775          # or it87, nct6683, f71882fg, …
 echo nct6775 | sudo tee /etc/modules-load.d/freergb-fans.conf
 ```
+
+The NCT6701D of ASUS X870 boards is driven as `nct6799`. The kernel reaches it
+there only from version 7.1, which added these boards to the list of
+`nct6775-platform.c`; before, the BIOS keeps the chip to itself.
 
 Some boards reserve the SuperIO range through ACPI; the kernel then logs a
 resource conflict. Options such as `acpi_enforce_resources=lax` or

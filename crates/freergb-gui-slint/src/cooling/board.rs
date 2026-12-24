@@ -1,14 +1,16 @@
-//! Motherboard fans on Windows: what the protected service reads, or why there
-//! is nothing to read and the way to set it up. Installing belongs to Setup;
-//! this side only starts it and shows how it ended.
+//! Motherboard fans: what the protected service on Windows reads, or why there
+//! is nothing to read and the way to set it up. On Windows that is Setup's job;
+//! this side only starts it and shows how it ended. On Linux the kernel has the
+//! drivers, but nobody loads them.
 
 use super::fans::pick_control;
 use super::{Shared, State};
+use crate::access::{self, Driver};
 use crate::ctx::{on_ui, Ctx};
 use crate::i18n::{t, tf};
 use crate::models::set_model;
 use crate::service::sibling;
-use crate::ui::{Board, BoardFan};
+use crate::ui::{Access, Board, BoardFan};
 use serde_json::Value;
 use slint::{ComponentHandle, Model};
 use std::path::Path;
@@ -143,8 +145,14 @@ fn failure(result: &str, log: &str) -> String {
 pub fn show(ctx: &Ctx, state: &State) {
     let ui = ctx.ui();
     let g = ui.global::<Board>();
+    let kernel = ctx.slice("hwmon")["started"] == true;
+    let id = if kernel {
+        "mainboard.hwmon"
+    } else {
+        "mainboard.lhm"
+    };
     let provider = items(&ctx.slice("providers"))
-        .find(|p| p["id"] == "mainboard.lhm")
+        .find(|p| p["id"] == id)
         .cloned()
         .unwrap_or_default();
     let rows: Vec<_> = fans(
@@ -163,7 +171,7 @@ pub fn show(ctx: &Ctx, state: &State) {
     .collect();
     let reason = match provider["reason"].as_str().unwrap_or_default() {
         // The chip answers, but it has nothing that looks like a fan.
-        "" if provider["status"] == "ready" && rows.is_empty() => "no_channels",
+        "" if !kernel && provider["status"] == "ready" && rows.is_empty() => "no_channels",
         reason => reason,
     };
     set_model(&g.get_fans(), rows, |m| g.set_fans(m));
@@ -185,7 +193,11 @@ pub fn show(ctx: &Ctx, state: &State) {
     g.set_can_set_up(
         state.setup != Setup::Restart
             && explained.is_some_and(|(_, helps)| helps)
-            && sibling("unins000").is_some(),
+            && if kernel {
+                ui.global::<Access>().get_available()
+            } else {
+                sibling("unins000").is_some()
+            },
     );
 }
 
@@ -220,6 +232,17 @@ fn run_setup(program: &Path) -> Setup {
     }
 }
 
+fn load_driver() -> Setup {
+    let failed = |key| Setup::Failed(t(key));
+    match access::load_fan_driver() {
+        Driver::Loaded | Driver::Declined => Setup::None,
+        Driver::Unknown => failed("cooling.board.noDriver"),
+        Driver::Reserved => failed("cooling.board.reserved"),
+        Driver::Restart => failed("cooling.board.restartLinux"),
+        Driver::Failed(error) => Setup::Failed(tf("access.failed", &[("error", &error)])),
+    }
+}
+
 pub fn init(ctx: &Ctx, shared: &Shared) {
     let ui = ctx.ui();
     let g = ui.global::<Board>();
@@ -238,16 +261,17 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_set_up(move || {
-        let Some(program) = sibling("unins000") else {
+        let program = sibling("unins000");
+        if program.is_none() && !cfg!(target_os = "linux") {
             return;
-        };
+        }
         if s.borrow().setup == Setup::Running {
             return;
         }
         s.borrow_mut().setup = Setup::Running;
         show(&c, &s.borrow());
         std::thread::spawn(move || {
-            let end = run_setup(&program);
+            let end = program.as_deref().map_or_else(load_driver, run_setup);
             on_ui(move |ctx| {
                 let failed = match &end {
                     Setup::Failed(text) => text.as_str(),
@@ -267,7 +291,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
             _ => Setup::None,
         };
         // Declined, or finished: then the daemon can connect without a restart.
-        if end == Setup::None {
+        if end == Setup::None && !cfg!(target_os = "linux") {
             c.call("cooling.mainboard.enable", Value::Null, |ctx, _| ctx.wake());
         }
         s.borrow_mut().setup = end;

@@ -176,6 +176,33 @@ fn service(name: &str) -> &'static str {
         .unwrap_or("unknown")
 }
 
+/// What Setup and the protected service left on disk. The names are those of
+/// `install-mainboard.ps1` and `HardwareStartGuard.cs`.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn mainboard_files(app: &std::path::Path, protected: &std::path::Path) -> String {
+    let size = |path: std::path::PathBuf| std::fs::metadata(path).map(|m| m.len()).ok();
+    let helper = size(app.join("freergb-mainboard.exe"));
+    let installed = size(
+        protected
+            .join("MainboardBroker")
+            .join("freergb-mainboard.exe"),
+    );
+    let service = match (helper, installed) {
+        (_, None) => "missing",
+        (a, b) if a == b => "same as the app's",
+        _ => "from another version",
+    };
+    let guard = if protected.join("mainboard-start-blocked.json").exists() {
+        "blocked, Windows went down right after an earlier start"
+    } else {
+        "open"
+    };
+    format!(
+        "- setup finished: {}, service program: {service}, start guard: {guard}\n",
+        freergb_client::mainboard::installed_library(app).is_some()
+    )
+}
+
 /// Motherboard service, driver, and what became of the fans.
 fn motherboard(engine: &mut crate::engine::Engine, r: &Redactor) -> String {
     let provider = engine.mainboard.summary();
@@ -201,6 +228,19 @@ fn motherboard(engine: &mut crate::engine::Engine, r: &Redactor) -> String {
             service("freeRGBMainboard"),
             background["available"],
             !background["service"].is_null()
+        ));
+    }
+    #[cfg(windows)]
+    if let (Ok(exe), Some(programs)) = (std::env::current_exe(), std::env::var_os("ProgramFiles")) {
+        if let Some(app) = exe.parent() {
+            let protected = std::path::PathBuf::from(programs).join("freeRGB");
+            text.push_str(&mainboard_files(app, &protected));
+        }
+    }
+    for sensor in engine.mainboard.ignored() {
+        text.push_str(&format!(
+            "- impossible value ignored: {}\n",
+            r.line(&sensor)
         ));
     }
     if engine.hwmon.started() {
@@ -361,6 +401,26 @@ mod tests {
             "{text}"
         );
         assert!(report["url"].as_str().unwrap().starts_with(ISSUES));
+    }
+
+    #[test]
+    fn files_of_motherboard_support_tell_how_far_setup_got() {
+        let root = std::env::temp_dir().join(format!("frgb-report-{}", std::process::id()));
+        let (app, protected) = (root.join("app"), root.join("protected"));
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::create_dir_all(protected.join("MainboardBroker")).unwrap();
+        std::fs::write(app.join("freergb-mainboard.exe"), "new").unwrap();
+        let text = mainboard_files(&app, &protected);
+        assert!(text.contains("finished: false") && text.contains("missing"));
+        std::fs::write(
+            protected.join("MainboardBroker/freergb-mainboard.exe"),
+            "older",
+        )
+        .unwrap();
+        std::fs::write(protected.join("mainboard-start-blocked.json"), "").unwrap();
+        let text = mainboard_files(&app, &protected);
+        assert!(text.contains("another version") && text.contains("blocked"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

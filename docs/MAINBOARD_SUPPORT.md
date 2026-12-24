@@ -99,6 +99,17 @@ Both GUIs use `cooling.providers.list`, `cooling.channels.list` and
 the daemon's `cooling.sensors.sources` graph inputs. Classic displays provider
 states, channels and readings; it contains no hardware or provider logic.
 
+### When no fans are listed
+
+`scripts/diagnose-fans.ps1`, run without administrator rights while freeRGB is
+open, follows the way from driver and service to `freergbd` and names the link
+that breaks. It only reads and leaves out personal names.
+
+A sensor with an impossible value, such as 255 °C from a graphics card, is shown
+without a value. Up to 0.1.0-beta.11 it made `freergbd` reject the whole answer,
+so that all fans disappeared. This was reproduced with a made-up answer, not on a
+real board.
+
 ## Distribution and evidence
 
 Reference source: [LHM 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6),

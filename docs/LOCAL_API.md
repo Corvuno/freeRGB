@@ -35,7 +35,8 @@ CLI client: `freergb ctl <method> [params-json]`.
 
 `diagnostics.bug_report` returns `{title, text, url}`: version, system, devices,
 installed modules, the result of setup, the state of motherboard service and
-driver, why no fans are listed, and the last log lines of the service, with user and computer
+driver, how far its setup got, the start guard, why no fans are listed, impossible
+sensor values that were ignored, and the last log lines of the service, with user and computer
 name, paths, serial numbers, network addresses and user-chosen names removed.
 `url` is a prefilled GitHub issue with as much of the log as a link can carry.
 Nothing is sent by the service.
@@ -286,7 +287,8 @@ install/start a driver or issue hardware writes:
   `faulted`, `stale`. `reason` names why `mainboard.lhm` has no readings: `not_set_up`,
   `waiting` (Windows has just started), `library`, `driver`, `service`, `portable`,
   `no_channels`, `blocked` (Windows did not survive the last start), `error`, `unavailable`
-  (other system or no hardware access), or empty when it is ready. `age_ms` is elapsed time since the cached request began.
+  (other system or no hardware access), or empty when it is ready.
+  `mainboard.hwmon` uses `not_set_up` when a desktop computer has no fan chip driver loaded. `age_ms` is elapsed time since the cached request began.
 * `cooling.channels.list` returns cached mainboard fan-RPM and control-percentage
   channels. Each item: `provider`, `id`, `device_id`, `name`, `kind` (`fan` or
   `control`), `reading` (unchanged `SensorReading` shape), `control_available:bool`,
