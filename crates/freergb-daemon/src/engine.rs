@@ -2961,7 +2961,10 @@ mod tests {
         e.keyboard.preview(4).unwrap();
         e.tick(Instant::now());
         assert!(wait_until(|| keys.last().unwrap().colors()[0].r > 100));
-        assert_eq!(blades.last().unwrap(), Frame::solid(2, Rgb::BLUE));
+        // The fan has its own thread, which may still be at its first frame.
+        assert!(wait_until(
+            || blades.last() == Some(Frame::solid(2, Rgb::BLUE))
+        ));
         e.effect_needs.ripple = None;
         e.tick(Instant::now());
         assert!(wait_until(
