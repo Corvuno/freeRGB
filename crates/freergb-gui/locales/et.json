@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Nimi",
   "lighting.custom.submit": "Salvesta",
   "lighting.custom.saved": "Salvestatud {name}",
+  "lighting.sets": "Salvestatud värvid",
+  "lighting.sets.save": "Salvesta need värvid",
   "lighting.f.colour": "Värv",
   "lighting.f.background": "Taust",
   "lighting.f.duration": "Kestus",

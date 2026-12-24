@@ -683,6 +683,8 @@
   "lighting.custom.namePlaceholder": "Nazwa",
   "lighting.custom.submit": "Zapisz",
   "lighting.custom.saved": "Zapisano {name}",
+  "lighting.sets": "Zapisane kolory",
+  "lighting.sets.save": "Zapisz te kolory",
   "lighting.f.colour": "Kolor",
   "lighting.f.background": "Tło",
   "lighting.f.duration": "Czas trwania",

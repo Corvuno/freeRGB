@@ -32,7 +32,7 @@ mod bundled_tests {
         for entry in embedded
             .effects
             .iter()
-            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.2.0"))
+            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.3.0"))
         {
             let bytes = bundled(&entry.id).expect("every bundled entry has its package");
             verified(entry, bytes).unwrap();
@@ -403,7 +403,7 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
         "poison" => Some(include_bytes!(
-            "../../../effects/packages/poison-1.2.0.wasm"
+            "../../../effects/packages/poison-1.3.0.wasm"
         )),
         _ => None,
     }

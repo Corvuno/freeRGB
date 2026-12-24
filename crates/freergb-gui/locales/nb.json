@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Navn",
   "lighting.custom.submit": "Lagre",
   "lighting.custom.saved": "Lagret {name}",
+  "lighting.sets": "Lagrede farger",
+  "lighting.sets.save": "Lagre disse fargene",
   "lighting.f.colour": "Farge",
   "lighting.f.background": "Bakgrunn",
   "lighting.f.duration": "Varighet",

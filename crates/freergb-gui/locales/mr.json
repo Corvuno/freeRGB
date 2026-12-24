@@ -659,6 +659,8 @@
   "lighting.custom.namePlaceholder": "नाव",
   "lighting.custom.submit": "जतन करा",
   "lighting.custom.saved": "{name} जतन केले",
+  "lighting.sets": "जतन केलेले रंग",
+  "lighting.sets.save": "हे रंग जतन करा",
   "lighting.f.colour": "रंग",
   "lighting.f.background": "पार्श्वभूमी",
   "lighting.f.duration": "कालावधी",

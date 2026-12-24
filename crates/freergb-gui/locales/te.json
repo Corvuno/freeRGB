@@ -809,6 +809,8 @@
   "lighting.custom.namePlaceholder": "పేరు",
   "lighting.custom.submit": "సేవ్ చేయి",
   "lighting.custom.saved": "{name} సేవ్ చేయబడింది",
+  "lighting.sets": "సేవ్ చేసిన రంగులు",
+  "lighting.sets.save": "ఈ రంగులను సేవ్ చేయి",
   "lighting.f.colour": "రంగు",
   "lighting.f.background": "నేపథ్యం",
   "cooling.setupModel.calibrate": "కాలిబ్రేట్ చేయండి",

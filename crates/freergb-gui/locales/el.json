@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Όνομα",
   "lighting.custom.submit": "Αποθήκευση",
   "lighting.custom.saved": "Αποθηκεύτηκε το {name}",
+  "lighting.sets": "Αποθηκευμένα χρώματα",
+  "lighting.sets.save": "Αποθήκευση αυτών των χρωμάτων",
   "lighting.f.colour": "Χρώμα",
   "lighting.f.background": "Φόντο",
   "lighting.f.duration": "Διάρκεια",

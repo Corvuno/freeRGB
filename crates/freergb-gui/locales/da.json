@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Navn",
   "lighting.custom.submit": "Gem",
   "lighting.custom.saved": "Gemte {name}",
+  "lighting.sets": "Gemte farver",
+  "lighting.sets.save": "Gem disse farver",
   "lighting.f.colour": "Farve",
   "lighting.f.background": "Baggrund",
   "lighting.f.duration": "Varighed",

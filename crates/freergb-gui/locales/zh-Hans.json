@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "名称",
   "lighting.custom.submit": "保存",
   "lighting.custom.saved": "已保存 {name}",
+  "lighting.sets": "已保存的颜色",
+  "lighting.sets.save": "保存这些颜色",
   "lighting.f.colour": "颜色",
   "lighting.f.background": "背景",
   "lighting.f.duration": "时长",

@@ -90,12 +90,13 @@ const LIGHT_UP: (usize, f32) = (LIGHT, 1.);
 const GOLD: (usize, f32) = (EXTRA, 1.);
 const TEAL: (usize, f32) = (EXTRA + 1, 1.);
 const GLEAM: (usize, f32) = (PALE, 1.);
-/// Large and slow, back to front, all pulled into wisps by one shared bend.
+/// Large and slow, back to front, all pulled into wisps by one shared bend. The gold
+/// comes in smaller patches, so that most of the time every fan catches some.
 const CLOUDS: [Layer; 4] = [
     layer(1.5, (-0.16, 0.24), (0.35, 0.65), 1., MIDDLE),
     layer(1.9, (0.3, -0.2), (0.45, 0.75), 0.6, DARK),
     layer(2.4, (0.45, -0.6), (0.6, 0.76), 1., TEAL),
-    layer(2.7, (-0.6, 0.35), (0.62, 0.78), 1., GOLD),
+    layer(7.5, (-1.6, 0.9), (0.55, 0.7), 1., GOLD),
 ];
 /// Small and quick. Few enough that each stays visible by itself: every one has a
 /// shade, a size, a direction and a pace of its own.
@@ -382,6 +383,8 @@ unsafe fn shade(colors: &[[f32; 3]; 6], cells: usize, balance: f32) {
         };
         // Steep edges keep the extra colours clean instead of mixing them with purple.
         let [first, second] = [first, second].map(|v| smooth(sat(v * 2.5 - 1.)));
+        // Dimmed gold looks brown and gets lost, so it stays lighter than the rest.
+        let light = light + (1. - light) * 0.4 * first;
         for j in 0..3 {
             let c = lerp(from[j], to[j], f);
             let c = lerp(lerp(c, colors[4][j], second), colors[3][j], first);

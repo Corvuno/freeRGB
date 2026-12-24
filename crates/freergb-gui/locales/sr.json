@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Назив",
   "lighting.custom.submit": "Сачувај",
   "lighting.custom.saved": "Сачувано {name}",
+  "lighting.sets": "Сачуване боје",
+  "lighting.sets.save": "Сачувај ове боје",
   "lighting.f.colour": "Боја",
   "lighting.f.background": "Позадина",
   "lighting.f.duration": "Трајање",

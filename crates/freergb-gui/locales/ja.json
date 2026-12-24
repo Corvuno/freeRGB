@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "名前",
   "lighting.custom.submit": "保存",
   "lighting.custom.saved": "保存しました {name}",
+  "lighting.sets": "保存した色",
+  "lighting.sets.save": "この色を保存",
   "lighting.f.colour": "色",
   "lighting.f.background": "背景",
   "lighting.f.duration": "長さ",

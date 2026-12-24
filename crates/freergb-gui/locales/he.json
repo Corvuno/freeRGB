@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "שם",
   "lighting.custom.submit": "שמור",
   "lighting.custom.saved": "נשמר {name}",
+  "lighting.sets": "צבעים שמורים",
+  "lighting.sets.save": "שמירת הצבעים האלה",
   "lighting.f.colour": "צבע",
   "lighting.f.background": "רקע",
   "lighting.f.duration": " משך זמן",

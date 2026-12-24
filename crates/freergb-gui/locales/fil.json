@@ -598,6 +598,8 @@
   "lighting.custom.namePlaceholder": "Pangalan",
   "lighting.custom.submit": "I-save",
   "lighting.custom.saved": "Na-save ang {name}",
+  "lighting.sets": "Mga na-save na kulay",
+  "lighting.sets.save": "I-save ang mga kulay na ito",
   "lighting.f.colour": "Kulay",
   "lighting.f.background": "Likuran",
   "lighting.f.duration": "Tagal",

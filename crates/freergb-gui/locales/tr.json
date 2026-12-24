@@ -677,6 +677,8 @@
   "lighting.custom.namePlaceholder": "Ad",
   "lighting.custom.submit": "Kaydet",
   "lighting.custom.saved": "{name} kaydedildi",
+  "lighting.sets": "Kayıtlı renkler",
+  "lighting.sets.save": "Bu renkleri kaydet",
   "lighting.f.colour": "Renk",
   "lighting.f.background": "Arka plan",
   "lighting.f.duration": "Süre",
