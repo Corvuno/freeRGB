@@ -29,15 +29,9 @@ const FEATURE_RGB_EFFECTS: u16 = 0x8071;
 const FEATURE_PROFILES: u16 = 0x8100;
 const FEATURE_PER_LED: u16 = 0x8081;
 
-/// Marks a lighting effect as set. Without it the G502 X PLUS acknowledges the
-/// command and changes nothing (seen on hardware by OpenRGB and OpenGHub), so
-/// another program's effect stays on top of our colours. The mouse may store such
-/// an effect, as it does when G HUB sends the same two at every start. They are
-/// therefore spaced out: after 1 s, 2 s, 4 s and so on, at most this many seconds.
-const APPLY: u8 = 1;
-const MAX_PREPARE_PAUSE: u32 = 32;
-/// Seconds without preparation after which the pauses start short again.
-const CALM: u32 = 60;
+/// Frames between two attempts to undo another program's take-over. Our colours are
+/// repeated at once; this only keeps two programs from answering each other.
+const EFFECT_PAUSE: u32 = 10;
 /// Lighting control: software (3) with the effect engine suspended (bit 0), and
 /// the flags of a mouse in use. Read with `GetSWControl`, as Solaar does.
 const SOFTWARE_MODE: u8 = 3;
@@ -76,18 +70,12 @@ struct Mouse {
     shared: bool,
     /// It took the lighting; our colours may be written but not visible.
     taken: bool,
-    /// Seconds until the lighting may be prepared again, the length of the last
-    /// such pause, and the seconds since then.
-    prepare_in: u32,
-    prepare_pause: u32,
-    calm: u32,
+    effect_pause: u32,
     /// The mouse reports who holds its lighting in the form we expect.
     readable: bool,
     power: Power,
     wanted: Option<Vec<Rgb>>,
     sent: Option<Vec<Rgb>>,
-    /// Accepted by the mouse, but it was too busy to show them yet.
-    staged: Option<Vec<Rgb>>,
 }
 
 #[derive(Default)]
@@ -252,14 +240,11 @@ impl Mouse {
             claimed: false,
             shared: false,
             taken: false,
-            prepare_in: 0,
-            prepare_pause: 0,
-            calm: 0,
+            effect_pause: 0,
             readable: false,
             power: Power::Active,
             wanted: None,
             sent: None,
-            staged: None,
         })
     }
 
@@ -285,16 +270,17 @@ impl Mouse {
         self.rgb(h, 0x50, &[1, mode, flags], FRAME)
     }
 
-    /// `ClaimSWControlIfNeeded` followed by `DoObservedPerKeyPrep`, with one
-    /// difference. The switch between onboard profile and host mode is left as it
-    /// is, because it also decides who controls DPI and buttons.
+    /// `ClaimSWControlIfNeeded` followed by `DoObservedPerKeyPrep`, with two
+    /// differences. The switch between onboard profile and host mode is left as
+    /// it is, because it also decides who controls DPI and buttons. The persist
+    /// byte (upstream: 1) stays 0, so nothing is stored in the mouse.
     fn claim(&mut self, h: &mut dyn Hid) -> Result<bool, ModuleError> {
-        (self.sent, self.staged) = (None, None);
+        self.sent = None;
         if !(self.software_control(h, 3, 6)? && self.rgb(h, 0x80, &[1, 1], FRAME)?) {
             return Ok(false);
         }
         if let Some([a, b]) = self.card {
-            let first = [0xFF, 2, 0, 0, 0, 0, 0, 0, a, b, 0, 0, APPLY];
+            let first = [0xFF, 2, 0, 0, 0, 0, 0, 0, a, b];
             if !(self.rgb(h, 0x10, &first, FRAME)? && self.show_leds(h)?) {
                 return Ok(false);
             }
@@ -340,66 +326,30 @@ impl Mouse {
         Ok(())
     }
 
-    fn prepared(&mut self) {
-        self.prepare_pause = (self.prepare_pause * 2).clamp(1, MAX_PREPARE_PAUSE);
-        self.prepare_in = self.prepare_pause;
-        self.calm = 0;
-    }
-
-    fn second_passed(&mut self) {
-        self.prepare_in = self.prepare_in.saturating_sub(1);
-        self.calm = self.calm.saturating_add(1);
-        if self.calm > CALM {
-            self.prepare_pause = 0;
-        }
-    }
-
     /// Ends the running effect, so that the colours of single LEDs show.
     fn show_leds(&mut self, h: &mut dyn Hid) -> Result<bool, ModuleError> {
-        let effect = [0xFF, self.effects, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, APPLY];
-        self.rgb(h, 0x10, &effect, FRAME)
-    }
-
-    /// Shows the staged colours. False when the mouse is silent. A busy mouse
-    /// keeps them for the next frame: sending them again would keep it busy.
-    fn commit(&mut self, h: &mut dyn Hid) -> Result<bool, ModuleError> {
-        let feature = self.link.per_led;
-        match self.link.request(h, feature, 0x70, &[0; 16], FRAME)? {
-            Answer::Data(_) => self.sent = self.staged.take(),
-            Answer::Refused(_) => {}
-            Answer::Silent => return Ok(false),
-        }
-        Ok(true)
+        self.rgb(h, 0x10, &[0xFF, self.effects], FRAME)
     }
 
     /// Writes changed LEDs and latches them. False when the mouse is silent. A
     /// refused frame is not: the next one then repeats all colours.
     fn write_colors(&mut self, h: &mut dyn Hid, colors: &[Rgb]) -> Result<bool, ModuleError> {
-        if self.staged.is_some() {
-            let answered = self.commit(h)?;
-            if !answered || self.staged.is_some() {
-                return Ok(answered);
-            }
-        }
         let sent = self.sent.take();
         let changed: Vec<u8> = (0..colors.len())
             .filter(|&n| sent.as_ref().is_none_or(|s| s[n] != colors[n]))
             .flat_map(|n| [self.zones[n], colors[n].r, colors[n].g, colors[n].b])
             .collect();
-        if changed.is_empty() {
-            self.sent = sent;
-            return Ok(true);
-        }
-        for four in changed.chunks(16) {
+        if !changed.is_empty() {
+            let packets: Vec<&[u8]> = changed.chunks(16).collect();
             let feature = self.link.per_led;
-            match self.link.request(h, feature, 0x10, four, FRAME)? {
+            match self.link.show(h, feature, (0x10, 0x70), &packets)? {
                 Answer::Data(_) => {}
                 Answer::Refused(_) => return Ok(true),
                 Answer::Silent => return Ok(false),
             }
         }
-        self.staged = Some(colors.to_vec());
-        self.commit(h)
+        self.sent = Some(colors.to_vec());
+        Ok(true)
     }
 
     fn paint(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
@@ -409,12 +359,12 @@ impl Mouse {
         if self.power == Power::Sleeping {
             return Ok(());
         }
-        if self.claimed && self.taken && self.prepare_in == 0 {
+        if self.claimed && self.taken && self.effect_pause == 0 {
             self.taken = false;
-            (self.sent, self.staged) = (None, None);
+            self.effect_pause = EFFECT_PAUSE;
+            self.sent = None;
             self.check(h)?;
             if self.claimed {
-                self.prepared();
                 self.show_leds(h)?;
             }
         }
@@ -422,10 +372,6 @@ impl Mouse {
             self.claimed = self.write_colors(h, &colors)?;
             return Ok(());
         }
-        if self.prepare_in > 0 {
-            return Ok(());
-        }
-        self.prepared();
         self.claimed = self.claim(h)?
             && self.write_colors(h, &colors)?
             && self.software_control(h, SOFTWARE_MODE, IN_USE)?;
@@ -455,7 +401,7 @@ impl Mouse {
             // Answer with our colours, not with a new take-over: that would make
             // the other program take over again in turn.
             self.shared = true;
-            (self.sent, self.staged) = (None, None);
+            self.sent = None;
         }
         self.shared |= events.taken;
         self.taken |= events.taken;
@@ -480,7 +426,6 @@ impl Mouse {
     }
 
     fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
-        self.second_passed();
         self.handle_events(h)?;
         match self.power {
             Power::Idle(0) => {
@@ -504,6 +449,7 @@ impl Mouse {
             if self.shared && self.power == Power::Active {
                 // Also covers changes of the other program that we did not see.
                 self.sent = None;
+                self.effect_pause = 0;
                 self.paint(h)?;
             }
             return Ok(());
@@ -577,7 +523,9 @@ impl Module for LogitechHidpp20 {
         };
         let first = mouse.wanted.is_none();
         mouse.wanted = Some(colors.to_vec());
+        mouse.link.begin_call();
         mouse.handle_events(h)?;
+        mouse.effect_pause = mouse.effect_pause.saturating_sub(1);
         // After a lost link the tick decides when the mouse is back, so a mouse
         // that is switched off does not cost every frame a timeout.
         if mouse.claimed || first {
@@ -588,7 +536,10 @@ impl Module for LogitechHidpp20 {
 
     fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
         match self.mouse.as_mut() {
-            Some(mouse) if mouse.wanted.is_some() => mouse.tick(h),
+            Some(mouse) if mouse.wanted.is_some() => {
+                mouse.link.begin_call();
+                mouse.tick(h)
+            }
             _ => Ok(()),
         }
     }

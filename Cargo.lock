@@ -3044,7 +3044,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-logitech-hidpp20"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
