@@ -367,6 +367,9 @@ fn run_worker(
         }
     };
 
+    // Shows in the log when a device cannot keep up, which is not an error.
+    let mut pace = (Instant::now(), 0u32, Duration::ZERO);
+
     while !stop.load(Ordering::SeqCst) {
         let frame = {
             let (lock, cv) = &*slot;
@@ -406,7 +409,17 @@ fn run_worker(
                     continue;
                 }
                 let Some(frame) = frame else { continue };
-                match dev.push_frame(&frame) {
+                let began = Instant::now();
+                let result = dev.push_frame(&frame);
+                pace.1 += 1;
+                pace.2 = pace.2.max(began.elapsed());
+                if pace.0.elapsed() >= Duration::from_secs(30) {
+                    if pace.2 >= Duration::from_millis(300) {
+                        tracing::info!(device = %dev.info().id, frames = pace.1, seconds = pace.0.elapsed().as_secs(), slowest_ms = pace.2.as_millis() as u64, "slow lighting");
+                    }
+                    pace = (Instant::now(), 0, Duration::ZERO);
+                }
+                match result {
                     Ok(()) => {
                         let mut view = guard(&view);
                         view.frames += 1;
