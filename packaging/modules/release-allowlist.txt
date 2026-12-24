@@ -58,6 +58,7 @@ hyperx-microphone
 hyperx-microphone-v2
 hyperx-mouse
 hyperx-mousemat
+hyperx-origins-2-65
 instant-mouse
 intel-arc-a770-le
 ionico
@@ -67,6 +68,7 @@ lenovo-motherboard-led
 lexip-mouse
 lianli
 logitech
+logitech-headset
 logitech-hidpp-mouse
 logitech-lightspeed-receiver
 logitech-lightsync
@@ -104,6 +106,7 @@ thermaltake-poseidon-z-rgb
 thermaltake-riing
 thingm-blink
 turtle-beach-kp7
+valkyrie-keyboard
 wooting-v1
 wooting-v2
 wooting-v3
