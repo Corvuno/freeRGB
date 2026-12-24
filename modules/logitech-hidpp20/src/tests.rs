@@ -455,11 +455,59 @@ fn a_refused_frame_does_not_lose_the_mouse() {
     let (mut m, mut h) = ready();
     m.frame(&[RED; 8], &mut h).unwrap();
     h.seen.clear();
-    h.busy_commits = 40;
+    h.busy_commits = 70;
     m.frame(&[BLUE; 8], &mut h).unwrap();
     m.frame(&[BLUE; 8], &mut h).unwrap();
     assert_eq!(h.shown, [BLUE; 8]);
     assert!(h.took(RGB_EFFECTS, 0x50).is_empty());
+}
+
+#[test]
+fn colours_are_sent_once_while_the_mouse_is_busy_showing_the_last_ones() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.seen.clear();
+    h.busy_commits = 20;
+    m.frame(&[BLUE; 8], &mut h).unwrap();
+    assert_eq!(h.shown, [BLUE; 8]);
+    assert_eq!(h.took(PER_LED, 0x10).len(), 2);
+    assert_eq!(h.took(PER_LED, 0x70).len(), 21);
+}
+
+/// A call that outlasts the service's limit restarts the module, and the lights
+/// stand still meanwhile.
+#[test]
+fn a_call_ends_before_the_service_gives_up() {
+    struct Slow(Fake);
+    impl Hid for Slow {
+        fn delay_ms(&mut self, ms: u64) -> Result<(), ModuleError> {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            Ok(())
+        }
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.write(r)
+        }
+        fn read(&mut self, n: usize, ms: i32) -> Result<Vec<u8>, ModuleError> {
+            std::thread::sleep(std::time::Duration::from_millis(ms as u64 * 4));
+            self.0.read(n, ms)
+        }
+        fn send_feature(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.send_feature(r)
+        }
+        fn get_feature(&mut self, r: &[u8], n: usize) -> Result<Vec<u8>, ModuleError> {
+            self.0.get_feature(r, n)
+        }
+    }
+    let (mut m, h) = ready();
+    let mut h = Slow(h);
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.0.busy_commits = usize::MAX;
+    for _ in 0..3 {
+        let start = std::time::Instant::now();
+        m.frame(&[BLUE; 8], &mut h).unwrap();
+        m.tick(&mut h).unwrap();
+        assert!(start.elapsed().as_millis() < 1900);
+    }
 }
 
 /// G HUB starts, stops or switches the profile: the mouse still accepts colours,
