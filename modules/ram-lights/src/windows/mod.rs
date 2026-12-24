@@ -13,7 +13,7 @@ use std::ptr::{null, null_mut};
 use windows_sys::core::{w, PCWSTR};
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
-use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+use windows_sys::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows_sys::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -71,6 +71,10 @@ impl Access {
             lpSecurityDescriptor: descriptor,
             bInheritHandle: 0,
         })
+    }
+
+    fn descriptor(&self) -> PSECURITY_DESCRIPTOR {
+        self.0.lpSecurityDescriptor
     }
 
     fn attributes(&self) -> *const SECURITY_ATTRIBUTES {
