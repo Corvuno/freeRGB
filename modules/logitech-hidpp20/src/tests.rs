@@ -108,7 +108,7 @@ impl Fake {
             // Idle after 60 s, dark after 63 s.
             (RGB_EFFECTS, 0x70) => vec![0, 0, 0, 0, 60, 0, 63],
             (RGB_EFFECTS, 0x10) => {
-                assert_eq!(d[12], 1, "with 0 the mouse ignores the effect");
+                assert_eq!(d[12], 0, "effects are never stored in the mouse");
                 vec![]
             }
             (RGB_EFFECTS, 0x50) if d[0] == 0 && !self.readable => return Err(0x07),
@@ -273,16 +273,8 @@ fn first_frame_takes_over_in_the_recorded_order() {
     let expect: [(u8, u8, &[u8]); 11] = [
         (RGB_EFFECTS, 0x50, &[1, 3, 6]),
         (RGB_EFFECTS, 0x80, &[1, 1]),
-        (
-            RGB_EFFECTS,
-            0x10,
-            &[0xFF, 2, 0, 0, 0, 0, 0, 0, 0x20, 0x64, 0, 0, 1],
-        ),
-        (
-            RGB_EFFECTS,
-            0x10,
-            &[0xFF, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        ),
+        (RGB_EFFECTS, 0x10, &[0xFF, 2, 0, 0, 0, 0, 0, 0, 0x20, 0x64]),
+        (RGB_EFFECTS, 0x10, &[0xFF, 6]),
         (
             PER_LED,
             0x10,
@@ -417,52 +409,19 @@ fn colours_painted_over_by_another_program_return_with_the_next_frame() {
 }
 
 #[test]
-fn an_effect_of_another_program_is_ended_with_growing_pauses() {
+fn an_effect_of_another_program_is_ended_but_not_on_every_frame() {
     let (mut m, mut h) = ready();
     m.frame(&[RED; 8], &mut h).unwrap();
     h.seen.clear();
-    let mut seconds = Vec::new();
-    for second in 0..100 {
-        let before = h.took(RGB_EFFECTS, 0x10).len();
-        m.tick(&mut h).unwrap();
-        for _ in 0..30 {
-            // Software id 0xA; with id 0 this would be the idle event.
-            h.event(RGB_EFFECTS, 0x1A, &[0]);
-            m.frame(&[RED; 8], &mut h).unwrap();
-        }
-        if h.took(RGB_EFFECTS, 0x10).len() > before {
-            seconds.push(second);
-        }
-    }
-    assert_eq!(seconds, [0, 2, 6, 14, 30, 62, 94]);
-}
-
-#[test]
-fn after_a_calm_minute_an_effect_is_ended_quickly_again() {
-    let (mut m, mut h) = ready();
-    m.frame(&[RED; 8], &mut h).unwrap();
-    for _ in 0..3 {
-        for _ in 0..70 {
-            m.tick(&mut h).unwrap();
-        }
-        h.seen.clear();
+    for _ in 0..30 {
+        // Software id 0xA; with id 0 this would be the idle event.
         h.event(RGB_EFFECTS, 0x1A, &[0]);
         m.frame(&[RED; 8], &mut h).unwrap();
-        assert_eq!(h.took(RGB_EFFECTS, 0x10)[0][..2], [0xFF, 6]);
     }
-}
-
-#[test]
-fn a_busy_mouse_keeps_the_colours_it_was_given() {
-    let (mut m, mut h) = ready();
-    m.frame(&[RED; 8], &mut h).unwrap();
-    h.seen.clear();
-    h.busy_commits = 40;
-    for _ in 0..3 {
-        m.frame(&[BLUE; 8], &mut h).unwrap();
-    }
-    assert_eq!(h.shown, [BLUE; 8]);
-    assert_eq!(h.took(PER_LED, 0x10).len(), 2, "sent once");
+    let ended = h.took(RGB_EFFECTS, 0x10);
+    assert!((3..=4).contains(&ended.len()), "{}", ended.len());
+    assert!(ended.iter().all(|d| d[..2] == [0xFF, 6]));
+    assert_eq!(h.took(PER_LED, 0x70).len(), 30);
 }
 
 #[test]
@@ -496,11 +455,59 @@ fn a_refused_frame_does_not_lose_the_mouse() {
     let (mut m, mut h) = ready();
     m.frame(&[RED; 8], &mut h).unwrap();
     h.seen.clear();
-    h.busy_commits = 40;
+    h.busy_commits = 70;
     m.frame(&[BLUE; 8], &mut h).unwrap();
     m.frame(&[BLUE; 8], &mut h).unwrap();
     assert_eq!(h.shown, [BLUE; 8]);
     assert!(h.took(RGB_EFFECTS, 0x50).is_empty());
+}
+
+#[test]
+fn colours_are_sent_once_while_the_mouse_is_busy_showing_the_last_ones() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.seen.clear();
+    h.busy_commits = 20;
+    m.frame(&[BLUE; 8], &mut h).unwrap();
+    assert_eq!(h.shown, [BLUE; 8]);
+    assert_eq!(h.took(PER_LED, 0x10).len(), 2);
+    assert_eq!(h.took(PER_LED, 0x70).len(), 21);
+}
+
+/// A call that outlasts the service's limit restarts the module, and the lights
+/// stand still meanwhile.
+#[test]
+fn a_call_ends_before_the_service_gives_up() {
+    struct Slow(Fake);
+    impl Hid for Slow {
+        fn delay_ms(&mut self, ms: u64) -> Result<(), ModuleError> {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            Ok(())
+        }
+        fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.write(r)
+        }
+        fn read(&mut self, n: usize, ms: i32) -> Result<Vec<u8>, ModuleError> {
+            std::thread::sleep(std::time::Duration::from_millis(ms as u64 * 4));
+            self.0.read(n, ms)
+        }
+        fn send_feature(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+            self.0.send_feature(r)
+        }
+        fn get_feature(&mut self, r: &[u8], n: usize) -> Result<Vec<u8>, ModuleError> {
+            self.0.get_feature(r, n)
+        }
+    }
+    let (mut m, h) = ready();
+    let mut h = Slow(h);
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.0.busy_commits = usize::MAX;
+    for _ in 0..3 {
+        let start = std::time::Instant::now();
+        m.frame(&[BLUE; 8], &mut h).unwrap();
+        m.tick(&mut h).unwrap();
+        assert!(start.elapsed().as_millis() < 1900);
+    }
 }
 
 /// G HUB starts, stops or switches the profile: the mouse still accepts colours,
@@ -524,7 +531,6 @@ fn a_seen_take_over_or_profile_switch_is_answered_with_the_next_frame() {
     for (feature, function, data) in [(RGB_EFFECTS, 0x5A, [1, 0, 0]), (PROFILES, 0x1A, [2, 0, 0])] {
         let (mut m, mut h) = ready();
         m.frame(&[RED; 8], &mut h).unwrap();
-        m.tick(&mut h).unwrap();
         h.control = [0, 0];
         h.event(feature, function, &data);
         m.frame(&[RED; 8], &mut h).unwrap();
