@@ -339,14 +339,10 @@ impl Mouse {
             .filter(|&n| sent.as_ref().is_none_or(|s| s[n] != colors[n]))
             .flat_map(|n| [self.zones[n], colors[n].r, colors[n].g, colors[n].b])
             .collect();
-        let commit = [0; 16];
-        let writes = changed
-            .chunks(16)
-            .map(|four| (0x10, four))
-            .chain((!changed.is_empty()).then_some((0x70, &commit[..])));
-        for (function, data) in writes {
+        if !changed.is_empty() {
+            let packets: Vec<&[u8]> = changed.chunks(16).collect();
             let feature = self.link.per_led;
-            match self.link.request(h, feature, function, data, FRAME)? {
+            match self.link.show(h, feature, (0x10, 0x70), &packets)? {
                 Answer::Data(_) => {}
                 Answer::Refused(_) => return Ok(true),
                 Answer::Silent => return Ok(false),
@@ -527,6 +523,7 @@ impl Module for LogitechHidpp20 {
         };
         let first = mouse.wanted.is_none();
         mouse.wanted = Some(colors.to_vec());
+        mouse.link.begin_call();
         mouse.handle_events(h)?;
         mouse.effect_pause = mouse.effect_pause.saturating_sub(1);
         // After a lost link the tick decides when the mouse is back, so a mouse
@@ -539,7 +536,10 @@ impl Module for LogitechHidpp20 {
 
     fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
         match self.mouse.as_mut() {
-            Some(mouse) if mouse.wanted.is_some() => mouse.tick(h),
+            Some(mouse) if mouse.wanted.is_some() => {
+                mouse.link.begin_call();
+                mouse.tick(h)
+            }
             _ => Ok(()),
         }
     }

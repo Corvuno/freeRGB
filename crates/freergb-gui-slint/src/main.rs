@@ -17,6 +17,7 @@ mod marketplace;
 mod models;
 mod monitoring;
 mod onboarding;
+mod portable;
 mod prefs;
 mod profiles;
 mod scene;
@@ -38,6 +39,9 @@ use slint::ComponentHandle;
 use ui::{AppWindow, ColorCode, Shell, Tr};
 
 fn main() -> std::process::ExitCode {
+    if portable::handed_over() {
+        return std::process::ExitCode::SUCCESS;
+    }
     startup::run(open)
 }
 
@@ -85,6 +89,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     }
     ctx.set_page(shell.get_page());
     startup::watch(software);
+    portable::stop_on_close(&ctx);
     ui.run()
 }
 

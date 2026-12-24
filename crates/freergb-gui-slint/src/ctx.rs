@@ -199,6 +199,18 @@ impl Ctx {
         });
     }
 
+    /// Queues a last call; its answer tells that all calls before it have
+    /// reached the daemon.
+    pub fn last_call(&self) -> Receiver<queue::Reply> {
+        let (reply, done) = mpsc::channel();
+        let _ = self.0.jobs.send(queue::Job {
+            method: "daemon.version".into(),
+            params: Value::Null,
+            reply,
+        });
+        done
+    }
+
     /// [`Ctx::call`] that reports failures, and `success` if it is not empty.
     pub fn act(&self, method: &str, params: Value, success: impl Into<String>) {
         let success = success.into();

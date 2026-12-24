@@ -63,6 +63,13 @@ fn started(software: bool) {
     }
 }
 
+/// A window that was closed right away had opened, too.
+pub fn closed() {
+    if last_start().0.as_deref() == Some("starting") {
+        started(false);
+    }
+}
+
 fn sibling(name: &str) -> Option<PathBuf> {
     let path = std::env::current_exe()
         .ok()?

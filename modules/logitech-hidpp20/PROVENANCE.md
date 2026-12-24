@@ -25,6 +25,9 @@ Changes from upstream:
 - Upstream switches the mouse from its onboard profile to host mode, which also turns off
   its onboard DPI and button settings. This module never touches that switch. Upstream
   does the same for one keyboard (`KEEP_ONBOARD_MODE`); for this mouse it is untested.
+- Colours are staged and latched without waiting for each answer (upstream uses a window
+  of unanswered packets). A busy latch is asked again after 3 ms, for at most 300 ms.
+- One call from the service ends after about 1.2 s, before its 2 s limit.
 - The two preparation effects are sent with persist byte 0 (upstream: 1, "committed to
   NVM"), so nothing is stored in the mouse. Whether they work that way is untested.
 - When another program such as G HUB paints over the lighting, the colours are repeated
