@@ -16,6 +16,7 @@ import { Marketplace, MarketplacePage } from "marketplace.slint";
 import { Settings, SettingsPage } from "settings.slint";
 import { Onboarding, OnboardingPage } from "onboarding.slint";
 import { Backup, BackupDialog } from "backup.slint";
+import { BugReport, BugReportDialog } from "bug_report.slint";
 import { Tour, TourTarget, TourSpot, TourLayer } from "tour.slint";
 import { Headers } from "headers.slint";
 import { Keyboard } from "keyboard.slint";
@@ -24,7 +25,7 @@ import { Service, ServiceState, Access, OfflinePage, AccessBanner, AccessDialog 
 import "../../freergb-ui/fonts/Inter-Regular.ttf";
 import "../../freergb-ui/fonts/Inter-SemiBold.ttf";
 
-export { Theme, Tr, Lighting, Screen, Devices, Profiles, Settings, Onboarding, Headers, Keyboard, Strips, Backup, Palette, Macros, Marketplace }
+export { Theme, Tr, Lighting, Screen, Devices, Profiles, Settings, Onboarding, Headers, Keyboard, Strips, Backup, BugReport, Palette, Macros, Marketplace }
 export { Automation, Cooling, Fans, FanImport, CoolingExpert, Monitoring, Service, ServiceState, Access, Tour, TourTarget }
 
 export global Shell {
@@ -176,6 +177,11 @@ export component AppWindow inherits Window {
     }
 
     if Backup.open && Shell.page == 7: BackupDialog {
+        width: 100%;
+        height: 100%;
+    }
+
+    if BugReport.open && Shell.page == 7: BugReportDialog {
         width: 100%;
         height: 100%;
     }

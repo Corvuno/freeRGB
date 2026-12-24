@@ -115,6 +115,7 @@ fn pick(ctx: &Ctx, save: Option<&'static str>, then: fn(&Ctx, PathBuf)) {
             title: &title,
             filter: "freeRGB",
             save,
+            kind: "json",
             start: "",
         });
         on_ui(move |ctx| {

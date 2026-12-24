@@ -31,6 +31,15 @@ exception is a connection that has called `events.subscribe` (below).
 
 CLI client: `freergb ctl <method> [params-json]`.
 
+## Bug report
+
+`diagnostics.bug_report` returns `{title, text, url}`: version, system, devices,
+installed modules, the result of setup, the state of motherboard service and
+driver, why no fans are listed, and the last log lines of the service, with user and computer
+name, paths, serial numbers, network addresses and user-chosen names removed.
+`url` is a prefilled GitHub issue with as much of the log as a link can carry.
+Nothing is sent by the service.
+
 ## Settings backup
 
 One file holds lighting (profiles, layouts, own effects, keyboard and screen

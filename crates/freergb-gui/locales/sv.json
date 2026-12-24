@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Tidigare inställningar återställdes",
   "settings.backup.partial": "Allt kunde inte läsas in: {name}",
   "settings.backup.damaged": "Filen är skadad eller är inte en freeRGB-säkerhetskopia.",
-  "settings.backup.newer": "Filen kommer från en nyare version av freeRGB. Uppdatera först."
+  "settings.backup.newer": "Filen kommer från en nyare version av freeRGB. Uppdatera först.",
+  "settings.report.button": "Rapportera ett problem",
+  "settings.report.title": "Det här hamnar i rapporten",
+  "settings.report.note": "Inget skickas av sig självt. Namn, sökvägar och adresser har tagits bort, men läs den innan du skickar.",
+  "settings.report.save": "Spara som fil",
+  "settings.report.open": "Öppna på GitHub",
+  "settings.report.saved": "Rapporten sparades"
 }

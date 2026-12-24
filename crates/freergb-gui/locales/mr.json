@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "आधीच्या सेटिंग्ज परत आणल्या",
   "settings.backup.partial": "सर्व काही लोड करता आले नाही: {name}",
   "settings.backup.damaged": "ही फाइल खराब आहे किंवा freeRGB बॅकअप नाही.",
-  "settings.backup.newer": "ही फाइल freeRGB च्या नवीन आवृत्तीची आहे. आधी अपडेट करा."
+  "settings.backup.newer": "ही फाइल freeRGB च्या नवीन आवृत्तीची आहे. आधी अपडेट करा.",
+  "settings.report.button": "समस्या कळवा",
+  "settings.report.title": "अहवालात हे जाईल",
+  "settings.report.note": "काहीही आपोआप पाठवले जात नाही. नावे, पाथ आणि पत्ते काढले आहेत, तरी पाठवण्यापूर्वी वाचा.",
+  "settings.report.save": "फाइल म्हणून जतन करा",
+  "settings.report.open": "GitHub वर उघडा",
+  "settings.report.saved": "अहवाल जतन झाला"
 }

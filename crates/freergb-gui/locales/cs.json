@@ -1456,5 +1456,11 @@
   "settings.backup.undone": "Předchozí nastavení obnoveno",
   "settings.backup.partial": "Nepodařilo se načíst vše: {name}",
   "settings.backup.damaged": "Soubor je poškozený nebo to není záloha freeRGB.",
-  "settings.backup.newer": "Soubor pochází z novější verze freeRGB. Nejprve aktualizujte."
+  "settings.backup.newer": "Soubor pochází z novější verze freeRGB. Nejprve aktualizujte.",
+  "settings.report.button": "Nahlásit problém",
+  "settings.report.title": "Toto bude v hlášení",
+  "settings.report.note": "Nic se neodešle samo. Jména, cesty a adresy byly odstraněny, přesto si hlášení před odesláním přečtěte.",
+  "settings.report.save": "Uložit do souboru",
+  "settings.report.open": "Otevřít na GitHubu",
+  "settings.report.saved": "Hlášení uloženo"
 }

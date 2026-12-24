@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "మునుపటి సెట్టింగ్‌లు పునరుద్ధరించబడ్డాయి",
   "settings.backup.partial": "అన్నింటినీ లోడ్ చేయలేకపోయాం: {name}",
   "settings.backup.damaged": "ఈ ఫైల్ పాడైంది లేదా freeRGB బ్యాకప్ కాదు.",
-  "settings.backup.newer": "ఈ ఫైల్ freeRGB కొత్త వెర్షన్ నుండి వచ్చింది. ముందుగా అప్‌డేట్ చేయండి."
+  "settings.backup.newer": "ఈ ఫైల్ freeRGB కొత్త వెర్షన్ నుండి వచ్చింది. ముందుగా అప్‌డేట్ చేయండి.",
+  "settings.report.button": "సమస్యను తెలియజేయి",
+  "settings.report.title": "నివేదికలో ఇవి ఉంటాయి",
+  "settings.report.note": "ఏదీ దానంతట అదే పంపబడదు. పేర్లు, పాత్‌లు, చిరునామాలు తొలగించబడ్డాయి, అయినా పంపే ముందు చదవండి.",
+  "settings.report.save": "ఫైల్‌గా భద్రపరచు",
+  "settings.report.open": "GitHubలో తెరువు",
+  "settings.report.saved": "నివేదిక భద్రపరచబడింది"
 }

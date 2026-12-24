@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Previous settings restored",
   "settings.backup.partial": "Not everything could be loaded: {name}",
   "settings.backup.damaged": "This file is damaged or is not a freeRGB backup.",
-  "settings.backup.newer": "This file comes from a newer version of freeRGB. Please update first."
+  "settings.backup.newer": "This file comes from a newer version of freeRGB. Please update first.",
+  "settings.report.button": "Report a problem",
+  "settings.report.title": "This goes into the report",
+  "settings.report.note": "Read it before you send it.",
+  "settings.report.save": "Save as file",
+  "settings.report.open": "Open on GitHub",
+  "settings.report.saved": "Report saved"
 }

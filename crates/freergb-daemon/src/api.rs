@@ -1083,6 +1083,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             })
             .map(|()| json!(true)),
         "diagnostics.get" => Ok(json!(lock(engine).diagnostics())),
+        "diagnostics.bug_report" => Ok(crate::bug_report::create(engine)),
         "diagnostics.export" => {
             let engine = lock(engine);
             let mut report = crate::report::create(&engine);

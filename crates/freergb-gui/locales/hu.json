@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Előző beállítások visszaállítva",
   "settings.backup.partial": "Nem sikerült mindent betölteni: {name}",
   "settings.backup.damaged": "A fájl sérült, vagy nem freeRGB-mentés.",
-  "settings.backup.newer": "A fájl a freeRGB újabb verziójából származik. Előbb frissítsen."
+  "settings.backup.newer": "A fájl a freeRGB újabb verziójából származik. Előbb frissítsen.",
+  "settings.report.button": "Hiba jelentése",
+  "settings.report.title": "Ez kerül a jelentésbe",
+  "settings.report.note": "Semmi sem küldődik el magától. A neveket, útvonalakat és címeket eltávolítottuk, de küldés előtt olvassa el.",
+  "settings.report.save": "Mentés fájlba",
+  "settings.report.open": "Megnyitás a GitHubon",
+  "settings.report.saved": "Jelentés mentve"
 }

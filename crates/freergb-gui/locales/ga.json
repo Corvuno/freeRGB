@@ -1461,5 +1461,11 @@
   "settings.backup.undone": "Cuireadh na socruithe roimhe ar ais",
   "settings.backup.partial": "Níorbh fhéidir gach rud a lódáil: {name}",
   "settings.backup.damaged": "Tá an comhad damáistithe nó ní cúltaca freeRGB é.",
-  "settings.backup.newer": "Tagann an comhad ó leagan níos nuaí de freeRGB. Nuashonraigh ar dtús."
+  "settings.backup.newer": "Tagann an comhad ó leagan níos nuaí de freeRGB. Nuashonraigh ar dtús.",
+  "settings.report.button": "Tuairiscigh fadhb",
+  "settings.report.title": "Téann sé seo sa tuairisc",
+  "settings.report.note": "Ní sheoltar aon rud uaidh féin. Baineadh ainmneacha, cosáin agus seoltaí, ach léigh é sula seolann tú é.",
+  "settings.report.save": "Sábháil mar chomhad",
+  "settings.report.open": "Oscail ar GitHub",
+  "settings.report.saved": "Sábháladh an tuairisc"
 }

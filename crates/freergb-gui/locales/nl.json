@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Vorige instellingen hersteld",
   "settings.backup.partial": "Niet alles kon worden geladen: {name}",
   "settings.backup.damaged": "Dit bestand is beschadigd of is geen freeRGB-back-up.",
-  "settings.backup.newer": "Dit bestand komt van een nieuwere versie van freeRGB. Werk eerst bij."
+  "settings.backup.newer": "Dit bestand komt van een nieuwere versie van freeRGB. Werk eerst bij.",
+  "settings.report.button": "Probleem melden",
+  "settings.report.title": "Dit komt in het rapport",
+  "settings.report.note": "Er wordt niets vanzelf verstuurd. Namen, paden en adressen zijn verwijderd, maar lees het voor je het verstuurt.",
+  "settings.report.save": "Als bestand opslaan",
+  "settings.report.open": "Openen op GitHub",
+  "settings.report.saved": "Rapport opgeslagen"
 }

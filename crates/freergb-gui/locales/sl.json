@@ -1456,5 +1456,11 @@
   "settings.backup.undone": "Prejšnje nastavitve obnovljene",
   "settings.backup.partial": "Vsega ni bilo mogoče naložiti: {name}",
   "settings.backup.damaged": "Datoteka je poškodovana ali ni kopija freeRGB.",
-  "settings.backup.newer": "Datoteka je iz novejše različice freeRGB. Najprej posodobite."
+  "settings.backup.newer": "Datoteka je iz novejše različice freeRGB. Najprej posodobite.",
+  "settings.report.button": "Prijavi težavo",
+  "settings.report.title": "To gre v poročilo",
+  "settings.report.note": "Nič se ne pošlje samo. Imena, poti in naslovi so odstranjeni, vendar poročilo pred pošiljanjem preberite.",
+  "settings.report.save": "Shrani kot datoteko",
+  "settings.report.open": "Odpri na GitHubu",
+  "settings.report.saved": "Poročilo shranjeno"
 }

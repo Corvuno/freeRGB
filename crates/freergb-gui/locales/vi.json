@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Đã khôi phục cài đặt trước",
   "settings.backup.partial": "Không tải được tất cả: {name}",
   "settings.backup.damaged": "Tệp bị hỏng hoặc không phải bản sao lưu freeRGB.",
-  "settings.backup.newer": "Tệp đến từ phiên bản freeRGB mới hơn. Hãy cập nhật trước."
+  "settings.backup.newer": "Tệp đến từ phiên bản freeRGB mới hơn. Hãy cập nhật trước.",
+  "settings.report.button": "Báo cáo sự cố",
+  "settings.report.title": "Nội dung báo cáo",
+  "settings.report.note": "Không có gì tự động được gửi. Tên, đường dẫn và địa chỉ đã được xóa, nhưng hãy đọc trước khi gửi.",
+  "settings.report.save": "Lưu thành tệp",
+  "settings.report.open": "Mở trên GitHub",
+  "settings.report.saved": "Đã lưu báo cáo"
 }

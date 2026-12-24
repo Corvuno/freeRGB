@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "تنظیمات قبلی بازیابی شد",
   "settings.backup.partial": "همه چیز بارگذاری نشد: {name}",
   "settings.backup.damaged": "این پرونده خراب است یا پشتیبان freeRGB نیست.",
-  "settings.backup.newer": "این پرونده از نسخهٔ جدیدتر freeRGB است. ابتدا به‌روزرسانی کنید."
+  "settings.backup.newer": "این پرونده از نسخهٔ جدیدتر freeRGB است. ابتدا به‌روزرسانی کنید.",
+  "settings.report.button": "گزارش مشکل",
+  "settings.report.title": "این موارد در گزارش می‌آید",
+  "settings.report.note": "هیچ چیز خودبه‌خود فرستاده نمی‌شود. نام‌ها، مسیرها و نشانی‌ها حذف شده‌اند، اما پیش از فرستادن آن را بخوانید.",
+  "settings.report.save": "ذخیره به‌صورت پرونده",
+  "settings.report.open": "باز کردن در GitHub",
+  "settings.report.saved": "گزارش ذخیره شد"
 }

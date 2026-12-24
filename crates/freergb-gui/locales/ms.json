@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Tetapan sebelumnya dipulihkan",
   "settings.backup.partial": "Tidak semua dapat dimuatkan: {name}",
   "settings.backup.damaged": "Fail ini rosak atau bukan sandaran freeRGB.",
-  "settings.backup.newer": "Fail ini daripada versi freeRGB yang lebih baharu. Kemas kini dahulu."
+  "settings.backup.newer": "Fail ini daripada versi freeRGB yang lebih baharu. Kemas kini dahulu.",
+  "settings.report.button": "Laporkan masalah",
+  "settings.report.title": "Ini masuk ke dalam laporan",
+  "settings.report.note": "Tiada apa dihantar dengan sendiri. Nama, laluan dan alamat telah dibuang, tetapi bacalah sebelum menghantar.",
+  "settings.report.save": "Simpan sebagai fail",
+  "settings.report.open": "Buka di GitHub",
+  "settings.report.saved": "Laporan disimpan"
 }

@@ -9,6 +9,8 @@ pub struct Request<'a> {
     /// Label of the `*.json` filter on Windows.
     pub filter: &'a str,
     pub save: Option<&'a str>,
+    /// File ending, without the dot.
+    pub kind: &'a str,
     /// Windows folder to start in, relative to `Program Files (x86)`.
     pub start: &'a str,
 }
@@ -28,9 +30,9 @@ pub fn choose(request: &Request) -> Result<Option<PathBuf>, ()> {
                 "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
                  Add-Type -AssemblyName System.Windows.Forms; \
                  if ($env:FREERGB_SAVE) { $d = New-Object System.Windows.Forms.SaveFileDialog; \
-                 $d.FileName = $env:FREERGB_SAVE; $d.DefaultExt = 'json' } \
+                 $d.FileName = $env:FREERGB_SAVE; $d.DefaultExt = $env:FREERGB_KIND } \
                  else { $d = New-Object System.Windows.Forms.OpenFileDialog }; \
-                 $d.Title = $env:FREERGB_TEXT; $d.Filter = $env:FREERGB_FILTER + ' (*.json)|*.json'; \
+                 $d.Title = $env:FREERGB_TEXT; $d.Filter = $env:FREERGB_FILTER + ' (*.' + $env:FREERGB_KIND + ')|*.' + $env:FREERGB_KIND; \
                  if ($env:FREERGB_START) { \
                  $p = Join-Path ${env:ProgramFiles(x86)} $env:FREERGB_START; \
                  if (Test-Path $p) { $d.InitialDirectory = $p } }; \
@@ -38,6 +40,7 @@ pub fn choose(request: &Request) -> Result<Option<PathBuf>, ()> {
                  if ($d.ShowDialog($w) -eq 'OK') { [Console]::Out.Write($d.FileName) }",
             )
             .env("FREERGB_TEXT", request.title)
+            .env("FREERGB_KIND", request.kind)
             .env("FREERGB_FILTER", request.filter)
             .env("FREERGB_SAVE", request.save.unwrap_or_default())
             .env("FREERGB_START", request.start);
@@ -49,8 +52,9 @@ pub fn choose(request: &Request) -> Result<Option<PathBuf>, ()> {
         return picked(&mut command).ok_or(());
     }
     let mut zenity = Command::new("zenity");
+    let pattern = format!("*.{}", request.kind);
     zenity
-        .args(["--file-selection", "--file-filter=*.json"])
+        .args(["--file-selection", &format!("--file-filter={pattern}")])
         .arg(format!("--title={}", request.title));
     if let Some(name) = request.save {
         zenity.args(["--save", "--confirm-overwrite"]);
@@ -61,8 +65,8 @@ pub fn choose(request: &Request) -> Result<Option<PathBuf>, ()> {
             let mut command = Command::new("kdialog");
             command.args(["--title", request.title]);
             match request.save {
-                Some(name) => command.args(["--getsavefilename", name, "*.json"]),
-                None => command.args(["--getopenfilename", ".", "*.json"]),
+                Some(name) => command.args(["--getsavefilename", name, &pattern]),
+                None => command.args(["--getopenfilename", ".", &pattern]),
             };
             picked(&mut command)
         })

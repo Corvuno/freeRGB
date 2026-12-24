@@ -1451,5 +1451,11 @@
   "settings.backup.undone": "Configuració anterior restaurada",
   "settings.backup.partial": "No s'ha pogut carregar tot: {name}",
   "settings.backup.damaged": "El fitxer està malmès o no és una còpia de freeRGB.",
-  "settings.backup.newer": "El fitxer és d'una versió més nova de freeRGB. Actualitza primer."
+  "settings.backup.newer": "El fitxer és d'una versió més nova de freeRGB. Actualitza primer.",
+  "settings.report.button": "Informa d'un problema",
+  "settings.report.title": "Això va a l'informe",
+  "settings.report.note": "No s'envia res automàticament. S'han eliminat noms, camins i adreces, però llegeix-lo abans d'enviar-lo.",
+  "settings.report.save": "Desa com a fitxer",
+  "settings.report.open": "Obre a GitHub",
+  "settings.report.saved": "Informe desat"
 }

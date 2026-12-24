@@ -1451,5 +1451,11 @@
   "settings.backup.undone": "Iepriekšējie iestatījumi atjaunoti",
   "settings.backup.partial": "Ne visu izdevās ielādēt: {name}",
   "settings.backup.damaged": "Fails ir bojāts vai nav freeRGB dublējums.",
-  "settings.backup.newer": "Fails ir no jaunākas freeRGB versijas. Vispirms atjauniniet."
+  "settings.backup.newer": "Fails ir no jaunākas freeRGB versijas. Vispirms atjauniniet.",
+  "settings.report.button": "Ziņot par problēmu",
+  "settings.report.title": "Tas nonāk ziņojumā",
+  "settings.report.note": "Nekas netiek nosūtīts pats. Vārdi, ceļi un adreses ir noņemti, bet pirms sūtīšanas izlasiet ziņojumu.",
+  "settings.report.save": "Saglabāt kā failu",
+  "settings.report.open": "Atvērt GitHub",
+  "settings.report.saved": "Ziņojums saglabāts"
 }

@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Naibalik ang dating mga setting",
   "settings.backup.partial": "Hindi na-load ang lahat: {name}",
   "settings.backup.damaged": "Sira ang file o hindi ito backup ng freeRGB.",
-  "settings.backup.newer": "Galing sa mas bagong bersyon ng freeRGB ang file. Mag-update muna."
+  "settings.backup.newer": "Galing sa mas bagong bersyon ng freeRGB ang file. Mag-update muna.",
+  "settings.report.button": "Mag-ulat ng problema",
+  "settings.report.title": "Ito ang laman ng ulat",
+  "settings.report.note": "Walang kusang ipinapadala. Inalis ang mga pangalan, path at address, pero basahin muna bago ipadala.",
+  "settings.report.save": "I-save bilang file",
+  "settings.report.open": "Buksan sa GitHub",
+  "settings.report.saved": "Na-save ang ulat"
 }

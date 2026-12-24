@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "已恢复之前的设置",
   "settings.backup.partial": "部分内容无法载入：{name}",
   "settings.backup.damaged": "文件已损坏或不是 freeRGB 备份。",
-  "settings.backup.newer": "此文件来自更新版本的 freeRGB，请先更新。"
+  "settings.backup.newer": "此文件来自更新版本的 freeRGB，请先更新。",
+  "settings.report.button": "报告问题",
+  "settings.report.title": "报告内容",
+  "settings.report.note": "不会自动发送任何内容。名称、路径和地址已删除，但发送前请先阅读。",
+  "settings.report.save": "另存为文件",
+  "settings.report.open": "在 GitHub 上打开",
+  "settings.report.saved": "报告已保存"
 }

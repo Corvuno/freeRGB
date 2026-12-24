@@ -44,6 +44,8 @@ const DRIVER_UNINSTALL_KEY: &str =
 /// Written when this setup brought PawnIO along, so removal can suggest it.
 #[cfg_attr(not(windows), allow(dead_code))]
 const DRIVER_MARKER: &str = "pawnio-installed-by-freergb.txt";
+/// What this setup did, for the app's problem report.
+const SETUP_RESULT: &str = "setup-result.txt";
 /// Boot time of the last failed service removal (see `remove_service`).
 #[cfg(windows)]
 const PENDING_REMOVAL: &str = "mainboard-removal-pending.txt";
@@ -445,6 +447,15 @@ fn install_inner(
     let _ = fs::remove_file(opts.dir.join("unins000.dat"));
     manifest.push_str(UNINSTALLER);
     manifest.push('\n');
+    manifest.push_str(SETUP_RESULT);
+    manifest.push('\n');
+    let _ = fs::write(
+        opts.dir.join(SETUP_RESULT),
+        format!(
+            "setup {VERSION}\nmotherboard selected: {}\n",
+            opts.mainboard
+        ),
+    );
 
     // Written before the integration too: if that fails, removal still works.
     fs::write(opts.dir.join(MANIFEST), &manifest)?;
@@ -470,8 +481,22 @@ fn install_inner(
     if needs_udev_hint(opts) {
         notices.push(t("notice.udev"));
     }
+    for notice in &notices {
+        record(&opts.dir, &format!("notice: {notice}"));
+    }
+    record(&opts.dir, "finished");
     report(1.0, t("step.done"));
     Ok(notices)
+}
+
+fn record(dir: &Path, line: &str) {
+    use std::io::Write;
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .append(true)
+        .open(dir.join(SETUP_RESULT))
+    {
+        let _ = writeln!(file, "{line}");
+    }
 }
 
 /// Copies only the executable part (without payload) of `exe` to `dest`.
@@ -589,15 +614,25 @@ fn mainboard(opts: &Options, tmp: &Path, report: &dyn Fn(f32, String)) -> Notice
     let Ok(mut child) = hidden(&mut cmd).spawn() else {
         return vec![t("notice.mainboard_failed")];
     };
+    let mut last_step = String::new();
     if let Some(out) = child.stdout.take() {
         // Lines "PROGRESS:<percent>:<text>" drive the progress bar.
         for line in io::BufReader::new(out).split(b'\n').map_while(Result::ok) {
             if let Some((percent, text)) = policy::progress(&line) {
+                last_step.clone_from(&text);
                 report(0.78 + 0.2 * percent / 100.0, text);
             }
         }
     }
     let code = child.wait().ok().and_then(|s| s.code());
+    record(
+        &opts.dir,
+        &format!("motherboard script exit: {code:?}, last step: {last_step}"),
+    );
+    record(
+        &opts.dir,
+        &format!("PawnIO installed: {}", reg_exists(DRIVER_KEY, None)),
+    );
     if !had_driver && reg_exists(DRIVER_KEY, None) {
         let _ = fs::write(opts.dir.join(DRIVER_MARKER), VERSION);
     }

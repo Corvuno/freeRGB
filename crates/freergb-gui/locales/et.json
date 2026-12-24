@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Eelmised seaded taastatud",
   "settings.backup.partial": "Kõike ei saanud laadida: {name}",
   "settings.backup.damaged": "Fail on rikutud või ei ole freeRGB varukoopia.",
-  "settings.backup.newer": "Fail pärineb freeRGB uuemast versioonist. Uuenda kõigepealt."
+  "settings.backup.newer": "Fail pärineb freeRGB uuemast versioonist. Uuenda kõigepealt.",
+  "settings.report.button": "Teata probleemist",
+  "settings.report.title": "See läheb aruandesse",
+  "settings.report.note": "Midagi ei saadeta iseenesest. Nimed, failiteed ja aadressid on eemaldatud, kuid loe aruanne enne saatmist läbi.",
+  "settings.report.save": "Salvesta failina",
+  "settings.report.open": "Ava GitHubis",
+  "settings.report.saved": "Aruanne salvestatud"
 }

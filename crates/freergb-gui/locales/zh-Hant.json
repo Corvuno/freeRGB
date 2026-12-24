@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "已還原先前的設定",
   "settings.backup.partial": "部分內容無法載入：{name}",
   "settings.backup.damaged": "檔案已損毀或不是 freeRGB 備份。",
-  "settings.backup.newer": "此檔案來自較新版本的 freeRGB，請先更新。"
+  "settings.backup.newer": "此檔案來自較新版本的 freeRGB，請先更新。",
+  "settings.report.button": "回報問題",
+  "settings.report.title": "報告內容",
+  "settings.report.note": "不會自動傳送任何內容。名稱、路徑和位址已移除，但傳送前請先閱讀。",
+  "settings.report.save": "另存為檔案",
+  "settings.report.open": "在 GitHub 上開啟",
+  "settings.report.saved": "報告已儲存"
 }

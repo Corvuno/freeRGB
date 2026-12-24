@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Pengaturan sebelumnya dipulihkan",
   "settings.backup.partial": "Tidak semua bisa dimuat: {name}",
   "settings.backup.damaged": "Berkas ini rusak atau bukan cadangan freeRGB.",
-  "settings.backup.newer": "Berkas ini dari versi freeRGB yang lebih baru. Perbarui dulu."
+  "settings.backup.newer": "Berkas ini dari versi freeRGB yang lebih baru. Perbarui dulu.",
+  "settings.report.button": "Laporkan masalah",
+  "settings.report.title": "Ini masuk ke laporan",
+  "settings.report.note": "Tidak ada yang dikirim otomatis. Nama, jalur, dan alamat sudah dihapus, tetapi bacalah sebelum mengirim.",
+  "settings.report.save": "Simpan sebagai berkas",
+  "settings.report.open": "Buka di GitHub",
+  "settings.report.saved": "Laporan disimpan"
 }

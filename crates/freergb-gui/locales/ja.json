@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "以前の設定に戻しました",
   "settings.backup.partial": "一部を読み込めませんでした: {name}",
   "settings.backup.damaged": "ファイルが壊れているか、freeRGB のバックアップではありません。",
-  "settings.backup.newer": "このファイルは新しいバージョンの freeRGB で作成されています。先に更新してください。"
+  "settings.backup.newer": "このファイルは新しいバージョンの freeRGB で作成されています。先に更新してください。",
+  "settings.report.button": "問題を報告",
+  "settings.report.title": "レポートの内容",
+  "settings.report.note": "自動で送信されることはありません。名前、パス、アドレスは削除していますが、送信前に内容を確認してください。",
+  "settings.report.save": "ファイルに保存",
+  "settings.report.open": "GitHub で開く",
+  "settings.report.saved": "レポートを保存しました"
 }

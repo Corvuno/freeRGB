@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Önceki ayarlar geri getirildi",
   "settings.backup.partial": "Her şey yüklenemedi: {name}",
   "settings.backup.damaged": "Dosya bozuk ya da bir freeRGB yedeği değil.",
-  "settings.backup.newer": "Dosya freeRGB'nin daha yeni bir sürümünden. Önce güncelleyin."
+  "settings.backup.newer": "Dosya freeRGB'nin daha yeni bir sürümünden. Önce güncelleyin.",
+  "settings.report.button": "Sorun bildir",
+  "settings.report.title": "Rapora girenler",
+  "settings.report.note": "Hiçbir şey kendiliğinden gönderilmez. Adlar, yollar ve adresler çıkarıldı; yine de göndermeden önce okuyun.",
+  "settings.report.save": "Dosya olarak kaydet",
+  "settings.report.open": "GitHub'da aç",
+  "settings.report.saved": "Rapor kaydedildi"
 }

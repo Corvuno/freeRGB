@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "আগের সেটিংস ফিরিয়ে আনা হয়েছে",
   "settings.backup.partial": "সবকিছু লোড করা যায়নি: {name}",
   "settings.backup.damaged": "ফাইলটি নষ্ট অথবা এটি freeRGB ব্যাকআপ নয়।",
-  "settings.backup.newer": "ফাইলটি freeRGB-এর নতুন সংস্করণের। আগে আপডেট করুন।"
+  "settings.backup.newer": "ফাইলটি freeRGB-এর নতুন সংস্করণের। আগে আপডেট করুন।",
+  "settings.report.button": "সমস্যা জানান",
+  "settings.report.title": "রিপোর্টে যা থাকবে",
+  "settings.report.note": "কিছুই নিজে থেকে পাঠানো হয় না। নাম, পাথ ও ঠিকানা সরানো হয়েছে, তবু পাঠানোর আগে পড়ে নিন।",
+  "settings.report.save": "ফাইল হিসেবে সংরক্ষণ",
+  "settings.report.open": "GitHub-এ খুলুন",
+  "settings.report.saved": "রিপোর্ট সংরক্ষিত"
 }

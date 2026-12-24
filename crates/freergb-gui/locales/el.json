@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Επαναφέρθηκαν οι προηγούμενες ρυθμίσεις",
   "settings.backup.partial": "Δεν φορτώθηκαν όλα: {name}",
   "settings.backup.damaged": "Το αρχείο είναι κατεστραμμένο ή δεν είναι αντίγραφο freeRGB.",
-  "settings.backup.newer": "Το αρχείο προέρχεται από νεότερη έκδοση του freeRGB. Κάντε πρώτα ενημέρωση."
+  "settings.backup.newer": "Το αρχείο προέρχεται από νεότερη έκδοση του freeRGB. Κάντε πρώτα ενημέρωση.",
+  "settings.report.button": "Αναφορά προβλήματος",
+  "settings.report.title": "Αυτά μπαίνουν στην αναφορά",
+  "settings.report.note": "Τίποτα δεν στέλνεται αυτόματα. Ονόματα, διαδρομές και διευθύνσεις αφαιρέθηκαν, αλλά διαβάστε την πριν τη στείλετε.",
+  "settings.report.save": "Αποθήκευση ως αρχείο",
+  "settings.report.open": "Άνοιγμα στο GitHub",
+  "settings.report.saved": "Η αναφορά αποθηκεύτηκε"
 }

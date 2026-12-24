@@ -1451,5 +1451,11 @@
   "settings.backup.undone": "ההגדרות הקודמות שוחזרו",
   "settings.backup.partial": "לא ניתן היה לטעון הכול: {name}",
   "settings.backup.damaged": "הקובץ פגום או שאינו גיבוי של freeRGB.",
-  "settings.backup.newer": "הקובץ מגרסה חדשה יותר של freeRGB. יש לעדכן תחילה."
+  "settings.backup.newer": "הקובץ מגרסה חדשה יותר של freeRGB. יש לעדכן תחילה.",
+  "settings.report.button": "דיווח על תקלה",
+  "settings.report.title": "זה מה שייכנס לדוח",
+  "settings.report.note": "דבר לא נשלח מעצמו. שמות, נתיבים וכתובות הוסרו, אך כדאי לקרוא את הדוח לפני השליחה.",
+  "settings.report.save": "שמירה כקובץ",
+  "settings.report.open": "פתיחה ב-GitHub",
+  "settings.report.saved": "הדוח נשמר"
 }

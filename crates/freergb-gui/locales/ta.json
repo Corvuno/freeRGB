@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "முந்தைய அமைப்புகள் மீட்கப்பட்டன",
   "settings.backup.partial": "அனைத்தையும் ஏற்ற முடியவில்லை: {name}",
   "settings.backup.damaged": "கோப்பு சேதமடைந்துள்ளது அல்லது freeRGB காப்புப்பிரதி அல்ல.",
-  "settings.backup.newer": "கோப்பு freeRGB இன் புதிய பதிப்பிலிருந்து வந்தது. முதலில் புதுப்பிக்கவும்."
+  "settings.backup.newer": "கோப்பு freeRGB இன் புதிய பதிப்பிலிருந்து வந்தது. முதலில் புதுப்பிக்கவும்.",
+  "settings.report.button": "சிக்கலைத் தெரிவி",
+  "settings.report.title": "அறிக்கையில் இடம்பெறுவை",
+  "settings.report.note": "எதுவும் தானாக அனுப்பப்படாது. பெயர்கள், பாதைகள், முகவரிகள் நீக்கப்பட்டுள்ளன; ஆனாலும் அனுப்பும் முன் படித்துப் பாருங்கள்.",
+  "settings.report.save": "கோப்பாகச் சேமி",
+  "settings.report.open": "GitHub இல் திற",
+  "settings.report.saved": "அறிக்கை சேமிக்கப்பட்டது"
 }

@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Mipangilio ya awali imerejeshwa",
   "settings.backup.partial": "Si kila kitu kiliweza kupakiwa: {name}",
   "settings.backup.damaged": "Faili imeharibika au si nakala ya freeRGB.",
-  "settings.backup.newer": "Faili inatoka toleo jipya zaidi la freeRGB. Sasisha kwanza."
+  "settings.backup.newer": "Faili inatoka toleo jipya zaidi la freeRGB. Sasisha kwanza.",
+  "settings.report.button": "Ripoti tatizo",
+  "settings.report.title": "Haya yanaingia kwenye ripoti",
+  "settings.report.note": "Hakuna kinachotumwa chenyewe. Majina, njia za faili na anwani zimeondolewa, lakini isome kabla ya kutuma.",
+  "settings.report.save": "Hifadhi kama faili",
+  "settings.report.open": "Fungua kwenye GitHub",
+  "settings.report.saved": "Ripoti imehifadhiwa"
 }

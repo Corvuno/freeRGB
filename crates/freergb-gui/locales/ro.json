@@ -1451,5 +1451,11 @@
   "settings.backup.undone": "Setările anterioare au fost restaurate",
   "settings.backup.partial": "Nu s-a putut încărca tot: {name}",
   "settings.backup.damaged": "Fișierul este deteriorat sau nu este o copie freeRGB.",
-  "settings.backup.newer": "Fișierul provine dintr-o versiune mai nouă de freeRGB. Actualizați mai întâi."
+  "settings.backup.newer": "Fișierul provine dintr-o versiune mai nouă de freeRGB. Actualizați mai întâi.",
+  "settings.report.button": "Raportează o problemă",
+  "settings.report.title": "Acestea intră în raport",
+  "settings.report.note": "Nimic nu se trimite singur. Numele, căile și adresele au fost eliminate, dar citiți raportul înainte de trimitere.",
+  "settings.report.save": "Salvează ca fișier",
+  "settings.report.open": "Deschide pe GitHub",
+  "settings.report.saved": "Raport salvat"
 }

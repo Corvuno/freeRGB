@@ -1451,5 +1451,11 @@
   "settings.backup.undone": "Претходна подешавања враћена",
   "settings.backup.partial": "Није све могло да се учита: {name}",
   "settings.backup.damaged": "Датотека је оштећена или није резервна копија freeRGB-а.",
-  "settings.backup.newer": "Датотека је из новије верзије freeRGB-а. Прво ажурирајте."
+  "settings.backup.newer": "Датотека је из новије верзије freeRGB-а. Прво ажурирајте.",
+  "settings.report.button": "Пријави проблем",
+  "settings.report.title": "Ово улази у извештај",
+  "settings.report.note": "Ништа се не шаље само. Имена, путање и адресе су уклоњени, али прочитајте извештај пре слања.",
+  "settings.report.save": "Сачувај као датотеку",
+  "settings.report.open": "Отвори на GitHub-у",
+  "settings.report.saved": "Извештај сачуван"
 }

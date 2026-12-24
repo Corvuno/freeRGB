@@ -333,6 +333,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
                 title: &title,
                 filter: "FanControl",
                 save: None,
+                kind: "json",
                 start: "FanControl\\Configurations",
             });
             let file = chosen.map(|path| path.map(|p| read(&p)));

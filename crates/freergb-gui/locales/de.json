@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Vorherige Einstellungen wiederhergestellt",
   "settings.backup.partial": "Nicht alles konnte geladen werden: {name}",
   "settings.backup.damaged": "Diese Datei ist beschädigt oder keine freeRGB-Sicherung.",
-  "settings.backup.newer": "Diese Datei stammt von einer neueren freeRGB-Version. Bitte zuerst aktualisieren."
+  "settings.backup.newer": "Diese Datei stammt von einer neueren freeRGB-Version. Bitte zuerst aktualisieren.",
+  "settings.report.button": "Problem melden",
+  "settings.report.title": "Das kommt in den Bericht",
+  "settings.report.note": "Vor dem Senden durchlesen.",
+  "settings.report.save": "Als Datei speichern",
+  "settings.report.open": "Auf GitHub öffnen",
+  "settings.report.saved": "Bericht gespeichert"
 }

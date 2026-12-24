@@ -1456,5 +1456,11 @@
   "settings.backup.undone": "Przywrócono poprzednie ustawienia",
   "settings.backup.partial": "Nie wszystko udało się wczytać: {name}",
   "settings.backup.damaged": "Plik jest uszkodzony lub nie jest kopią freeRGB.",
-  "settings.backup.newer": "Plik pochodzi z nowszej wersji freeRGB. Najpierw zaktualizuj."
+  "settings.backup.newer": "Plik pochodzi z nowszej wersji freeRGB. Najpierw zaktualizuj.",
+  "settings.report.button": "Zgłoś problem",
+  "settings.report.title": "To trafi do raportu",
+  "settings.report.note": "Nic nie jest wysyłane samoczynnie. Nazwy, ścieżki i adresy usunięto, ale przeczytaj raport przed wysłaniem.",
+  "settings.report.save": "Zapisz do pliku",
+  "settings.report.open": "Otwórz na GitHubie",
+  "settings.report.saved": "Raport zapisany"
 }

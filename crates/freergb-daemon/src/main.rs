@@ -183,6 +183,8 @@ fn main() -> Result<()> {
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
+        .with_ansi(false)
+        .with_writer(|| freergb_daemon::logbuf::Tee)
         .init();
     let mut args = Args::parse();
 

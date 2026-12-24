@@ -1456,5 +1456,11 @@
   "settings.backup.undone": "Ankstesni nustatymai atkurti",
   "settings.backup.partial": "Nepavyko įkelti visko: {name}",
   "settings.backup.damaged": "Failas sugadintas arba tai ne freeRGB atsarginė kopija.",
-  "settings.backup.newer": "Failas iš naujesnės freeRGB versijos. Pirmiausia atnaujinkite."
+  "settings.backup.newer": "Failas iš naujesnės freeRGB versijos. Pirmiausia atnaujinkite.",
+  "settings.report.button": "Pranešti apie problemą",
+  "settings.report.title": "Tai pateks į ataskaitą",
+  "settings.report.note": "Niekas neišsiunčiama savaime. Vardai, keliai ir adresai pašalinti, bet prieš siųsdami perskaitykite.",
+  "settings.report.save": "Išsaugoti kaip failą",
+  "settings.report.open": "Atverti GitHub",
+  "settings.report.saved": "Ataskaita išsaugota"
 }

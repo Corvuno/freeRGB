@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Aiemmat asetukset palautettu",
   "settings.backup.partial": "Kaikkea ei voitu ladata: {name}",
   "settings.backup.damaged": "Tiedosto on vioittunut tai se ei ole freeRGB-varmuuskopio.",
-  "settings.backup.newer": "Tiedosto on uudemmasta freeRGB-versiosta. Päivitä ensin."
+  "settings.backup.newer": "Tiedosto on uudemmasta freeRGB-versiosta. Päivitä ensin.",
+  "settings.report.button": "Ilmoita ongelmasta",
+  "settings.report.title": "Tämä tulee raporttiin",
+  "settings.report.note": "Mitään ei lähetetä itsestään. Nimet, polut ja osoitteet on poistettu, mutta lue raportti ennen lähettämistä.",
+  "settings.report.save": "Tallenna tiedostona",
+  "settings.report.open": "Avaa GitHubissa",
+  "settings.report.saved": "Raportti tallennettu"
 }

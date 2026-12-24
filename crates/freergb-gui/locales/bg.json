@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "Предишните настройки са възстановени",
   "settings.backup.partial": "Не всичко можа да се зареди: {name}",
   "settings.backup.damaged": "Файлът е повреден или не е архив на freeRGB.",
-  "settings.backup.newer": "Файлът е от по-нова версия на freeRGB. Първо обновете."
+  "settings.backup.newer": "Файлът е от по-нова версия на freeRGB. Първо обновете.",
+  "settings.report.button": "Докладване на проблем",
+  "settings.report.title": "Това влиза в доклада",
+  "settings.report.note": "Нищо не се изпраща само. Имената, пътищата и адресите са премахнати, но прочетете доклада, преди да го изпратите.",
+  "settings.report.save": "Запазване като файл",
+  "settings.report.open": "Отваряне в GitHub",
+  "settings.report.saved": "Докладът е запазен"
 }

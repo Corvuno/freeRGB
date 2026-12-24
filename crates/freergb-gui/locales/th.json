@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "กู้คืนการตั้งค่าก่อนหน้าแล้ว",
   "settings.backup.partial": "โหลดได้ไม่ครบ: {name}",
   "settings.backup.damaged": "ไฟล์เสียหายหรือไม่ใช่ข้อมูลสำรองของ freeRGB",
-  "settings.backup.newer": "ไฟล์นี้มาจาก freeRGB รุ่นใหม่กว่า โปรดอัปเดตก่อน"
+  "settings.backup.newer": "ไฟล์นี้มาจาก freeRGB รุ่นใหม่กว่า โปรดอัปเดตก่อน",
+  "settings.report.button": "แจ้งปัญหา",
+  "settings.report.title": "สิ่งที่อยู่ในรายงาน",
+  "settings.report.note": "ไม่มีอะไรถูกส่งเอง ชื่อ พาธ และที่อยู่ถูกลบออกแล้ว แต่โปรดอ่านก่อนส่ง",
+  "settings.report.save": "บันทึกเป็นไฟล์",
+  "settings.report.open": "เปิดบน GitHub",
+  "settings.report.saved": "บันทึกรายงานแล้ว"
 }

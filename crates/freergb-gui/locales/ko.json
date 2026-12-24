@@ -1446,5 +1446,11 @@
   "settings.backup.undone": "이전 설정을 복원했습니다",
   "settings.backup.partial": "일부를 불러오지 못했습니다: {name}",
   "settings.backup.damaged": "파일이 손상되었거나 freeRGB 백업이 아닙니다.",
-  "settings.backup.newer": "더 새로운 freeRGB 버전의 파일입니다. 먼저 업데이트하세요."
+  "settings.backup.newer": "더 새로운 freeRGB 버전의 파일입니다. 먼저 업데이트하세요.",
+  "settings.report.button": "문제 신고",
+  "settings.report.title": "보고서에 담기는 내용",
+  "settings.report.note": "아무것도 자동으로 전송되지 않습니다. 이름, 경로, 주소는 제거했지만 보내기 전에 읽어 보세요.",
+  "settings.report.save": "파일로 저장",
+  "settings.report.open": "GitHub에서 열기",
+  "settings.report.saved": "보고서를 저장했습니다"
 }

@@ -1461,5 +1461,11 @@
   "settings.backup.undone": "Is-settings ta' qabel reġgħu ddaħħlu",
   "settings.backup.partial": "Mhux kollox seta' jitgħabba: {name}",
   "settings.backup.damaged": "Il-fajl huwa bil-ħsara jew mhuwiex backup ta' freeRGB.",
-  "settings.backup.newer": "Il-fajl ġej minn verżjoni aktar ġdida ta' freeRGB. L-ewwel aġġorna."
+  "settings.backup.newer": "Il-fajl ġej minn verżjoni aktar ġdida ta' freeRGB. L-ewwel aġġorna.",
+  "settings.report.button": "Irrapporta problema",
+  "settings.report.title": "Dan jidħol fir-rapport",
+  "settings.report.note": "Xejn ma jintbagħat waħdu. L-ismijiet, il-mogħdijiet u l-indirizzi tneħħew, imma aqrah qabel tibagħtu.",
+  "settings.report.save": "Issejvja bħala fajl",
+  "settings.report.open": "Iftaħ fuq GitHub",
+  "settings.report.saved": "Ir-rapport ġie ssejvjat"
 }
