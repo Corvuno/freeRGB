@@ -691,6 +691,8 @@
   "lighting.f.colour": "Màu",
   "lighting.f.background": "Nền",
   "lighting.f.duration": "Thời lượng",
+  "lighting.turnOn": "Bật",
+  "lighting.f.reverse": "Đảo hướng",
   "lighting.f.speed": "Tốc độ",
   "lighting.f.speedHint": "Giá trị âm đảo chiều.",
   "lighting.f.cycles": "Chu kỳ",

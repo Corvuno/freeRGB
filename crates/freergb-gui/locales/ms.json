@@ -691,6 +691,8 @@
   "lighting.f.colour": "Warna",
   "lighting.f.background": "Latar belakang",
   "lighting.f.duration": "Tempoh",
+  "lighting.turnOn": "Hidupkan",
+  "lighting.f.reverse": "Songsangkan arah",
   "lighting.f.speed": "Kelajuan",
   "lighting.f.speedHint": "Nilai negatif songsang arah.",
   "lighting.f.cycles": "Kitaran",

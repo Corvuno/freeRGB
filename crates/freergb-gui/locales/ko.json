@@ -691,6 +691,8 @@
   "lighting.f.colour": "색상",
   "lighting.f.background": "배경",
   "lighting.f.duration": "지속 시간",
+  "lighting.turnOn": "켜기",
+  "lighting.f.reverse": "방향 반전",
   "lighting.f.speed": "속도",
   "lighting.f.speedHint": "음수는 방향을 반전합니다.",
   "lighting.f.cycles": "사이클",

@@ -124,6 +124,7 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
     }
     let held = diagnostics["hardware_held"] == true;
     shell.set_hardware_held(held);
+    shell.set_paused(false);
     if held {
         shell.set_banner(t("startup.held").into());
         return;
@@ -134,6 +135,7 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
         .flatten()
         .filter_map(Value::as_str)
         .collect();
+    shell.set_paused(!held && conflicts.contains(&"Paused by you"));
     shell.set_banner(
         match conflicts.as_slice() {
             [] => String::new(),

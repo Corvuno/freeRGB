@@ -691,6 +691,8 @@
   "lighting.f.colour": "Culoare",
   "lighting.f.background": "Fundal",
   "lighting.f.duration": "Durată",
+  "lighting.turnOn": "Pornește",
+  "lighting.f.reverse": "Inversează direcția",
   "lighting.f.speed": "Viteză",
   "lighting.f.speedHint": "Valorile negative inversează direcția.",
   "lighting.f.cycles": "Cicluri",

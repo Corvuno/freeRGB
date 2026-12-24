@@ -552,6 +552,8 @@
   "devices.dropped": "డ్రాప్ అయినవి",
   "layout.title": "లేఅవుట్",
   "lighting.f.duration": "వ్యవధి",
+  "lighting.turnOn": "ఆన్ చేయండి",
+  "lighting.f.reverse": "దిశను తిప్పండి",
   "lighting.f.speed": "వేగం",
   "lighting.f.speedHint": "ప్రతికూల విలువలు దిశను తిప్పివేస్తాయి.",
   "lighting.f.cycles": "చక్రాలు",

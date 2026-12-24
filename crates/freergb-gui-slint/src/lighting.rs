@@ -42,6 +42,8 @@ const FIRST: [&str; 6] = [
 
 struct Tile {
     name: &'static str,
+    /// What choosing the tile gives, so its picture shows just that.
+    spec: EffectSpec,
     effect: Box<dyn Effect>,
     lights: Canvas,
 }
@@ -60,6 +62,10 @@ struct State {
     target: Option<Target>,
     main: EffectSpec,
     owns: Owns,
+    /// Settings each effect had last, by `memory_key`.
+    used: BTreeMap<String, EffectSpec>,
+    /// The colour the user chose last; the next effect starts with it.
+    color: Option<Rgb>,
     runs: Vec<Run>,
     /// Suggested zones of the targeted device.
     suggested: Vec<ZoneLeds>,
@@ -118,9 +124,11 @@ pub fn init(ctx: &Ctx) {
     let tiles = EffectSpec::NAMES
         .iter()
         .filter_map(|name| {
+            let spec = EffectSpec::default_for(name)?;
             Some(Tile {
                 name,
-                effect: EffectSpec::default_for(name)?.build_with(&context),
+                effect: spec.build_with(&context),
+                spec,
                 lights: Canvas::new(1, 1),
             })
         })
@@ -131,6 +139,8 @@ pub fn init(ctx: &Ctx) {
         spec,
         target: None,
         owns: Owns::new(),
+        used: BTreeMap::new(),
+        color: None,
         runs: Vec::new(),
         suggested: Vec::new(),
         started: Instant::now(),
@@ -184,9 +194,8 @@ pub fn init(ctx: &Ctx) {
             let own = targets::shown(&s.owns, &s.main, s.target.as_ref()).2;
             s.spec.name() != name.as_str() || (s.target.is_some() && !own)
         };
-        if let (true, Some(spec)) = (new, EffectSpec::default_for(&name)) {
-            pick(ctx, state, spec);
-        }
+        let spec = state.borrow().wanted(&name);
+        choose(ctx, state, spec.filter(|_| new));
     }));
     g.on_select_installed(handler!(|ctx, state, id| {
         // Choosing it again would reset its settings.
@@ -197,15 +206,20 @@ pub fn init(ctx: &Ctx) {
                 matches!(&s.spec, EffectSpec::Marketplace { id: active, .. } if *active == *id);
             !same || (s.target.is_some() && !own)
         };
-        if let (true, Some(spec)) = (new, installed_spec(&ctx.slice("marketplace"), &id)) {
-            pick(ctx, state, spec);
-        }
+        choose(
+            ctx,
+            state,
+            installed_spec(&ctx.slice("marketplace"), &id).filter(|_| new),
+        );
     }));
     g.on_select_device(handler!(|ctx, state, id| {
         let same = |t: &Target| t.device == id.as_str();
         let again = state.borrow().target.as_ref().is_some_and(same);
         let device = (!id.is_empty() && !again).then(|| id.to_string());
         select_device(ctx, state, device);
+    }));
+    g.on_show_device(handler!(|ctx, state, id| {
+        select_device(ctx, state, Some(id.to_string()));
     }));
     g.on_select_target(handler!(|ctx, state, i| {
         let device = (i as usize)
@@ -248,6 +262,9 @@ pub fn init(ctx: &Ctx) {
     g.on_set_number(handler!(|ctx, state, key, value| {
         edit_field(ctx, state, &key, json!(value));
     }));
+    g.on_set_flag(handler!(|ctx, state, key, value| {
+        edit_field(ctx, state, &key, json!(value));
+    }));
     g.on_set_color(handler!(|ctx, state, key, c| {
         let rgb = Rgb::new(c.red(), c.green(), c.blue());
         edit_field(ctx, state, &key, json!(rgb));
@@ -264,7 +281,7 @@ pub fn init(ctx: &Ctx) {
             "custom_effects.get",
             json!({ "name": name.as_str() }),
             move |ctx, reply| match reply.map(serde_json::from_value) {
-                Ok(Ok(spec)) => pick(ctx, &state, spec),
+                Ok(Ok(spec)) => choose(ctx, &state, Some(spec)),
                 Ok(Err(error)) => ctx.toast_error(&error.to_string()),
                 Err(error) => ctx.fail(&error),
             },
@@ -374,6 +391,24 @@ pub fn init(ctx: &Ctx) {
     };
     repeat(FRAME, animate);
     repeat(TILE_FRAME, animate_tiles);
+}
+
+/// Whoever picks an effect wants to see it, so this also switches the light on.
+fn choose(ctx: &Ctx, state: &Shared, spec: Option<EffectSpec>) {
+    if let Some(spec) = spec {
+        pick(ctx, state, spec);
+    }
+    switch_on(ctx);
+}
+
+/// Ends a pause the user made; the switch follows at once.
+pub fn switch_on(ctx: &Ctx) {
+    let ui = ctx.ui();
+    let g = ui.global::<Lighting>();
+    if !g.get_on() {
+        g.set_on(true);
+        ctx_pause(ctx, false);
+    }
 }
 
 fn ctx_pause(ctx: &Ctx, paused: bool) {
@@ -538,8 +573,27 @@ impl State {
     fn set_main(&mut self, spec: EffectSpec) {
         if spec != self.main {
             self.effect = spec.build_with(&self.context);
+            self.remember(&spec);
             self.main = spec;
         }
+    }
+
+    fn remember(&mut self, spec: &EffectSpec) {
+        // An untouched effect says nothing about the user's colour.
+        if EffectSpec::default_for(spec.name()).is_some_and(|d| d != *spec) {
+            self.color = own_color(spec).or(self.color);
+        }
+        self.used.insert(spec.name().to_owned(), spec.clone());
+    }
+
+    /// The effect `name` as the user left it, in the colour chosen last.
+    fn wanted(&self, name: &str) -> Option<EffectSpec> {
+        let spec = match self.used.get(name) {
+            Some(spec) => spec.clone(),
+            None => EffectSpec::default_for(name)?,
+        };
+        let colored = |c| with_field(&spec, "color", json!(c));
+        Some(self.color.and_then(colored).unwrap_or(spec))
     }
 
     /// Keeps one running preview per effect in `owns`.
@@ -560,6 +614,12 @@ impl State {
             self.runs.push(run);
         }
     }
+}
+
+/// The colour of an effect that has just one.
+fn own_color(spec: &EffectSpec) -> Option<Rgb> {
+    let object = serde_json::to_value(spec).ok()?;
+    serde_json::from_value(object.get("color")?.clone()).ok()
 }
 
 fn zones(s: &State) -> Vec<ZoneLeds> {
@@ -819,6 +879,13 @@ fn set_rows(model: &VecModel<EffectTile>, rows: Vec<EffectTile>) {
 }
 
 fn show_tiles(s: &mut State) {
+    for i in 0..s.tiles.len() {
+        let wanted = s.wanted(s.tiles[i].name);
+        if let Some(spec) = wanted.filter(|spec| *spec != s.tiles[i].spec) {
+            s.tiles[i].effect = spec.build_with(&s.context);
+            s.tiles[i].spec = spec;
+        }
+    }
     let active = s.spec.name();
     let pictures = s.tile_model.iter().map(|row| row.preview);
     let pictures: Vec<_> = pictures.collect();
@@ -1032,8 +1099,11 @@ fn edit(ctx: &Ctx, state: &Shared, change: impl FnOnce(&mut EffectSpec)) {
     let (spec, span) = {
         let mut s = state.borrow_mut();
         change(&mut s.spec);
+        let spec = s.spec.clone();
+        s.remember(&spec);
+        show_tiles(&mut s);
         let span = targets::shown(&s.owns, &s.main, s.target.as_ref()).1;
-        (s.spec.clone(), span)
+        (spec, span)
     };
     assign(ctx, state, Some(spec), span);
     show_spec(ctx, state);
@@ -1051,9 +1121,30 @@ fn edit_layer(ctx: &Ctx, state: &Shared, change: impl FnOnce(&mut Layer)) {
     });
 }
 
-/// Sets one serialized field, keeping the previous spec if it does not fit.
+/// Fastest speed the slider reaches, in repetitions per second.
+const FASTEST: f64 = 2.0;
+
+/// Speed as a share of the slider. Squared, because slow speeds need the finer
+/// steps; the sign, which is the direction, is a switch of its own.
+fn speed_share(speed: f64) -> f32 {
+    ((speed.abs() / FASTEST).sqrt().min(1.0) * 100.0).round() as f32 / 100.0
+}
+
+/// Sets one field of `fields`, keeping the previous spec if it does not fit.
 pub(crate) fn with_field(spec: &EffectSpec, key: &str, value: Value) -> Option<EffectSpec> {
     let mut object = serde_json::to_value(spec).ok()?;
+    let speed = object.get("speed").and_then(Value::as_f64);
+    let (key, value) = match (key, speed) {
+        ("speed", Some(old)) => {
+            let share = value.as_f64()?;
+            (key, json!((share * share * FASTEST).copysign(old)))
+        }
+        (REVERSE, Some(old)) => {
+            let sign = if value.as_bool()? { -1.0 } else { 1.0 };
+            ("speed", json!(old.abs() * sign))
+        }
+        _ => (key, value),
+    };
     let slot = match key.strip_prefix("param:") {
         Some(name) => object.get_mut("parameters")?.get_mut(name)?,
         None => object.get_mut(key)?,
@@ -1106,7 +1197,7 @@ fn layer_effects() -> impl Iterator<Item = &'static str> {
 /// lie inside what the daemon accepts.
 fn range(effect: &str, key: &str) -> Option<(&'static str, f32, f32, f32)> {
     Some(match (effect, key) {
-        (_, "speed") => ("lighting.f.speed", -2.0, 2.0, 0.05),
+        (_, "speed") => ("lighting.f.speed", 0.0, 1.0, 0.01),
         (_, "scale") => ("lighting.f.cycles", 0.1, 5.0, 0.1),
         ("breathing", "period_ms") => ("lighting.f.breath", 500.0, 10_000.0, 100.0),
         ("color_cycle", "period_ms") => ("lighting.f.cycle", 1000.0, 60_000.0, 500.0),
@@ -1125,11 +1216,14 @@ fn number_text(key: &str, v: f32) -> String {
     match key {
         "period_ms" => format!("{:.1} s", v / 1000.0),
         "angle_deg" => format!("{v:.0}°"),
-        "width" | "density" => format!("{:.0} %", v * 100.0),
+        "speed" | "width" | "density" => format!("{:.0} %", v * 100.0),
         "sensitivity" | "saturation" => format!("{v:.1}×"),
-        _ => format!("{v:.2}"),
+        _ => format!("{v:.1}"),
     }
 }
+
+/// Key of the direction switch; the service knows only a signed speed.
+const REVERSE: &str = "reverse";
 
 pub(crate) fn fields(spec: &EffectSpec) -> Vec<Field> {
     let Ok(Value::Object(object)) = serde_json::to_value(spec) else {
@@ -1177,16 +1271,27 @@ pub(crate) fn fields(spec: &EffectSpec) -> Vec<Field> {
         } else if let (Some(v), Some((label, min, max, step))) =
             (value.as_f64(), range(spec.name(), key))
         {
+            let speed = key == "speed";
+            let shown = if speed { speed_share(v) } else { v as f32 };
             out.push(Field {
                 key: key.into(),
                 label: t(label).into(),
-                value: v as f32,
+                value: shown,
                 minimum: min,
                 maximum: max,
                 step,
-                text: number_text(key, v as f32).into(),
+                text: number_text(key, shown).into(),
                 ..Field::default()
             });
+            if speed {
+                out.push(Field {
+                    key: REVERSE.into(),
+                    label: t("lighting.f.reverse").into(),
+                    is_switch: true,
+                    on: v.is_sign_negative(),
+                    ..Field::default()
+                });
+            }
         }
     }
     out
@@ -1212,6 +1317,9 @@ pub(crate) fn update_fields(model: &VecModel<Field>, next: Vec<Field>) {
     }
 }
 
+/// Effects that show the same colour everywhere at any one time.
+const UNIFORM: [&str; 4] = ["solid", "breathing", "color_cycle", "audio_pulse"];
+
 fn show_spec(ctx: &Ctx, state: &Shared) {
     let mut s = state.borrow_mut();
     let ui = ctx.ui();
@@ -1228,6 +1336,7 @@ fn show_spec(ctx: &Ctx, state: &Shared) {
         .into(),
     );
     g.set_mirrors_screen(name == "screen_ambience");
+    g.set_can_flow(!UNIFORM.contains(&name));
     let EffectSpec::Layers { layers } = &s.spec else {
         g.set_layered(false);
         update_fields(&s.fields, fields(&s.spec));
@@ -1335,6 +1444,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn uniform_effects_exist() {
+        assert!(UNIFORM.iter().all(|n| EffectSpec::NAMES.contains(n)));
+    }
+
+    #[test]
     fn installed_effects_use_the_declared_parameter_keys() {
         let status = tests_status::status();
         let spec = installed_spec(&status, "aurora").unwrap();
@@ -1357,8 +1471,9 @@ mod tests {
             let spec = EffectSpec::default_for(name).unwrap();
             let object = serde_json::to_value(&spec).unwrap();
             let shown = fields(&spec);
-            assert_eq!(shown.len(), object.as_object().unwrap().len() - 1, "{name}");
-            for field in shown.iter().filter(|f| !f.is_color) {
+            let values = shown.iter().filter(|f| !f.is_switch).count();
+            assert_eq!(values, object.as_object().unwrap().len() - 1, "{name}");
+            for field in shown.iter().filter(|f| !f.is_color && !f.is_switch) {
                 for v in [field.minimum, field.maximum] {
                     let next = with_field(&spec, &field.key, json!(v)).unwrap();
                     next.validate().unwrap();
@@ -1370,6 +1485,29 @@ mod tests {
     #[test]
     fn the_edited_layer_stays_the_same_after_a_swap() {
         assert_eq!([0, 1, 2, 3].map(|at| after_swap(at, 1, 2)), [0, 2, 1, 3]);
+    }
+
+    #[test]
+    fn speed_and_direction_are_set_apart() {
+        let spec = EffectSpec::default_for("rainbow_wave").unwrap();
+        let shown = |spec: &EffectSpec| {
+            let all = fields(spec);
+            let find = |key| all.iter().find(|f| f.key == key).unwrap().clone();
+            (find("speed").value, find(REVERSE).on)
+        };
+        let (share, reverse) = shown(&spec);
+        assert!((0.2..0.5).contains(&share) && !reverse);
+        let back = with_field(&spec, REVERSE, json!(true)).unwrap();
+        assert_eq!(shown(&back), (share, true));
+        let still = with_field(&back, "speed", json!(0.0)).unwrap();
+        assert_eq!(
+            shown(&still),
+            (0.0, true),
+            "standing still keeps the direction"
+        );
+        let fast = with_field(&still, "speed", json!(1.0)).unwrap();
+        assert_eq!(shown(&fast), (1.0, true));
+        assert_eq!(serde_json::to_value(&fast).unwrap()["speed"], json!(-2.0));
     }
 
     #[test]

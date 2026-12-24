@@ -691,6 +691,8 @@
   "lighting.f.colour": "สี",
   "lighting.f.background": "พื้นหลัง",
   "lighting.f.duration": "ระยะเวลา",
+  "lighting.turnOn": "เปิด",
+  "lighting.f.reverse": "กลับทิศทาง",
   "lighting.f.speed": "ความเร็ว",
   "lighting.f.speedHint": "ค่าลบกลับทิศทาง",
   "lighting.f.cycles": "รอบ",

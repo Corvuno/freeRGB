@@ -691,6 +691,8 @@
   "lighting.f.colour": "রং",
   "lighting.f.background": "পটভূমি",
   "lighting.f.duration": "স্থায়িত্ব",
+  "lighting.turnOn": "চালু করুন",
+  "lighting.f.reverse": "উল্টো দিক",
   "lighting.f.speed": "গতি",
   "lighting.f.speedHint": "নেতাতিয় মান দিক উল্টে দেয়।",
   "lighting.f.cycles": "চক্র",

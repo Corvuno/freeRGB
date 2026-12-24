@@ -78,6 +78,7 @@ export global Macros {
     callback set-modifier(int, string, bool);
     callback set-field(int, string, float);
     callback set-field-color(int, string, color);
+    callback set-field-flag(int, string, bool);
     callback save();
     callback run-selected();
     callback delete();
@@ -249,7 +250,8 @@ component Step inherits Rectangle {
                     value: field.color;
                     changed(c) => { Macros.set-field-color(root.index, field.key, c); }
                 }
-                if !field.is-color: SliderField {
+                if field.is-switch: SwitchRow { title: field.label; checked: field.on; toggled(v) => { Macros.set-field-flag(root.index, field.key, v); } }
+                if !field.is-color && !field.is-switch: SliderField {
                     label: field.label;
                     value-text: field.text;
                     value: field.value;

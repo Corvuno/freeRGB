@@ -691,6 +691,8 @@
   "lighting.f.colour": "Farba",
   "lighting.f.background": "Pozadie",
   "lighting.f.duration": "Trvanie",
+  "lighting.turnOn": "Zapnúť",
+  "lighting.f.reverse": "Obrátiť smer",
   "lighting.f.speed": "Rýchlosť",
   "lighting.f.speedHint": "Záporné hodnoty obrátia smer.",
   "lighting.f.cycles": "Cykly",

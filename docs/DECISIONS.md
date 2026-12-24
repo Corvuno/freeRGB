@@ -155,3 +155,10 @@
     channel bindings, now also for Linux headers. On Windows, one permission covers all
     fans of a change; fans on unverified chips are tested once before. See
     SETUP_WIZARD.md.
+30. **Choosing is enough (2026-12-24).** From a walk through the main tasks as a first-time
+    user. Choosing an effect or loading a profile switches the light on. The GUI
+    remembers, until its window closes, the settings per effect and the colour chosen
+    last, and tiles preview exactly what a click gives. A pause by the user is shown as a
+    button where the light is missing, not as a warning on every page. A profile can be
+    saved next to the effect. Speed runs from 0 to 100 % with a separate switch for the
+    direction; the stored values and the API are unchanged.

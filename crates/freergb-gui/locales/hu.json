@@ -691,6 +691,8 @@
   "lighting.f.colour": "Szín",
   "lighting.f.background": "Háttér",
   "lighting.f.duration": "Időtartam",
+  "lighting.turnOn": "Bekapcsolás",
+  "lighting.f.reverse": "Irány megfordítása",
   "lighting.f.speed": "Sebesség",
   "lighting.f.speedHint": "A negatív értékek megfordítják az irányt.",
   "lighting.f.cycles": "Ciklusok",

@@ -282,6 +282,7 @@ fn row(device: &Value) -> DeviceRow {
         )
         .into(),
         slot: 0,
+        lit: device["leds"].as_u64().unwrap_or(0) > 0,
         kind: scene::icon_kind(kind, text("name"), text("vendor")).into(),
         status: t(status).into(),
         tone,

@@ -693,6 +693,8 @@
   "lighting.f.colour": "Krāsa",
   "lighting.f.background": "Fons",
   "lighting.f.duration": "Ilgums",
+  "lighting.turnOn": "Ieslēgt",
+  "lighting.f.reverse": "Mainīt virzienu",
   "lighting.f.speed": "Ātrums",
   "lighting.f.speedHint": "Negatīvas vērtības apgriež virzienu.",
   "lighting.f.cycles": "Cikli",

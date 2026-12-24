@@ -8,6 +8,8 @@ export global Profiles {
     in property <[string]> names;
     in property <bool> available: true;
     in property <string> active;
+    // The lighting differs from the active profile by now.
+    in property <bool> modified;
     callback save(string);
     callback load(string);
     callback delete(string);
@@ -34,15 +36,20 @@ export component ProfilesPage inherits VerticalLayout {
         }
         if Profiles.available && Profiles.names.length == 0: Muted { text: Tr.t("profileview.none"); horizontal-alignment: center; height: 60px; }
         for name in Profiles.names: Card {
+            property <bool> active: name == Profiles.active;
             height: 60px;
+            background: row.has-hover ? Theme.muted : Theme.card;
+            row := TouchArea { mouse-cursor: pointer; clicked => { Profiles.load(name); } }
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 12px;
                 spacing: 12px;
                 VerticalLayout { alignment: center; Icon { source: Icons.bookmark; color: Theme.muted-foreground; } }
                 Txt { text: name; font-weight: Theme.medium; horizontal-stretch: 1; overflow: elide; }
-                if name == Profiles.active: VerticalLayout { alignment: center; Badge { text: Tr.t("profileview.active"); tone: success; } }
-                VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; text: Tr.t("market.activate"); label: Tr.named("profileview.load", name); clicked => { Profiles.load(name); } } }
+                if active && !Profiles.modified: VerticalLayout { alignment: center; Badge { text: Tr.t("profileview.active"); tone: success; } }
+                if active && Profiles.modified: VerticalLayout { alignment: center; Badge { text: Tr.t("profileview.modified"); } }
+                if active && Profiles.modified: VerticalLayout { alignment: center; Button { small: true; icon: Icons.save; text: Tr.t("automation.save"); clicked => { Profiles.save(name); } } }
+                if !active || Profiles.modified: VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; text: Tr.t("market.activate"); label: Tr.named("profileview.load", name); clicked => { Profiles.load(name); } } }
                 VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("profileview.delete", name); clicked => { Profiles.delete(name); } } }
             }
         }

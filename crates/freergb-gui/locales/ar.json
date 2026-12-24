@@ -691,6 +691,8 @@
   "lighting.f.colour": "Colour",
   "lighting.f.background": "Background",
   "lighting.f.duration": "Duration",
+  "lighting.turnOn": "تشغيل",
+  "lighting.f.reverse": "عكس الاتجاه",
   "lighting.f.speed": "Speed",
   "lighting.f.speedHint": "Negative values reverse the direction.",
   "lighting.f.cycles": "Cycles",

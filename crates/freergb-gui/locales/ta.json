@@ -693,6 +693,8 @@
   "lighting.f.colour": "நிறம்",
   "lighting.f.background": "பின்னணி",
   "lighting.f.duration": "கால அளவு",
+  "lighting.turnOn": "இயக்கு",
+  "lighting.f.reverse": "திசையை மாற்று",
   "lighting.f.speed": "வேகம்",
   "lighting.f.speedHint": "எதிர்மறை மதிப்புகள் திசையைத் தலைகீழாக மாற்றும்.",
   "lighting.f.cycles": "சுழற்சிகள்",

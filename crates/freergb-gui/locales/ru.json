@@ -695,6 +695,8 @@
   "lighting.f.colour": "Цвет",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Длительность",
+  "lighting.turnOn": "Включить",
+  "lighting.f.reverse": "Обратное направление",
   "lighting.f.speed": "Скорость",
   "lighting.f.speedHint": "Отрицательные значения меняют направление.",
   "lighting.f.cycles": "Циклы",

@@ -691,6 +691,8 @@
   "lighting.f.colour": "رنگ",
   "lighting.f.background": "پس‌زمینه",
   "lighting.f.duration": "مدت",
+  "lighting.turnOn": "روشن کردن",
+  "lighting.f.reverse": "معکوس کردن جهت",
   "lighting.f.speed": "سرعت",
   "lighting.f.speedHint": "مقادیر منفی جهت را معکوس می‌کنند.",
   "lighting.f.cycles": "چرخه‌ها",

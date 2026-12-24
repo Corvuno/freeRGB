@@ -691,6 +691,8 @@
   "lighting.f.colour": "צבע",
   "lighting.f.background": "רקע",
   "lighting.f.duration": " משך זמן",
+  "lighting.turnOn": "הפעלה",
+  "lighting.f.reverse": "היפוך כיוון",
   "lighting.f.speed": "מהירות",
   "lighting.f.speedHint": "ערכים שליליים משנים את הכיוון.",
   "lighting.f.cycles": "מחזורים",

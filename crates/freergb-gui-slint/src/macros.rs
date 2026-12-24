@@ -787,6 +787,9 @@ pub fn init(ctx: &Ctx) {
     g.on_set_field(handler!(|ctx, state, i, key, v| {
         effect_field(ctx, state, i, &key, json!(v));
     }));
+    g.on_set_field_flag(handler!(|ctx, state, i, key, on| {
+        effect_field(ctx, state, i, &key, json!(on));
+    }));
     g.on_set_field_color(handler!(|ctx, state, i, key, c| {
         let rgb = Rgb::new(c.red(), c.green(), c.blue());
         effect_field(ctx, state, i, &key, json!(rgb));

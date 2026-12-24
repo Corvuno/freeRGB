@@ -691,6 +691,8 @@
   "lighting.f.colour": "Цвят",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Продължителност",
+  "lighting.turnOn": "Включване",
+  "lighting.f.reverse": "Обратна посока",
   "lighting.f.speed": "Скорост",
   "lighting.f.speedHint": "Отрицателните стойности обръщат посоката.",
   "lighting.f.cycles": "Цикли",

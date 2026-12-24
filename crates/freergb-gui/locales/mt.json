@@ -697,6 +697,8 @@
   "lighting.f.colour": "Kulur",
   "lighting.f.background": "Sfond",
   "lighting.f.duration": "Tul",
+  "lighting.turnOn": "Ixgħel",
+  "lighting.f.reverse": "Aqleb id-direzzjoni",
   "lighting.f.speed": "Veloċità",
   "lighting.f.speedHint": "Valuri negattivi jerġgħu direzzjoni.",
   "lighting.f.cycles": "Ċikli",

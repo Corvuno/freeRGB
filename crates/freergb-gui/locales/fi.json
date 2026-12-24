@@ -691,6 +691,8 @@
   "lighting.f.colour": "Väri",
   "lighting.f.background": "Tausta",
   "lighting.f.duration": "Kesto",
+  "lighting.turnOn": "Kytke päälle",
+  "lighting.f.reverse": "Käännä suunta",
   "lighting.f.speed": "Nopeus",
   "lighting.f.speedHint": "Negatiiviset arvot kääntävät suunnan.",
   "lighting.f.cycles": "Syklit",

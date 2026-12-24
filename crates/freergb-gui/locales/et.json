@@ -691,6 +691,8 @@
   "lighting.f.colour": "Värv",
   "lighting.f.background": "Taust",
   "lighting.f.duration": "Kestus",
+  "lighting.turnOn": "Lülita sisse",
+  "lighting.f.reverse": "Pööra suund ümber",
   "lighting.f.speed": "Kiirus",
   "lighting.f.speedHint": "Negatiivsed väärtused pööravad suunda.",
   "lighting.f.cycles": "Tsüklid",

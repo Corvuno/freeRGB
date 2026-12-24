@@ -697,6 +697,8 @@
   "lighting.f.colour": "Spalva",
   "lighting.f.background": "Fonas",
   "lighting.f.duration": "Trukmė",
+  "lighting.turnOn": "Įjungti",
+  "lighting.f.reverse": "Apversti kryptį",
   "lighting.f.speed": "Greitis",
   "lighting.f.speedHint": "Neigiamos reikšmės keičia kryptį.",
   "lighting.f.cycles": "Ciklai",

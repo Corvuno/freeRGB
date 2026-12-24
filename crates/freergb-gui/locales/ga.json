@@ -700,6 +700,8 @@
   "lighting.f.colour": "Dath",
   "lighting.f.background": "Cúlra",
   "lighting.f.duration": "Fad",
+  "lighting.turnOn": "Cuir ar siúl",
+  "lighting.f.reverse": "Aisiompaigh an treo",
   "lighting.f.speed": "Luas",
   "lighting.f.speedHint": "Aistríonn luachanna diúltacha an treo.",
   "lighting.f.cycles": "Timthriallta",

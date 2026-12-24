@@ -697,6 +697,8 @@
   "lighting.f.colour": "Barva",
   "lighting.f.background": "Ozadje",
   "lighting.f.duration": "Trajanje",
+  "lighting.turnOn": "Vklopi",
+  "lighting.f.reverse": "Obrni smer",
   "lighting.f.speed": "Hitrost",
   "lighting.f.speedHint": "Negativne vrednosti obrnejo smer.",
   "lighting.f.cycles": "Cikli",

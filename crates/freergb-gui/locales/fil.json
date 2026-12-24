@@ -610,6 +610,8 @@
   "lighting.f.colour": "Kulay",
   "lighting.f.background": "Likuran",
   "lighting.f.duration": "Tagal",
+  "lighting.turnOn": "I-on",
+  "lighting.f.reverse": "Baligtarin ang direksyon",
   "lighting.f.speed": "Bilis",
   "lighting.f.speedHint": "Bumabaligtad ng direksyon ang mga negatibong halaga.",
   "lighting.f.cycles": "Siklo",

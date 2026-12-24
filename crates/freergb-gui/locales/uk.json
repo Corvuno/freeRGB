@@ -691,6 +691,8 @@
   "lighting.f.colour": "Колір",
   "lighting.f.background": "Фон",
   "lighting.f.duration": "Тривалість",
+  "lighting.turnOn": "Увімкнути",
+  "lighting.f.reverse": "Зворотний напрямок",
   "lighting.f.speed": "Швидкість",
   "lighting.f.speedHint": "Від’ємні значення змінюють напрям на протилежний.",
   "lighting.f.cycles": "Цикли",

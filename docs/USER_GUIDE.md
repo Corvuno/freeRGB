@@ -63,8 +63,9 @@ privacy"); see [PRIVACY.md](PRIVACY.md) (draft).
 ## 4. Profiles
 
 A profile stores the complete lighting state (effect, parameters, brightness)
-under a name, including effects of single devices. Save one after you are happy with a setup, then switch from the
-Profiles page, the tray menu or the local API. Optional application rules can
+under a name, including effects of single devices. Save one with **Save profile** next to the effect or on
+the Profiles page, which marks the active profile and offers to update it after a
+change. Switch from the Profiles page, the tray menu or the local API. Optional application rules can
 switch profiles when a chosen program is in the foreground
 ([APPLICATION_PROFILES.md](APPLICATION_PROFILES.md)); they are off until you
 create a rule.

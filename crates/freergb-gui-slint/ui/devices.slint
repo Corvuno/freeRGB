@@ -17,6 +17,8 @@ export struct DeviceRow {
     slot: int,
     // Mirrored in the device's own directions first, then turned clockwise.
     rotation: int, flip-x: bool, flip-y: bool,
+    // Has light to set.
+    lit: bool,
     // Link for a fault report on devices nobody has tested yet, else empty.
     report: string,
     // Entered by the user, reached over the network.
@@ -155,23 +157,36 @@ component Sensors inherits Rectangle {
 
 component DeviceCard inherits Card {
     in property <DeviceRow> data;
+    // Go to the lighting of this device.
+    callback light();
     vertical-stretch: 0;
     VerticalLayout {
         padding: 16px;
         spacing: 14px;
         HorizontalLayout {
             spacing: 12px;
-            KindIcon { kind: root.data.kind; }
-            VerticalLayout {
+            head := Rectangle {
                 horizontal-stretch: 1;
-                alignment: center;
-                spacing: 1px;
-                Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
-                Muted { text: root.data.detail; overflow: elide; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    KindIcon { kind: root.data.kind; background: into.has-hover ? Theme.input : Theme.muted; }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
+                        Muted { text: root.data.detail; overflow: elide; }
+                    }
+                }
+                into := TouchArea { enabled: root.data.lit; mouse-cursor: self.enabled ? pointer : default; clicked => { root.light(); } }
             }
             // Connected is the normal case and needs no words.
             if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
             if root.data.report != "": Untested { report: root.data.report; }
+            if root.data.lit: VerticalLayout {
+                alignment: center;
+                Button { small: true; variant: ghost; icon: Icons.lightbulb; label: Tr.t("nav.lighting"); clicked => { root.light(); } }
+            }
             VerticalLayout {
                 alignment: center;
                 Button { small: true; variant: ghost; icon: Icons.flashlight; label: Tr.t("setup.wizard.runTest"); clicked => { Devices.light-test(root.data.id); } }
@@ -382,6 +397,7 @@ component AbsentStrip inherits ListRow {
 }
 
 export component DevicesPage inherits Rectangle {
+    callback light(string);
     VerticalLayout {
         PageHeader {
             title: Tr.t("devices.title");
@@ -414,7 +430,7 @@ export component DevicesPage inherits Rectangle {
                         width: (list.width - (list.columns - 1) * 16px) / list.columns;
                         for row[i] in Devices.rows: VerticalLayout {
                             padding-bottom: mod(i, list.columns) == column ? 16px : 0px;
-                            if mod(i, list.columns) == column: DeviceCard { data: row; }
+                            if mod(i, list.columns) == column: DeviceCard { data: row; light => { root.light(row.id); } }
                         }
                     }
                 }

@@ -691,6 +691,8 @@
   "lighting.f.colour": "रंग",
   "lighting.f.background": "बैकग्राउंड",
   "lighting.f.duration": "अवधि",
+  "lighting.turnOn": "चालू करें",
+  "lighting.f.reverse": "दिशा उलटें",
   "lighting.f.speed": "गति",
   "lighting.f.speedHint": "नकारात्मक मान दिशा उलटते हैं।",
   "lighting.f.cycles": "चक्र",

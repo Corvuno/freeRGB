@@ -36,6 +36,8 @@ export global Shell {
     in-out property <int> page;
     // Banner above every page: other RGB software running, service offline.
     in property <string> banner;
+    // The banner only says that the user switched the lighting off.
+    in property <bool> paused;
     // The service does not answer; only the settings make sense then.
     in property <bool> offline;
     // Hardware stays closed after two starts the computer did not survive.
@@ -137,7 +139,8 @@ export component AppWindow inherits Window {
         }
         VerticalLayout {
             horizontal-stretch: 1;
-            if Shell.banner != "": Rectangle {
+            // The lighting page shows this on its own; elsewhere it matters only to devices.
+            if Shell.banner != "" && (!Shell.paused || Shell.page == 1): Rectangle {
                 vertical-stretch: 0;
                 background: Theme.warning.with-alpha(0.12);
                 HorizontalLayout {
@@ -146,6 +149,7 @@ export component AppWindow inherits Window {
                     spacing: 10px;
                     VerticalLayout { alignment: center; Icon { source: Icons.triangle-alert; color: Theme.warning; } }
                     Txt { text: Shell.banner; wrap: word-wrap; horizontal-stretch: 1; font-size: Theme.text-sm; }
+                    if Shell.paused: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("lighting.turnOn"); clicked => { Lighting.on = true; Lighting.set-on(true); } } }
                     if Shell.hardware-held: VerticalLayout { alignment: center; Button { small: true; text: Tr.t("startup.allow"); clicked => { Shell.allow-hardware(); } } }
                 }
             }
@@ -169,7 +173,7 @@ export component AppWindow inherits Window {
             if Onboarding.active: Rectangle { vertical-stretch: 1; }
             // Made anew after the setup, whose tiles have another size.
             if Shell.page == 0 && !Shell.offline && !Onboarding.active: LightingPage { vertical-stretch: 1; open-devices => { Shell.page = 1; Shell.page-changed(1); } }
-            if Shell.page == 1 && !Shell.offline: DevicesPage { vertical-stretch: 1; }
+            if Shell.page == 1 && !Shell.offline: DevicesPage { vertical-stretch: 1; light(id) => { Lighting.show-device(id); Shell.page = 0; Shell.page-changed(0); } }
             if Shell.page == 2 && !Shell.offline: ProfilesPage { vertical-stretch: 1; }
             if Shell.page == 3 && !Shell.offline: CoolingPage { vertical-stretch: 1; }
             if Shell.page == 4 && !Shell.offline: MonitoringPage { vertical-stretch: 1; }

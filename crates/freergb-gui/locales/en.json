@@ -693,6 +693,8 @@
   "lighting.f.colour": "Colour",
   "lighting.f.background": "Background",
   "lighting.f.duration": "Duration",
+  "lighting.turnOn": "Turn on",
+  "lighting.f.reverse": "Reverse direction",
   "lighting.f.speed": "Speed",
   "lighting.f.speedHint": "Negative values reverse the direction.",
   "lighting.f.cycles": "Cycles",

@@ -691,6 +691,8 @@
   "lighting.f.colour": "Χρώμα",
   "lighting.f.background": "Φόντο",
   "lighting.f.duration": "Διάρκεια",
+  "lighting.turnOn": "Ενεργοποίηση",
+  "lighting.f.reverse": "Αντίστροφη κατεύθυνση",
   "lighting.f.speed": "Ταχύτητα",
   "lighting.f.speedHint": "Οι αρνητικές τιμές αντιστρέφουν την κατεύθυνση.",
   "lighting.f.cycles": "Κύκλοι",

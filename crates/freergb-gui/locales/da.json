@@ -691,6 +691,8 @@
   "lighting.f.colour": "Farve",
   "lighting.f.background": "Baggrund",
   "lighting.f.duration": "Varighed",
+  "lighting.turnOn": "Tænd",
+  "lighting.f.reverse": "Vend retningen",
   "lighting.f.speed": "Hastighed",
   "lighting.f.speedHint": "Negative værdier vender retningen.",
   "lighting.f.cycles": "Cyklusser",

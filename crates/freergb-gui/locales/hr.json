@@ -691,6 +691,8 @@
   "lighting.f.colour": "Boja",
   "lighting.f.background": "Pozadina",
   "lighting.f.duration": "Trajanje",
+  "lighting.turnOn": "Uključi",
+  "lighting.f.reverse": "Obrni smjer",
   "lighting.f.speed": "Brzina",
   "lighting.f.speedHint": "Negativne vrijednosti obrću smjer.",
   "lighting.f.cycles": "Ciklusi",

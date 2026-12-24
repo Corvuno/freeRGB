@@ -697,6 +697,8 @@
   "lighting.f.colour": "Kolor",
   "lighting.f.background": "Tło",
   "lighting.f.duration": "Czas trwania",
+  "lighting.turnOn": "Włącz",
+  "lighting.f.reverse": "Odwróć kierunek",
   "lighting.f.speed": "Prędkość",
   "lighting.f.speedHint": "Wartości ujemne odwracają kierunek.",
   "lighting.f.cycles": "Cykle",

@@ -514,6 +514,9 @@ export component Input inherits Rectangle {
     in property <TextHorizontalAlignment> align: left;
     callback accepted(string);
     callback edited(string);
+    // Escape was pressed.
+    callback cancelled();
+    forward-focus: edit;
     height: 36px;
     min-width: 60px;
     horizontal-stretch: 1;
@@ -557,6 +560,10 @@ export component Input inherits Rectangle {
                 selection-foreground-color: Theme.foreground;
                 accepted => { root.accepted(self.text); }
                 edited => { root.edited(self.text); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) { root.cancelled(); }
+                    reject
+                }
             }
         }
     }
@@ -809,10 +816,51 @@ export component EmptyState inherits Rectangle {
     }
 }
 
+// The colours most people look for, one click away.
+export global Presets {
+    out property <[color]> colors: [#ff0000, #ff7a00, #ffd000, #00d060, #009bde, #7a3cff, #ff2d92, #ffffff];
+}
+
+component Chip inherits Rectangle {
+    in property <color> ink;
+    in property <bool> chosen;
+    in property <string> label;
+    callback clicked;
+    border-radius: Theme.radius-sm;
+    background: ink;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: chosen;
+    accessible-action-default => { root.clicked(); }
+    if root.chosen: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: Theme.radius-sm + 3px;
+        border-width: 2px;
+        border-color: Theme.foreground;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus && !root.chosen; radius: Theme.radius-sm; }
+}
+
 // Colour swatch that opens a picker: saturation/brightness area, hue, presets.
 export component ColorField inherits Rectangle {
     in property <string> label;
     in property <color> value;
+    // Shows the presets below the swatch, without opening the picker.
+    in property <bool> quick;
     callback changed(color);
     property <float> hue;
     property <float> sat;
@@ -823,12 +871,26 @@ export component ColorField inherits Rectangle {
         val = value.to-hsv().value;
     }
     function emit() { changed(hsv(hue, sat, val)); }
-    height: 36px;
+    height: quick ? 72px : 36px;
     vertical-stretch: 0;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { load(); popup.show(); }
+    if root.quick: HorizontalLayout {
+        y: 46px;
+        height: 26px;
+        spacing: 7px;
+        for preset[i] in Presets.colors: Chip {
+            horizontal-stretch: 1;
+            ink: preset;
+            label: root.label + " " + (i + 1);
+            chosen: root.value == preset;
+            clicked => { root.changed(preset); }
+        }
+    }
     HorizontalLayout {
+        y: 0;
+        height: 36px;
         spacing: 10px;
         Txt { text: root.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
         swatch := Rectangle {
@@ -846,7 +908,7 @@ export component ColorField inherits Rectangle {
             FocusRing { shown: scope.has-focus; }
         }
     }
-    TouchArea { mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
+    TouchArea { y: 0; height: 36px; mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
     scope := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
@@ -857,7 +919,7 @@ export component ColorField inherits Rectangle {
     popup := PopupWindow {
         close-policy: close-on-click-outside;
         x: root.width - self.width;
-        y: root.height + 4px;
+        y: 40px;
         width: 236px;
         height: 246px;
         Rectangle {
@@ -917,7 +979,7 @@ export component ColorField inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 8px;
-                    for preset in [#ff0000, #ff7a00, #ffd000, #00d060, #009bde, #7a3cff, #ff2d92, #ffffff]: Rectangle {
+                    for preset in Presets.colors: Rectangle {
                         height: 20px;
                         border-radius: 5px;
                         background: preset;

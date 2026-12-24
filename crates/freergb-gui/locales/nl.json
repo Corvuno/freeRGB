@@ -691,6 +691,8 @@
   "lighting.f.colour": "Kleur",
   "lighting.f.background": "Achtergrond",
   "lighting.f.duration": "Duur",
+  "lighting.turnOn": "Inschakelen",
+  "lighting.f.reverse": "Richting omkeren",
   "lighting.f.speed": "Snelheid",
   "lighting.f.speedHint": "Negatieve waarden keren de richting om.",
   "lighting.f.cycles": "Cycli",

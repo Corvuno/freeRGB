@@ -691,6 +691,8 @@
   "lighting.f.colour": "色",
   "lighting.f.background": "背景",
   "lighting.f.duration": "長さ",
+  "lighting.turnOn": "オンにする",
+  "lighting.f.reverse": "向きを反転",
   "lighting.f.speed": "速度",
   "lighting.f.speedHint": "負の値で方向が反転します。",
   "lighting.f.cycles": "サイクル",

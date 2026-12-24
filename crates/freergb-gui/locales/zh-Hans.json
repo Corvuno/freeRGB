@@ -691,6 +691,8 @@
   "lighting.f.colour": "颜色",
   "lighting.f.background": "背景",
   "lighting.f.duration": "时长",
+  "lighting.turnOn": "打开",
+  "lighting.f.reverse": "反转方向",
   "lighting.f.speed": "速度",
   "lighting.f.speedHint": "负值反转方向。",
   "lighting.f.cycles": "周期",

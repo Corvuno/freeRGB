@@ -691,6 +691,8 @@
   "lighting.f.colour": "Renk",
   "lighting.f.background": "Arka plan",
   "lighting.f.duration": "Süre",
+  "lighting.turnOn": "Aç",
+  "lighting.f.reverse": "Yönü ters çevir",
   "lighting.f.speed": "Hız",
   "lighting.f.speedHint": "Negatif değerler yönü tersine çevirir.",
   "lighting.f.cycles": "Döngüler",

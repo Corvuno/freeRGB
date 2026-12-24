@@ -691,6 +691,8 @@
   "lighting.f.colour": "Warna",
   "lighting.f.background": "Latar",
   "lighting.f.duration": "Durasi",
+  "lighting.turnOn": "Nyalakan",
+  "lighting.f.reverse": "Balikkan arah",
   "lighting.f.speed": "Kecepatan",
   "lighting.f.speedHint": "Nilai negatif membalik arah.",
   "lighting.f.cycles": "Siklus",

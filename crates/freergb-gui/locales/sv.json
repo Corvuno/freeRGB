@@ -691,6 +691,8 @@
   "lighting.f.colour": "Färg",
   "lighting.f.background": "Bakgrund",
   "lighting.f.duration": "Varaktighet",
+  "lighting.turnOn": "Slå på",
+  "lighting.f.reverse": "Vänd riktningen",
   "lighting.f.speed": "Hastighet",
   "lighting.f.speedHint": "Negativa värden vänder riktningen.",
   "lighting.f.cycles": "Cykler",
