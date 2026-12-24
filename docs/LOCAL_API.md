@@ -95,7 +95,10 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `device_effects.set` | `{"id": "…", "zone"?: "Fan 1", "leds"?: [0,1], "effect": EffectSpec or null, "span"?: "target" or "canvas"}` | `true`; gives the device or zone its own effect, `null` takes it away (persisted) |
 | `device_effects.clear` | `{"id"?: "…"}` | `{cleared}`; returns one device, or all of them, to the main effect |
 | `layouts.list` | none | names of saved layouts |
-| `layouts.save` / `layouts.load` / `layouts.delete` | `{"name": "…"}` | `true`; a layout is the region and orientation of every device, without effect or brightness. Loading replaces all placements |
+| `layouts.save` / `layouts.load` / `layouts.delete` | `{"name": "…"}` | `true`; a layout is the region and orientation of every device and everything wired to the motherboard headers, without effect or brightness. Loading replaces all placements |
+| `layouts.export` | `{"name": "…"}` | the layout as JSON without serial numbers, to give to someone else |
+| `layouts.import` | `{"name": "…", "layout": {…}}` | `true`; stores it under that name without using it |
+| `devices.set_balance` | `{"id", "balance": {"red", "green", "blue"}}` in percent | `true`; matches the colours of one device to the others. Every device shows the same purple for 6 s |
 | `devices.set_brightness` | `{"id": "hid:1b1c:1bfd:…", "value": 0.0..=1.0}` | `true`; per-device brightness, multiplied with the global one, persisted |
 | `automation.get` | – | `{app_rules:{supported,reason,enabled,active,rules,foreground,error}, hotkeys:{supported,reason,enabled,active,bindings,error}, profile_revision}`; `profile_revision` rises when the service loads a lighting profile |
 | `automation.app_rules.save` | `{rules:[{executable,profile,cooling_profile?}]}` | `true`; see `APPLICATION_PROFILES.md` |

@@ -20,6 +20,9 @@ pub struct State {
     /// Colour depth (output gamma) by device id; missing = the default of the device.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub device_gamma: std::collections::BTreeMap<String, f32>,
+    /// Colours matched to those of other devices, by device id; missing = as they are.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_balance: std::collections::BTreeMap<String, freergb_core::Balance>,
     /// Where each device sits on the effect canvas, by device id; missing = full canvas.
     #[serde(default)]
     pub device_regions: std::collections::BTreeMap<String, freergb_core::Region>,
@@ -45,6 +48,7 @@ impl Default for State {
             brightness: 1.0,
             device_brightness: Default::default(),
             device_gamma: Default::default(),
+            device_balance: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -66,6 +70,9 @@ impl State {
         }
         if (self.device_gamma.values()).any(|v| !(MIN_GAMMA..=MAX_GAMMA).contains(v)) {
             return Err(format!("colour depth must be in {MIN_GAMMA}..={MAX_GAMMA}"));
+        }
+        if self.device_balance.values().any(|b| !b.is_valid()) {
+            return Err("colour balance must be 0..=100 percent".into());
         }
         if self.device_regions.values().any(|r| !r.is_valid()) {
             return Err("invalid device region".into());

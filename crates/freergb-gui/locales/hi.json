@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "गर्म से ठंडा",
+  "color.tint": "हरे से गुलाबी",
+  "color.neutral": "वापस सामान्य",
+  "layout.unreadable": "यह सहेजा गया लेआउट नहीं है।"
 }

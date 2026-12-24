@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Eerder op de kabel",
   "mainboardRgb.parts.down": "Later op de kabel",
   "mainboardRgb.parts.remove": "Verwijderen",
-  "devices.depth": "Kleurdiepte"
+  "devices.depth": "Kleurdiepte",
+  "color.warmth": "Warm naar koel",
+  "color.tint": "Groen naar roze",
+  "color.neutral": "Terug naar neutraal",
+  "layout.unreadable": "Dit is geen opgeslagen indeling."
 }

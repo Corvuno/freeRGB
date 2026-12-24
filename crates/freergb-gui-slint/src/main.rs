@@ -7,9 +7,11 @@ mod automation;
 mod cooling;
 mod ctx;
 mod devices;
+mod file_dialog;
 mod headers;
 mod i18n;
 mod keyboard;
+mod layout_file;
 mod lighting;
 mod live;
 mod macros;
@@ -27,6 +29,7 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
+mod tone;
 
 #[allow(unsafe_code, clippy::all)]
 mod ui {

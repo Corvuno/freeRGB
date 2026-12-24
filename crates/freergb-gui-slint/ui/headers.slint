@@ -2,13 +2,14 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, Slider, SliderField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
+import { NamedSlider, ToneSliders } from "tone.slint";
 
 export struct HeaderPart { name: string, ring: bool, leds: string, can-light: bool }
 export struct RgbHeaderRow {
     // LEDs in use, empty for none, and what they belong to in wiring order.
     used: string, parts: [HeaderPart],
     title: string, placeholder: string, name: string, kind: int, locked: bool, leds: string,
-    order: int, red: float, green: float, blue: float, tone: float, brightness: float, fine: bool, has-fallback: bool, fallback: int, color: color,
+    order: int, warmth: float, tint: float, brightness: float, has-fallback: bool, fallback: int, color: color,
     x: string, y: string, w: string, h: string,
     report: string, open: bool, can-test: bool,
 }
@@ -27,11 +28,9 @@ export global Headers {
     callback set-type(string, int, int);
     callback set-leds(string, int, string);
     callback set-order(string, int, int);
-    // Percent of 0 red, 1 green or 2 blue; takes effect without Save.
-    // From 0 (more red and green in mixed colours) over 50 to 100 (more blue).
-    callback set-tone(string, int, float);
-    callback toggle-fine(string, int);
-    callback set-balance(string, int, int, float);
+    // Warm to cool and green to pink, then percent; both work without Save.
+    callback set-tone(string, int, float, float);
+    callback set-brightness(string, int, float);
     callback set-fallback(string, int, int);
     callback set-color(string, int, color);
     callback set-region(string, int, int, string);
@@ -68,78 +67,6 @@ component Caption inherits VerticalLayout {
     alignment: start;
     Muted { text: root.text; font-size: Theme.text-xs; overflow: elide; }
     @children
-}
-
-// Percent of one colour channel.
-component Share inherits SliderField {
-    in property <float> percent;
-    callback set(float);
-    horizontal-stretch: 1;
-    maximum: 100;
-    step: 1;
-    value-text: Math.round(self.value) + " %";
-    init => { self.value = self.percent; }
-    changed percent => { self.value = self.percent; }
-    released(v) => { self.set(v); }
-}
-
-// Dims one header, to match a part that is brighter than the others.
-component BrightnessLine inherits HorizontalLayout {
-    in property <RgbHeaderRow> data;
-    in property <string> key;
-    in property <int> index;
-    spacing: 12px;
-    VerticalLayout { width: 84px; alignment: center; Txt { text: Tr.t("macros.stepEditor.brightness"); overflow: elide; font-size: Theme.text-sm; } }
-    VerticalLayout {
-        alignment: center;
-        horizontal-stretch: 1;
-        Slider {
-            property <float> brightness: root.data.brightness;
-            label: root.data.title + " · " + Tr.t("macros.stepEditor.brightness");
-            maximum: 100;
-            step: 1;
-            init => { self.value = self.brightness; }
-            changed brightness => { if (!self.dragging) { self.value = self.brightness; } }
-            changed(v) => { Headers.set-balance(root.key, root.index, 3, v); }
-        }
-    }
-    Muted { width: 48px; text: Math.round(root.data.brightness) + " %"; horizontal-alignment: right; vertical-alignment: center; }
-}
-
-// One slider for a part whose mixed colours are off. The track shows what a
-// purple turns into on the way to each end.
-component HueLine inherits HorizontalLayout {
-    in property <RgbHeaderRow> data;
-    in property <string> key;
-    in property <int> index;
-    spacing: 12px;
-    VerticalLayout { width: 84px; alignment: center; Txt { text: Tr.t("color.hue"); overflow: elide; font-size: Theme.text-sm; } }
-    VerticalLayout {
-        alignment: center;
-        horizontal-stretch: 1;
-        hue := Slider {
-            property <float> tone: root.data.tone;
-            label: root.data.title + " · " + Tr.t("color.hue");
-            maximum: 100;
-            step: 0.5;
-            tinted: true;
-            tint: @linear-gradient(90deg, #ff2a6a 0%, #c01ce0 30%, #7a1cff 50%, #3a1cff 75%, #0a3cff 100%);
-            init => { self.value = self.tone; }
-            changed tone => { if (!self.dragging) { self.value = self.tone; } }
-            changed(v) => { Headers.set-tone(root.key, root.index, v); }
-        }
-    }
-    VerticalLayout {
-        alignment: center;
-        Button {
-            small: true;
-            variant: ghost;
-            text: Tr.t("cooling.response.fine");
-            icon: root.data.fine ? Icons.chevron-down : Icons.chevron-right;
-            label: root.data.title + " · " + Tr.t("cooling.response.fine");
-            clicked => { Headers.toggle-fine(root.key, root.index); }
-        }
-    }
 }
 
 component PartLine inherits HorizontalLayout {
@@ -193,13 +120,19 @@ component HeaderBlock inherits VerticalLayout {
         spacing: 4px;
         for part[p] in root.data.parts: PartLine { data: part; key: root.key; header: root.index; index: p; last: p + 1 == root.data.parts.length; }
     }
-    if root.data.used != "": HueLine { data: root.data; key: root.key; index: root.index; }
-    if root.data.used != "": BrightnessLine { data: root.data; key: root.key; index: root.index; }
-    if root.data.used != "" && root.data.fine: HorizontalLayout {
-        spacing: 16px;
-        Share { label: Tr.t("color.preset.red"); percent: root.data.red; set(v) => { Headers.set-balance(root.key, root.index, 0, v); } }
-        Share { label: Tr.t("color.preset.green"); percent: root.data.green; set(v) => { Headers.set-balance(root.key, root.index, 1, v); } }
-        Share { label: Tr.t("color.preset.blue"); percent: root.data.blue; set(v) => { Headers.set-balance(root.key, root.index, 2, v); } }
+    if root.data.used != "": ToneSliders {
+        owner: root.data.title;
+        warmth: root.data.warmth;
+        tint: root.data.tint;
+        set(warmth, tint) => { Headers.set-tone(root.key, root.index, warmth, tint); }
+    }
+    // Dims one header, to match a part that is brighter than the others.
+    if root.data.used != "": NamedSlider {
+        owner: root.data.title;
+        name: Tr.t("macros.stepEditor.brightness");
+        at: root.data.brightness;
+        moved(v) => { Headers.set-brightness(root.key, root.index, v); }
+        Muted { width: 48px; text: Math.round(root.data.brightness) + " %"; horizontal-alignment: right; vertical-alignment: center; }
     }
     if root.data.kind == 0 && !root.data.locked: HorizontalLayout {
         spacing: 8px;

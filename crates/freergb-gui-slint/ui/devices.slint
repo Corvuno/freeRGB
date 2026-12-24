@@ -3,6 +3,7 @@ import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, FocusRing, Card, Section, Slider, Input, PageHeader, Scroll, Badge, Tone,
     EmptyState, Tabs, Progress, TipSpot, DeleteButton } from "@freergb/kit.slint";
 import { HeadersTab } from "headers.slint";
+import { ToneSliders } from "tone.slint";
 import { KeyboardSection } from "keyboard.slint";
 import { Strips, StripDialog, AbsentRow } from "strips.slint";
 
@@ -11,7 +12,7 @@ export struct SensorRow { name: string, value: string, unit: string }
 export struct Dot { x: float, y: float, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
-    fault: string, brightness: float, depth: float, sensors: [SensorRow],
+    fault: string, brightness: float, depth: float, warmth: float, tint: float, sensors: [SensorRow],
     x: float, y: float, w: float, h: float,
     // Place of the name below those of other devices at the same spot.
     slot: int,
@@ -54,6 +55,10 @@ export global Devices {
     in property <image> canvas;
     callback set-brightness(string, float);
     callback set-depth(string, float);
+    callback set-tone(string, float, float);
+    // Lets the user pick a file to add as a layout, or a place to save one to.
+    callback import-layout();
+    callback export-layout(string);
     callback set-region(int, float, float, float, float, bool);
     callback turn(int, Turn);
     // The names of the devices that move together; empty unless there are two.
@@ -183,6 +188,12 @@ component DeviceCard inherits Card {
                 changed(v) => { Devices.set-depth(root.data.id, v); }
             }
             Muted { text: Math.round(depth.value * 10) / 10; width: 44px; horizontal-alignment: right; }
+        }
+        ToneSliders {
+            owner: root.data.name;
+            warmth: root.data.warmth;
+            tint: root.data.tint;
+            set(warmth, tint) => { Devices.set-tone(root.data.id, warmth, tint); }
         }
     }
 }
@@ -433,12 +444,17 @@ component LayoutTab inherits HorizontalLayout {
                 spacing: 4px;
                 Button { small: true; variant: ghost; icon: Icons.bookmark; text: name; label: Tr.named("profileview.load", name); clicked => { Devices.load-layout(name); } }
                 Rectangle { horizontal-stretch: 1; }
+                Button { small: true; variant: ghost; icon: Icons.download; label: name + " · " + Tr.t("mainboardRgb.mainboardRgb.export"); clicked => { Devices.export-layout(name); } }
                 DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("profileview.delete", name); clicked => { Devices.delete-layout(name); } }
             }
             HorizontalLayout {
                 spacing: 8px;
                 entry := Input { placeholder: Tr.t("layout.name"); label: Tr.t("layout.name"); accepted(v) => { Devices.save-layout(v); self.text = ""; } }
                 Button { icon: Icons.save; label: Tr.t("automation.save"); enabled: entry.text != ""; clicked => { Devices.save-layout(entry.text); entry.text = ""; } }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Button { small: true; text: Tr.t("mainboardRgb.mainboardRgb.import"); clicked => { Devices.import-layout(); } }
             }
         }
     }

@@ -1447,5 +1447,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Od teplej k studenej",
+  "color.tint": "Od zelenej k ružovej",
+  "color.neutral": "Späť na neutrálne",
+  "layout.unreadable": "Toto nie je uložené rozloženie."
 }

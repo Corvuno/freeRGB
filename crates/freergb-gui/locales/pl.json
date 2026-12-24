@@ -1447,5 +1447,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Od ciepłych do chłodnych",
+  "color.tint": "Od zieleni do różu",
+  "color.neutral": "Wróć do neutralnego",
+  "layout.unreadable": "To nie jest zapisany układ."
 }

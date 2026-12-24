@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "От топло към студено",
+  "color.tint": "От зелено към розово",
+  "color.neutral": "Обратно към неутрално",
+  "layout.unreadable": "Това не е запазена подредба."
 }

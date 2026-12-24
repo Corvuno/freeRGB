@@ -5,6 +5,7 @@
 use super::fans::{board_temperatures, channels};
 use super::{ask, connected, locked, Ask, Shared};
 use crate::ctx::{error_text, on_ui, Ctx};
+use crate::file_dialog;
 use crate::i18n::{t, tf};
 use crate::models::{index_of, keep_list, set_model, strings};
 use crate::ui::{FanImport, ImportFan, ImportTemperature};
@@ -13,7 +14,6 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::process::Command;
 use std::rc::Rc;
 
 /// One fan of the file and what the user decided about it.
@@ -213,47 +213,6 @@ fn show(ctx: &Ctx, s: &Import) {
     g.set_can_import(connected(ctx) && s.request().is_some());
 }
 
-/// Path chosen in the system's file dialog; `None` if it was closed.
-fn choose_file(title: &str) -> Result<Option<PathBuf>, ()> {
-    let picked = |command: &mut Command| {
-        let output = command.output().ok()?;
-        let path = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-        Some((output.status.success() && !path.is_empty()).then(|| PathBuf::from(path)))
-    };
-    if cfg!(windows) {
-        let mut command = Command::new("powershell");
-        command
-            .args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command"])
-            .arg(
-                "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
-                 Add-Type -AssemblyName System.Windows.Forms; \
-                 $d = New-Object System.Windows.Forms.OpenFileDialog; \
-                 $d.Title = $env:FREERGB_TEXT; $d.Filter = 'FanControl (*.json)|*.json'; \
-                 $p = Join-Path ${env:ProgramFiles(x86)} 'FanControl\\Configurations'; \
-                 if (Test-Path $p) { $d.InitialDirectory = $p }; \
-                 $w = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; \
-                 if ($d.ShowDialog($w) -eq 'OK') { [Console]::Out.Write($d.FileName) }",
-            )
-            .env("FREERGB_TEXT", title);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-        }
-        return picked(&mut command).ok_or(());
-    }
-    picked(
-        Command::new("zenity")
-            .args(["--file-selection", "--file-filter=*.json"])
-            .arg(format!("--title={title}")),
-    )
-    .or_else(|| {
-        let mut command = Command::new("kdialog");
-        picked(command.args(["--title", title, "--getopenfilename", ".", "*.json"]))
-    })
-    .ok_or(())
-}
-
 /// The file as JSON, or a message for the user.
 fn read(path: &std::path::Path) -> Result<Value, String> {
     // The local API takes requests up to 256 KiB.
@@ -371,14 +330,16 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         c.ui().global::<FanImport>().set_choosing(true);
         let title = t("cooling.fancontrol.pick");
         std::thread::spawn(move || {
-            let chosen = choose_file(&title);
+            let folder = std::env::var_os("ProgramFiles(x86)")
+                .map(|p| PathBuf::from(p).join("FanControl").join("Configurations"));
+            let chosen = file_dialog::open(&title, "FanControl", folder.as_deref());
             let file = chosen.map(|path| path.map(|p| read(&p)));
             on_ui(move |ctx| {
                 ctx.ui().global::<FanImport>().set_choosing(false);
                 match (file, OPENED.with_borrow(Clone::clone)) {
                     (Ok(Some(Ok(document))), Some(state)) => open(ctx, &state, document),
                     (Ok(Some(Err(error))), _) => ctx.toast_error(&error),
-                    (Err(()), _) => ctx.toast_error(&t("cooling.fancontrol.noDialog")),
+                    (Err(_), _) => ctx.toast_error(&t("cooling.fancontrol.noDialog")),
                     _ => {}
                 }
             });

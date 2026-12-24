@@ -3,7 +3,7 @@
 //! addressable header. Per-user config file `mainboard-rgb.json`, edited from
 //! both GUIs over RPC. The daemon's `--enable-asus-aura`/`--asus-argb-leds`
 //! flags remain as a test override.
-use freergb_core::{Orientation, Region};
+use freergb_core::{Balance, Orientation, Region};
 use freergb_protocols::mainboard_headers::{ColorOrder, Fallback, HeaderReport, ReportCell};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -23,10 +23,6 @@ pub const MAX_PARTS: usize = 24;
 const LIGHT_TIME: Duration = Duration::from_secs(8);
 /// What stays of the effect on the other parts while one shows its corner.
 const CORNER_REST: f32 = 0.1;
-/// How long all headers show `COMPARE` after a change of the colour balance.
-const COMPARE_TIME: Duration = Duration::from_secs(6);
-/// Blue with some red: a wrong mixture shows at once.
-const COMPARE: freergb_core::Rgb = freergb_core::Rgb::new(68, 0, 185);
 /// Common ARGB fan LED counts offered as presets.
 pub const FAN_PRESETS: [u16; 4] = [8, 12, 16, 18];
 
@@ -54,61 +50,6 @@ pub struct Header {
     /// has a place of its own on the canvas; LEDs behind the last one stay dark.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>,
-}
-
-/// Percent of red, green and blue, and how bright the header is.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Balance {
-    pub red: f32,
-    pub green: f32,
-    pub blue: f32,
-    #[serde(default = "full", skip_serializing_if = "is_full")]
-    pub brightness: f32,
-}
-
-fn full() -> f32 {
-    100.0
-}
-
-fn is_full(percent: &f32) -> bool {
-    *percent == full()
-}
-
-impl Default for Balance {
-    fn default() -> Self {
-        Self {
-            red: 100.0,
-            green: 100.0,
-            blue: 100.0,
-            brightness: full(),
-        }
-    }
-}
-
-impl Balance {
-    fn is_valid(self) -> bool {
-        [self.red, self.green, self.blue, self.brightness]
-            .iter()
-            .all(|v| (0.0..=100.0).contains(v))
-    }
-    /// Changes the mixture, in which the strongest channel stays as strong as it
-    /// was, so that pure colours stay as they are. Then dims the result.
-    fn apply(self, color: freergb_core::Rgb) -> freergb_core::Rgb {
-        let strongest = |v: [f32; 3]| v[0].max(v[1]).max(v[2]);
-        let old = color.to_array().map(f32::from);
-        let new = [old[0] * self.red, old[1] * self.green, old[2] * self.blue];
-        let top = strongest(new);
-        // Black, or a pure colour of a channel that mixtures leave out.
-        let (mixed, scale) = if top <= 0.0 {
-            (old, 1.0)
-        } else {
-            (new, strongest(old) / top)
-        };
-        let scale = scale * self.brightness / 100.0;
-        let [r, g, b] = mixed.map(|v| (v * scale).round() as u8);
-        freergb_core::Rgb::new(r, g, b)
-    }
 }
 
 /// A fan, pump, strip or graphics card on a header.
@@ -501,8 +442,6 @@ pub struct MainboardRgb {
     reports: BTreeMap<String, ReportCell>,
     test: Option<(String, usize, std::time::Instant)>,
     light: Option<Light>,
-    /// When a colour balance last changed.
-    compare: Option<Instant>,
 }
 
 impl MainboardRgb {
@@ -582,23 +521,30 @@ impl MainboardRgb {
         self.store(next)
     }
 
-    /// Places of all parts, by `controller/header/part`.
-    pub fn places(&self) -> BTreeMap<String, Place> {
-        let mut places = BTreeMap::new();
-        for (key, headers) in &self.settings.controllers {
-            for (h, header) in headers.iter().enumerate() {
-                for (p, part) in header.parts.iter().enumerate() {
-                    places.insert(
-                        format!("{key}/{h}/{p}"),
-                        Place {
-                            region: part.region,
-                            orientation: part.orientation,
-                        },
-                    );
-                }
-            }
+    /// Takes over the headers of a named layout; `true` if the controllers have
+    /// to be opened again. A board that the layout does not know gets the
+    /// headers of its only unknown board, so that a layout works on another PC.
+    pub fn set_headers(
+        &mut self,
+        saved: &BTreeMap<String, Vec<Header>>,
+        boards: &[String],
+    ) -> Result<bool, String> {
+        let mut next = self.settings.clone();
+        let unused: Vec<_> = saved.keys().filter(|key| !boards.contains(key)).collect();
+        let without: Vec<_> = boards.iter().filter(|b| !saved.contains_key(*b)).collect();
+        for (key, headers) in saved {
+            let target = match (&unused[..], &without[..]) {
+                ([only], [board]) if *only == key => *board,
+                _ => key,
+            };
+            let mut headers = headers.clone();
+            headers.truncate(header_limit(target));
+            next.controllers.insert(target.clone(), headers);
         }
-        places
+        if next == self.settings {
+            return Ok(false);
+        }
+        self.save(next)
     }
 
     /// Takes over the places of a named layout. Parts it does not know stay.
@@ -722,7 +668,6 @@ impl MainboardRgb {
             let part = headers.get(l.header)?.parts.get(l.corner?)?;
             Some(part.corner())
         });
-        let comparing = self.compare.is_some_and(|t| t.elapsed() < COMPARE_TIME);
         for (i, header) in headers.iter().enumerate() {
             if header.leds == 0 {
                 continue;
@@ -757,9 +702,6 @@ impl MainboardRgb {
                     if let Some(c) = sample(start + n, r.x + x * r.w, r.y + 0.5 * r.h) {
                         *color = c;
                     }
-                }
-                if comparing {
-                    *color = COMPARE;
                 }
                 if self
                     .test
@@ -796,8 +738,7 @@ impl MainboardRgb {
         }
     }
 
-    /// Stores the balance of one header. All headers show one steady purple
-    /// meanwhile, so that the part can be compared with the others.
+    /// Stores the balance of one header.
     pub fn set_balance(
         &mut self,
         key: &str,
@@ -813,46 +754,55 @@ impl MainboardRgb {
             return Err("Save the header before changing its colours".into());
         };
         target.balance = balance;
-        self.store(next)?;
-        self.compare = Some(Instant::now());
-        Ok(())
+        self.store(next)
     }
 
-    /// Balances the finished colours of each header, right before they are sent.
-    /// The preview of the app keeps the colours that were chosen.
+    /// Balances the finished colours, right before they are sent: each header by
+    /// its own balance, then everything by that of the whole board. The preview
+    /// of the app keeps the colours that were chosen.
     pub fn balance(
         &self,
         key: &str,
         layout: &freergb_core::LedLayout,
+        board: Balance,
         frame: &mut freergb_core::Frame,
     ) {
-        let Some(headers) = self.settings.controllers.get(key) else {
-            return;
-        };
-        if headers.iter().all(|h| is_default(&h.balance)) {
+        let headers = self.settings.controllers.get(key);
+        let headers = headers.map(Vec::as_slice).unwrap_or_default();
+        if is_default(&board) && headers.iter().all(|h| is_default(&h.balance)) {
             return;
         }
+        let mut onboard = vec![true; frame.len()];
         for (header, range) in headers.iter().zip(self.ranges(key, layout, headers)) {
             let Some((start, count)) = range else {
                 continue;
             };
-            let mut balance = header.balance;
-            // `apply` already put the channels of other boards in wire order.
-            if !key.starts_with("0b05:") {
+            let wired = |balance: Balance| {
+                // `apply` already put the channels of other boards in wire order.
+                if key.starts_with("0b05:") {
+                    return balance;
+                }
                 let shares = [balance.red, balance.green, balance.blue];
                 let places = header.order.bytes(freergb_core::Rgb::new(0, 1, 2));
                 let [red, green, blue] = places.map(|i| shares[usize::from(i)]);
-                balance = Balance {
+                Balance {
                     red,
                     green,
                     blue,
                     ..balance
-                };
-            }
+                }
+            };
+            let (own, board) = (wired(header.balance), wired(board));
             if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
                 for color in colors {
-                    *color = balance.apply(*color);
+                    *color = board.apply(own.apply(*color));
                 }
+                onboard[start..start + count].fill(false);
+            }
+        }
+        for (color, onboard) in frame.colors_mut().iter_mut().zip(onboard) {
+            if onboard {
+                *color = board.apply(*color);
             }
         }
     }
@@ -1063,49 +1013,21 @@ mod tests {
         let same = |_, _, _| None;
         board.apply("26ce:01a2", &layout, same, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::new(100, 100, 200));
-        board.balance("26ce:01a2", &layout, &mut frame);
+        let before = frame.clone();
+        board.balance("26ce:01a2", &layout, Balance::default(), &mut frame);
         // Green comes first on this strip.
         let sent = Rgb::new(50, 20, 200);
         let plain = Rgb::new(100, 100, 200);
         assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
-    }
-
-    #[test]
-    fn changing_a_balance_shows_the_same_purple_on_every_header() {
-        use freergb_core::{Frame, LedLayout, Rgb};
-        let mut board = MainboardRgb::default();
-        let key = "0b05:19af";
-        let blue = Balance {
-            red: 10.0,
+        // The whole board, in the wire order of each header.
+        let less_red = Balance {
+            red: 50.0,
             ..Balance::default()
         };
-        assert!(board.set_balance(key, 0, blue).is_err(), "nothing is saved");
-        let mut settings = Settings::default();
-        let header = Header {
-            leds: 1,
-            ..Header::default()
-        };
-        settings
-            .controllers
-            .insert(key.into(), vec![header.clone(), header]);
-        board.save(settings).unwrap();
-        board.set_balance(key, 1, blue).unwrap();
-        assert!(board.set_balance(key, 2, blue).is_err());
-        let mut layout = LedLayout::strip(2);
-        for (i, led) in layout.leds.iter_mut().enumerate() {
-            led.name = format!("5V ARGB header {} LED 1", i + 1);
-        }
-        let mut frame = Frame::solid(2, Rgb::GREEN);
-        let show = |board: &MainboardRgb, frame: &mut Frame| {
-            board.apply(key, &layout, |_, _, _| Some(Rgb::GREEN), frame);
-            board.balance(key, &layout, frame);
-        };
-        show(&board, &mut frame);
-        assert_eq!(frame.colors(), &[COMPARE, Rgb::new(7, 0, 185)]);
-        board.compare = Some(Instant::now() - COMPARE_TIME);
-        let mut frame = Frame::solid(2, Rgb::GREEN);
-        show(&board, &mut frame);
-        assert_eq!(frame.colors(), &[Rgb::GREEN, Rgb::GREEN]);
+        let mut frame = before;
+        board.balance("26ce:01a2", &layout, less_red, &mut frame);
+        let (sent, plain) = (Rgb::new(50, 10, 200), Rgb::new(50, 100, 200));
+        assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
     }
 
     #[test]
@@ -1456,17 +1378,25 @@ mod tests {
     #[test]
     fn named_layouts_bring_the_parts_back() {
         let (mut board, _) = board();
-        let before = board.places();
-        assert_eq!(before.len(), 3);
+        let headers = board.settings().controllers.clone();
+        let before: BTreeMap<_, _> = (headers["0b05:19af"][0].parts.iter().enumerate())
+            .map(|(p, part)| {
+                let place = Place {
+                    region: part.region,
+                    orientation: part.orientation,
+                };
+                (format!("0b05:19af/0/{p}"), place)
+            })
+            .collect();
         board
             .place("0b05:19af", 0, 1, Some(Region::FULL), None)
             .unwrap();
-        assert_ne!(board.places(), before);
+        assert_ne!(board.settings().controllers, headers);
         board.set_places(&before).unwrap();
-        assert_eq!(board.places(), before);
+        assert_eq!(board.settings().controllers, headers);
         // A layout from before there were parts leaves them alone.
         board.set_places(&BTreeMap::new()).unwrap();
-        assert_eq!(board.places(), before);
+        assert_eq!(board.settings().controllers, headers);
     }
 
     #[test]

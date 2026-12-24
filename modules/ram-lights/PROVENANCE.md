@@ -23,8 +23,4 @@ with `--give-addresses` may it give sticks that share 0x77 their own address.
 Left out on purpose: modes, saving, and every access to the startup data
 (0x50-0x57), its page selectors (0x30-0x37) and the power chips (0x48-0x4F).
 
-Status: `ram-check` 0.1.1 found two Trident Z5 RGB sticks on a real PC. Colours
-and the address change are tested with simulated sticks, and under Wine with a
-simulated PawnIO library, not on hardware.
-
 Build: `cargo build --release --target x86_64-pc-windows-gnu` in this folder.

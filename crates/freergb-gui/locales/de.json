@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Früher am Kabel",
   "mainboardRgb.parts.down": "Später am Kabel",
   "mainboardRgb.parts.remove": "Entfernen",
-  "devices.depth": "Farbtiefe"
+  "devices.depth": "Farbtiefe",
+  "color.warmth": "Warm bis kühl",
+  "color.tint": "Grün bis Rosa",
+  "color.neutral": "Zurück auf neutral",
+  "layout.unreadable": "Das ist kein gespeichertes Layout."
 }

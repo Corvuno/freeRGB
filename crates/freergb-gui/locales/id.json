@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Hangat ke sejuk",
+  "color.tint": "Hijau ke merah muda",
+  "color.neutral": "Kembali ke netral",
+  "layout.unreadable": "Ini bukan tata letak tersimpan."
 }

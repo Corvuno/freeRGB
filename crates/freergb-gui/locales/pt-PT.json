@@ -1442,5 +1442,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Quente a frio",
+  "color.tint": "Verde a rosa",
+  "color.neutral": "Voltar ao neutro",
+  "layout.unreadable": "Este ficheiro não é um esquema guardado."
 }

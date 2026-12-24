@@ -277,8 +277,12 @@ Supported controllers are detected and opened at startup like any other device.
   Names, colour order, test pattern and canvas mapping remain editable.
 - `balance` (`red`, `green`, `blue` in percent, default 100) lowers single channels
   in the mixed colours of a header whose LEDs show one of them too strongly. The
-  strongest channel keeps its value, so pure colours do not change. `brightness` (percent, default 100) dims the header. It applies while freeRGB
-  runs and does not reopen the controller.
+  strongest channel keeps its value, so pure colours do not change. `brightness`
+  (percent, default 100) dims the header. It applies while freeRGB runs and does
+  not reopen the controller. The app shows it as two sliders, warm to cool and
+  green to pink; every device has the same pair (`devices.set_balance`).
+- A named layout (`layouts.save`) contains the headers with their parts, places
+  and balance, so a complete fan setup can be saved, loaded and given to others.
 - An ARGB header can list its `parts` in the order of the data line: `kind`
   (`fan`, `pump`, `strip`, `card`), `name`, `leds`, `region` and `orientation`
   (`rotation`, `flip_x`, `flip_y`). Each part takes its colours from its own place on the canvas;
@@ -297,10 +301,6 @@ Supported controllers are detected and opened at startup like any other device.
 
 Hardware acceptance is tracked only in
 [07-hardware-acceptance.md](promts/fancontrol/07-hardware-acceptance.md).
-
-The LED counts of the Lian Li O11D Evo (21) and the Sapphire Nitro+ (30 and 4)
-in the list come from one user's working SignalRGB setup, that of the Arctic P12
-A-RGB (12) from Arctic.
 
 `mainboard_rgb.test {key,index}` shows red, green and blue on the saved header
 for two seconds each, then returns to the shared effect. It rejects disabled

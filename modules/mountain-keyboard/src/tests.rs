@@ -277,7 +277,7 @@ fn a_keyboard_that_stops_answering_is_reported() {
     h.answers = true;
     frames(&mut m, &mut h, 5).unwrap();
     h.answers = false;
-    // A few answers only: perhaps not to colours.
+    // Too few answers to expect more.
     frames(&mut m, &mut h, 200).unwrap();
     h.answers = true;
     frames(&mut m, &mut h, 20).unwrap();

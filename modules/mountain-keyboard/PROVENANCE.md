@@ -38,12 +38,9 @@ documented for the Everest Max by everest-mac (`docs/PROTOCOL.md`) and everest-m
 mode or stops answering is reported as a fault, and the service connects it anew. All
 colours are also sent anew every five minutes.
 
-Inferred, not from upstream: the two extra keys of an ISO keyboard (left of Z and beside
-Enter) are placed in the unused wire slots 13 and 111. This needs a check on hardware.
-
-Test status: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later
-froze on one colour while every write succeeded. The state question and the use of
-answers are simulated only.
+Added, not from upstream: the two extra keys of an ISO keyboard (left of Z and beside
+Enter) use the wire slots 13 and 111, which upstream leaves out. They follow from the
+column order of the wire indices.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 

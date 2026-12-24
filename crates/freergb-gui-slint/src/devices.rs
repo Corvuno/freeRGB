@@ -3,8 +3,10 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
+use crate::layout_file;
 use crate::lighting::{part_sources, sources, STAGE_ASPECT};
 use crate::scene;
+use crate::tone;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
 use freergb_core::{Canvas, Mark, Orientation, Region, Rgb};
 use serde_json::{json, Value};
@@ -65,12 +67,32 @@ pub fn init(ctx: &Ctx) {
         );
     });
 
+    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
+    g.on_set_tone(move |id, warmth, tint| {
+        at.set(Some(Instant::now()));
+        if let Some(i) = model.iter().position(|row| row.id == id) {
+            if let Some(mut row) = model.row_data(i) {
+                (row.warmth, row.tint) = (warmth, tint);
+                model.set_row_data(i, row);
+            }
+        }
+        c.act(
+            "devices.set_balance",
+            json!({ "id": id.as_str(), "balance": tone::write(&tone::balance(warmth, tint)) }),
+            "",
+        );
+    });
+
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_set_region(move |index, x, y, w, h, commit| {
         let Some(mut row) = model.row_data(index as usize) else {
             return;
         };
         at.set(Some(Instant::now()));
+        let (w, h) = match own_size(&row, x, y, w, h) {
+            Some(size) => size,
+            None => (w, h),
+        };
         let members = group(&model);
         if row.marked && members.len() > 1 && (row.w, row.h) == (w, h) {
             let places: Vec<_> = members.iter().map(|(_, r)| (r.x, r.y, r.w, r.h)).collect();
@@ -219,6 +241,11 @@ pub fn init(ctx: &Ctx) {
     g.on_delete_layout(move |name| c.act("layouts.delete", json!({ "name": name.as_str() }), ""));
 
     let c = ctx.clone();
+    g.on_export_layout(move |name| layout_file::export(&c, &name));
+    let c = ctx.clone();
+    g.on_import_layout(move || layout_file::import(&c));
+
+    let c = ctx.clone();
     g.on_light_test(move |id| {
         c.act(
             "modules.light_test",
@@ -300,6 +327,19 @@ fn part_params(id: &str) -> Option<Value> {
 /// As large as the canvas, so there is nowhere to move it to.
 fn whole(row: &DeviceRow) -> bool {
     row.w >= 1.0 && row.h >= 1.0
+}
+
+/// A device that fills the canvas gets a size of its own once it is moved.
+fn own_size(row: &DeviceRow, x: f32, y: f32, w: f32, h: f32) -> Option<(f32, f32)> {
+    let moved = (x - row.x).abs().max((y - row.y).abs()) >= 0.005;
+    let same = (row.w, row.h) == (w, h);
+    (whole(row) && same && moved).then(|| match row.kind.to_lowercase().as_str() {
+        "keyboard" => (0.45, 0.25),
+        "mouse" => (0.1, 0.2),
+        "memory" => (0.25, 0.06),
+        "headset" => (0.15, 0.25),
+        _ => (0.3, 0.2),
+    })
 }
 
 /// The rows that are chosen together.
@@ -767,6 +807,7 @@ fn row(device: &Value) -> DeviceRow {
         })
         .collect();
     let leds = device["leds"].as_u64().unwrap_or(0).to_string();
+    let (warmth, tint) = tone::sliders(&tone::read(&device["balance"]));
     let id = info["id"].as_str().unwrap_or_default();
     DeviceRow {
         id: id.into(),
@@ -796,6 +837,8 @@ fn row(device: &Value) -> DeviceRow {
             .into(),
         brightness: device["brightness"].as_f64().unwrap_or(1.0) as f32,
         depth: device["gamma"].as_f64().unwrap_or(1.0) as f32,
+        warmth,
+        tint,
         sensors: ModelRc::new(VecModel::from(sensors)),
         x: region.x,
         y: region.y,
@@ -995,6 +1038,21 @@ mod tests {
         let model = VecModel::from(vec![row(false), row(true), row(true)]);
         mark(&model, 2, 0, true);
         assert_eq!(group(&model).len(), 1, "a keyboard does not join fans");
+    }
+
+    #[test]
+    fn a_device_that_fills_the_canvas_gets_its_own_size_when_it_is_moved() {
+        let full = DeviceRow {
+            kind: "Keyboard".into(),
+            w: 1.0,
+            h: 1.0,
+            ..DeviceRow::default()
+        };
+        assert_eq!(own_size(&full, 0.0, 0.0, 1.0, 1.0), None, "only clicked");
+        assert_eq!(own_size(&full, 0.1, 0.0, 1.0, 1.0), Some((0.45, 0.25)));
+        assert_eq!(own_size(&full, 0.0, 0.0, 0.8, 1.0), None, "resized");
+        let small = DeviceRow { w: 0.5, ..full };
+        assert_eq!(own_size(&small, 0.1, 0.0, 0.5, 1.0), None);
     }
 
     #[test]

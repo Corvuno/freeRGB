@@ -381,6 +381,18 @@ fn layout_call(
                 .map(|()| json!(true))
                 .map_err(map_err)
         }
+        "layouts.export" => layouts::load(&dir, name()?)
+            .map(|placement| json!(placement.shared()))
+            .map_err(map_err),
+        "layouts.import" => {
+            let n = name()?;
+            let placement: layouts::Placement =
+                serde_json::from_value(params["layout"].clone()).map_err(invalid_params)?;
+            placement.validate().map_err(invalid_params)?;
+            layouts::save(&dir, n, &placement)
+                .map(|()| json!(true))
+                .map_err(map_err)
+        }
         "layouts.load" => {
             let placement = layouts::load(&dir, name()?).map_err(map_err)?;
             lock(engine).load_placement(placement);
@@ -776,6 +788,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .and_then(|p| {
                 let mut engine = lock(engine);
                 engine.mainboard_rgb.set_balance(&p.key, p.header, p.balance).map_err(invalid_params)?;
+                engine.compare_colors();
                 Ok(json!(true))
             }),
         "mainboard_rgb.place" => serde_json::from_value::<PartPlace>(params.clone())
@@ -1197,8 +1210,26 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             }
         }
         m if m.starts_with("device_effects.") => device_effect_call(engine, m, &params),
-        "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" => {
+        "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" | "layouts.export"
+        | "layouts.import" => {
             layout_call(engine, method, &params)
+        }
+        "devices.set_balance" => {
+            let balance = serde_json::from_value::<freergb_core::Balance>(params["balance"].clone())
+                .ok()
+                .filter(|b| b.is_valid());
+            match (params["id"].as_str(), balance) {
+                (Some(id), Some(balance)) => {
+                    if lock(engine).set_device_balance(id, balance) {
+                        Ok(json!(true))
+                    } else {
+                        Err((-32004, format!("no device with id {id:?}")))
+                    }
+                }
+                _ => Err(invalid_params(
+                    "expected {\"id\", \"balance\": {\"red\", \"green\", \"blue\", \"brightness\"?: 0..=100}}",
+                )),
+            }
         }
         "devices.set_gamma" => {
             let range = f64::from(crate::state::MIN_GAMMA)..=f64::from(crate::state::MAX_GAMMA);
@@ -1767,6 +1798,50 @@ mod tests {
     }
 
     #[test]
+    fn a_layout_brings_its_headers_to_another_board() {
+        let dir = std::env::temp_dir().join(format!("freergb-layout-share-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let start = |name: &str, board: &str| {
+            let mut engine = Engine::new(EffectSpec::default_for("solid").unwrap(), 30)
+                .with_state_file(dir.join(name).join("state.json"));
+            let device = VirtualDevice::new("board", LedLayout::strip(4))
+                .with_id(format!("hid:{board}:serial"));
+            engine.add_device(Box::new(device));
+            std::sync::Arc::new(std::sync::Mutex::new(engine))
+        };
+        let ok = |e: &SharedEngine, method: &str, params: Value| {
+            let r = call(
+                e,
+                &json!({"id": 1, "method": method, "params": params}).to_string(),
+            );
+            assert!(r.get("error").is_none(), "{method}: {r}");
+            r["result"].clone()
+        };
+        let from = start("from", "0b05:19af");
+        let header = json!({
+            "leds": 12, "balance": {"red": 2.77, "green": 2.77, "blue": 100.0},
+            "parts": [{"kind": "fan", "name": "Rear", "leds": 12}],
+        });
+        let settings = json!({"enabled": true, "controllers": {"0b05:19af": [header]}});
+        ok(&from, "mainboard_rgb.save", json!({"settings": settings}));
+        ok(&from, "layouts.save", json!({"name": "Mine"}));
+        let file = ok(&from, "layouts.export", json!({"name": "Mine"}));
+
+        let to = start("to", "0b05:1939");
+        ok(
+            &to,
+            "layouts.import",
+            json!({"name": "Theirs", "layout": file}),
+        );
+        ok(&to, "layouts.load", json!({"name": "Theirs"}));
+        let there = lock(&to).current_placement().headers;
+        assert_eq!(there.keys().collect::<Vec<_>>(), ["0b05:1939"]);
+        assert_eq!(there["0b05:1939"][0].parts[0].name, "Rear");
+        assert_eq!(there["0b05:1939"][0].balance.red, 2.77);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn orientation_and_named_layouts_survive_restarts() {
         let dir = std::env::temp_dir().join(format!("freergb-layouts-api-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -2223,7 +2298,7 @@ mod tests {
 struct HeaderBalance {
     key: String,
     header: usize,
-    balance: crate::mainboard_rgb::Balance,
+    balance: freergb_core::Balance,
 }
 
 #[derive(serde::Deserialize)]

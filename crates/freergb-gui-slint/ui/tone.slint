@@ -1,0 +1,74 @@
+// Matches the colours of one device or part to the others by eye.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Txt, Button, ButtonVariant, Slider } from "@freergb/kit.slint";
+
+// A slider with a name in front that follows its value until it is dragged.
+export component NamedSlider inherits HorizontalLayout {
+    in property <string> owner;
+    in property <string> name;
+    in property <float> at;
+    in property <float> minimum;
+    in property <brush> tint;
+    in property <bool> tinted;
+    callback moved(float);
+    spacing: 12px;
+    VerticalLayout { width: 116px; alignment: center; Txt { text: root.name; overflow: elide; font-size: Theme.text-sm; } }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        slider := Slider {
+            property <float> at: root.at;
+            label: root.owner + " · " + root.name;
+            minimum: root.minimum;
+            maximum: 100;
+            step: 1;
+            value-text: Math.round(self.value);
+            tinted: root.tinted;
+            tint: root.tint;
+            init => { self.value = self.at; }
+            changed at => { if (!self.dragging) { self.value = self.at; } }
+            changed(v) => { root.moved(v); }
+        }
+    }
+    @children
+}
+
+export component ToneSliders inherits VerticalLayout {
+    in property <string> owner;
+    in property <float> warmth;
+    in property <float> tint;
+    callback set(float, float);
+    spacing: 10px;
+    NamedSlider {
+        owner: root.owner;
+        name: Tr.t("color.warmth");
+        at: root.warmth;
+        minimum: -100;
+        tinted: true;
+        tint: @linear-gradient(90deg, #ff9a3c 0%, #f4f0ea 50%, #3c7bff 100%);
+        moved(v) => { root.set(v, root.tint); }
+        VerticalLayout {
+            width: 48px;
+            alignment: center;
+            Button {
+                visible: Math.abs(root.warmth) >= 0.5 || Math.abs(root.tint) >= 0.5;
+                small: true;
+                variant: ghost;
+                icon: Icons.rotate-ccw;
+                label: root.owner + " · " + Tr.t("color.neutral");
+                clicked => { root.set(0, 0); }
+            }
+        }
+    }
+    NamedSlider {
+        owner: root.owner;
+        name: Tr.t("color.tint");
+        at: root.tint;
+        minimum: -100;
+        tinted: true;
+        tint: @linear-gradient(90deg, #35c46a 0%, #f4f0ea 50%, #e64bb4 100%);
+        moved(v) => { root.set(root.warmth, v); }
+        Rectangle { width: 48px; }
+    }
+}

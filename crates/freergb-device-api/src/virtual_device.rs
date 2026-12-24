@@ -92,6 +92,12 @@ impl VirtualDevice {
         }
     }
 
+    /// Stands in for a device with this id.
+    pub fn with_id(mut self, id: String) -> Self {
+        self.info.id = DeviceId(id);
+        self
+    }
+
     /// Additionally writes every frame as one JSON line to `sink`.
     pub fn with_sink(mut self, sink: impl Write + Send + 'static) -> Self {
         self.sink = Some(Box::new(sink));

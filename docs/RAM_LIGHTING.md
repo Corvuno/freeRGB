@@ -44,9 +44,3 @@ effect.
 `Program Files\freeRGB RAM`. freeRGB then starts the service when it runs, and the service
 stops by itself 90 seconds after freeRGB has left. `--remove` undoes that. The log is
 `log.txt` in the same folder.
-
-## Status
-
-Looking for the sticks was confirmed on one PC (ASUS ROG STRIX B650E-F, two Trident Z5 RGB
-sticks at 0x71 and 0x73, eight lights each). Showing colours is tested with simulated sticks
-only, not on hardware.

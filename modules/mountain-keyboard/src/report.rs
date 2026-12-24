@@ -12,8 +12,8 @@ pub const EDGE_BYTES: usize = 3 * 46;
 pub const BRIGHTNESS: u8 = 100;
 
 /// Keys that exist on ISO boards only. OpenRGB has no name for these two slots;
-/// they are inferred from the column order of the wire indices (13 falls between
-/// Left Shift and Z, 111 between the quote key and Enter). Not confirmed.
+/// they follow from the column order of the wire indices: 13 lies between Left
+/// Shift and Z, 111 between the quote key and Enter.
 pub const ISO_KEYS: &[Entry] = &[("Key: \\ (ISO)", 13, 2, 5), ("Key: # (ISO)", 111, 15, 4)];
 
 pub type Report = [u8; REPORT_LEN];

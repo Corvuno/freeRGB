@@ -1442,5 +1442,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Càlid a fred",
+  "color.tint": "Verd a rosa",
+  "color.neutral": "Torna a neutre",
+  "layout.unreadable": "Aquest fitxer no és una disposició desada."
 }

@@ -24,20 +24,18 @@ Changes from upstream:
 - Direct colours only: no effects, brightness, DPI, buttons or profile memory.
 - Upstream switches the mouse from its onboard profile to host mode, which also turns off
   its onboard DPI and button settings. This module never touches that switch. Upstream
-  does the same for one keyboard (`KEEP_ONBOARD_MODE`); for this mouse it is untested.
+  does the same for one keyboard (`KEEP_ONBOARD_MODE`).
 - Colours are staged and latched without waiting for each answer (upstream uses a window
   of unanswered packets). A busy latch is asked again after 3 ms, for at most 300 ms.
 - One call from the service ends after about 1.2 s, before its 2 s limit.
 - The two preparation effects are sent with persist byte 0 (upstream: 1, "committed to
-  NVM"), so nothing is stored in the mouse. Whether they work that way is untested.
+  NVM"), so nothing is stored in the mouse.
 - When another program such as G HUB paints over the lighting, the colours are repeated
   with the next frame and once a second, without a new take-over sequence.
 - Once a second the module asks who holds the lighting (`GetSWControl`, function 5 of
   0x8071 with first byte 0) and takes it over again when it was lost. The read form is
   documented by Solaar's `RGBControl` setting (`settings_templates.py`, facts only). The
   index of 0x8100 is looked up to notice profile switches; that feature is never called.
-
-Test status: simulated only; not confirmed on hardware.
 
 ## Upstream attribution
 

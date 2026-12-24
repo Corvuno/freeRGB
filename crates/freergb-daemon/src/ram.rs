@@ -230,7 +230,7 @@ fn open() -> std::io::Result<Box<dyn Stream>> {
         .creation_flags(CREATE_NO_WINDOW)
         .output()?;
     if !started.status.success() {
-        // Most likely not installed.
+        // Without a running service there is nothing to talk to.
         return Err(NotFound.into());
     }
     for _ in 0..30 {

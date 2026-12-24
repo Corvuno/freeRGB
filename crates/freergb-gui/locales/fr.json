@@ -1442,5 +1442,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Chaud à froid",
+  "color.tint": "Vert à rose",
+  "color.neutral": "Revenir au neutre",
+  "layout.unreadable": "Ce fichier n'est pas une disposition enregistrée."
 }

@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "暖色到冷色",
+  "color.tint": "绿色到粉色",
+  "color.neutral": "恢复中性",
+  "layout.unreadable": "这不是已保存的布局。"
 }

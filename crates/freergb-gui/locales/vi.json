@@ -1437,5 +1437,9 @@
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
-  "devices.depth": "Colour depth"
+  "devices.depth": "Colour depth",
+  "color.warmth": "Ấm đến lạnh",
+  "color.tint": "Xanh lá đến hồng",
+  "color.neutral": "Về trung tính",
+  "layout.unreadable": "Đây không phải là bố cục đã lưu."
 }

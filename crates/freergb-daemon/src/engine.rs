@@ -9,7 +9,9 @@
 
 use crate::device_effects::{self, Assignments, DeviceEffects, Needs, Running};
 use crate::state;
-use freergb_core::{Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region, MAX_BOOST};
+use freergb_core::{
+    Balance, Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region, MAX_BOOST,
+};
 use freergb_device_api::{DeviceId, DeviceInfo, DeviceStatus, RgbDevice};
 use freergb_effects::{Effect, EffectSpec};
 use freergb_plugins::{Access, Manifest, ProcessDevice};
@@ -26,6 +28,10 @@ pub const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 pub const LIGHT_TEST: Duration = Duration::from_millis(2400);
 /// Upper bound for the exponential reconnect back-off.
 pub const MAX_RETRY: Duration = Duration::from_secs(60);
+/// How long every device shows `COMPARE` after a change of a colour balance.
+const COMPARE_TIME: Duration = Duration::from_secs(6);
+/// Blue with some red: a wrong mixture shows at once.
+const COMPARE: freergb_core::Rgb = freergb_core::Rgb::new(68, 0, 185);
 const CANVAS_W: usize = 320;
 const CANVAS_H: usize = 200;
 /// How long an idle worker sleeps before re-checking retries / stop.
@@ -81,6 +87,8 @@ pub struct DeviceSummary {
     pub brightness: f32,
     /// Colour depth: output gamma, 1 = values are sent as they are.
     pub gamma: f32,
+    /// Colours matched to those of other devices.
+    pub balance: Balance,
     /// Where the device sits on the effect canvas (normalised).
     pub region: Region,
     /// Rotation and mirroring inside that region.
@@ -252,6 +260,9 @@ pub struct Engine {
     /// Per-device brightness by device id (persisted).
     device_brightness: std::collections::BTreeMap<String, f32>,
     device_gamma: std::collections::BTreeMap<String, f32>,
+    device_balance: std::collections::BTreeMap<String, Balance>,
+    /// When a colour balance last changed.
+    compare: Option<Instant>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
@@ -534,6 +545,8 @@ impl Engine {
             state_path: None,
             device_brightness: Default::default(),
             device_gamma: Default::default(),
+            device_balance: Default::default(),
+            compare: None,
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -941,6 +954,7 @@ impl Engine {
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
         self.device_gamma = s.device_gamma;
+        self.device_balance = s.device_balance;
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
         self.device_effects = self.moved_all(s.device_effects);
@@ -983,6 +997,7 @@ impl Engine {
             brightness: self.brightness,
             device_brightness: self.device_brightness.clone(),
             device_gamma: self.device_gamma.clone(),
+            device_balance: self.device_balance.clone(),
             device_regions: self.device_regions.clone(),
             device_orientations: self.device_orientations.clone(),
             device_effects: self.device_effects.clone(),
@@ -995,6 +1010,7 @@ impl Engine {
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
         self.device_gamma = s.device_gamma;
+        self.device_balance = s.device_balance;
         let gammas: Vec<f32> = self
             .workers
             .iter()
@@ -1015,7 +1031,8 @@ impl Engine {
         crate::layouts::Placement {
             regions: self.device_regions.clone(),
             orientations: self.device_orientations.clone(),
-            parts: self.mainboard_rgb.places(),
+            headers: self.mainboard_rgb.settings().controllers.clone(),
+            parts: Default::default(),
         }
     }
 
@@ -1036,7 +1053,21 @@ impl Engine {
 
     /// Switches to a named layout and persists it.
     pub fn load_placement(&mut self, p: crate::layouts::Placement) {
+        let ids: Vec<String> = self.workers.iter().map(|w| w.id.0.clone()).collect();
+        let boards: Vec<String> = ids
+            .iter()
+            .filter_map(|id| crate::mainboard_rgb::device_key(id))
+            .collect();
+        let p = p.resolved(&ids);
         self.apply_placement(p.regions, p.orientations);
+        match self.mainboard_rgb.set_headers(&p.headers, &boards) {
+            // Reopened by the next scan with the new LED counts.
+            Ok(true) => {
+                self.remove_devices(|id| crate::mainboard_rgb::device_key(&id.0).is_some());
+            }
+            Ok(false) => {}
+            Err(error) => tracing::warn!(%error, "taking over the headers failed"),
+        }
         if let Err(error) = self.mainboard_rgb.set_places(&p.parts) {
             tracing::warn!(%error, "placing the parts of the motherboard failed");
         }
@@ -1600,6 +1631,10 @@ impl Engine {
         self.device_gamma.get(id).copied().unwrap_or(1.0)
     }
 
+    fn balance_of(&self, id: &str) -> Balance {
+        self.device_balance.get(id).copied().unwrap_or_default()
+    }
+
     /// Sets one device's colour depth. Returns `false` if no such device.
     pub fn set_device_gamma(&mut self, id: &str, gamma: f32) -> bool {
         let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
@@ -1610,6 +1645,28 @@ impl Engine {
         self.device_gamma.insert(id.to_owned(), gamma);
         self.persist();
         true
+    }
+
+    /// Matches the colours of one device to those of the others. Returns `false`
+    /// if no such device.
+    pub fn set_device_balance(&mut self, id: &str, balance: Balance) -> bool {
+        if !self.workers.iter().any(|w| w.id.0 == id) {
+            return false;
+        }
+        if balance == Balance::default() {
+            self.device_balance.remove(id);
+        } else {
+            self.device_balance.insert(id.to_owned(), balance);
+        }
+        self.persist();
+        self.compare_colors();
+        true
+    }
+
+    /// Shows the same steady purple on every device for a moment, so that one
+    /// can be matched to the others.
+    pub fn compare_colors(&mut self) {
+        self.compare = Some(Instant::now());
     }
 
     pub fn set_brightness(&mut self, b: f32) {
@@ -1781,6 +1838,7 @@ impl Engine {
             (ids, freergb_core::Rgb { r: v, g: v, b: v })
         });
 
+        let comparing = self.compare.is_some_and(|t| t.elapsed() < COMPARE_TIME);
         self.external.expire(now);
         let watched = self.subscribers.load(Ordering::Relaxed) > 0;
         for (index, w) in self.workers.iter().enumerate() {
@@ -1839,6 +1897,10 @@ impl Engine {
                     foreign = true;
                 }
             }
+            if comparing {
+                frame = Frame::solid(layout.len(), COMPARE);
+                foreign = true;
+            }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb.apply(
                     &key,
@@ -1855,8 +1917,14 @@ impl Engine {
             if watched {
                 guard(&w.view).shown = Some(frame.clone());
             }
+            let balance = self.balance_of(&w.id.0);
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
-                self.mainboard_rgb.balance(&key, &layout, &mut frame);
+                self.mainboard_rgb
+                    .balance(&key, &layout, balance, &mut frame);
+            } else if balance != Balance::default() {
+                for color in frame.colors_mut() {
+                    *color = balance.apply(*color);
+                }
             }
             let (lock, cv) = &*w.slot;
             if guard(lock).replace(frame).is_some() {
@@ -1966,6 +2034,7 @@ impl Engine {
                     status: v.status.clone(),
                     brightness: w.correction.brightness,
                     gamma: w.correction.gamma,
+                    balance: self.balance_of(&w.id.0),
                     region: w.region,
                     orientation: w.orientation,
                     effects: self.device_effects.get(&w.id.0).cloned(),
@@ -2711,6 +2780,37 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         false
+    }
+
+    #[test]
+    fn matching_one_device_shows_the_same_purple_on_all_of_them() {
+        let mut e = Engine::new(EffectSpec::default_for("solid").unwrap(), 30);
+        let devices = ["a", "b"].map(|n| VirtualDevice::new(n, LedLayout::strip(1)));
+        let logs = devices.each_ref().map(VirtualDevice::frame_log);
+        for device in devices {
+            e.add_device(Box::new(device));
+        }
+        let shown = |e: &mut Engine| {
+            for _ in 0..100 {
+                e.tick(Instant::now());
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            logs.each_ref().map(|l| l.last().unwrap().colors()[0])
+        };
+        let less_red = Balance {
+            red: 50.0,
+            ..Balance::default()
+        };
+        assert!(e.set_device_balance("virtual:b", less_red));
+        assert!(!e.set_device_balance("virtual:c", less_red));
+        let half = freergb_core::Rgb::new(34, 0, 185);
+        assert_eq!(shown(&mut e), [COMPARE, half]);
+        e.compare = Some(Instant::now() - COMPARE_TIME);
+        let [a, b] = shown(&mut e);
+        assert_ne!(a, COMPARE);
+        assert_eq!(b, less_red.apply(a));
+        assert!(e.set_device_balance("virtual:b", Balance::default()));
+        assert!(e.current_state().device_balance.is_empty());
     }
 
     #[test]
