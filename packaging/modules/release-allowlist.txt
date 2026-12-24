@@ -68,6 +68,7 @@ lexip-mouse
 lianli
 logitech
 logitech-hidpp-mouse
+logitech-lightspeed-receiver
 logitech-lightsync
 luxafor
 madcatz-cyborg

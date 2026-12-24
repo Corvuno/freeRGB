@@ -41,7 +41,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="041e", ATTRS{idProduct}=="3256", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046a", ATTRS{idProduct}=="0077|0079|0083|00ab|00ac|00b7|00bb|00c3|00c4|00c5|00c7|00c9|00ca|00cb|00cd|00ce|00d2|00d3|00dd|00de|00df|00e0|00e1|00e2", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046a", ATTRS{idProduct}=="01a6", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="0a5b|4053|405d|405f|4067|4070|4079|407f|4086|4087|c080|c081|c082|c083|c084|c085|c086|c087|c088|c08b|c08c|c08d|c08f|c090", TAG+="uaccess"
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c091|c092|c09d|c24a|c332|c336|c33e|c343|c541|c545", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c091|c092|c09d|c24a|c332|c336|c33e|c343|c539|c53a|c541|c545", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="6005|7001|c195|c197|c935|c955|c956|c957|c963|c965|c967|c968|c973|c975|c977|c978|c984|c985|c987|c988|c997|c998|ce00", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="f372|fd0a", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="0348|0356|8008|8009|a292|a293|fa7e|fc05|fc30|fc38|fc39|fc3a|fc40|fc4d|fc58|fc5f|fc62|fc69", TAG+="uaccess"
