@@ -40,8 +40,9 @@ effect.
 
 ## Installing
 
-`ram-service.exe --install` asks for administrator rights once, copies itself to
-`Program Files\freeRGB RAM` and starts with Windows. `--remove` undoes that. The log is
+`ram-service.exe --install` asks for administrator rights once and copies itself to
+`Program Files\freeRGB RAM`. freeRGB then starts the service when it runs, and the service
+stops by itself 90 seconds after freeRGB has left. `--remove` undoes that. The log is
 `log.txt` in the same folder.
 
 ## Status

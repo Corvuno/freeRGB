@@ -206,8 +206,45 @@ fn exchange(stream: &mut dyn Stream, line: &str) -> std::io::Result<String> {
     Err(std::io::Error::other("answer too long"))
 }
 
+/// Opens the pipe. The helper only runs while freeRGB needs it, so it may have
+/// to be started first; its installer allows that without administrator rights.
 #[cfg(windows)]
 fn open() -> std::io::Result<Box<dyn Stream>> {
+    use std::io::ErrorKind::NotFound;
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    static TRIED: Mutex<Option<Instant>> = Mutex::new(None);
+    match open_pipe() {
+        Err(error) if error.kind() == NotFound => {}
+        other => return other,
+    }
+    {
+        let mut tried = guard(&TRIED);
+        if tried.is_some_and(|at| at.elapsed() < LOOK_AGAIN) {
+            return Err(NotFound.into());
+        }
+        *tried = Some(Instant::now());
+    }
+    let started = std::process::Command::new("sc.exe")
+        .args(["start", "FreeRgbRam"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()?;
+    if !started.status.success() {
+        // Most likely not installed.
+        return Err(NotFound.into());
+    }
+    for _ in 0..30 {
+        std::thread::sleep(Duration::from_millis(100));
+        match open_pipe() {
+            Err(error) if error.kind() == NotFound => {}
+            other => return other,
+        }
+    }
+    Err(NotFound.into())
+}
+
+#[cfg(windows)]
+fn open_pipe() -> std::io::Result<Box<dyn Stream>> {
     use std::os::windows::fs::OpenOptionsExt;
     /// Read and write, without the right to add a pipe of the same name that
     /// `write` alone would ask for and the helper refuses.

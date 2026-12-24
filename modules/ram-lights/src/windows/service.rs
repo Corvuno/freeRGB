@@ -3,6 +3,8 @@
 //! does not get them; freeRGB can only say what `protocol` understands.
 //!
 //! The bus is untouched until freeRGB connects, and is let go when it leaves.
+//! freeRGB starts the service when it needs it, and the service stops by itself
+//! soon after freeRGB has left, so nothing keeps running.
 
 use super::{lighting_programs, wide, Access, PawnBus};
 use crate::bus::Limits;
@@ -19,6 +21,7 @@ use windows_sys::core::{w, PCWSTR, PWSTR};
 use windows_sys::Win32::Foundation::{
     GetLastError, ERROR_PIPE_CONNECTED, ERROR_SERVICE_DOES_NOT_EXIST, INVALID_HANDLE_VALUE,
 };
+use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
 use windows_sys::Win32::Storage::FileSystem::{
     FlushFileBuffers, FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX,
 };
@@ -29,23 +32,47 @@ use windows_sys::Win32::System::Pipes::{
 use windows_sys::Win32::System::Services::{
     ChangeServiceConfigW, CloseServiceHandle, ControlService, CreateServiceW, DeleteService,
     OpenSCManagerW, OpenServiceW, QueryServiceStatus, RegisterServiceCtrlHandlerW,
-    SetServiceStatus, StartServiceCtrlDispatcherW, StartServiceW, SC_HANDLE, SC_MANAGER_ALL_ACCESS,
-    SERVICE_ACCEPT_SHUTDOWN, SERVICE_ACCEPT_STOP, SERVICE_ALL_ACCESS, SERVICE_AUTO_START,
-    SERVICE_CONTROL_SHUTDOWN, SERVICE_CONTROL_STOP, SERVICE_ERROR_NORMAL, SERVICE_RUNNING,
-    SERVICE_STATUS, SERVICE_STATUS_HANDLE, SERVICE_STOPPED, SERVICE_STOP_PENDING,
-    SERVICE_TABLE_ENTRYW, SERVICE_WIN32_OWN_PROCESS,
+    SetServiceObjectSecurity, SetServiceStatus, StartServiceCtrlDispatcherW, StartServiceW,
+    SC_HANDLE, SC_MANAGER_ALL_ACCESS, SERVICE_ACCEPT_SHUTDOWN, SERVICE_ACCEPT_STOP,
+    SERVICE_ALL_ACCESS, SERVICE_CONTROL_SHUTDOWN, SERVICE_CONTROL_STOP, SERVICE_DEMAND_START,
+    SERVICE_ERROR_NORMAL, SERVICE_RUNNING, SERVICE_STATUS, SERVICE_STATUS_HANDLE, SERVICE_STOPPED,
+    SERVICE_STOP_PENDING, SERVICE_TABLE_ENTRYW, SERVICE_WIN32_OWN_PROCESS,
 };
 
 const NAME: PCWSTR = w!("FreeRgbRam");
 const PIPE: PCWSTR = w!(r"\\.\pipe\freergb-ram-1");
 /// How often to look for other lighting programs while the lights are on.
 const LOOK_AROUND: Duration = Duration::from_secs(2);
+/// Stops this long after freeRGB left. Longer than freeRGB's pauses between
+/// two looks, so it is not started again and again.
+const IDLE: Duration = Duration::from_secs(90);
 /// The service's own argument that lets it separate sticks.
 pub const GIVE_ADDRESSES: &str = "--give-addresses";
 
 /// The sticks while freeRGB is connected. Shared with the stop request.
 static LIGHTS: Mutex<Option<Lights<PawnBus>>> = Mutex::new(None);
 static STATUS: OnceLock<usize> = OnceLock::new();
+/// Since when nobody is connected; `None` while freeRGB is.
+static ALONE: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn alone() -> std::sync::MutexGuard<'static, Option<Instant>> {
+    ALONE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Ends the service once freeRGB has been gone for a while.
+fn stop_when_idle() {
+    *alone() = Some(Instant::now());
+    std::thread::spawn(|| loop {
+        std::thread::sleep(Duration::from_secs(5));
+        let alone = alone();
+        if alone.is_some_and(|since| since.elapsed() >= IDLE) {
+            log("stopped, freeRGB is not running");
+            report(SERVICE_STOPPED);
+            // `alone` is still locked, so no conversation can begin.
+            std::process::exit(0);
+        }
+    });
+}
 
 fn lights() -> std::sync::MutexGuard<'static, Option<Lights<PawnBus>>> {
     LIGHTS.lock().unwrap_or_else(PoisonError::into_inner)
@@ -107,6 +134,7 @@ unsafe extern "system" fn service_main(_: u32, _: *mut PWSTR) {
     }
     let _ = STATUS.set(status as usize);
     report(SERVICE_RUNNING);
+    stop_when_idle();
     serve();
     report(SERVICE_STOPPED);
 }
@@ -197,9 +225,11 @@ pub fn serve() {
             ConnectNamedPipe(handle, null_mut()) != 0 || GetLastError() == ERROR_PIPE_CONNECTED
         };
         if connected {
+            *alone() = None;
             log("freeRGB connected");
             talk(&mut pipe, give);
             leave(&mut lights());
+            *alone() = Some(Instant::now());
             log("freeRGB left");
             // SAFETY: as above. Flushing waits until the last answer was read.
             unsafe { FlushFileBuffers(handle) };
@@ -407,7 +437,7 @@ pub fn install(give_addresses: bool) -> Result<(), String> {
                 ChangeServiceConfigW(
                     service.0,
                     SERVICE_WIN32_OWN_PROCESS,
-                    SERVICE_AUTO_START,
+                    SERVICE_DEMAND_START,
                     SERVICE_ERROR_NORMAL,
                     command.as_ptr(),
                     null(),
@@ -432,7 +462,7 @@ pub fn install(give_addresses: bool) -> Result<(), String> {
                     title,
                     SERVICE_ALL_ACCESS,
                     SERVICE_WIN32_OWN_PROCESS,
-                    SERVICE_AUTO_START,
+                    SERVICE_DEMAND_START,
                     SERVICE_ERROR_NORMAL,
                     command.as_ptr(),
                     null(),
@@ -448,6 +478,15 @@ pub fn install(give_addresses: bool) -> Result<(), String> {
             Service(handle)
         }
     };
+    // Users at this PC may look and start it (LC, LO, RP), not change or stop it.
+    let access = Access::new(w!("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCSWRPLORC;;;IU)"));
+    // SAFETY: valid handle; the descriptor lives as long as `access`.
+    if unsafe {
+        SetServiceObjectSecurity(service.0, DACL_SECURITY_INFORMATION, access.descriptor())
+    } == 0
+    {
+        return Err(failed("freeRGB was not allowed to start the RAM service"));
+    }
     // SAFETY: valid handle, no arguments.
     if unsafe { StartServiceW(service.0, 0, null()) } == 0 {
         return Err(failed("the RAM service did not start"));
