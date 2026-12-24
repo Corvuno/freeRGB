@@ -443,7 +443,12 @@ fn run_worker(
                             publish(dev.as_ref(), &view, Some(None));
                         }
                         Err(e) => {
-                            failures = failures.saturating_add(1);
+                            // A device that only sleeps is asked again soon.
+                            use freergb_device_api::{DeviceError, TransportError};
+                            failures = match e {
+                                DeviceError::Transport(TransportError::Timeout) => 1,
+                                _ => failures.saturating_add(1),
+                            };
                             let wait = backoff(failures);
                             tracing::debug!(device = %dev.info().id, error = %e, retry_in_s = wait.as_secs_f32(), "reconnect failed");
                             next_retry = Some(Instant::now() + wait);

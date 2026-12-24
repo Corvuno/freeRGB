@@ -1,5 +1,5 @@
 //! Test fixture module (MIT). Behaviour comes from `fixture-mode` in its
-//! working directory: ok | crash-frame | hang-frame | bad-layout | refuse.
+//! working directory: ok | crash-frame | hang-frame | bad-layout | refuse | asleep.
 use freergb_core::{LedLayout, Rgb};
 use freergb_module_api::sdk::{run, Hid, Module};
 use freergb_module_api::*;
@@ -213,6 +213,9 @@ fn initialize_inner(
 ) -> Result<Capabilities, ModuleError> {
     if mode == "refuse" {
         return Err(ModuleError::new(ErrorCode::Unsupported, "fixture refuses"));
+    }
+    if mode == "asleep" {
+        return Err(ModuleError::new(ErrorCode::Timeout, "no answer"));
     }
     hid.write(&[0, 0xAB])?;
     let echo = hid.read(8, 100)?;
