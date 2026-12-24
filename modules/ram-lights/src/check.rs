@@ -5,64 +5,11 @@
 //! ENESMBusController.cpp, reduced to recognising a controller. OpenRGB's
 //! address change (remap), colour, mode and save writes are left out.
 
+use crate::bus::{Bus, BusError, Request, ADDRESSES, FIRMWARE, LED_COUNT, MICRON, SHARED};
 use std::fmt::Write as _;
 
-/// The only addresses this program talks to. OpenRGB also uses 0x39-0x3D,
-/// 0x4F, 0x66 and 0x67 for RAM lighting; they are left out because two sticks
-/// never need them. The startup data (0x50-0x57), its page selectors
-/// (0x30-0x37) and the power chips (0x48-0x4F) are out of reach.
-pub const ADDRESSES: std::ops::RangeInclusive<u8> = 0x70..=0x77;
-/// Every stick that has not been given its own address answers here.
-pub const SHARED: u8 = 0x77;
-
-const FIRMWARE: u16 = 0x1000;
-const MICRON: u16 = 0x1030;
-const LED_COUNT: u16 = 0x1C02;
 /// Controllers that OpenRGB drives as RAM.
 const KNOWN: [&str; 3] = ["DIMM_LED-0102", "DIMM_LED-0103", "AUDA0-E6K5-0101"];
-
-/// One exchange on the bus. `Select` is the only one that sends something to
-/// be stored: which register the next `Selected` returns. It changes no
-/// colour, mode or address. There is no other write in this program.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Request {
-    /// Read without a register: does anything answer?
-    Presence,
-    /// Read one of the registers that identify the controller family.
-    Read(u8),
-    /// Choose an information register.
-    Select(u16),
-    /// Read the chosen register.
-    Selected,
-}
-
-/// Checked again by the Windows part directly before every exchange.
-pub fn allowed(address: u8, request: Request) -> bool {
-    ADDRESSES.contains(&address)
-        && match request {
-            Request::Presence | Request::Selected => true,
-            Request::Read(register) => register == 0 || (0xA0..=0xAF).contains(&register),
-            Request::Select(register) => {
-                (FIRMWARE..FIRMWARE + 16).contains(&register)
-                    || (MICRON..MICRON + 16).contains(&register)
-                    || register == LED_COUNT
-            }
-        }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BusError {
-    /// Nothing at this address. Expected for most addresses.
-    NoAnswer,
-    /// Anything else. The check stops at once.
-    Failed(String),
-}
-
-pub trait Bus {
-    /// Performs the requests in order without letting another program in
-    /// between, and returns the last answer (0 for `Select`).
-    fn run(&mut self, address: u8, requests: &[Request]) -> Result<u8, BusError>;
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Found {
@@ -98,7 +45,7 @@ pub fn look(bus: &mut impl Bus) -> Outcome {
     outcome
 }
 
-fn look_at(bus: &mut impl Bus, address: u8) -> Result<Found, BusError> {
+pub fn look_at(bus: &mut impl Bus, address: u8) -> Result<Found, BusError> {
     match bus.run(address, &[Request::Presence]) {
         // Some controllers only answer when a register is named.
         Err(BusError::NoAnswer) => bus.run(address, &[Request::Read(0)])?,
@@ -200,6 +147,7 @@ pub fn report(outcome: &Outcome) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bus::{allowed, Limits};
     use std::collections::BTreeMap;
 
     /// Simulated sticks. Panics on anything outside the allowed list.
@@ -229,7 +177,10 @@ mod tests {
         fn run(&mut self, address: u8, requests: &[Request]) -> Result<u8, BusError> {
             let mut last = 0;
             for &request in requests {
-                assert!(allowed(address, request), "0x{address:02X} {request:?}");
+                assert!(
+                    allowed(Limits::Look, address, request),
+                    "0x{address:02X} {request:?}"
+                );
                 self.log.push((address, request));
                 if self.fail_at == Some(self.log.len()) {
                     return Err(BusError::Failed("test".into()));
@@ -245,6 +196,7 @@ mod tests {
                         chip.pointer = r;
                         0
                     }
+                    Request::Write(_) => unreachable!(),
                     Request::Selected => match chip.pointer {
                         LED_COUNT => 8,
                         r if r >= MICRON => char_at(chip.maker, r - MICRON).unwrap_or(0),
@@ -323,23 +275,6 @@ mod tests {
             let outcome = look(&mut sim);
             assert_eq!(sim.log.len(), n);
             assert!(report(&outcome).starts_with("STOPPED"));
-        }
-    }
-
-    #[test]
-    fn everything_but_the_listed_requests_is_refused() {
-        for address in 0..=u8::MAX {
-            let ours = (0x70..=0x77).contains(&address);
-            assert_eq!(allowed(address, Request::Presence), ours);
-            assert_eq!(allowed(address, Request::Selected), ours);
-            for register in 0..=u8::MAX {
-                let ok = ours && (register == 0 || (0xA0..=0xAF).contains(&register));
-                assert_eq!(allowed(address, Request::Read(register)), ok);
-            }
-        }
-        // Colours, direct mode, mode, apply/save, slot and address registers.
-        for register in 0x8000..=0x81FF {
-            assert!(!allowed(0x70, Request::Select(register)));
         }
     }
 }

@@ -52,6 +52,8 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     if lock(engine).lighting_paused() {
         conflicts.push(crate::engine::PAUSED_BY_USER);
     }
+    // RAM shares its bus, so every other lighting program counts, OpenRGB too.
+    let alone = conflicts.is_empty();
     let list = freergb_hid::enumerate_changed();
     let share = crate::openrgb::sync(
         engine,
@@ -62,6 +64,7 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     // OpenRGB alone does not block strips the user entered here.
     let others = conflicts.iter().any(|c| *c != crate::openrgb::PRODUCT);
     crate::network::sync(engine, others);
+    crate::ram::sync(engine, !alone);
     {
         let mut e = lock(engine);
         if e.background_software != background {

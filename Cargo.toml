@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-# ram-check is a separate program, not a module the service can start.
-exclude = ["vendor/glib", "modules/ram-check"]
+# ram-lights holds separate programs, not a module that freergbd starts.
+exclude = ["vendor/glib", "modules/ram-lights"]
 members = [
     "crates/freergb-effect-host",
     "crates/freergb-desktop",

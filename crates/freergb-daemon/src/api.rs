@@ -795,6 +795,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 Ok(json!({"saved": true, "released": released}))
             }),
         "network.get" => Ok(lock(engine).network.view()),
+        "ram.get" => Ok(lock(engine).ram.view()),
         "network.set" => crate::network::set(engine, &params).map_err(invalid_params),
         "startup.allow_hardware" => {
             lock(engine).startup.allow();

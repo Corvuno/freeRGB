@@ -67,6 +67,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `modules.light_test` | `{"devices":[engine ids]}` | `true`; one soft 2.4 s white pulse, then the running effect continues |
 | `network.get` | – | `{devices, available, blocked}`; see [NETWORK_LEDS.md](NETWORK_LEDS.md) |
 | `network.set` | `{devices:[{name,address,protocol,leds?,universe?,rgbw?}]}` | the same view; replaces the list and saves it |
+| `ram.get` | – | `{available, state:"no_helper"\|"connected"\|"no_sticks"\|"shared_address"\|"busy"\|"lost"\|"stopped", detail}`; see [RAM_LIGHTING.md](RAM_LIGHTING.md) |
 | `openrgb.get` | – | `{settings:{version,enabled,port}, available, state:"off"\|"waiting"\|"connected", error, protocol_version, controllers:[{id,name,vendor,leds,unsupported,usb,usb_unknown,duplicate_of}], own_devices_paused}`; see [OPENRGB_CLIENT.md](OPENRGB_CLIENT.md) |
 | `openrgb.set` | `{enabled,port?}` | the same view; saved. Off by default, loopback only |
 | `openrgb.server.get` | – | `{settings:{version,enabled,port}, available, listening, error, clients:[name], controlled:[engine ids]}`; see [OPENRGB_SERVER.md](OPENRGB_SERVER.md) |

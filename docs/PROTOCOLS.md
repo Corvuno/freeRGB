@@ -256,3 +256,12 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
   `0x8071` (lighting control and power), `0x8081` (colour per LED), `0x1D4B` (reconnect event).
   The host/onboard switch (`0x8100`) is left alone, so DPI stays with the mouse or G HUB.
 * Shutdown returns the lighting to the mouse. Tests: simulated only, no hardware.
+
+## ENE RAM controller (helper `modules/ram-lights`)
+
+* Source: OpenRGB `ENESMBusController`, see `modules/ram-lights/PROVENANCE.md`.
+* SMBus addresses 0x70-0x77. Command `0x00` chooses a register (word, high byte first), `0x81`
+  reads it, `0x01` writes a byte and `0x03` a block. Direct mode `0x8020`, apply `0x80A0`,
+  colours from `0x8100` as red, blue, green.
+* Finding the sticks was confirmed on hardware. Colours: simulated only. Limits and the
+  address change: [RAM_LIGHTING.md](RAM_LIGHTING.md).
