@@ -181,6 +181,7 @@ fn later_frames_send_only_changed_packets() {
 #[test]
 fn a_failed_write_is_followed_by_a_full_frame() {
     let (mut m, mut h) = ready();
+    m.slow = true;
     let colors = vec![RED; report::led_count()];
     m.frame(&colors, &mut h).unwrap();
     let full = h.writes.len();
@@ -207,4 +208,40 @@ fn wrong_frames_are_refused_and_shutdown_applies_the_final_colour() {
     let (mut m, mut h) = ready();
     m.shutdown(None, &mut h).unwrap();
     assert!(h.writes.is_empty());
+}
+
+#[test]
+fn a_running_effect_leaves_time_for_thirty_frames_a_second() {
+    let (mut m, mut h) = ready();
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    (h.delay, h.writes) = (0, Vec::new());
+    let blue = Rgb { r: 0, g: 0, b: 9 };
+    m.frame(&vec![blue; report::led_count()], &mut h).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 10));
+}
+
+#[test]
+fn colours_at_rest_are_confirmed_once_at_the_slow_pace() {
+    let (mut m, mut h) = ready();
+    let colors = vec![Rgb { r: 0, g: 0, b: 9 }; report::led_count()];
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    m.frame(&colors, &mut h).unwrap();
+    (h.delay, h.writes) = (0, Vec::new());
+    for _ in 0..100 {
+        m.frame(&colors, &mut h).unwrap();
+    }
+    assert_eq!((h.writes.len(), h.delay), (10, 50));
+}
+
+#[test]
+fn a_keyboard_that_cannot_keep_up_gets_the_slow_pace() {
+    let (mut m, mut h) = ready();
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    let blue = Rgb { r: 0, g: 0, b: 9 };
+    h.fail_at = Some(h.writes.len() + 4);
+    m.frame(&vec![blue; report::led_count()], &mut h).unwrap();
+    assert!(h.delay < 2 * freergb_module_api::MAX_SEQUENCE_DELAY_MS);
+    (h.delay, h.writes) = (0, Vec::new());
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 50));
 }

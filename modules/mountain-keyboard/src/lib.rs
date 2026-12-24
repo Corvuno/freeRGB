@@ -3,6 +3,8 @@
 //!
 //! The first frame goes out as OpenRGB's "Custom" mode does (start, colours,
 //! finish), later ones as its "Direct" mode: only the packets that changed.
+//! Those follow each other faster than upstream's 5 ms, because ten of them had
+//! to fit in one frame; see [`FAST_DELAY_MS`].
 //! Nothing is saved to the keyboard. The display dial's colour is part of the
 //! saved configuration upstream, so it is not driven here.
 pub mod devices_table;
@@ -20,6 +22,15 @@ use freergb_module_api::{
 pub const MODULE_ID: &str = "mountain-keyboard";
 const PACKET_DELAY_MS: u64 = 5;
 const COMMAND_DELAY_MS: u64 = 10;
+/// Pause between the packets of a running effect. Not from upstream: a write
+/// already waits until the keyboard has taken the packet. If one fails, the
+/// module returns to upstream's pace; colours that come to rest are sent again
+/// at that pace, so a packet the keyboard dropped does not stay visible.
+const FAST_DELAY_MS: u64 = 1;
+/// Pause before starting over after a failed packet.
+const RECOVERY_DELAY_MS: u64 = 100;
+/// Equal frames after which colours count as resting.
+const RESTING_FRAMES: u32 = 15;
 
 type Buffers = ([u8; report::KEY_BYTES], [u8; report::EDGE_BYTES]);
 
@@ -28,6 +39,11 @@ pub struct MountainKeyboard {
     active: bool,
     /// Colours the keyboard has accepted; `None` until the first frame.
     sent: Option<Buffers>,
+    /// The keyboard failed at the fast pace.
+    slow: bool,
+    /// Packets went out at the fast pace since the last complete slow frame.
+    unproven: bool,
+    resting: u32,
 }
 
 fn write(h: &mut dyn Hid, report: &report::Report, delay_ms: u64) -> Result<(), ModuleError> {
@@ -41,19 +57,58 @@ fn stream(
     build: fn(usize, &[u8]) -> report::Report,
     data: &[u8],
     sent: Option<&[u8]>,
+    delay_ms: u64,
 ) -> Result<(), ModuleError> {
     for (n, piece) in data.chunks(report::PAYLOAD_LEN).enumerate() {
         let from = n * report::PAYLOAD_LEN;
         if sent.is_some_and(|s| &s[from..from + piece.len()] == piece) {
             continue;
         }
-        write(h, &build(n, piece), PACKET_DELAY_MS)?;
+        write(h, &build(n, piece), delay_ms)?;
     }
     Ok(())
 }
 
 fn finish(h: &mut dyn Hid) -> Result<(), ModuleError> {
     (0..3).try_for_each(|step| write(h, &report::finish(step), COMMAND_DELAY_MS))
+}
+
+impl MountainKeyboard {
+    /// The complete "Custom" sequence, at upstream's pace.
+    fn full(&mut self, h: &mut dyn Hid, next: &Buffers) -> Result<(), ModuleError> {
+        write(h, &report::start(), COMMAND_DELAY_MS)?;
+        stream(h, report::keys, &next.0, None, PACKET_DELAY_MS)?;
+        finish(h)?;
+        write(h, &report::start(), COMMAND_DELAY_MS)?;
+        stream(h, report::edges, &next.1, None, PACKET_DELAY_MS)?;
+        finish(h)
+    }
+
+    fn changes(
+        &mut self,
+        h: &mut dyn Hid,
+        next: &Buffers,
+        sent: &Buffers,
+    ) -> Result<(), ModuleError> {
+        if next == sent {
+            self.resting = self.resting.saturating_add(1);
+            if self.unproven && self.resting >= RESTING_FRAMES {
+                stream(h, report::keys, &next.0, None, PACKET_DELAY_MS)?;
+                stream(h, report::edges, &next.1, None, PACKET_DELAY_MS)?;
+                self.unproven = false;
+            }
+            return Ok(());
+        }
+        self.resting = 0;
+        let delay = if self.slow {
+            PACKET_DELAY_MS
+        } else {
+            FAST_DELAY_MS
+        };
+        self.unproven |= !self.slow;
+        stream(h, report::keys, &next.0, Some(&sent.0), delay)?;
+        stream(h, report::edges, &next.1, Some(&sent.1), delay)
+    }
 }
 
 impl Module for MountainKeyboard {
@@ -128,18 +183,15 @@ impl Module for MountainKeyboard {
         let next = report::buffers(colors);
         // Taken, not borrowed: after a failed write the next frame is a full one.
         match self.sent.take() {
-            Some((keys, edges)) => {
-                stream(h, report::keys, &next.0, Some(&keys))?;
-                stream(h, report::edges, &next.1, Some(&edges))?;
-            }
-            None => {
-                write(h, &report::start(), COMMAND_DELAY_MS)?;
-                stream(h, report::keys, &next.0, None)?;
-                finish(h)?;
-                write(h, &report::start(), COMMAND_DELAY_MS)?;
-                stream(h, report::edges, &next.1, None)?;
-                finish(h)?;
-            }
+            Some(sent) => match self.changes(h, &next, &sent) {
+                Err(e) if !self.slow && e.code != ErrorCode::Disconnected => {
+                    self.slow = true;
+                    h.delay_ms(RECOVERY_DELAY_MS)?;
+                    self.full(h, &next)?;
+                }
+                result => result?,
+            },
+            None => self.full(h, &next)?,
         }
         self.sent = Some(next);
         Ok(())
