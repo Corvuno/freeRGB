@@ -27,7 +27,7 @@ export const hero = {
   primaryLinux: "Install on Linux",
   noteTitle: "Beta: for testing only, at your own risk.",
   note: "Most devices have not been tested on real hardware.",
-  shotNote: "Simulated devices. The screenshots show the look of the next version; beta.10 looks a little different.",
+  shotNote: "Simulated devices. The screenshots show the look of the next version; beta.11 looks a little different.",
   screenshotAlt:
     "The freeRGB lighting view: a preview of the devices above a grid of effects, with speed and cycle controls on the right.",
 }
@@ -78,7 +78,7 @@ export const features: Feature[] = [
     text: "Normal settings keep a minimum speed and request full speed when a temperature is missing or critical. Unrestricted settings can bypass these limits.",
     points: ["Straight or rounded curves", "Import settings from FanControl", "You confirm every fan channel"],
     screenshot: "cooling",
-    alt: "Cooling view with fan curves.",
+    alt: "Cooling view listing simulated fans, each with its own choice of speed.",
   },
   {
     id: "monitoring",

@@ -51,14 +51,14 @@
 
 </details>
 
-<sub>Screenshots show the app with simulated devices, fans and sensor readings.</sub>
+<sub>Screenshots show the app with simulated devices, fans and sensor readings. They show the look of the next version; beta.11 looks a little different.</sub>
 
 ## What it does
 
 - **Lighting:** 31 effects that work offline, including ones that react to sound,
   the screen or temperatures. A different effect per device or zone, a layer editor
   and a shared canvas for arranging your devices.
-- **Cooling:** fan curves, GPU temperatures and import of
+- **Cooling:** name your fans and pick a ready-made or your own curve, GPU temperatures and import of
   [FanControl](docs/LOCAL_API.md#fancontrol-import) settings.
 - **Network lights:** [WLED, LIFX, Yeelight, E1.31 and DDP](docs/NETWORK_LEDS.md).
 - **Automation:** profiles, macros, application rules and global shortcuts.
