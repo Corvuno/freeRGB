@@ -414,10 +414,20 @@ fn main() -> Result<()> {
     let render = {
         let engine = engine.clone();
         let stop = stop.clone();
-        let rescan = scan_devices.then(|| Duration::from_secs(args.rescan_secs.max(1)));
         std::thread::Builder::new()
             .name("render".into())
-            .spawn(move || render_loop(engine, stop, rescan, scan_opts))?
+            .spawn(move || render_loop(engine, stop))?
+    };
+    let scan = if scan_devices {
+        let engine = engine.clone();
+        let stop = stop.clone();
+        let every = Duration::from_secs(args.rescan_secs.max(1));
+        let scan = std::thread::Builder::new()
+            .name("scan".into())
+            .spawn(move || scan_loop(engine, stop, every, scan_opts))?;
+        Some(scan)
+    } else {
+        None
     };
 
     let rt = tokio::runtime::Runtime::new()?;
@@ -439,6 +449,9 @@ fn main() -> Result<()> {
 
     stop.store(true, Ordering::SeqCst);
     let _ = render.join();
+    if let Some(scan) = scan {
+        let _ = scan.join();
+    }
     lock(&engine).startup.finish();
     lock(&engine).shutdown();
     if let Some(guard) = guard {
@@ -484,14 +497,42 @@ async fn terminated() {
     std::future::pending::<()>().await;
 }
 
-fn render_loop(
+/// A frame that takes this long is visible as a stutter.
+const STUTTER: Duration = Duration::from_millis(150);
+/// Starting effects and devices may take longer than a frame.
+const SETTLED: Duration = Duration::from_secs(15);
+
+/// Looks for hot-plugged devices and other lighting programs. That takes long
+/// enough to be seen as a stutter, so it stays off the render thread.
+fn scan_loop(
     engine: SharedEngine,
     stop: Arc<AtomicBool>,
-    rescan: Option<Duration>,
+    every: Duration,
     scan_opts: hardware::ScanOptions,
 ) {
-    let period = Duration::from_secs_f64(1.0 / f64::from(lock(&engine).target_fps()));
     let mut last_scan = Instant::now();
+    while !stop.load(Ordering::SeqCst) {
+        let requested = {
+            let engine = lock(&engine);
+            let modules = engine
+                .modules
+                .as_ref()
+                .is_some_and(|m| m.rescan.swap(false, Ordering::SeqCst));
+            engine.openrgb.take_rescan() || modules
+        };
+        if requested || last_scan.elapsed() >= every {
+            let n = hardware::scan(&engine, &scan_opts);
+            if n > 0 {
+                tracing::info!(added = n, "hot-plug scan");
+            }
+            last_scan = Instant::now();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+fn render_loop(engine: SharedEngine, stop: Arc<AtomicBool>) {
+    let period = Duration::from_secs_f64(1.0 / f64::from(lock(&engine).target_fps()));
     let mut last_resume = Instant::now();
     let started = Instant::now();
     while !stop.load(Ordering::SeqCst) {
@@ -504,19 +545,8 @@ fn render_loop(
                 lock(&engine).startup.finish();
             }
         }
-        if let Some(every) = rescan {
-            let requested = lock(&engine)
-                .modules
-                .as_ref()
-                .is_some_and(|m| m.rescan.swap(false, Ordering::SeqCst));
-            let requested = lock(&engine).openrgb.take_rescan() || requested;
-            if requested || last_scan.elapsed() >= every {
-                last_scan = Instant::now();
-                let n = hardware::scan(&engine, &scan_opts);
-                if n > 0 {
-                    tracing::info!(added = n, "hot-plug scan");
-                }
-            }
+        if t0.elapsed() >= STUTTER && started.elapsed() >= SETTLED {
+            tracing::warn!(took_ms = t0.elapsed().as_millis(), "the lights stood still");
         }
         // A guest may use the whole frame interval, especially in debug builds.
         // Always release CPU time between frames so pending API workers can

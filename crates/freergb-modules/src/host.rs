@@ -95,6 +95,8 @@ pub struct Process {
     lines: Receiver<std::io::Result<Vec<u8>>>,
     writes: Option<SyncSender<Vec<u8>>>,
     next_id: u64,
+    /// The last error is the module's own answer, not a missing one.
+    answered: bool,
 }
 
 impl Process {
@@ -160,6 +162,7 @@ impl Process {
             lines,
             writes: Some(write_tx),
             next_id: 0,
+            answered: false,
         })
     }
 
@@ -260,6 +263,7 @@ impl Process {
             return Err(protocol("probe requires an explicit policy"));
         }
         let deadline = Instant::now() + timeout;
+        self.answered = false;
         self.next_id += 1;
         let id = self.next_id;
         self.send(
@@ -315,6 +319,7 @@ impl Process {
                 return Err(protocol("module reply version/id mismatch"));
             }
             if let Some(error) = response.error {
+                self.answered = true;
                 return Err(error);
             }
             return response
@@ -712,6 +717,16 @@ impl RgbDevice for ModuleDevice {
             INITIALIZE_TIMEOUT,
             &mut self.transport,
         );
+        // The module works, but its device sleeps or is out of range. That is
+        // no reason to give up on it.
+        if process.answered && matches!(&result, Err(e) if e.code == ErrorCode::Timeout) {
+            let failures = self.failures;
+            if let Err(e) = result {
+                self.fault(e);
+            }
+            self.failures = failures;
+            return Err(DeviceError::Transport(TransportError::Timeout));
+        }
         self.tick_interval = match result
             .as_ref()
             .map_err(Clone::clone)

@@ -310,6 +310,16 @@ fn crash_and_hang_fault_only_this_device_and_restarts_are_limited() {
         matches!(refuse.connect(), Err(DeviceError::Refused(_))),
         "gives up instead of looping"
     );
+    let mut asleep = device("asleep", &wire);
+    for _ in 0..MAX_CONSECUTIVE_FAILURES + 2 {
+        assert!(
+            matches!(
+                asleep.connect(),
+                Err(DeviceError::Transport(TransportError::Timeout))
+            ),
+            "a sleeping device is asked again"
+        );
+    }
     let mut bad = device("bad-layout", &wire);
     assert!(bad.connect().is_err(), "empty layout rejected");
 }
