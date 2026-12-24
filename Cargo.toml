@@ -52,6 +52,7 @@ members = [
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",
+    "modules/logitech-headset",
     "modules/logitech-hidpp-mouse",
     "modules/logitech-lightspeed-receiver",
     "modules/corsair-peripheral",

@@ -13163,10 +13163,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0a5c",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G635 Gaming Headset",
@@ -13174,10 +13174,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0a89",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G703 HERO Wireless Gaming Mouse",
@@ -13229,10 +13229,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0ab5",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G733 Gaming Headset",
@@ -13240,10 +13240,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0afe",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G733 Gaming Headset",
@@ -13251,10 +13251,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0b1f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G813 RGB Mechanical Gaming Keyboard",
@@ -13262,10 +13262,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "046d:c232",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechKeyboardG815 is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G815 RGB Mechanical Gaming Keyboard",
@@ -13273,10 +13273,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "046d:c33f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechKeyboardG815 is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G900 Wireless Gaming Mouse",
@@ -13361,10 +13361,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:c547",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechKeyboardG915Receiver2 is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech G915 Wireless RGB Mechanical Gaming Keyboard (Wired)",
@@ -13416,10 +13416,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "046d:0a87",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:logitech: Logitech detector DetectLogitechWired is inventoried but its direct-mode protocol path is not fully ported (audit)"
+   "implementation": "module:logitech-headset",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Logitech HID++ 2.0",
