@@ -816,6 +816,8 @@ impl RgbDevice for ModuleDevice {
             None => Ok(()),
         };
         self.process = None;
+        // A retry after a fault starts with a fresh handle as well.
+        self.transport = None;
         self.status = DeviceStatus::Disconnected;
         result
     }
