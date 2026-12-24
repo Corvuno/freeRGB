@@ -4,6 +4,8 @@ freeRGB is free, non-commercial, experimental open-source software provided by a
 
 freeRGB can change lighting and, after a separate confirmation in the app, lower fan and pump speeds. Wrong settings, wrong header assignments, untested hardware, driver or firmware behaviour, or software faults can cause overheating, data loss, hardware damage or destruction, fire and, in extreme cases, serious injury or death. Fan and pump control has not been confirmed on real hardware for most boards and devices.
 
+On desktop PCs, Setup also installs the PawnIO driver by namazso (https://pawnio.eu, source code and GPL-2.0 licence: https://github.com/namazso/PawnIO) and a Windows service of its own for motherboard fans and sensors. Both can be deselected under “Customize” before installing. If needed, .NET Framework 4.8 by Microsoft is added. The driver talks directly to chips on the motherboard and is provided without warranty of any kind. On unsuitable hardware the PC can freeze.
+
 Online and community features, telemetry and download counting are switched off by default.
 
 You install and use freeRGB at your own risk and responsibility. Because the software is provided free of charge, the developer is liable, to the extent permitted by law, only for intent and gross negligence and for defects that were fraudulently concealed. This does not limit liability that cannot be excluded or limited by law, in particular for injury to life, body or health, for intent or gross negligence, or under mandatory product liability law.

@@ -218,6 +218,8 @@ pub struct Engine {
     pub controls: crate::control::Controls,
     pub automation: crate::automation::Automation,
     pub mainboard: crate::mainboard::MainboardProvider,
+    /// Off with `--no-hardware`; then no provider can be started later either.
+    pub hardware_allowed: bool,
     /// Linux kernel hwmon fan headers (not started on other platforms).
     pub hwmon: crate::hwmon::HwmonProvider,
     /// Unprivileged drive temperatures, apart from the fan reader.
@@ -458,6 +460,7 @@ impl Engine {
             device_macros: Default::default(),
             controls: Default::default(),
             mainboard: Default::default(),
+            hardware_allowed: false,
             hwmon: Default::default(),
             storage_temps: Default::default(),
             gpu: Default::default(),
@@ -2483,6 +2486,22 @@ impl Engine {
     }
 
     /// All cached sensor providers, without introducing non-RGB devices into devices.list.
+    /// Connects to the protected motherboard service, at the start or as soon as
+    /// it has been set up. Opens no hardware itself.
+    pub fn enable_mainboard(&mut self, library: std::path::PathBuf) -> Result<(), String> {
+        if self.mainboard.started() {
+            return Ok(());
+        }
+        let helper = std::env::current_exe()
+            .map_err(|e| e.to_string())?
+            .with_file_name("freergb-mainboard.exe");
+        self.mainboard
+            .start(helper.clone(), library, self.hardware_allowed)?;
+        self.background = std::mem::take(&mut self.background).enable(helper.clone());
+        self.cooling_sessions = crate::cooling_sessions::CoolingSessions::enable(helper)?;
+        Ok(())
+    }
+
     pub fn monitoring_sensors(&self) -> Vec<crate::mainboard::SensorEntry> {
         let mut entries = self.mainboard.sensors();
         entries.extend(self.hwmon.sensors());

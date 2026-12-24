@@ -5,7 +5,7 @@ use crate::redact::Redactor;
 use crate::{lock, logbuf, SharedEngine};
 use freergb_modules::setup::Status;
 use serde_json::{json, Value};
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 
 const ISSUES: &str = "https://github.com/leotrax3d/freeRGB/issues/new";
 /// Longer links are cut off or refused by browsers and GitHub.
@@ -92,22 +92,27 @@ fn redactor(engine: &mut crate::engine::Engine, modules: Vec<String>) -> Redacto
     r
 }
 
-/// The installer's note next to the program files, if this is an installation.
-fn installer_result() -> Option<String> {
-    let path = std::env::current_exe()
-        .ok()?
-        .parent()?
-        .join("setup-result.txt");
-    let file = std::fs::File::open(path).ok()?;
-    let mut text = String::new();
-    file.take(4096).read_to_string(&mut text).ok()?;
-    Some(text)
+/// The end of the installer's log next to the program files, if this is an
+/// installation.
+fn installer_log() -> Option<String> {
+    let path = std::env::current_exe().ok()?.parent()?.join("setup.log");
+    let mut file = std::fs::File::open(path).ok()?;
+    let start = file.metadata().ok()?.len().saturating_sub(4096);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut bytes = Vec::new();
+    file.take(4096).read_to_end(&mut bytes).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    // A cut first line could hide part of a name from the redaction.
+    Some(match text.split_once('\n') {
+        Some((_, rest)) if start > 0 => rest.to_owned(),
+        _ => text.into_owned(),
+    })
 }
 
 /// Setup wizard, module catalogue and every device that did not come up.
 fn setup(engine: &crate::engine::Engine, status: Option<&Status>, r: &Redactor) -> String {
     let mut text = String::from("\n## Setup\n");
-    match installer_result() {
+    match installer_log() {
         Some(result) => {
             for line in result.lines() {
                 text.push_str(&format!("- installer: {}\n", r.line(line)));

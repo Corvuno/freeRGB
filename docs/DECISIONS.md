@@ -140,3 +140,10 @@
     instead of an optional field, so older versions refuse such modules rather than
     send every report to the wrong interface. Simulated tests only. See
     HARDWARE_MODULES.md, further interfaces of the same device.
+28. **Motherboard fans preselected and visible (2026-12-23).** Supersedes "no longer
+    preselected" in no. 21; its other protections stay. The owner decided that fans and
+    sensors are a basic function, so Setup selects them on new desktop installations
+    and installs PawnIO without its own window. The Cooling page lists every
+    motherboard fan with its speed, and otherwise says why there is none and offers to
+    set it up. Pairing a control with a speed of the same name is a display, not a
+    confirmed mapping; pump and floor rules are unchanged. See SETUP_WIZARD.md.

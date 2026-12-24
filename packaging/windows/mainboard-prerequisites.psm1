@@ -112,7 +112,7 @@ function Invoke-VerifiedInstaller([string]$Path, $Package, [string]$Arguments) {
     if (-not (Test-PackageHash $Path $Package)) { throw 'Installer changed after download.' }
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike "*$($Package.signer)*") { throw 'Installer signature changed.' }
-    $start = @{FilePath=$Path;Verb='RunAs';Wait=$true;PassThru=$true}
+    $start = @{FilePath=$Path;Verb='RunAs';WindowStyle='Hidden';Wait=$true;PassThru=$true}
     if ($Arguments) { $start.ArgumentList = $Arguments }
     $process = Start-Process @start
     if ($process.ExitCode -notin @(0,3010,1641)) { throw "Upstream installer exited with code $($process.ExitCode)." }

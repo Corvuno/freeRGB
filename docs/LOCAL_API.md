@@ -282,7 +282,10 @@ install/start a driver or issue hardware writes:
   `age_ms:number|null`, `board:null|{manufacturer,product,bios_version}` (public
   SMBIOS strings, at most 128 characters each). Status values: `disabled`, `starting`, `ready`,
   `missing_library`, `missing_driver`, `permission_denied`, `no_supported_hardware`,
-  `faulted`, `stale`. `age_ms` is elapsed time since the cached request began.
+  `faulted`, `stale`. `reason` names why `mainboard.lhm` has no readings: `not_set_up`,
+  `waiting` (Windows has just started), `library`, `driver`, `service`, `portable`,
+  `no_channels`, `blocked` (Windows did not survive the last start), `error`, `unavailable`
+  (other system or no hardware access), or empty when it is ready. `age_ms` is elapsed time since the cached request began.
 * `cooling.channels.list` returns cached mainboard fan-RPM and control-percentage
   channels. Each item: `provider`, `id`, `device_id`, `name`, `kind` (`fan` or
   `control`), `reading` (unchanged `SensorReading` shape), `control_available:bool`,
@@ -306,6 +309,11 @@ install/start a driver or issue hardware writes:
   return null sensor values. Mainboard readings older than 5000 ms return null
   values with their increasing age; faults clear the mainboard inventory. Existing
   `devices.list`, `SensorReading` and `Diagnostics` are unchanged.
+
+`cooling.mainboard.enable` (no parameters) connects a running daemon to the motherboard
+service that Setup has just installed next to it, so nothing has to be restarted. It fails
+with `-32006` when nothing is set up or the daemon runs with `--no-hardware`. It neither
+installs anything nor asks for elevation.
 
 Mainboard Celsius readings also join `cooling.sensors.sources` and derived graph
 inputs; the graph's stricter 3000 ms freshness bound still applies. API version

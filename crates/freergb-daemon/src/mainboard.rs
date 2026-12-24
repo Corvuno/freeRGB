@@ -163,6 +163,8 @@ pub struct ProviderSummary {
     pub name: &'static str,
     pub status: String,
     pub message: String,
+    /// Why there are no readings, for a program that explains it; empty when ready.
+    pub reason: &'static str,
     pub read_only: bool,
     pub control_enabled: bool,
     pub rgb_supported: bool,
@@ -194,6 +196,27 @@ pub struct Channel {
     pub sensor_id: String,
     pub hardware_name: String,
     pub support: Option<NativeSupport>,
+}
+
+/// The provider reports its state in a few statuses and an English sentence.
+/// The sentences are those of `providers/mainboard`.
+fn reason(status: &str, message: &str) -> &'static str {
+    match status {
+        "ready" => "",
+        "disabled" if cfg!(windows) => "not_set_up",
+        "disabled" => "unavailable",
+        "starting" => "waiting",
+        "missing_library" => "library",
+        "missing_driver" => "driver",
+        "permission_denied" => "service",
+        "no_supported_hardware" if message.contains("switched off on laptops") => "portable",
+        "no_supported_hardware" => "no_channels",
+        _ if message.contains("did not shut down properly") => "blocked",
+        _ if message.contains("reader is starting") || message.contains("starts shortly after") => {
+            "waiting"
+        }
+        _ => "error",
+    }
 }
 
 struct Cache {
@@ -288,6 +311,10 @@ impl MainboardProvider {
         Ok(())
     }
 
+    pub fn started(&self) -> bool {
+        self.worker.is_some()
+    }
+
     pub fn summary(&self) -> ProviderSummary {
         let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         let age_ms = cache.snapshot.as_ref().map(|(_, at)| elapsed_ms(*at));
@@ -295,6 +322,11 @@ impl MainboardProvider {
         let board = cache.snapshot.as_ref().and_then(|(s, _)| s.board.clone());
         ProviderSummary {
             board,
+            reason: if stale {
+                "error"
+            } else {
+                reason(&cache.status, &cache.message)
+            },
             id: "mainboard.lhm",
             name: "LibreHardwareMonitor motherboard",
             status: if stale {
@@ -550,6 +582,31 @@ mod tests {
             .push(duplicate);
         assert!(Snapshot::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
         assert!(Snapshot::parse(&vec![b' '; MAX_MESSAGE + 1]).is_err());
+    }
+
+    #[test]
+    fn every_known_sentence_has_a_reason() {
+        let source = concat!(
+            include_str!("../../../providers/mainboard/HardwareStartGuard.cs"),
+            include_str!("../../../providers/mainboard/BrokerCache.cs"),
+            include_str!("../../../providers/mainboard/Mainboard.cs"),
+        );
+        for (status, sentence, expected) in [
+            (
+                "no_supported_hardware",
+                "switched off on laptops",
+                "portable",
+            ),
+            ("faulted", "did not shut down properly", "blocked"),
+            ("faulted", "reader is starting", "waiting"),
+            ("faulted", "starts shortly after", "waiting"),
+        ] {
+            assert!(source.contains(sentence), "{sentence}");
+            assert_eq!(reason(status, sentence), expected);
+        }
+        assert_eq!(reason("no_supported_hardware", "none"), "no_channels");
+        assert_eq!(reason("faulted", "sample expired"), "error");
+        assert_eq!(reason("ready", ""), "");
     }
 
     #[test]

@@ -6,6 +6,7 @@
 use crate::i18n::tf;
 use crate::prefs::config_root;
 use crate::service::sibling;
+use freergb_client::startlog;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use std::time::Duration;
@@ -14,6 +15,7 @@ use std::time::Duration;
 /// `RETRY` by ourselves.
 const SOFTWARE: &str = "FREERGB_SOFTWARE_RENDERER";
 const RETRY: &str = "retry";
+const PROGRAM: &str = "freergb-gui";
 const LEGACY: &str = "freergb-gui-legacy";
 /// A driver that crashes takes the process with it; then this file is left.
 const MARKER: &str = "gui-start";
@@ -74,6 +76,11 @@ fn started(software: bool) {
     }
 }
 
+fn note(text: &str) {
+    eprintln!("{text}");
+    startlog::note(PROGRAM, text);
+}
+
 fn open_legacy() -> bool {
     let Some(path) = sibling(LEGACY) else {
         return false;
@@ -85,12 +92,13 @@ fn open_legacy() -> bool {
 /// Runs the GUI; `open` creates the window, passes its argument to [`watch`] and
 /// returns when the window is closed.
 pub fn run(open: impl FnOnce(bool) -> Result<(), slint::PlatformError>) -> ExitCode {
+    startlog::begin(PROGRAM, env!("CARGO_PKG_VERSION"));
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.iter().any(|a| a == "--legacy") {
         if open_legacy() {
             return ExitCode::SUCCESS;
         }
-        eprintln!("{LEGACY} is not installed next to this program");
+        note(&format!("{LEGACY} is not installed next to this program"));
         return ExitCode::FAILURE;
     }
     let (before, age) = last_start();
@@ -99,6 +107,9 @@ pub fn run(open: impl FnOnce(bool) -> Result<(), slint::PlatformError>) -> ExitC
         set.as_ref().map(|value| value.to_str().unwrap_or_default()),
         failed_before(before.as_deref(), age),
     );
+    if software && !cfg!(windows) {
+        startlog::note(PROGRAM, "drawing without the graphics card");
+    }
     let result = if software {
         slint::BackendSelector::new()
             .renderer_name("software".into())
@@ -112,7 +123,7 @@ pub fn run(open: impl FnOnce(bool) -> Result<(), slint::PlatformError>) -> ExitC
         started(software);
         return ExitCode::SUCCESS;
     };
-    eprintln!("cannot open the window: {error}");
+    note(&format!("cannot open the window: {error}"));
     if !software {
         if let Some(path) = marker() {
             let _ = std::fs::remove_file(path);
@@ -132,7 +143,10 @@ pub fn run(open: impl FnOnce(bool) -> Result<(), slint::PlatformError>) -> ExitC
 
 /// Call before the event loop runs.
 pub fn watch(software: bool) {
-    slint::Timer::single_shot(STARTED_AFTER, move || started(software));
+    slint::Timer::single_shot(STARTED_AFTER, move || {
+        startlog::note(PROGRAM, "window is open");
+        started(software);
+    });
 }
 
 /// Yes/no question outside of our own window, which cannot be shown.

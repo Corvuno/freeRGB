@@ -15,9 +15,21 @@ English texts live in its own `locales/`.
   files to be unpacked. The XZ checksum turns damaged data into an error.
 - **Replacing files**: everything is unpacked next to its target first, then
   swapped in together. If a swap fails, the previous files come back.
-- **Motherboard support** (PawnIO driver and service) is off unless already
-  installed, and is not offered on laptops or unknown computer types. Switching
+- **Motherboard support** (PawnIO driver and service) is selected on a new
+  installation, because fans and sensors are a basic function. The first page says
+  so and leads to the option. It is not offered on laptops or unknown computer
+  types. Updates keep the earlier choice and offer it where it is missing. Silent
+  runs need `/WITHMAINBOARD`, because nobody reads the first page there. Switching
   it off removes the service.
+- **PawnIO and .NET** are installed and removed without their own windows
+  (`-install -silent` is documented in the usage text of PawnIO's setup). A failure
+  names the step: download, .NET, driver, runtime, service or account.
+- **From the app**: `unins000.exe /MAINBOARD` sets up motherboard support alone,
+  without a window. The Cooling page starts it when fans are missing and then calls
+  `cooling.mainboard.enable`. Exit code 0 finished, 3010 restart first, others: see
+  `mainboard-install-result.json`.
+- **Log**: `setup.log` in the program folder has the steps of the last run and what
+  the scripts said; the app writes `%APPDATA%\freeRGB\start.log`.
 - **Removal** first deletes the autostart entry and disables the service, so
   Windows starts without freeRGB even if a later step fails. If the service's
   own maintenance tool refuses, the user is asked to restart; after that, or in
@@ -26,16 +38,19 @@ English texts live in its own `locales/`.
   profiles in silent mode.
 - **Programs**: `freergb-gui` and `freergb-gui-legacy` are installed next to each
   other; open copies from the installation folder are closed before files change.
-- **Afterwards** the app opens by itself, started through Explorer so that it runs
-  as the signed-in user without administrator rights. The window closes a moment
+- **Afterwards** the app opens by itself as the signed-in user without administrator
+  rights: the running desktop is asked to start it, then Task Scheduler
+  (`open-app.ps1`; starting `explorer.exe` with a file name did nothing on a real
+  PC). Setup waits for the window and says so if none appears. It closes a moment
   later unless it has something to say. Silent runs never open the app, and on
   Linux an installation as root does not either.
 - **Rendering** is software only, so the window needs no graphics driver.
 - `FREERGB_SETUP_PREVIEW=<page>` shows sample pages in debug builds.
 
 Tested by `scripts/test-installer.ps1` on a disposable Windows runner with a
-synthetic service. A start in real safe mode, the UAC prompt and the PawnIO
-setup have not been tested on a real PC.
+synthetic service; `test-open-app.ps1`, `test-pawnio-silent.ps1` and
+`test-mainboard-setup.ps1` use the real programs there. A start in real safe mode
+and the UAC prompt have not been tested on a real PC.
 
 ## First start of the app
 
@@ -121,7 +136,7 @@ Implemented; not yet run on real hardware or through a real installation:
   progress page (`mainboard-prerequisites.iss`, `PROGRESS:` lines from
   `install-mainboard.ps1`), bundled LHM runtime, verified PawnIO download, GUI
   opens as the original user, earlier per-user installs are removed first.
-  Motherboard components are opt-in (checkbox or `/WITHMAINBOARD`) and not
+  Motherboard components are preselected (silent runs: `/WITHMAINBOARD`) and not
   offered on laptops (`COOLING_SAFETY.md`).
 * GUI: `features/onboarding` (welcome, red safety screen, embedded device and
   extension setup, fan identification with header naming and pump marking,
@@ -129,6 +144,6 @@ Implemented; not yet run on real hardware or through a real installation:
   safety acceptance under Settings -> Setup. New brand assets (`assets/brand`)
   replace the old R/G/B tiles in the modern GUI.
 
-Open: real installer run (UAC, PawnIO setup dialog, upgrade from a per-user
+Open: real installer run (UAC, upgrade from a per-user
 install), the liability text's legal review, and hardware acceptance of the
 identification step (`COOLING_BROAD_SUPPORT_PLAN.md` checklist).

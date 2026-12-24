@@ -207,7 +207,7 @@ export component Notice inherits Rectangle {
 // Collapsed by default: details nobody needs every day.
 export component Disclosure inherits VerticalLayout {
     in property <string> title;
-    out property <bool> open;
+    in-out property <bool> open;
     spacing: 10px;
     alignment: start;
     Rectangle {

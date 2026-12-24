@@ -2,6 +2,7 @@
 // protected Windows service. Every action here is an explicit click; limits,
 // fail-safes and authorization belong to the daemon.
 import { FanImport } from "cooling_import.slint";
+import { Board, BoardFans, BoardNotice } from "cooling_board.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Badge, Tone, Separator, FocusRing } from "@freergb/kit.slint";
@@ -259,8 +260,10 @@ export component FansSection inherits VerticalLayout {
             Button { small: true; variant: ghost; icon: Icons.rotate-ccw; text: Tr.t("cooling.hwmonSection.returnAllHeadersToBios"); enabled: Fans.connected; clicked => { Fans.release-all(); } }
         }
     }
+    if Board.reason != "": BoardNotice { }
     if Fans.live: Section {
         title: Tr.t("cooling.fanOverview.fans");
+        BoardFans { picked => { assign.open = true; } }
         for job in Fans.jobs: JobLine { data: job; }
         if Fans.jobs.length > 0: HorizontalLayout {
             spacing: 12px;
@@ -284,7 +287,7 @@ export component FansSection inherits VerticalLayout {
         title: Tr.t("cooling.background.title");
         BackgroundForm { }
     }
-    if !Fans.hwmon && !Fans.live: Muted {
+    if !Fans.hwmon && !Fans.live && Board.reason == "": Muted {
         text: Tr.t("cooling.fanOverview.noControllableMotherboardFanHeadersWereFound");
         horizontal-alignment: center;
         wrap: word-wrap;

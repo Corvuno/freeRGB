@@ -558,12 +558,24 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         "monitoring.sensors.list" => Ok(json!(lock(engine).monitoring_sensors())),
         "cooling.providers.list" => {
             let engine = lock(engine);
-            let mut providers = vec![engine.mainboard.summary()];
+            let mut board = engine.mainboard.summary();
+            if !engine.hardware_allowed {
+                board.reason = "unavailable";
+            }
+            let mut providers = vec![board];
             if engine.hwmon.started() {
                 providers.push(engine.hwmon.summary());
             }
             Ok(json!(providers))
         }
+        // No path comes from the caller: only what Setup installed beside this program.
+        "cooling.mainboard.enable" => std::env::current_exe()
+            .ok()
+            .and_then(|exe| freergb_client::mainboard::installed_library(exe.parent()?))
+            .ok_or_else(|| "motherboard support is not set up".to_owned())
+            .and_then(|library| lock(engine).enable_mainboard(library.into()))
+            .map(|()| json!(true))
+            .map_err(|e| (-32006, e)),
         "cooling.channels.list" => {
             let engine = lock(engine);
             let mut channels = engine.mainboard.channels();

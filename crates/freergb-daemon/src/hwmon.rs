@@ -777,6 +777,7 @@ impl HwmonProvider {
             )
         };
         ProviderSummary {
+            reason: "",
             id: PROVIDER,
             name: "Linux hwmon motherboard",
             status: status.into(),

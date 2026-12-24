@@ -86,6 +86,12 @@ jobs:
       - name: Isolated installer lifecycle acceptance
         shell: pwsh
         run: ./scripts/test-installer.ps1
+      - name: Silent PawnIO setup and removal (driver only, no hardware access)
+        shell: pwsh
+        run: ./scripts/test-pawnio-silent.ps1
+      - name: Motherboard support set up from the installed app (virtual machine, no fan chip)
+        shell: pwsh
+        run: ./scripts/test-mainboard-setup.ps1
       - name: Upgrade from the published beta.7
         shell: pwsh
         run: ./scripts/test-installer-upgrade.ps1 -From 0.1.0-beta.7

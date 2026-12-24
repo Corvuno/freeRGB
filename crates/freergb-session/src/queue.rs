@@ -18,6 +18,7 @@ pub const ALLOWED: &[&str] = &[
     "community.inbox",
     "community.thread",
     "community.reply",
+    "cooling.mainboard.enable",
     "marketplace.status",
     "marketplace.ratings.refresh",
     "marketplace.rate",

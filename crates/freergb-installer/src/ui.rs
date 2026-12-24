@@ -67,8 +67,11 @@ pub fn run(uninstall: bool) -> Result<(), slint::PlatformError> {
         setup.set_installed_version(old.version.as_str().into());
         setup.set_start_menu(old.start_menu);
         setup.set_desktop(old.desktop);
-        setup.set_mainboard(old.mainboard);
     }
+    // Basic function of the app, so a new installation includes it. An update
+    // keeps what is there and offers the rest on the first page.
+    setup.set_mainboard(cfg!(windows) && existing.as_ref().is_none_or(|old| old.mainboard));
+    setup.set_offer_mainboard(cfg!(windows) && existing.as_ref().is_some_and(|old| !old.mainboard));
     let driver = platform::driver(&dir);
     setup.set_driver_present(driver.is_some());
     setup.set_remove_driver(driver == Some(true));
@@ -97,10 +100,22 @@ pub fn run(uninstall: bool) -> Result<(), slint::PlatformError> {
     setup.on_open_app({
         let weak = weak.clone();
         move || {
-            if let Some(w) = weak.upgrade() {
-                let _ = platform::launch_app(&folder(&w));
-            }
-            let _ = slint::quit_event_loop();
+            let Some(w) = weak.upgrade() else { return };
+            w.global::<Setup>().set_opening(true);
+            let (dir, weak) = (folder(&w), weak.clone());
+            std::thread::spawn(move || {
+                let result = platform::launch_app(&dir);
+                let _ = weak.upgrade_in_event_loop(move |w| {
+                    let setup = w.global::<Setup>();
+                    setup.set_opening(false);
+                    match result {
+                        Ok(()) => {
+                            let _ = slint::quit_event_loop();
+                        }
+                        Err(notice) => show_notices(&setup, vec![notice]),
+                    }
+                });
+            });
         }
     });
     // Closing the window half-way would leave a half-replaced program behind.
@@ -171,22 +186,31 @@ fn begin(weak: &Weak<SetupWindow>, remove: bool) {
         } else {
             platform::install(&opts, &report)
         };
+        // Asked for by installing it: the app opens by itself and guides through
+        // its setup at the first start.
+        let mut opened = false;
+        let result = result.map(|mut notices| {
+            if !remove {
+                report(1.0, t("step.open"));
+                match platform::launch_app(&opts.dir) {
+                    Ok(()) => opened = true,
+                    Err(notice) if notice.is_empty() => {}
+                    Err(notice) => notices.push(notice),
+                }
+            }
+            notices
+        });
         let _ = weak.upgrade_in_event_loop(move |w| {
             let setup = w.global::<Setup>();
             match result {
                 Ok(notices) => {
-                    // Asked for by installing it: the app opens by itself and
-                    // guides through its setup at the first start.
-                    let opened = !remove && platform::launch_app(&folder(&w));
                     setup.set_opened(opened);
                     if opened && notices.is_empty() {
                         slint::Timer::single_shot(READ_DONE, || {
                             let _ = slint::quit_event_loop();
                         });
                     }
-                    let notices: Vec<slint::SharedString> =
-                        notices.into_iter().map(Into::into).collect();
-                    setup.set_notices(ModelRc::new(VecModel::from(notices)));
+                    show_notices(&setup, notices);
                     setup.set_page(Page::Done);
                 }
                 Err(e) => {
@@ -196,6 +220,11 @@ fn begin(weak: &Weak<SetupWindow>, remove: bool) {
             }
         });
     });
+}
+
+fn show_notices(setup: &Setup, notices: Vec<String>) {
+    let notices: Vec<slint::SharedString> = notices.into_iter().map(Into::into).collect();
+    setup.set_notices(ModelRc::new(VecModel::from(notices)));
 }
 
 /// The driver is never offered on laptops. Asking Windows takes a moment.
@@ -324,6 +353,7 @@ fn preview(window: &SetupWindow) {
     let setup = window.global::<Setup>();
     setup.set_has_payload(true);
     setup.set_windows(true);
+    setup.set_mainboard(true);
     setup.set_folder("C:\\Program Files\\freeRGB".into());
     setup.set_log("freergbd.exe\nfreergb-gui.exe\nfreergb-launcher.exe\n".into());
     match page.as_str() {
@@ -336,14 +366,36 @@ fn preview(window: &SetupWindow) {
         "update" => {
             setup.set_mode(Mode::Update);
             setup.set_installed_version("0.1.0-beta.7".into());
+            setup.set_mainboard(false);
+            setup.set_offer_mainboard(true);
         }
         "repair" => setup.set_mode(Mode::Repair),
         "options" => setup.set_page(Page::Options),
-        "options-mainboard" => {
-            setup.set_mainboard(true);
+        "options-off" => {
+            setup.set_mainboard(false);
             setup.set_page(Page::Options);
         }
+        "fresh-laptop" => {
+            setup.set_mainboard(false);
+            setup.set_mainboard_blocked(t("setup.mainboard.laptop").into());
+        }
+        "not-opened" => {
+            show_notices(
+                &setup,
+                vec![tf(
+                    "notice.not_opened",
+                    "C:\\Program Files\\freeRGB\\setup.log",
+                )],
+            );
+            setup.set_page(Page::Done);
+        }
+        "driver-failed" => {
+            setup.set_opened(true);
+            show_notices(&setup, vec![t("notice.mainboard_driver")]);
+            setup.set_page(Page::Done);
+        }
         "options-laptop" => {
+            setup.set_mainboard(false);
             setup.set_mainboard_blocked(t("setup.mainboard.laptop").into());
             setup.set_page(Page::Options);
         }

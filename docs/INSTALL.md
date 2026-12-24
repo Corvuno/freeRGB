@@ -273,10 +273,10 @@ ADLX (`amdadlx64.dll`, installed with AMD Software; no extra install). See `COOL
 
 ## Optional motherboard backend
 
-Normal installation/startup requires no PawnIO, LHM or additional .NET runtime.
-The experimental Windows motherboard reader is opt-in and currently read-only.
-Setup includes our helper and an unchecked optional page for verified LHM/PawnIO
-and missing .NET 4.8 downloads/installation. It does not bundle upstream installers.
+Lighting requires no PawnIO, LHM or additional .NET runtime. Setup selects
+motherboard fans and sensors on new desktop installations and then installs the
+verified PawnIO driver, LHM runtime and, if missing, .NET 4.8; this can be switched
+off, and set up later on the Cooling page. It does not bundle upstream installers.
 See `MAINBOARD_INSTALLATION.md`; preparing dependencies does not yet solve the
 normal-user privilege broker or enable real fan control. Advanced users with a trusted
 LHM 0.9.6 runtime, an already-running PawnIO driver and the required rights can use

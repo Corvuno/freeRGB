@@ -2232,6 +2232,7 @@ dependencies = [
 name = "freergb-client"
 version = "0.1.0-beta.10"
 dependencies = [
+ "freergb-core",
  "serde",
  "serde_json",
  "thiserror 1.0.69",

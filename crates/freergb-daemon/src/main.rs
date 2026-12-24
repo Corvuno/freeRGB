@@ -237,22 +237,11 @@ fn main() -> Result<()> {
     };
     engine.startup = startup;
     engine.keyboard.capture_allowed = !args.no_hardware;
+    engine.hardware_allowed = !args.no_hardware;
     if let Some(library) = &args.mainboard_library {
-        let executable = std::env::current_exe()?;
-        let helper = executable
-            .parent()
-            .ok_or_else(|| anyhow::anyhow!("daemon directory unavailable"))?
-            .join("freergb-mainboard.exe");
         engine
-            .mainboard
-            .start(helper.clone(), library.clone(), !args.no_hardware)
+            .enable_mainboard(library.clone())
             .map_err(anyhow::Error::msg)?;
-        if !args.no_hardware && cfg!(windows) {
-            engine.background = std::mem::take(&mut engine.background).enable(helper.clone());
-            engine.cooling_sessions =
-                freergb_daemon::cooling_sessions::CoolingSessions::enable(helper)
-                    .map_err(anyhow::Error::msg)?;
-        }
     }
     if !args.no_state {
         if let Some(path) = state::default_path() {

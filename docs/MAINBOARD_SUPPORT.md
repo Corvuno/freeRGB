@@ -16,10 +16,9 @@ every motherboard. A self-written kernel driver would still require installation
 signing, maintenance and hardware-specific validation; it is not a dependency-free
 shortcut. Linux uses the kernel hwmon drivers for reading and control; see `COOLING_LINUX_HWMON.md`.
 
-The current Windows LHM provider is **optional and experimental**, off by default.
-Normal/default/silent installation does not install PawnIO. An unchecked Setup
-page now offers verified official prerequisite downloads and installation after
-explicit opt-in, including .NET 4.8 when absent. It includes our small helper and
+The current Windows LHM provider is **optional and experimental**.
+Setup selects it on new desktop installations, with verified official prerequisite
+downloads including .NET 4.8 when absent; silent installation needs `/WITHMAINBOARD`. It includes our small helper and
 bootstrap scripts, not bundled upstream driver installers. See
 `MAINBOARD_INSTALLATION.md` for consent, hashes, signatures, reboot handling,
 installed-state formats and the protected privilege broker.
