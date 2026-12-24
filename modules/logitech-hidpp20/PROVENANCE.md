@@ -25,8 +25,12 @@ Changes from upstream:
 - Upstream switches the mouse from its onboard profile to host mode, which also turns off
   its onboard DPI and button settings. This module never touches that switch. Upstream
   does the same for one keyboard (`KEEP_ONBOARD_MODE`); for this mouse it is untested.
-- The two preparation effects are sent with persist byte 0 (upstream: 1, "committed to
-  NVM"), so nothing is stored in the mouse. Whether they work that way is untested.
+- The two preparation effects carry persist byte 1, as upstream and G HUB send them.
+  Versions up to 0.1.3 sent 0 to keep the mouse's memory untouched; the G502 X PLUS
+  acknowledges that and changes nothing (also documented by OpenGHub, `docs/lighting.md`,
+  facts only). The mouse may store these two effects. They are sent at take-over and when
+  another program set an effect, with pauses growing from 1 s to 32 s.
+- Colours that a busy mouse has accepted are only committed again, not sent again.
 - When another program such as G HUB paints over the lighting, the colours are repeated
   with the next frame and once a second, without a new take-over sequence.
 - Once a second the module asks who holds the lighting (`GetSWControl`, function 5 of
