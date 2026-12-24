@@ -104,6 +104,7 @@ pub const ALLOWED: &[&str] = &[
     "custom_effects.save",
     "custom_effects.delete",
     "automation.get",
+    "automation.programs",
     "automation.app_rules.save",
     "automation.app_rules.enable",
     "automation.hotkeys.save",

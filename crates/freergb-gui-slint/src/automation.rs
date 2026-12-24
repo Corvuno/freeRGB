@@ -4,7 +4,7 @@
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::models::{index_of, keep_list};
-use crate::ui::{AppRuleRow, Automation, ShortcutRow};
+use crate::ui::{AppRuleRow, Automation, ProgramRow, ShortcutRow};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -33,11 +33,26 @@ struct Binding {
     cooling_profile: Option<String>,
 }
 
+/// A program of this computer, from the service.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+struct Program {
+    name: String,
+    executable: String,
+    running: bool,
+}
+
 /// Unsaved edits; `None` shows what the service has.
 #[derive(Default)]
 struct State {
     rules: Option<Vec<Rule>>,
     bindings: Option<Vec<Binding>>,
+    /// What the dialog offers; asked for again whenever it opens.
+    programs: Option<Vec<Program>>,
+    /// The programs were asked for, to name those of the saved rules.
+    asked: bool,
+    /// The rule that gets the picked program; `None` adds a rule.
+    chosen: Option<usize>,
+    search: String,
 }
 type Shared = Rc<RefCell<State>>;
 
@@ -93,6 +108,98 @@ fn rule_problems(rules: &[Rule], require_exe: bool) -> Vec<Option<&'static str>>
             }
         })
         .collect()
+}
+
+fn same_program(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// Programs without a rule whose name or file name contains the search text.
+fn matching<'a>(programs: &'a [Program], taken: &[&str], search: &str) -> Vec<&'a Program> {
+    let search = search.trim().to_lowercase();
+    programs
+        .iter()
+        .filter(|p| !taken.iter().any(|t| same_program(t, &p.executable)))
+        .filter(|p| {
+            [&p.name, &p.executable].map(|n| n.to_lowercase().contains(&search)) != [false; 2]
+        })
+        .collect()
+}
+
+/// The search text as a file name; a pasted path loses its folders.
+fn typed_program(search: &str, windows: bool) -> String {
+    let name = search.trim().trim_matches('"');
+    let name = name.rsplit(['/', '\\']).next().unwrap_or_default().trim();
+    if windows && !name.is_empty() && !name.to_lowercase().ends_with(".exe") {
+        format!("{name}.exe")
+    } else {
+        name.to_owned()
+    }
+}
+
+fn show_programs(ctx: &Ctx, state: &Shared) {
+    let ui = ctx.ui();
+    let g = ui.global::<Automation>();
+    let s = state.borrow();
+    let rules = s.rules.clone().unwrap_or_else(|| saved_rules(ctx));
+    let taken: Vec<&str> = rules
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| s.chosen != Some(*i))
+        .map(|(_, rule)| rule.executable.as_str())
+        .collect();
+    let all = s.programs.as_deref().unwrap_or_default();
+    let hits = matching(all, &taken, &s.search);
+    let mut typed = typed_program(&s.search, cfg!(windows));
+    if hits.iter().any(|p| same_program(&p.executable, &typed)) {
+        typed.clear();
+    }
+    let mut problem = None;
+    if !typed.is_empty() {
+        let mut candidates: Vec<Rule> = taken.iter().map(|name| new_rule(name)).collect();
+        candidates.push(new_rule(&typed));
+        problem = rule_problems(&candidates, cfg!(windows))
+            .pop()
+            .flatten()
+            .filter(|p| *p != "automation.apps.nothingChosen");
+        if problem.is_some() {
+            typed.clear();
+        }
+    }
+    g.set_loading(s.programs.is_none());
+    let rows: Vec<ProgramRow> = hits
+        .into_iter()
+        .map(|p| ProgramRow {
+            name: p.name.as_str().into(),
+            executable: p.executable.as_str().into(),
+            running: p.running,
+        })
+        .collect();
+    g.set_programs(ModelRc::new(VecModel::from(rows)));
+    g.set_typed(typed.into());
+    // Hits are answer enough while the name is still being typed.
+    let problem = problem.filter(|_| g.get_programs().row_count() == 0);
+    g.set_typed_problem(problem.map(t).unwrap_or_default().into());
+}
+
+fn load_programs(ctx: &Ctx, state: &Shared) {
+    let state = state.clone();
+    ctx.call("automation.programs", Value::Null, move |ctx, reply| {
+        // Without the list a name can still be typed.
+        let programs = reply.ok().and_then(|v| serde_json::from_value(v).ok());
+        state.borrow_mut().programs = Some(programs.unwrap_or_default());
+        show_programs(ctx, &state);
+        let editing = state.borrow().rules.is_some();
+        show(ctx, &state, !editing);
+    });
+}
+
+fn new_rule(executable: &str) -> Rule {
+    Rule {
+        executable: executable.to_owned(),
+        profile: String::new(),
+        cooling_profile: None,
+    }
 }
 
 fn binding_problems(bindings: &[Binding]) -> Vec<Option<&'static str>> {
@@ -214,16 +321,8 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
     );
     g.set_targets(keep_list(Some(g.get_targets()), targets));
 
-    let enabled = apps["enabled"] == true;
-    g.set_rules_enabled(enabled);
+    g.set_rules_enabled(apps["enabled"] == true);
     g.set_rules_error(text(&apps["error"]).into());
-    g.set_foreground(
-        match apps["foreground"].as_str() {
-            Some(name) if enabled => tf("automation.apps.foreground", &[("name", name)]),
-            _ => String::new(),
-        }
-        .into(),
-    );
     let rules = s.rules.clone().unwrap_or_else(|| saved_rules(ctx));
     let problems = rule_problems(&rules, cfg!(windows));
     g.set_rules_dirty(s.rules.is_some());
@@ -234,10 +333,14 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
         .map(|(rule, problem)| {
             let cooled = rule.cooling_profile.as_deref().unwrap_or_default();
             let (profile, cool) = (choice(&lighting, &rule.profile), choice(&cooling, cooled));
-            // An empty row explains itself.
-            let problem = problem.filter(|_| !rule.executable.trim().is_empty());
             AppRuleRow {
-                program: rule.executable.as_str().into(),
+                program: s
+                    .programs
+                    .iter()
+                    .flatten()
+                    .find(|p| same_program(&p.executable, &rule.executable))
+                    .map_or(rule.executable.as_str(), |p| p.name.as_str())
+                    .into(),
                 profile,
                 profile_missing: missing(profile, &rule.profile).into(),
                 cooling: cool,
@@ -341,18 +444,30 @@ pub fn init(ctx: &Ctx) {
         "automation.app_rules.enable",
         on
     )));
-    g.on_add_rule(handler!(|ctx, state| edit_rules(
-        ctx,
-        state,
-        false,
-        |rules| {
-            rules.push(Rule {
-                executable: String::new(),
-                profile: String::new(),
-                cooling_profile: None,
-            });
+    g.on_choose_program(handler!(|ctx, state, i| {
+        {
+            let mut s = state.borrow_mut();
+            s.chosen = usize::try_from(i).ok();
+            s.search.clear();
         }
-    )));
+        show_programs(ctx, state);
+        ctx.ui().global::<Automation>().set_choosing(true);
+        load_programs(ctx, state);
+    }));
+    g.on_search(handler!(|ctx, state, text| {
+        state.borrow_mut().search = text.into();
+        show_programs(ctx, state);
+    }));
+    g.on_pick_program(handler!(|ctx, state, name| {
+        ctx.ui().global::<Automation>().set_choosing(false);
+        let chosen = state.borrow().chosen;
+        edit_rules(ctx, state, false, |rules| {
+            match chosen.and_then(|i| rules.get_mut(i)) {
+                Some(rule) => rule.executable = name.into(),
+                None => rules.push(new_rule(&name)),
+            }
+        });
+    }));
     g.on_remove_rule(handler!(|ctx, state, i| edit_rules(
         ctx,
         state,
@@ -360,16 +475,6 @@ pub fn init(ctx: &Ctx) {
         |rules| {
             if (i as usize) < rules.len() {
                 rules.remove(i as usize);
-            }
-        }
-    )));
-    g.on_set_program(handler!(|ctx, state, i, name| edit_rules(
-        ctx,
-        state,
-        false,
-        |rules| {
-            if let Some(rule) = rules.get_mut(i as usize) {
-                rule.executable = name.into();
             }
         }
     )));
@@ -401,6 +506,9 @@ pub fn init(ctx: &Ctx) {
             rule.executable = rule.executable.trim().to_owned();
         }
         let state = state.clone();
+        // Whoever saves the first rule wants it to work.
+        let first = saved_rules(ctx).is_empty() && !rules.is_empty();
+        let supported = ctx.slice("automation")["app_rules"]["supported"] == true;
         ctx.call(
             "automation.app_rules.save",
             json!({ "rules": rules }),
@@ -410,6 +518,9 @@ pub fn init(ctx: &Ctx) {
                     state.borrow_mut().rules = Some(rules);
                     ctx.toast(&t("automation.saved"));
                     show(ctx, &state, false);
+                    if first && supported {
+                        enable(ctx, &state, "automation.app_rules.enable", true);
+                    }
                 }
                 Err(error) => ctx.fail(&error),
             },
@@ -504,6 +615,10 @@ pub fn init(ctx: &Ctx) {
                 s.bindings = None;
             }
         }
+        if !state.borrow().asked && !saved_rules(ctx).is_empty() {
+            state.borrow_mut().asked = true;
+            load_programs(ctx, &state);
+        }
         // Rows being edited must keep their focus.
         let editing = state.borrow().rules.is_some() || state.borrow().bindings.is_some();
         show(ctx, &state, !editing);
@@ -545,6 +660,42 @@ mod tests {
             rule_problems(&rules[..1], true),
             [Some("automation.apps.needsExe")]
         );
+    }
+
+    #[test]
+    fn programs_are_found_by_both_names_and_offered_once() {
+        let program = |name: &str, executable: &str| Program {
+            name: name.into(),
+            executable: executable.into(),
+            running: false,
+        };
+        let all = [
+            program("Blender 4", "blender"),
+            program("Dateien", "nautilus"),
+        ];
+        let names = |taken: &[&str], search| -> Vec<&str> {
+            matching(&all, taken, search)
+                .iter()
+                .map(|p| p.name.as_str())
+                .collect()
+        };
+        assert_eq!(names(&[], ""), ["Blender 4", "Dateien"]);
+        assert_eq!(names(&[], " NAUT "), ["Dateien"]);
+        assert_eq!(names(&["Blender"], ""), ["Dateien"]);
+    }
+
+    #[test]
+    fn a_typed_name_becomes_a_file_name() {
+        assert_eq!(
+            typed_program(
+                r#""C:\\Games\\My Game.exe""#.replace(r"\\", r"\").as_str(),
+                true
+            ),
+            "My Game.exe"
+        );
+        assert_eq!(typed_program(" game ", true), "game.exe");
+        assert_eq!(typed_program("/usr/bin/blender", false), "blender");
+        assert_eq!(typed_program("  ", true), "");
     }
 
     #[test]

@@ -1,7 +1,10 @@
 //! The parts of the desktop session the background service needs: which
-//! application is in the foreground, and global shortcuts. Supported on
-//! Windows and Linux/X11. Wayland offers neither to ordinary clients.
-//! Nothing else is read: no titles, no full paths, no key strokes.
+//! application is in the foreground, global shortcuts, and the programs to
+//! choose from. Supported on Windows and Linux/X11. Wayland offers neither to ordinary clients.
+//! Nothing else is kept: no titles, no full paths, no key strokes.
+
+mod programs;
+pub use programs::{list as programs, Program};
 
 #[cfg(windows)]
 mod windows;
@@ -22,6 +25,9 @@ mod platform {
     }
     pub fn foreground() -> Option<String> {
         None
+    }
+    pub fn windows() -> Vec<String> {
+        Vec::new()
     }
     pub struct Registration;
     impl Registration {

@@ -134,6 +134,7 @@ the OpenRGB switches are not part of the file.
 | `devices.set_color_balance` | `{"id": "…", "gain": [r, g, b]}`, each `0.0..=1.0` | `true`; white balance applied after the effect, persisted and not changed by profiles; `[1, 1, 1]` removes it. `devices.list` reports it as `color_balance` |
 | `devices.show_white` | `{"seconds": 0..=30}` | `true`; every device shows white for that long (to match their colours), `0` ends it |
 | `automation.get` | – | `{app_rules:{supported,reason,enabled,active,rules,foreground,error}, hotkeys:{supported,reason,enabled,active,bindings,error}, profile_revision}`; `profile_revision` rises when the service loads a lighting profile |
+| `automation.programs` | – | `[{name,executable,running}]`, programs with a window first, then those in the start menu; file names only, no paths or window titles. Starters whose real program is unknown (scripts, Flatpak, `Update.exe`) appear only while the program runs |
 | `automation.app_rules.save` | `{rules:[{executable,profile,cooling_profile?}]}` | `true`; see `APPLICATION_PROFILES.md` |
 | `automation.hotkeys.save` | `{bindings:[{function_key,alt,shift,macro_name,cooling_profile?}]}` | `true`; Ctrl plus Alt and/or Shift with F6–F10 |
 | `automation.app_rules.enable` / `automation.hotkeys.enable` | `{enabled}` | `true`; consent is persisted; enabling fails if unsupported or a referenced profile/macro is missing |

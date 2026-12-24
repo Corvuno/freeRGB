@@ -1,4 +1,5 @@
 use super::Key;
+use std::collections::BTreeSet;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, GrabMode, ModMask, Window};
 use x11rb::protocol::Event;
@@ -30,6 +31,15 @@ fn connect() -> Option<(RustConnection, Window)> {
 }
 
 fn property(connection: &RustConnection, window: Window, name: &str) -> Option<u32> {
+    properties(connection, window, name, 1)?.first().copied()
+}
+
+fn properties(
+    connection: &RustConnection,
+    window: Window,
+    name: &str,
+    limit: u32,
+) -> Option<Vec<u32>> {
     let atom = connection
         .intern_atom(false, name.as_bytes())
         .ok()?
@@ -37,13 +47,13 @@ fn property(connection: &RustConnection, window: Window, name: &str) -> Option<u
         .ok()?
         .atom;
     let value = connection
-        .get_property(false, window, atom, AtomEnum::ANY, 0, 1)
+        .get_property(false, window, atom, AtomEnum::ANY, 0, limit)
         .ok()?
         .reply()
         .ok()?
         .value32()?
-        .next();
-    value
+        .collect();
+    Some(value)
 }
 
 fn base_name(path: &str) -> Option<&str> {
@@ -71,6 +81,22 @@ pub fn foreground() -> Option<String> {
     let (connection, root) = connect()?;
     let window = property(&connection, root, "_NET_ACTIVE_WINDOW").filter(|w| *w != 0)?;
     process_name(property(&connection, window, "_NET_WM_PID")?)
+}
+
+/// Programs that own a window, each file name once.
+pub fn windows() -> Vec<String> {
+    let list = || {
+        support().ok()?;
+        let (connection, root) = connect()?;
+        let windows = properties(&connection, root, "_NET_CLIENT_LIST", 1024)?;
+        let pids: BTreeSet<u32> = windows
+            .into_iter()
+            .filter_map(|window| property(&connection, window, "_NET_WM_PID"))
+            .collect();
+        let names: BTreeSet<String> = pids.into_iter().filter_map(process_name).collect();
+        Some(names.into_iter().collect())
+    };
+    list().unwrap_or_default()
 }
 
 /// Caps Lock and Num Lock (usually Mod2) must not block a shortcut.

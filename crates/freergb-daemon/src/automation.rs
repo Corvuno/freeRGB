@@ -322,6 +322,11 @@ pub fn call(engine: &SharedEngine, method: &str, params: &Value) -> Result<Value
             let support = freergb_desktop::support();
             Ok(lock(engine).automation.view(&support))
         }
+        "automation.programs" => Ok(freergb_desktop::programs()
+            .into_iter()
+            .filter(|p| executable(&p.executable, cfg!(windows)).is_some())
+            .map(|p| json!({"name": p.name, "executable": p.executable, "running": p.running}))
+            .collect()),
         "automation.app_rules.save" => {
             let rules: Vec<Rule> = serde_json::from_value(params["rules"].clone())
                 .map_err(|e| invalid(e.to_string()))?;

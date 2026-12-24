@@ -1,14 +1,15 @@
 # Profiles by foreground application
 
-Under Lighting → Profiles → **Profiles by foreground application**, add an
-executable filename (`game.exe` on Windows, for example `blender` on Linux),
-select an existing saved profile, save the rules and enable them. Matching is
+Under Profiles → **Automatic switching**, choose **Add program** and pick a running
+or installed program, then choose a saved profile and save. A program that is not in
+the list appears once it runs, or can be typed as a file name (`game.exe` on
+Windows, for example `blender` on Linux). Matching is
 case-insensitive, by filename only; different programs with the same filename
 share a rule. Paths and wildcards are rejected. At most 64 rules are saved in the
 per-user `application-profiles.json` file.
 
 The rules run in the background service (`freergbd`), so they work with the GUI
-closed. They are off until you enable them; the service remembers that consent in
+closed. They are off until you save the first rule in the GUI or switch them on; the service remembers that consent in
 `automation.json` and resumes after a restart until you switch it off. Manual
 profile loading in the GUI switches them off. The last lighting profile remains
 active; there is no automatic restore or fallback profile.

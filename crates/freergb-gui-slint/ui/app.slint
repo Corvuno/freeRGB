@@ -13,7 +13,7 @@ import { FanImport } from "cooling_import.slint";
 import { Monitoring, MonitoringPage } from "monitoring.slint";
 import { Profiles, ProfilesPage } from "profiles.slint";
 import { Macros, MacrosPage } from "macros.slint";
-import { Automation } from "automation.slint";
+import { Automation, ProgramDialog } from "automation.slint";
 import { Marketplace, MarketplacePage } from "marketplace.slint";
 import { Settings, SettingsPage } from "settings.slint";
 import { Onboarding, OnboardingPage } from "onboarding.slint";
@@ -184,6 +184,11 @@ export component AppWindow inherits Window {
     }
 
     if Backup.open && Shell.page == 7: BackupDialog {
+        width: 100%;
+        height: 100%;
+    }
+
+    if Automation.choosing && Shell.page == 2 && !Shell.offline: ProgramDialog {
         width: 100%;
         height: 100%;
     }

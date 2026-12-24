@@ -1,11 +1,19 @@
 use super::Key;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
+use windows_sys::Win32::Foundation::CloseHandle;
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_F1,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{PeekMessageW, MSG, PM_REMOVE, WM_HOTKEY};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetTopWindow, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
+    PeekMessageW, GW_HWNDNEXT, GW_OWNER, MSG, PM_REMOVE, WM_HOTKEY,
+};
 
 pub fn support() -> Result<(), String> {
     Ok(())
@@ -22,6 +30,60 @@ pub fn uptime() -> Duration {
 pub fn foreground() -> Option<String> {
     let window = active_win_pos_rs::get_active_window().ok()?;
     Some(window.process_path.file_name()?.to_str()?.to_owned())
+}
+
+/// Programs that own a visible window with a title, each file name once.
+#[allow(unsafe_code)]
+pub fn windows() -> Vec<String> {
+    let mut pids = BTreeSet::new();
+    // SAFETY: a null window asks for the topmost window; only handles return.
+    let mut window = unsafe { GetTopWindow(std::ptr::null_mut()) };
+    // Windows may be reordered while this walks along them, so it has a limit.
+    for _ in 0..10_000 {
+        if window.is_null() {
+            break;
+        }
+        // SAFETY: these calls only read; a handle that became invalid in the
+        // meantime makes them return zero or null.
+        let shown = unsafe {
+            IsWindowVisible(window) != 0
+                && GetWindowTextLengthW(window) > 0
+                && GetWindow(window, GW_OWNER).is_null()
+        };
+        if shown {
+            let mut pid = 0;
+            // SAFETY: `pid` is writable for the whole call.
+            unsafe { GetWindowThreadProcessId(window, &mut pid) };
+            pids.insert(pid);
+        }
+        // SAFETY: as above.
+        window = unsafe { GetWindow(window, GW_HWNDNEXT) };
+    }
+    let names: BTreeSet<String> = pids.into_iter().filter_map(process_name).collect();
+    names.into_iter().collect()
+}
+
+#[allow(unsafe_code)]
+fn process_name(pid: u32) -> Option<String> {
+    // SAFETY: opens a handle for reading the name only.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return None;
+    }
+    let mut path = [0u16; 1024];
+    let mut length = path.len() as u32;
+    // SAFETY: `length` holds the size of the writable buffer, and the handle
+    // opened above is closed exactly once.
+    let ok = unsafe {
+        let ok = QueryFullProcessImageNameW(process, 0, path.as_mut_ptr(), &mut length);
+        CloseHandle(process);
+        ok
+    };
+    if ok == 0 {
+        return None;
+    }
+    let path = String::from_utf16(path.get(..length as usize)?).ok()?;
+    path.rsplit('\\').next().map(str::to_owned)
 }
 
 /// Hot keys belong to the registering thread and arrive in its message queue,
