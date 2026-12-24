@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Normální",
   "cooling.response.direct": "Okamžitá",
   "cooling.response.fine": "Jemné ladění",
-  "automation.wayland": "Vaše pracovní plocha používá Wayland, který to neumožňuje. Chcete-li funkci používat, přihlaste se do relace X11.",
+  "automation.wayland": "Vaše pracovní plocha používá Wayland, který to neumožňuje.",
   "automation.noDisplay": "Služba na pozadí nemá přístup k vaší pracovní ploše. Restartujte ji ze své relace plochy.",
   "cooling.curve.followTitle": "Použít teď upravenou křivku?",
   "cooling.curve.followText": "Stále běží s předchozí verzí: {fans}",

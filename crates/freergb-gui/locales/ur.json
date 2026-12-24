@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "نارمل",
   "cooling.response.direct": "فوری",
   "cooling.response.fine": "باریک ترتیب",
-  "automation.wayland": "آپ کا ڈیسک ٹاپ Wayland استعمال کرتا ہے، جو اس کی اجازت نہیں دیتا۔ اسے استعمال کرنے کے لیے X11 سیشن سے لاگ ان کریں۔",
+  "automation.wayland": "آپ کا ڈیسک ٹاپ Wayland استعمال کرتا ہے، جو اس کی اجازت نہیں دیتا۔",
   "automation.noDisplay": "پس منظر سروس کو آپ کے ڈیسک ٹاپ تک رسائی نہیں۔ اسے اپنے ڈیسک ٹاپ سیشن سے دوبارہ شروع کریں۔",
   "cooling.curve.followTitle": "بدلا ہوا کرو ابھی استعمال کریں؟",
   "cooling.curve.followText": "اب بھی پچھلے ورژن پر چل رہے ہیں: {fans}",

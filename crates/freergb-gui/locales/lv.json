@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Parasta",
   "cooling.response.direct": "Tūlītēja",
   "cooling.response.fine": "Precīzā regulēšana",
-  "automation.wayland": "Jūsu darbvirsma izmanto Wayland, kas to neļauj. Lai lietotu, piesakieties X11 sesijā.",
+  "automation.wayland": "Jūsu darbvirsma izmanto Wayland, kas to neļauj.",
   "automation.noDisplay": "Fona pakalpojumam nav piekļuves jūsu darbvirsmai. Restartējiet to no darbvirsmas sesijas.",
   "cooling.curve.followTitle": "Vai tagad izmantot mainīto līkni?",
   "cooling.curve.followText": "Joprojām darbojas ar iepriekšējo versiju: {fans}",

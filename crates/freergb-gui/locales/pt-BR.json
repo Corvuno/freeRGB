@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Imediata",
   "cooling.response.fine": "Ajuste fino",
-  "automation.wayland": "Sua área de trabalho usa Wayland, que não permite isso. Entre em uma sessão X11 para usar.",
+  "automation.wayland": "Sua área de trabalho usa Wayland, que não permite isso.",
   "automation.noDisplay": "O serviço em segundo plano não tem acesso à sua área de trabalho. Reinicie-o a partir da sua sessão da área de trabalho.",
   "cooling.curve.followTitle": "Usar a curva alterada agora?",
   "cooling.curve.followText": "Ainda com a versão anterior: {fans}",

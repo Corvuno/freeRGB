@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Bình thường",
   "cooling.response.direct": "Tức thì",
   "cooling.response.fine": "Tinh chỉnh",
-  "automation.wayland": "Màn hình nền của bạn dùng Wayland, vốn không cho phép việc này. Hãy đăng nhập bằng phiên X11 để dùng.",
+  "automation.wayland": "Màn hình nền của bạn dùng Wayland, vốn không cho phép việc này.",
   "automation.noDisplay": "Dịch vụ nền không có quyền truy cập màn hình nền của bạn. Hãy khởi động lại nó từ phiên màn hình nền.",
   "cooling.curve.followTitle": "Dùng đường cong đã đổi ngay bây giờ?",
   "cooling.curve.followText": "Vẫn đang chạy phiên bản trước: {fans}",

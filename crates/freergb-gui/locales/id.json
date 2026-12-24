@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Seketika",
   "cooling.response.fine": "Penyetelan halus",
-  "automation.wayland": "Desktop Anda memakai Wayland, yang tidak mengizinkan ini. Masuk dengan sesi X11 untuk menggunakannya.",
+  "automation.wayland": "Desktop Anda memakai Wayland, yang tidak mengizinkan ini.",
   "automation.noDisplay": "Layanan latar belakang tidak memiliki akses ke desktop Anda. Mulai ulang dari sesi desktop Anda.",
   "cooling.curve.followTitle": "Gunakan kurva yang diubah sekarang?",
   "cooling.curve.followText": "Masih menjalankan versi sebelumnya: {fans}",

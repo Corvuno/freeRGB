@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Običajen",
   "cooling.response.direct": "Takojšen",
   "cooling.response.fine": "Fina nastavitev",
-  "automation.wayland": "Tvoje namizje uporablja Wayland, ki tega ne dovoli. Za uporabo se prijavi v sejo X11.",
+  "automation.wayland": "Tvoje namizje uporablja Wayland, ki tega ne dovoli.",
   "automation.noDisplay": "Storitev v ozadju nima dostopa do tvojega namizja. Znova jo zaženi iz seje namizja.",
   "cooling.curve.followTitle": "Želiš zdaj uporabiti spremenjeno krivuljo?",
   "cooling.curve.followText": "Še vedno teče prejšnja različica: {fans}",

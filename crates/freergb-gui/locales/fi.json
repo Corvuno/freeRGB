@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normaali",
   "cooling.response.direct": "Välitön",
   "cooling.response.fine": "Hienosäätö",
-  "automation.wayland": "Työpöytäsi käyttää Waylandia, joka ei salli tätä. Kirjaudu X11-istunnolla käyttääksesi toimintoa.",
+  "automation.wayland": "Työpöytäsi käyttää Waylandia, joka ei salli tätä.",
   "automation.noDisplay": "Taustapalvelulla ei ole pääsyä työpöydällesi. Käynnistä se uudelleen työpöytäistunnostasi.",
   "cooling.curve.followTitle": "Käytetäänkö muutettua käyrää nyt?",
   "cooling.curve.followText": "Käyttävät yhä edellistä versiota: {fans}",

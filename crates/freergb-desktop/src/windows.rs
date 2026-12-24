@@ -19,6 +19,12 @@ pub fn support() -> Result<(), String> {
     Ok(())
 }
 
+pub fn shortcut_support() -> Result<(), String> {
+    Ok(())
+}
+
+pub fn rest(_: bool) {}
+
 #[allow(unsafe_code)]
 pub fn uptime() -> Duration {
     // SAFETY: takes no arguments and only returns a counter.

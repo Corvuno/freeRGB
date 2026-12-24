@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normaal",
   "cooling.response.direct": "Direct",
   "cooling.response.fine": "Fijnafstelling",
-  "automation.wayland": "Je desktop gebruikt Wayland, dat dit niet toestaat. Log in met een X11-sessie om het te gebruiken.",
+  "automation.wayland": "Je desktop gebruikt Wayland, dat dit niet toestaat.",
   "automation.noDisplay": "De achtergrondservice heeft geen toegang tot je desktop. Herstart hem vanuit je desktopsessie.",
   "cooling.curve.followTitle": "De gewijzigde curve nu gebruiken?",
   "cooling.curve.followText": "Draaien nog met de vorige versie: {fans}",

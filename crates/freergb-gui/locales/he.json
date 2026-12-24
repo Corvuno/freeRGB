@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "רגילה",
   "cooling.response.direct": "מיידית",
   "cooling.response.fine": "כוונון עדין",
-  "automation.wayland": "שולחן העבודה שלך משתמש ב-Wayland, שאינו מאפשר זאת. התחבר בהפעלת X11 כדי להשתמש בזה.",
+  "automation.wayland": "שולחן העבודה שלך משתמש ב-Wayland, שאינו מאפשר זאת.",
   "automation.noDisplay": "לשירות הרקע אין גישה לשולחן העבודה שלך. הפעל אותו מחדש מתוך הפעלת שולחן העבודה.",
   "cooling.curve.followTitle": "להשתמש בעקומה ששונתה עכשיו?",
   "cooling.curve.followText": "עדיין פועלים עם הגרסה הקודמת: {fans}",

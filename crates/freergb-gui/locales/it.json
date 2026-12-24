@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normale",
   "cooling.response.direct": "Immediata",
   "cooling.response.fine": "Regolazione fine",
-  "automation.wayland": "Il tuo desktop usa Wayland, che non lo consente. Accedi con una sessione X11 per usarlo.",
+  "automation.wayland": "Il tuo desktop usa Wayland, che non lo consente.",
   "automation.noDisplay": "Il servizio in background non ha accesso al desktop. Riavvialo dalla sessione desktop.",
   "cooling.curve.followTitle": "Usare ora la curva modificata?",
   "cooling.curve.followText": "Usano ancora la versione precedente: {fans}",

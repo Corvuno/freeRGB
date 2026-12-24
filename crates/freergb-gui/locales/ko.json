@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "보통",
   "cooling.response.direct": "즉시",
   "cooling.response.fine": "미세 조정",
-  "automation.wayland": "데스크톱이 Wayland를 사용하므로 이 기능을 쓸 수 없습니다. 사용하려면 X11 세션으로 로그인하세요.",
+  "automation.wayland": "데스크톱이 Wayland를 사용하므로 이 기능을 쓸 수 없습니다.",
   "automation.noDisplay": "백그라운드 서비스가 데스크톱에 접근할 수 없습니다. 데스크톱 세션에서 다시 시작하세요.",
   "cooling.curve.followTitle": "변경한 곡선을 지금 사용할까요?",
   "cooling.curve.followText": "아직 이전 버전으로 실행 중: {fans}",

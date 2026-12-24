@@ -2317,8 +2317,10 @@ name = "freergb-desktop"
 version = "0.1.0-beta.11"
 dependencies = [
  "active-win-pos-rs",
+ "serde",
  "windows-sys 0.61.2",
  "x11rb",
+ "zbus",
 ]
 
 [[package]]

@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Обычная",
   "cooling.response.direct": "Мгновенная",
   "cooling.response.fine": "Тонкая настройка",
-  "automation.wayland": "Ваш рабочий стол использует Wayland, который этого не позволяет. Чтобы пользоваться функцией, войдите в сеанс X11.",
+  "automation.wayland": "Ваш рабочий стол использует Wayland, который этого не позволяет.",
   "automation.noDisplay": "У фоновой службы нет доступа к вашему рабочему столу. Перезапустите её из сеанса рабочего стола.",
   "cooling.curve.followTitle": "Использовать изменённую кривую сейчас?",
   "cooling.curve.followText": "Всё ещё с предыдущей версией: {fans}",

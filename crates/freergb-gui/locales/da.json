@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Øjeblikkelig",
   "cooling.response.fine": "Finjustering",
-  "automation.wayland": "Dit skrivebord bruger Wayland, som ikke tillader dette. Log ind med en X11-session for at bruge det.",
+  "automation.wayland": "Dit skrivebord bruger Wayland, som ikke tillader dette.",
   "automation.noDisplay": "Baggrundstjenesten har ikke adgang til dit skrivebord. Genstart den fra din skrivebordssession.",
   "cooling.curve.followTitle": "Brug den ændrede kurve nu?",
   "cooling.curve.followText": "Kører stadig med den tidligere version: {fans}",

@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Imediat",
   "cooling.response.fine": "Reglaj fin",
-  "automation.wayland": "Desktopul tău folosește Wayland, care nu permite acest lucru. Autentifică-te într-o sesiune X11 pentru a-l folosi.",
+  "automation.wayland": "Desktopul tău folosește Wayland, care nu permite acest lucru.",
   "automation.noDisplay": "Serviciul de fundal nu are acces la desktopul tău. Repornește-l din sesiunea ta de desktop.",
   "cooling.curve.followTitle": "Folosești acum curba modificată?",
   "cooling.curve.followText": "Încă rulează versiunea anterioară: {fans}",

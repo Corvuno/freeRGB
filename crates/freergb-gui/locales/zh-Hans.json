@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "正常",
   "cooling.response.direct": "即时",
   "cooling.response.fine": "微调",
-  "automation.wayland": "你的桌面使用 Wayland，它不允许此功能。请使用 X11 会话登录后再使用。",
+  "automation.wayland": "你的桌面使用 Wayland，它不允许此功能。",
   "automation.noDisplay": "后台服务无法访问你的桌面。请从你的桌面会话中重新启动它。",
   "cooling.curve.followTitle": "现在使用更改后的曲线吗？",
   "cooling.curve.followText": "仍在使用旧版本运行：{fans}",

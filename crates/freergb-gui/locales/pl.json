@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Normalna",
   "cooling.response.direct": "Natychmiastowa",
   "cooling.response.fine": "Dostrajanie",
-  "automation.wayland": "Twój pulpit używa Wayland, który na to nie pozwala. Aby z tego korzystać, zaloguj się w sesji X11.",
+  "automation.wayland": "Twój pulpit używa Wayland, który na to nie pozwala.",
   "automation.noDisplay": "Usługa w tle nie ma dostępu do Twojego pulpitu. Uruchom ją ponownie z sesji pulpitu.",
   "cooling.curve.followTitle": "Użyć teraz zmienionej krzywej?",
   "cooling.curve.followText": "Nadal działają z poprzednią wersją: {fans}",

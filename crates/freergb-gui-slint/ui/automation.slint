@@ -21,6 +21,8 @@ export global Automation {
     in property <[string]> profiles;
     in property <[string]> cooling;
 
+    in property <bool> shortcuts-supported;
+    in property <string> shortcuts-reason;
     in-out property <bool> shortcuts-enabled;
     in property <bool> shortcuts-dirty;
     in property <bool> shortcuts-valid;
@@ -233,10 +235,10 @@ export component AppRules inherits Scroll {
 
 export component Shortcuts inherits Scroll {
     Section {
-        if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
+        if !Automation.shortcuts-supported && Automation.shortcuts-reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.shortcuts-reason; }
         if Automation.shortcuts-enabled || Automation.shortcuts.length > 0: SwitchRow {
             title: Tr.t("automation.shortcuts.enable");
-            enabled: Automation.shortcuts-enabled || (Automation.supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
+            enabled: Automation.shortcuts-enabled || (Automation.shortcuts-supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
             checked <=> Automation.shortcuts-enabled;
             toggled(v) => { Automation.enable-shortcuts(v); }
         }

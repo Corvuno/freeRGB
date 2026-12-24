@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normale",
   "cooling.response.direct": "Immédiate",
   "cooling.response.fine": "Réglage fin",
-  "automation.wayland": "Votre bureau utilise Wayland, qui ne le permet pas. Ouvrez une session X11 pour l'utiliser.",
+  "automation.wayland": "Votre bureau utilise Wayland, qui ne le permet pas.",
   "automation.noDisplay": "Le service d'arrière-plan n'a pas accès à votre bureau. Redémarrez-le depuis votre session de bureau.",
   "cooling.curve.followTitle": "Utiliser la courbe modifiée maintenant ?",
   "cooling.curve.followText": "Utilisent encore la version précédente : {fans}",

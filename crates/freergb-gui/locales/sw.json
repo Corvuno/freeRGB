@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Kawaida",
   "cooling.response.direct": "Papo hapo",
   "cooling.response.fine": "Marekebisho madogo",
-  "automation.wayland": "Eneo-kazi lako linatumia Wayland, ambayo hairuhusu hili. Ingia kwa kipindi cha X11 ili ulitumie.",
+  "automation.wayland": "Eneo-kazi lako linatumia Wayland, ambayo hairuhusu hili.",
   "automation.noDisplay": "Huduma ya chinichini haiwezi kufikia eneo-kazi lako. Iwashe upya kutoka kwenye kipindi chako cha eneo-kazi.",
   "cooling.curve.followTitle": "Utumie mkondo uliobadilishwa sasa?",
   "cooling.curve.followText": "Bado zinatumia toleo la awali: {fans}",

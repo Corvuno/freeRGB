@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "सामान्य",
   "cooling.response.direct": "तात्काळ",
   "cooling.response.fine": "सूक्ष्म समायोजन",
-  "automation.wayland": "तुमचा डेस्कटॉप Wayland वापरतो, जे याला परवानगी देत नाही. हे वापरण्यासाठी X11 सत्राने लॉग इन करा.",
+  "automation.wayland": "तुमचा डेस्कटॉप Wayland वापरतो, जे याला परवानगी देत नाही.",
   "automation.noDisplay": "पार्श्वभूमी सेवेला तुमच्या डेस्कटॉपचा प्रवेश नाही. ती तुमच्या डेस्कटॉप सत्रातून पुन्हा सुरू करा.",
   "cooling.curve.followTitle": "बदललेला कर्व्ह आता वापरायचा?",
   "cooling.curve.followText": "अजूनही मागील आवृत्तीवर चालू: {fans}",

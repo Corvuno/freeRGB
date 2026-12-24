@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normál",
   "cooling.response.direct": "Azonnali",
   "cooling.response.fine": "Finomhangolás",
-  "automation.wayland": "Az asztali környezeted Waylandet használ, amely ezt nem engedi. A használatához jelentkezz be X11 munkamenettel.",
+  "automation.wayland": "Az asztali környezeted Waylandet használ, amely ezt nem engedi.",
   "automation.noDisplay": "A háttérszolgáltatás nem fér hozzá az asztalodhoz. Indítsd újra az asztali munkamenetedből.",
   "cooling.curve.followTitle": "Használod most a módosított görbét?",
   "cooling.curve.followText": "Még az előző verzióval fut: {fans}",

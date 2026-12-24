@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "இயல்பு",
   "cooling.response.direct": "உடனடி",
   "cooling.response.fine": "நுண் சரிசெய்தல்",
-  "automation.wayland": "உங்கள் டெஸ்க்டாப் Wayland பயன்படுத்துகிறது, அது இதை அனுமதிக்காது. இதைப் பயன்படுத்த X11 அமர்வில் உள்நுழையவும்.",
+  "automation.wayland": "உங்கள் டெஸ்க்டாப் Wayland பயன்படுத்துகிறது, அது இதை அனுமதிக்காது.",
   "automation.noDisplay": "பின்னணிச் சேவைக்கு உங்கள் டெஸ்க்டாப் அணுகல் இல்லை. உங்கள் டெஸ்க்டாப் அமர்விலிருந்து அதை மறுதொடக்கவும்.",
   "cooling.curve.followTitle": "மாற்றிய வளைவை இப்போது பயன்படுத்தவா?",
   "cooling.curve.followText": "இன்னும் முந்தைய பதிப்பில் இயங்குபவை: {fans}",

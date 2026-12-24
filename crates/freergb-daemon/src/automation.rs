@@ -208,22 +208,20 @@ impl Automation {
         std::fs::rename(temporary, path).map_err(|e| e.to_string())
     }
 
-    fn view(&self, support: &Result<(), String>) -> Value {
-        let supported = support.is_ok();
-        let reason = support.as_ref().err();
+    fn view(&self, support: &Result<(), String>, shortcuts: &Result<(), String>) -> Value {
         json!({
             "app_rules": {
-                "supported": supported,
-                "reason": reason,
+                "supported": support.is_ok(),
+                "reason": support.as_ref().err(),
                 "enabled": self.consent.app_rules,
-                "active": supported && self.consent.app_rules,
+                "active": support.is_ok() && self.consent.app_rules,
                 "rules": self.rules,
                 "foreground": self.foreground,
                 "error": self.rules_error,
             },
             "hotkeys": {
-                "supported": supported,
-                "reason": reason,
+                "supported": shortcuts.is_ok(),
+                "reason": shortcuts.as_ref().err(),
                 "enabled": self.consent.hotkeys,
                 "active": self.hotkeys_active,
                 "bindings": self.bindings,
@@ -294,7 +292,7 @@ fn enable_rules(engine: &SharedEngine) -> Result<(), String> {
 }
 
 fn enable_hotkeys(engine: &SharedEngine) -> Result<(), String> {
-    freergb_desktop::support()?;
+    freergb_desktop::shortcut_support()?;
     let bindings = lock(engine).automation.bindings.clone();
     validate_bindings(&bindings)?;
     check_references(
@@ -320,7 +318,8 @@ pub fn call(engine: &SharedEngine, method: &str, params: &Value) -> Result<Value
     match method {
         "automation.get" => {
             let support = freergb_desktop::support();
-            Ok(lock(engine).automation.view(&support))
+            let shortcuts = freergb_desktop::shortcut_support();
+            Ok(lock(engine).automation.view(&support, &shortcuts))
         }
         "automation.programs" => Ok(freergb_desktop::programs()
             .into_iter()
@@ -454,10 +453,13 @@ impl Worker {
             self.rules_revision = revision;
             self.last_poll = None;
         }
-        if !enabled
-            || self
-                .last_poll
-                .is_some_and(|last| now.duration_since(last) < Duration::from_secs(1))
+        if !enabled {
+            freergb_desktop::rest(false);
+            return;
+        }
+        if self
+            .last_poll
+            .is_some_and(|last| now.duration_since(last) < Duration::from_secs(1))
         {
             return;
         }

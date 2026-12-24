@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "ปกติ",
   "cooling.response.direct": "ทันที",
   "cooling.response.fine": "ปรับละเอียด",
-  "automation.wayland": "เดสก์ท็อปของคุณใช้ Wayland ซึ่งไม่อนุญาตสิ่งนี้ เข้าสู่ระบบด้วยเซสชัน X11 เพื่อใช้งาน",
+  "automation.wayland": "เดสก์ท็อปของคุณใช้ Wayland ซึ่งไม่อนุญาตสิ่งนี้",
   "automation.noDisplay": "บริการเบื้องหลังเข้าถึงเดสก์ท็อปของคุณไม่ได้ รีสตาร์ตจากเซสชันเดสก์ท็อปของคุณ",
   "cooling.curve.followTitle": "ใช้โค้งที่เปลี่ยนแล้วตอนนี้เลยไหม",
   "cooling.curve.followText": "ยังใช้เวอร์ชันก่อนหน้าอยู่: {fans}",

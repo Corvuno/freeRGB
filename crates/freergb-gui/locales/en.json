@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Immediate",
   "cooling.response.fine": "Fine tuning",
-  "automation.wayland": "Your desktop uses Wayland, which does not allow this. Log in with an X11 session to use it.",
+  "automation.wayland": "Your desktop uses Wayland, which does not allow this.",
   "automation.noDisplay": "The background service has no access to your desktop. Restart it from your desktop session.",
   "cooling.curve.followTitle": "Use the changed curve now?",
   "cooling.curve.followText": "Still running the previous version: {fans}",

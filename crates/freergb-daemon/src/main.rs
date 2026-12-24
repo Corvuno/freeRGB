@@ -443,6 +443,7 @@ fn main() -> Result<()> {
     let _ = render.join();
     lock(&engine).startup.finish();
     lock(&engine).shutdown();
+    freergb_desktop::rest(true);
     if let Some(guard) = guard {
         guard.shutdown();
     }

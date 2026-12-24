@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Immediata",
   "cooling.response.fine": "Ajust fi",
-  "automation.wayland": "El teu escriptori fa servir Wayland, que no ho permet. Inicia una sessió X11 per fer-ho servir.",
+  "automation.wayland": "El teu escriptori fa servir Wayland, que no ho permet.",
   "automation.noDisplay": "El servei en segon pla no té accés al teu escriptori. Reinicia'l des de la sessió d'escriptori.",
   "cooling.curve.followTitle": "Vols fer servir ara la corba modificada?",
   "cooling.curve.followText": "Encara funcionen amb la versió anterior: {fans}",

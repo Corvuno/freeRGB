@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "సాధారణం",
   "cooling.response.direct": "తక్షణం",
   "cooling.response.fine": "సూక్ష్మ సర్దుబాటు",
-  "automation.wayland": "మీ డెస్క్‌టాప్ Wayland ఉపయోగిస్తోంది, అది దీన్ని అనుమతించదు. దీన్ని ఉపయోగించడానికి X11 సెషన్‌తో లాగిన్ అవ్వండి.",
+  "automation.wayland": "మీ డెస్క్‌టాప్ Wayland ఉపయోగిస్తోంది, అది దీన్ని అనుమతించదు.",
   "automation.noDisplay": "బ్యాక్‌గ్రౌండ్ సర్వీస్‌కు మీ డెస్క్‌టాప్ యాక్సెస్ లేదు. మీ డెస్క్‌టాప్ సెషన్ నుండి దాన్ని పునఃప్రారంభించండి.",
   "cooling.curve.followTitle": "మార్చిన కర్వ్‌ను ఇప్పుడు ఉపయోగించాలా?",
   "cooling.curve.followText": "ఇంకా పాత వెర్షన్‌తో నడుస్తున్నవి: {fans}",

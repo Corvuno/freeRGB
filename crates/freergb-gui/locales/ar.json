@@ -1424,7 +1424,7 @@
   "cooling.response.normal": "عادية",
   "cooling.response.direct": "فورية",
   "cooling.response.fine": "ضبط دقيق",
-  "automation.wayland": "يستخدم سطح المكتب لديك Wayland، وهو لا يسمح بذلك. سجّل الدخول بجلسة X11 لاستخدامه.",
+  "automation.wayland": "يستخدم سطح المكتب لديك Wayland، وهو لا يسمح بذلك.",
   "automation.noDisplay": "لا يمكن للخدمة الخلفية الوصول إلى سطح المكتب. أعد تشغيلها من جلسة سطح المكتب.",
   "cooling.curve.followTitle": "هل تريد استخدام المنحنى المعدّل الآن؟",
   "cooling.curve.followText": "لا تزال تعمل بالإصدار السابق: {fans}",

@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Įprasta",
   "cooling.response.direct": "Momentinė",
   "cooling.response.fine": "Tikslusis derinimas",
-  "automation.wayland": "Jūsų darbalaukis naudoja Wayland, kuri to neleidžia. Norėdami naudoti, prisijunkite X11 seansu.",
+  "automation.wayland": "Jūsų darbalaukis naudoja Wayland, kuri to neleidžia.",
   "automation.noDisplay": "Foninė tarnyba neturi prieigos prie jūsų darbalaukio. Paleiskite ją iš naujo iš darbalaukio seanso.",
   "cooling.curve.followTitle": "Naudoti pakeistą kreivę dabar?",
   "cooling.curve.followText": "Vis dar veikia su ankstesne versija: {fans}",

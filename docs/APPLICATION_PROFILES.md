@@ -18,7 +18,14 @@ active; there is no automatic restore or fallback profile.
 | --- | --- |
 | Windows | yes |
 | Linux, X11 | yes (the window manager and application must set `_NET_ACTIVE_WINDOW` / `_NET_WM_PID`) |
-| Linux, Wayland | no; the GUI and `automation.get` say why |
+| Linux, KDE Plasma on Wayland | yes, through KWin (Plasma 5.27 and 6) |
+| Linux, other Wayland desktops | no; the GUI and `automation.get` say why |
+
+On Plasma the service loads a small script into KWin through its documented
+[scripting interface](https://develop.kde.org/docs/plasma/kwin/api/). It reports the
+process ids of the focused and the open windows over the session bus, nothing else.
+It is loaded only while rules are on or the program list is open, and removed again
+afterwards and at exit. GNOME offers this only to its own extensions.
 
 The service needs the desktop session's `DISPLAY` (and `XAUTHORITY`) on Linux.
 Interactive acceptance on a real desktop is still open.

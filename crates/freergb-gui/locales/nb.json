@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Umiddelbar",
   "cooling.response.fine": "Finjustering",
-  "automation.wayland": "Skrivebordet ditt bruker Wayland, som ikke tillater dette. Logg inn med en X11-økt for å bruke det.",
+  "automation.wayland": "Skrivebordet ditt bruker Wayland, som ikke tillater dette.",
   "automation.noDisplay": "Bakgrunnstjenesten har ikke tilgang til skrivebordet ditt. Start den på nytt fra skrivebordsøkten din.",
   "cooling.curve.followTitle": "Bruke den endrede kurven nå?",
   "cooling.curve.followText": "Kjører fortsatt forrige versjon: {fans}",

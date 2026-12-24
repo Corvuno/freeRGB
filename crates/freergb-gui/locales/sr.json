@@ -1409,7 +1409,7 @@
   "cooling.response.normal": "Normalan",
   "cooling.response.direct": "Trenutan",
   "cooling.response.fine": "Fino podešavanje",
-  "automation.wayland": "Vaše radno okruženje koristi Wayland, koji ovo ne dozvoljava. Prijavite se u X11 sesiju da biste ovo koristili.",
+  "automation.wayland": "Vaše radno okruženje koristi Wayland, koji ovo ne dozvoljava.",
   "automation.noDisplay": "Pozadinski servis nema pristup vašoj radnoj površini. Ponovo ga pokrenite iz sesije radne površine.",
   "cooling.curve.followTitle": "Koristiti izmenjenu krivu sada?",
   "cooling.curve.followText": "Još rade sa prethodnom verzijom: {fans}",

@@ -352,6 +352,8 @@ fn show(ctx: &Ctx, state: &Shared, rebuild: bool) {
         .collect();
     rows_of(&g.get_rules(), rows, rebuild, |m| g.set_rules(m));
 
+    g.set_shortcuts_supported(keys["supported"] == true);
+    g.set_shortcuts_reason(reason(keys["reason"].as_str().unwrap_or_default()).into());
     g.set_shortcuts_enabled(keys["enabled"] == true);
     g.set_shortcuts_error(text(&keys["error"]).into());
     let bindings = s.bindings.clone().unwrap_or_else(|| saved_bindings(ctx));

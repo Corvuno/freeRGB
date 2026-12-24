@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Normal",
   "cooling.response.direct": "Anında",
   "cooling.response.fine": "İnce ayar",
-  "automation.wayland": "Masaüstünüz buna izin vermeyen Wayland'ı kullanıyor. Kullanmak için bir X11 oturumuyla giriş yapın.",
+  "automation.wayland": "Masaüstünüz buna izin vermeyen Wayland'ı kullanıyor.",
   "automation.noDisplay": "Arka plan hizmetinin masaüstünüze erişimi yok. Hizmeti masaüstü oturumunuzdan yeniden başlatın.",
   "cooling.curve.followTitle": "Değiştirilen eğri şimdi kullanılsın mı?",
   "cooling.curve.followText": "Hâlâ önceki sürümle çalışanlar: {fans}",

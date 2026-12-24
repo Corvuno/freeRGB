@@ -1419,7 +1419,7 @@
   "cooling.response.normal": "Normali",
   "cooling.response.direct": "Immedjat",
   "cooling.response.fine": "Irfinar",
-  "automation.wayland": "Id-desktop tiegħek juża Wayland, li ma jippermettix dan. Idħol b'sessjoni X11 biex tużah.",
+  "automation.wayland": "Id-desktop tiegħek juża Wayland, li ma jippermettix dan.",
   "automation.noDisplay": "Is-servizz fl-isfond m'għandux aċċess għad-desktop tiegħek. Erġa' ibdieh mis-sessjoni tad-desktop tiegħek.",
   "cooling.curve.followTitle": "Tuża l-kurva mibdula issa?",
   "cooling.curve.followText": "Għadhom jaħdmu bil-verżjoni ta' qabel: {fans}",

@@ -1414,7 +1414,7 @@
   "cooling.response.normal": "Звичайна",
   "cooling.response.direct": "Миттєва",
   "cooling.response.fine": "Тонке налаштування",
-  "automation.wayland": "Ваша стільниця використовує Wayland, який цього не дозволяє. Щоб скористатися цим, увійдіть у сеанс X11.",
+  "automation.wayland": "Ваша стільниця використовує Wayland, який цього не дозволяє.",
   "automation.noDisplay": "Фонова служба не має доступу до вашої стільниці. Перезапустіть її з сеансу стільниці.",
   "cooling.curve.followTitle": "Використати змінену криву зараз?",
   "cooling.curve.followText": "Досі працюють із попередньою версією: {fans}",

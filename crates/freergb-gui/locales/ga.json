@@ -1419,7 +1419,7 @@
   "cooling.response.normal": "Gnáth",
   "cooling.response.direct": "Láithreach",
   "cooling.response.fine": "Mionchoigeartú",
-  "automation.wayland": "Úsáideann do dheasc Wayland, nach gceadaíonn é seo. Logáil isteach le seisiún X11 chun é a úsáid.",
+  "automation.wayland": "Úsáideann do dheasc Wayland, nach gceadaíonn é seo.",
   "automation.noDisplay": "Níl rochtain ag an tseirbhís chúlra ar do dheasc. Atosaigh í ó do sheisiún deisce.",
   "cooling.curve.followTitle": "Úsáid an cuar athraithe anois?",
   "cooling.curve.followText": "Fós ag rith an leagain roimhe: {fans}",

@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "معمولی",
   "cooling.response.direct": "فوری",
   "cooling.response.fine": "تنظیم دقیق",
-  "automation.wayland": "میزکار شما از Wayland استفاده می‌کند که اجازه این کار را نمی‌دهد. برای استفاده با نشست X11 وارد شوید.",
+  "automation.wayland": "میزکار شما از Wayland استفاده می‌کند که اجازه این کار را نمی‌دهد.",
   "automation.noDisplay": "سرویس پس‌زمینه به میزکار شما دسترسی ندارد. آن را از نشست میزکار خود دوباره راه‌اندازی کنید.",
   "cooling.curve.followTitle": "منحنی تغییریافته اکنون استفاده شود؟",
   "cooling.curve.followText": "هنوز با نسخه قبلی اجرا می‌شوند: {fans}",

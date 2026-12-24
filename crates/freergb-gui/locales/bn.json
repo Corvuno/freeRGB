@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "স্বাভাবিক",
   "cooling.response.direct": "তাৎক্ষণিক",
   "cooling.response.fine": "সূক্ষ্ম সমন্বয়",
-  "automation.wayland": "আপনার ডেস্কটপ Wayland ব্যবহার করে, যা এটি অনুমোদন করে না। ব্যবহার করতে X11 সেশনে লগ ইন করুন।",
+  "automation.wayland": "আপনার ডেস্কটপ Wayland ব্যবহার করে, যা এটি অনুমোদন করে না।",
   "automation.noDisplay": "পটভূমি সেবার আপনার ডেস্কটপে প্রবেশাধিকার নেই। আপনার ডেস্কটপ সেশন থেকে এটি পুনরায় চালু করুন।",
   "cooling.curve.followTitle": "পরিবর্তিত কার্ভটি এখন ব্যবহার করবেন?",
   "cooling.curve.followText": "এখনো আগের সংস্করণে চলছে: {fans}",

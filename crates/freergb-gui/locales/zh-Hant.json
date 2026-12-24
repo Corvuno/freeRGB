@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "正常",
   "cooling.response.direct": "立即",
   "cooling.response.fine": "微調",
-  "automation.wayland": "你的桌面使用 Wayland，它不允許此功能。請以 X11 工作階段登入後再使用。",
+  "automation.wayland": "你的桌面使用 Wayland，它不允許此功能。",
   "automation.noDisplay": "背景服務無法存取你的桌面。請從你的桌面工作階段重新啟動它。",
   "cooling.curve.followTitle": "現在使用變更後的曲線嗎？",
   "cooling.curve.followText": "仍以舊版本執行中：{fans}",

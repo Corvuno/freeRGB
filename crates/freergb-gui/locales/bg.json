@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "Нормална",
   "cooling.response.direct": "Незабавна",
   "cooling.response.fine": "Фина настройка",
-  "automation.wayland": "Работният ви плот използва Wayland, който не позволява това. За да го използвате, влезте в X11 сесия.",
+  "automation.wayland": "Работният ви плот използва Wayland, който не позволява това.",
   "automation.noDisplay": "Фоновата услуга няма достъп до работния ви плот. Рестартирайте я от сесията на работния плот.",
   "cooling.curve.followTitle": "Да се използва ли променената крива сега?",
   "cooling.curve.followText": "Все още работят с предишната версия: {fans}",

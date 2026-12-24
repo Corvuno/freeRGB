@@ -1404,7 +1404,7 @@
   "cooling.response.normal": "標準",
   "cooling.response.direct": "即時",
   "cooling.response.fine": "微調整",
-  "automation.wayland": "お使いのデスクトップは Wayland を使用しているため、この機能は使えません。使用するには X11 セッションでログインしてください。",
+  "automation.wayland": "お使いのデスクトップは Wayland を使用しているため、この機能は使えません。",
   "automation.noDisplay": "バックグラウンドサービスがデスクトップにアクセスできません。デスクトップセッションから再起動してください。",
   "cooling.curve.followTitle": "変更したカーブを今すぐ使用しますか？",
   "cooling.curve.followText": "以前のバージョンで動作中: {fans}",
