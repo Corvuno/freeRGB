@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
+hardware-verified: 2, implemented: 976, blocked: 2, not-implemented: 1162.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 974 | 0 | 199 |
+| USB HID | 1175 | 2 | 976 | 1 | 196 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -134,7 +134,7 @@ hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
 | `JGINYUEInternalUSBController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `JGINYUEInternalUSBV2Controller` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `KasaSmartController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `KeychronKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `KeychronKeyboardController` | USB HID | 1 | 0 | 0 | 1 | 0 | module:valkyrie-keyboard |
 | `KingstonFuryDRAMController` | SMBus DRAM | 2 | 0 | 0 | 0 | 2 | — |
 | `LaviewTechnologyController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `LEDStripController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -212,7 +212,7 @@ hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
 | `ThrustmasterSolController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `TrustController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `TurtleBeachKP7Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:turtle-beach-kp7 |
-| `ValkyrieKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `ValkyrieKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:valkyrie-keyboard |
 | `ValveSteamMachineController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `ViewSonicController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `WinbondGamingKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -1360,7 +1360,7 @@ hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
 | JGINYUE Internal USB Controller | `JGINYUEInternalUSBController` | USB HID | 0416:a125 | — | — | not-implemented |
 | JGINYUE Internal USB ControllerV2 | `JGINYUEInternalUSBV2Controller` | USB HID | 1a86:e30b | — | — | not-implemented |
 | KasaSmart | `KasaSmartController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| Keychron Gaming Keyboard 1 | `KeychronKeyboardController` | USB HID | 05ac:024f | — | — | not-implemented |
+| Keychron Gaming Keyboard 1 | `KeychronKeyboardController` | USB HID | 05ac:024f | module:valkyrie-keyboard | — | blocked:detector-mismatch |
 | Kingston Fury DDR4 DRAM | `KingstonFuryDRAMController` | SMBus DRAM | dynamic | — | — | not-implemented |
 | Kingston Fury DDR5 DRAM | `KingstonFuryDRAMController` | SMBus DRAM | dynamic | — | — | not-implemented |
 | Glorious Model I | `LaviewTechnologyController` | USB HID | 22d4:1503 | — | — | not-implemented |
@@ -2323,8 +2323,8 @@ hardware-verified: 2, implemented: 974, blocked: 1, not-implemented: 1165.
 | Trust GXT 114 | `TrustController` | USB HID | 145f:026d | — | — | not-implemented |
 | Trust GXT 180 | `TrustController` | USB HID | 145f:0248 | — | — | not-implemented |
 | Turtle Beach Command Series KP7 | `TurtleBeachKP7Controller` | USB HID | 10f5:503a | module:turtle-beach-kp7 | direct colour | implemented |
-| Valkyrie VK99 | `ValkyrieKeyboardController` | USB HID | 05ac:024f | — | — | not-implemented |
-| Valkyrie VK99 Pro | `ValkyrieKeyboardController` | USB HID | 05ac:024f | — | — | not-implemented |
+| Valkyrie VK99 | `ValkyrieKeyboardController` | USB HID | 05ac:024f | module:valkyrie-keyboard | direct colour | implemented |
+| Valkyrie VK99 Pro | `ValkyrieKeyboardController` | USB HID | 05ac:024f | module:valkyrie-keyboard | direct colour | implemented |
 | Valve Steam Machine | `ValveSteamMachineController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | ViewSonic Monitor XG270QC | `ViewSonicController` | USB HID | 0543:a002 | — | — | not-implemented |
 | ViewSonic Monitor XG270QG | `ViewSonicController` | USB HID | 0416:5020 | — | — | not-implemented |

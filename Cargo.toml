@@ -49,6 +49,7 @@ members = [
     "modules/fnatic-streak",
     "modules/hyperx-mousemat",
     "modules/ducky-keyboard",
+    "modules/valkyrie-keyboard",
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",

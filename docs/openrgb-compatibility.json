@@ -12426,10 +12426,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "05ac:024f",
-   "implementation": "",
-   "status": "not-implemented",
+   "implementation": "module:valkyrie-keyboard",
+   "status": "blocked:detector-mismatch",
    "functions": "",
-   "evidence": ""
+   "evidence": "module lists the device but refuses the interface OpenRGB uses"
   },
   {
    "name": "Kingston Fury DDR4 DRAM",
@@ -23019,10 +23019,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "05ac:024f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:valkyrie-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Valkyrie VK99 Pro",
@@ -23030,10 +23030,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "05ac:024f",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:valkyrie-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Valve Steam Machine",
