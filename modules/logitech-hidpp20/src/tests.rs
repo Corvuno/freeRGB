@@ -273,8 +273,16 @@ fn first_frame_takes_over_in_the_recorded_order() {
     let expect: [(u8, u8, &[u8]); 11] = [
         (RGB_EFFECTS, 0x50, &[1, 3, 6]),
         (RGB_EFFECTS, 0x80, &[1, 1]),
-        (RGB_EFFECTS, 0x10, &[0xFF, 2, 0, 0, 0, 0, 0, 0, 0x20, 0x64, 0, 0, 1]),
-        (RGB_EFFECTS, 0x10, &[0xFF, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
+        (
+            RGB_EFFECTS,
+            0x10,
+            &[0xFF, 2, 0, 0, 0, 0, 0, 0, 0x20, 0x64, 0, 0, 1],
+        ),
+        (
+            RGB_EFFECTS,
+            0x10,
+            &[0xFF, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        ),
         (
             PER_LED,
             0x10,
