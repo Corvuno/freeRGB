@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-exclude = ["vendor/glib"]
+# ram-check is a separate program, not a module the service can start.
+exclude = ["vendor/glib", "modules/ram-check"]
 members = [
     "crates/freergb-effect-host",
     "crates/freergb-desktop",
