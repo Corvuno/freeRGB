@@ -29,6 +29,10 @@ Changes from upstream:
   NVM"), so nothing is stored in the mouse. Whether they work that way is untested.
 - When another program such as G HUB paints over the lighting, the colours are repeated
   with the next frame and once a second, without a new take-over sequence.
+- Once a second the module asks who holds the lighting (`GetSWControl`, function 5 of
+  0x8071 with first byte 0) and takes it over again when it was lost. The read form is
+  documented by Solaar's `RGBControl` setting (`settings_templates.py`, facts only). The
+  index of 0x8100 is looked up to notice profile switches; that feature is never called.
 
 Test status: simulated only; not confirmed on hardware.
 
