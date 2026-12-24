@@ -33,14 +33,15 @@ const LOCK: PCSTR = s!("Global\\Access_SMBUS.HTP.Method");
 const LOCK_WAIT_MS: u32 = 2000;
 const ACCESS_DENIED: HRESULT = 0x8007_0005_u32 as HRESULT;
 /// Parts of names of programs that may drive RAM lighting themselves.
-const LIGHTING: [&str; 9] = [
+const LIGHTING: [&str; 10] = [
+    "aura",
     "openrgb",
     "signalrgb",
     "icue",
     "armoury",
     "asus_framework",
     "lightingservice",
-    "aacambientlighting",
+    "aacambient",
     "trident",
     "mysticlight",
 ];
@@ -138,6 +139,14 @@ fn restart_as_admin() -> bool {
     result as isize > 32
 }
 
+fn drives_lights(program: &str) -> bool {
+    let name = program.to_lowercase();
+    // ASUS Aura runs one part per kind of device, such as
+    // Aac3572DramHal_x86.exe for RAM. They can run without LightingService.
+    (name.starts_with("aac") && name.contains("hal"))
+        || LIGHTING.iter().any(|part| name.contains(part))
+}
+
 fn lighting_programs() -> Result<Vec<String>, String> {
     // SAFETY: the entry carries its size as required, the handle is closed below.
     unsafe {
@@ -152,8 +161,7 @@ fn lighting_programs() -> Result<Vec<String>, String> {
         while more != 0 {
             let end = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(0);
             let name = String::from_utf16_lossy(&entry.szExeFile[..end]);
-            let lower = name.to_lowercase();
-            if LIGHTING.iter().any(|part| lower.contains(part)) && !names.contains(&name) {
+            if drives_lights(&name) && !names.contains(&name) {
                 names.push(name);
             }
             more = Process32NextW(list, &mut entry);
@@ -389,6 +397,30 @@ mod tests {
         STATUS_DEVICE_BUSY, STATUS_INVALID_PARAMETER, STATUS_IO_DEVICE_ERROR, STATUS_IO_TIMEOUT,
         STATUS_NOT_SUPPORTED,
     };
+
+    #[test]
+    fn programs_that_may_drive_ram_lighting_are_noticed() {
+        for name in [
+            "OpenRGB.exe",
+            "SignalRgbService.exe",
+            "LightingService.exe",
+            "Aac3572DramHal_x86.exe",
+            "Aac3572MbHal_x86.exe",
+            "AacKingstonDramHal_x64.exe",
+            "AuraServiceSetting.exe",
+        ] {
+            assert!(drives_lights(name), "{name}");
+        }
+        for name in [
+            "freergbd.exe",
+            "lghub_agent.exe",
+            "HWiNFO64.EXE",
+            "AsusFanControlService.exe",
+            "audiodg.exe",
+        ] {
+            assert!(!drives_lights(name), "{name}");
+        }
+    }
 
     #[test]
     fn exchanges_are_packed_as_the_pawnio_module_expects() {
