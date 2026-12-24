@@ -84,3 +84,9 @@ Recorded as an owner decision; not legal approval.
   SteelSeries Apex part that goes back to unlicensed SignalRGB plugins was removed from
   `modules/steelseries`. The module stays locked.
 - Current overview: [STATUS_2026-12-23.md](STATUS_2026-12-23.md).
+
+## Updates (2026-12-24)
+
+- Owner statement: "ich habe das logo gemacht" (the owner made the logo). This answers
+  the question of the designer in D6; the lettering font and the search for the name
+  "freeRGB" stay open.

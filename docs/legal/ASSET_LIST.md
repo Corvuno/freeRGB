@@ -21,7 +21,7 @@ Removed from the tree since then and still listed below as inspected:
 
 | Key | Credited author | Licence evidence | Repository provenance and open points |
 |---|---|---|---|
-| BRAND | Unknown | No asset-specific grant found | `assets/ASSETS.md` links Figma file `xoYLLKkvSQJNG1ViPVVfZW`, node 36-108: SVG exports, PNG rasterizations; loading animation recreates geometry/timing. Confirm designer, lettering rights and redistribution grant. |
+| BRAND | Unknown | No asset-specific grant found | `assets/ASSETS.md` links Figma file `xoYLLKkvSQJNG1ViPVVfZW`, node 36-108: SVG exports, PNG rasterizations; loading animation recreates geometry/timing. The owner states that they made the logo (2026-12-24). Still open: lettering font, third-party elements and redistribution grant. |
 | ICON | Unknown (derived branding) | No asset-specific grant found | `scripts/build-icons.py` derives `assets/icons/*` from `assets/brand/ring-dark.png`; `assets/ASSETS.md` describes sizes. Rights inherit unresolved BRAND questions. |
 | LEGACY | Unknown | No asset-specific grant found | `assets/ASSETS.md` calls root artwork historical; original creator/source and grant unrecorded. |
 | COPY | Unknown | No asset-specific grant found | `logo.png` is described as a compatibility copy in `assets/ASSETS.md`; Tauri icon origins are not documented there. Verify actual derivation/hashes. |
