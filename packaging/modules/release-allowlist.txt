@@ -5,8 +5,10 @@
 # GPL modules: docs/legal/OWNER_DECISIONS.md D2/D3.
 a4tech
 acer-nitro-hid-keyboard
+alienware-keyboard
 amd-wraith-prism
 annepro2
+aoc-keyboard
 aoc-mouse
 aoc-mousemat
 areson
@@ -33,6 +35,7 @@ corsair-k65-mini
 corsair-lighting-node
 corsair-peripheral
 corsair-peripheral-v2
+cougar
 creative-soundblaster-xg6
 cryorig-h7-quad-lumi
 dark-project
