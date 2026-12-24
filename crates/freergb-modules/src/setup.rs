@@ -63,6 +63,13 @@ pub struct Bytes {
     pub total: u64,
 }
 
+/// Names of virtual devices, onboard sound and receivers, which light nothing
+/// although their vendor also makes lights.
+fn no_light(product: &str) -> bool {
+    let name = product.to_lowercase();
+    name.contains("vhf") || matches!(name.as_str(), "usb audio" | "usb receiver")
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Card {
     pub key: String,
@@ -366,6 +373,22 @@ impl Manager {
         let mut inner = lock(&self.inner);
         let mut present = BTreeSet::new();
         let mut unsupported_models = BTreeSet::new();
+        // Other interfaces of a model that freeRGB drives are no device of their own.
+        let driven: BTreeSet<_> = interfaces
+            .iter()
+            .filter(|s| {
+                let i = &s.interface;
+                s.builtin.is_some()
+                    || installed
+                        .iter()
+                        .any(|m| m.devices.iter().any(|d| d.matches(i)))
+                    || inner
+                        .catalog
+                        .as_ref()
+                        .is_some_and(|c| c.match_interface(i).is_some())
+            })
+            .map(|s| (s.interface.vid, s.interface.pid))
+            .collect();
         for seen in interfaces {
             let i = &seen.interface;
             let key = device_key(i);
@@ -406,13 +429,15 @@ impl Manager {
                 (name, kind, Some(id), size, false)
             } else if let Some(vendor) = &vendor_name {
                 // One card per unsupported model, not per HID collection.
-                if !unsupported_models.insert((i.vid, i.pid)) {
+                let model = (i.vid, i.pid);
+                if driven.contains(&model) || !unsupported_models.insert(model) {
                     continue;
                 }
-                let product = i
-                    .product
-                    .clone()
-                    .unwrap_or_else(|| format!("{vendor} device {:04X}", i.pid));
+                let product = match i.product.as_deref().map(str::trim) {
+                    Some(name) if name.is_empty() || no_light(name) => continue,
+                    Some(name) => name.to_owned(),
+                    None => format!("{vendor} device {:04X}", i.pid),
+                };
                 (product, DeviceKind::Other, None, None, false)
             } else {
                 continue;

@@ -17,7 +17,7 @@ pub use audio::AudioFeatures;
 pub use canvas::{Canvas, Orientation, Region, Rotation};
 pub use color::{ColorCorrection, Hsv, Rgb, MAX_BOOST};
 pub use frame::Frame;
-pub use layout::{line_position, ring_position, LayoutError, Led, LedLayout};
+pub use layout::{corner_marks, line_position, ring_position, LayoutError, Led, LedLayout, Mark};
 pub use screen::ScreenFrame;
 pub use temperatures::Temperatures;
 

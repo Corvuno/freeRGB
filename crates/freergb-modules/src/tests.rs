@@ -395,6 +395,45 @@ fn seen(i: InterfaceInfo) -> Seen {
 }
 
 #[test]
+fn leftovers_of_working_devices_and_nameless_ones_get_no_card() {
+    let repo = temp("leftovers");
+    let entry = publish(&repo, "0.1.0", b"exe");
+    write_catalog(&repo, 3, vec![entry]);
+    let manager = Manager::new(
+        Store::open(temp("leftovers-store")).unwrap(),
+        keys(),
+        Source::Directory(repo),
+        temp("leftovers-cfg"),
+    );
+    manager.refresh_catalog();
+    let mut other_side = mouse();
+    (other_side.interface, other_side.usage_page) = (7, 0x0C);
+    let named = |pid, product: &str| {
+        let mut device = mouse();
+        (device.pid, device.product) = (pid, Some(product.into()));
+        seen(device)
+    };
+    let list = [
+        seen(other_side),
+        seen(mouse()),
+        named(0x0BA0, " "),
+        named(0x0BA1, "HID VHF Driver"),
+        named(0x0BA2, "USB Audio"),
+        named(0x0BA3, "USB Receiver"),
+        named(0x0BA4, "Goliathus"),
+    ];
+    manager.observe(&list, &BTreeMap::new());
+    let cards = manager.status().cards;
+    let shown: Vec<_> = cards
+        .iter()
+        .map(|c| (c.module.is_some(), &*c.key))
+        .collect();
+    assert_eq!(cards.len(), 2, "{shown:?}");
+    assert!(cards.iter().any(|c| c.module.is_some()));
+    assert!(cards.iter().any(|c| c.name == "Goliathus"));
+}
+
+#[test]
 fn shared_module_downloads_once_and_counts_bytes_once() {
     let repo = temp("shared");
     let entry = publish(&repo, "0.1.0", b"exe");
