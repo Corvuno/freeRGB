@@ -32,7 +32,7 @@ Profiles and settings are kept.
   without any devices or lighting. Starting at login can be switched on in the settings.
 - **Linux device access:** if a supported device is connected but may not be used, the app
   says so and offers to install the needed rule after showing it.
-- **Smaller download:** the Windows installer has about 40 MB instead of 126 MB.
+- **Smaller download:** the Windows installer has about 51 MB instead of 126 MB.
 - **Reworked interface:** a calmer lighting page with recognisable devices, and a tooltip on
   every icon button. Safety texts and warnings stay visible.
 - **New effect previews:** every effect plays on a small LED matrix.
