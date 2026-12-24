@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
+hardware-verified: 2, implemented: 963, blocked: 1, not-implemented: 1176.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 958 | 0 | 215 |
+| USB HID | 1175 | 2 | 963 | 0 | 210 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -78,7 +78,7 @@ hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
 | `DMXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `DreamCheekyController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:dream-cheeky |
 | `DRGBController` | USB HID | 33 | 0 | 33 | 0 | 0 | module:drgb |
-| `DuckyKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `DuckyKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:ducky-keyboard |
 | `DygmaRaiseController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `E131Controller` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `EdifierHaloController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -124,7 +124,7 @@ hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
 | `HyperXMicrophoneController` | USB HID | 8 | 0 | 8 | 0 | 0 | module:hyperx-microphone |
 | `HyperXMicrophoneV2Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyperx-microphone-v2 |
 | `HyperXMouseController` | USB HID | 12 | 0 | 12 | 0 | 0 | module:hyperx-mouse |
-| `HyperXMousematController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
+| `HyperXMousematController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:hyperx-mousemat |
 | `HYTEKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `HYTEMousematController` | USB serial, other (network/serial/OS) | 3 | 0 | 0 | 0 | 3 | — |
 | `HYTENexusController` | USB serial | 2 | 0 | 0 | 0 | 2 | — |
@@ -727,8 +727,8 @@ hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
 | YICO 14 LCD | `DRGBController` | USB HID | 2023:1614 | module:drgb | direct colour | implemented |
 | YICO 16 ELITE | `DRGBController` | USB HID | 2486:1616 | module:drgb | direct colour | implemented |
 | YICO 8 ELITE | `DRGBController` | USB HID | 1368:6077 | module:drgb | direct colour | implemented |
-| Ducky One 2 RGB TKL | `DuckyKeyboardController` | USB HID | 04d9:0356 | — | — | not-implemented |
-| Ducky Shine 7/Ducky One 2 RGB | `DuckyKeyboardController` | USB HID | 04d9:0348 | — | — | not-implemented |
+| Ducky One 2 RGB TKL | `DuckyKeyboardController` | USB HID | 04d9:0356 | module:ducky-keyboard | direct colour | implemented |
+| Ducky Shine 7/Ducky One 2 RGB | `DuckyKeyboardController` | USB HID | 04d9:0348 | module:ducky-keyboard | direct colour | implemented |
 | Dygma Raise | `DygmaRaiseController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | E1.31 | `E131Controller` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Edifier Halo Pixelbar | `EdifierHaloController` | USB HID | 2d99:a106 | — | — | not-implemented |
@@ -1341,9 +1341,9 @@ hardware-verified: 2, implemented: 958, blocked: 1, not-implemented: 1181.
 | HyperX Pulsefire Raid | `HyperXMouseController` | USB HID | 0951:16e4 | module:hyperx-mouse | direct colour | implemented |
 | HyperX Pulsefire Surge | `HyperXMouseController` | USB HID | 0951:16d3 | module:hyperx-mouse | direct colour | implemented |
 | HyperX Pulsefire Surge (HP) | `HyperXMouseController` | USB HID | 03f0:0490 | module:hyperx-mouse | direct colour | implemented |
-| HyperX Fury Ultra | `HyperXMousematController` | USB HID | 0951:1705 | — | — | not-implemented |
-| HyperX Pulsefire Mat | `HyperXMousematController` | USB HID | 03f0:0f8d | — | — | not-implemented |
-| HyperX Pulsefire Mat RGB Mouse Pad XL | `HyperXMousematController` | USB HID | 0951:1741 | — | — | not-implemented |
+| HyperX Fury Ultra | `HyperXMousematController` | USB HID | 0951:1705 | module:hyperx-mousemat | direct colour | implemented |
+| HyperX Pulsefire Mat | `HyperXMousematController` | USB HID | 03f0:0f8d | module:hyperx-mousemat | direct colour | implemented |
+| HyperX Pulsefire Mat RGB Mouse Pad XL | `HyperXMousematController` | USB HID | 0951:1741 | module:hyperx-mousemat | direct colour | implemented |
 | HYTE Keeb TKL | `HYTEKeyboardController` | USB HID | 3402:0300 | — | — | not-implemented |
 | HYTE CNVS | `HYTEMousematController` | USB serial | 3402:0b00 | — | — | not-implemented |
 | HYTE CNVS | `HYTEMousematController` | USB serial | 3402:0b01 | — | — | not-implemented |

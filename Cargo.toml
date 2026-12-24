@@ -47,6 +47,8 @@ members = [
     "modules/asus-legacy-usb",
     "modules/das-keyboard",
     "modules/fnatic-streak",
+    "modules/hyperx-mousemat",
+    "modules/ducky-keyboard",
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",

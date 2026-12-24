@@ -5463,10 +5463,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "04d9:0356",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:ducky-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Ducky Shine 7/Ducky One 2 RGB",
@@ -5474,10 +5474,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "04d9:0348",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:ducky-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Dygma Raise",
@@ -12217,10 +12217,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_I",
    "ids": "0951:1705",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Pulsefire Mat",
@@ -12228,10 +12228,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_IPU",
    "ids": "03f0:0f8d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HyperX Pulsefire Mat RGB Mouse Pad XL",
@@ -12239,10 +12239,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR_IPU",
    "ids": "0951:1741",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyperx-mousemat",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HYTE Keeb TKL",
