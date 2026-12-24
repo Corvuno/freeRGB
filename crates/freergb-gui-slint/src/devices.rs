@@ -6,7 +6,7 @@ use crate::i18n::{t, tf};
 use crate::lighting::{part_sources, sources, STAGE_ASPECT};
 use crate::scene;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
-use freergb_core::{Canvas, Orientation, Region};
+use freergb_core::{Canvas, Mark, Orientation, Region, Rgb};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
@@ -98,6 +98,8 @@ pub fn init(ctx: &Ctx) {
         }
     });
 
+    let corner = corner_light(ctx, &edited);
+    let show_corner = corner.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_mark(move |index, more| {
         let ui = c.ui();
@@ -111,7 +113,12 @@ pub fn init(ctx: &Ctx) {
             _ => index,
         });
         show_group(&g, &model);
+        show_corner(match &members[..] {
+            [(_, row)] if row.part => Some(row.id.as_str()),
+            _ => None,
+        });
     });
+    let show_corner = corner.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_mark_box(move |x1, y1, x2, y2, more, view| {
         let ui = c.ui();
@@ -139,7 +146,9 @@ pub fn init(ctx: &Ctx) {
             g.set_picked(first as i32);
         }
         show_group(&g, &model);
+        show_corner(None);
     });
+    let show_corner = corner.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_unmark(move || {
         for (i, mut row) in group(&model) {
@@ -147,6 +156,7 @@ pub fn init(ctx: &Ctx) {
             model.set_row_data(i, row);
         }
         show_group(&c.ui().global::<Devices>(), &model);
+        show_corner(None);
     });
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
@@ -228,7 +238,14 @@ pub fn init(ctx: &Ctx) {
         "devices" => {
             let busy = edited.get().is_some_and(|at| at.elapsed() < EDIT_GRACE);
             let list = value.as_array().map(Vec::as_slice).unwrap_or_default();
-            show(&rows, list.iter().map(row).collect(), busy);
+            let setup = ctx.slice("modules_setup");
+            let device = |d| {
+                let mut row = row(d);
+                row.setup = ready_key(&setup, &row.id).unwrap_or_default().into();
+                row
+            };
+            show(&rows, list.iter().map(device).collect(), busy);
+            show_setup(ctx);
             let boards = ctx.slice("mainboard_rgb");
             let mut next: Vec<_> = list.iter().flat_map(|d| place_rows(d, &boards)).collect();
             // Fans and strips are small and often lie on top of a keyboard.
@@ -253,7 +270,16 @@ pub fn init(ctx: &Ctx) {
             g.set_can_save_layouts(value.is_array());
             g.set_layouts(ModelRc::new(VecModel::from(names)));
         }
-        "modules_setup" => show_setup(ctx, value),
+        "modules_setup" => {
+            for (i, mut row) in rows.iter().enumerate() {
+                let key = ready_key(value, &row.id).unwrap_or_default();
+                if row.setup != key {
+                    row.setup = key.into();
+                    rows.set_row_data(i, row);
+                }
+            }
+            show_setup(ctx);
+        }
         _ => {}
     });
 }
@@ -390,6 +416,64 @@ fn light(ctx: &Ctx, id: &str, on: bool) {
     ctx.act("mainboard_rgb.light", params, "");
 }
 
+/// Lights the lower right corner of a clicked part on the real one, until
+/// another place is clicked, the page is left or nothing happens for a while.
+fn corner_light(ctx: &Ctx, edited: &Rc<Cell<Option<Instant>>>) -> impl Fn(Option<&str>) + Clone {
+    /// Well within the time that the service lights a part for.
+    const AGAIN: Duration = Duration::from_secs(3);
+    /// Long enough to walk around the computer and look.
+    const IDLE: Duration = Duration::from_secs(60);
+    let send = |c: &Ctx, id: &str, on: bool| {
+        let Some(mut params) = part_params(id) else {
+            return;
+        };
+        if on {
+            params["corner"] = json!(true);
+        } else {
+            (params["start"], params["count"]) = (json!(0), json!(0));
+        }
+        // A board that cannot light the part now is no reason for a message.
+        c.call("mainboard_rgb.light", params, |_, _| {});
+    };
+    let timer = Rc::new(slint::Timer::default());
+    let (c, edited) = (ctx.clone(), edited.clone());
+    move |id| {
+        let ui = c.ui();
+        let g = ui.global::<Devices>();
+        let before = g.get_lit();
+        let Some(id) = id else {
+            timer.stop();
+            if !before.is_empty() {
+                g.set_lit(SharedString::new());
+                send(&c, &before, false);
+            }
+            return;
+        };
+        g.set_lit(id.into());
+        send(&c, id, true);
+        let (c, edited, clicked) = (c.clone(), edited.clone(), Instant::now());
+        let own = Rc::downgrade(&timer);
+        timer.start(slint::TimerMode::Repeated, AGAIN, move || {
+            let ui = c.ui();
+            let g = ui.global::<Devices>();
+            let lit = g.get_lit();
+            let last = edited.get().map_or(clicked, |at| at.max(clicked));
+            let here = c.page() == 1 && g.get_tab() == 1 && g.get_finding() == 0;
+            if here && last.elapsed() < IDLE {
+                send(&c, &lit, true);
+                return;
+            }
+            g.set_lit(SharedString::new());
+            if g.get_finding() == 0 {
+                send(&c, &lit, false);
+            }
+            if let Some(timer) = own.upgrade() {
+                timer.stop();
+            }
+        });
+    }
+}
+
 fn order_calls(ctx: &Ctx, model: &Rc<VecModel<DeviceRow>>, edited: &Rc<Cell<Option<Instant>>>) {
     /// Well within the time that the service lights a part for.
     const AGAIN: Duration = Duration::from_secs(3);
@@ -503,9 +587,29 @@ fn reordered(rows: &[DeviceRow], order: &Order) -> Vec<(usize, DeviceRow)> {
 
 /// Colours the drawn LEDs of the parts from the effect behind them.
 pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
-    for row in ui.global::<Devices>().get_places().iter() {
+    let g = ui.global::<Devices>();
+    let lit = g.get_lit();
+    for row in g.get_places().iter() {
+        let marks = if row.id == lit {
+            let places: Vec<_> = row.dots.iter().map(|d| (d.x, d.y)).collect();
+            freergb_core::corner_marks(&places, row.ring)
+        } else {
+            Vec::new()
+        };
         for (i, mut dot) in row.dots.iter().enumerate() {
-            let c = canvas.sample(row.x + dot.x * row.w, row.y + dot.y * row.h);
+            let c = match marks.get(i) {
+                Some(Mark::Corner) => Rgb::WHITE,
+                Some(Mark::Next) => Rgb::GREEN,
+                Some(Mark::Off) => Rgb::BLACK,
+                None => {
+                    let c = canvas.sample(row.x + dot.x * row.w, row.y + dot.y * row.h);
+                    c.scaled(if lit.is_empty() || !row.part {
+                        1.0
+                    } else {
+                        0.1
+                    })
+                }
+            };
             let [r, g, b] = c.to_array();
             let c = slint::Color::from_rgb_u8(r, g, b);
             if dot.c != c {
@@ -631,33 +735,6 @@ fn turned(row: &mut DeviceRow, turn: Turn) {
     }
 }
 
-/// Opens a prefilled issue; the user sends it. No serial number or device id.
-fn report_url(name: &str, usb: Option<(u64, u64)>) -> String {
-    let usb = usb.map_or_else(String::new, |(vid, pid)| {
-        format!("USB: {vid:04x}:{pid:04x}\n")
-    });
-    let body = format!(
-        "Device: {name}\n{usb}freeRGB: {} ({})\n\nWhat happens:\n",
-        env!("CARGO_PKG_VERSION"),
-        std::env::consts::OS,
-    );
-    let encode = |text: &str| -> String {
-        text.bytes()
-            .map(|b| match b {
-                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                    char::from(b).to_string()
-                }
-                _ => format!("%{b:02X}"),
-            })
-            .collect()
-    };
-    format!(
-        "https://github.com/leotrax3d/freeRGB/issues/new?labels=hardware-report&title={}&body={}",
-        encode(&format!("Hardware report: {name}")),
-        encode(&body),
-    )
-}
-
 fn row(device: &Value) -> DeviceRow {
     let info = &device["info"];
     let kind = info["kind"].as_str().unwrap_or("Other");
@@ -727,18 +804,7 @@ fn row(device: &Value) -> DeviceRow {
         rotation: device["orientation"]["rotation"].as_i64().unwrap_or(0) as i32,
         flip_x: orientation.flip_x,
         flip_y: orientation.flip_y,
-        report: if device["hardware_verified"] == false {
-            let ids = info["usb_vid"].as_u64().zip(info["usb_pid"].as_u64());
-            // The name of a network strip is the user's own text.
-            let name = if id.starts_with("net:") {
-                "vendor"
-            } else {
-                "name"
-            };
-            report_url(info[name].as_str().unwrap_or_default(), ids).into()
-        } else {
-            SharedString::default()
-        },
+        setup: SharedString::default(),
     }
 }
 
@@ -790,6 +856,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
         ) || (new.rotation, new.flip_x, new.flip_y) != (old.rotation, old.flip_x, old.flip_y)
             || new.ring != old.ring
             || new.depth != old.depth
+            || new.setup != old.setup
             || !new.sensors.iter().eq(old.sensors.iter())
         {
             model.set_row_data(i, new.clone());
@@ -798,13 +865,6 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
     if !busy {
         stack_labels(model);
     }
-}
-
-/// The ids in a setup key such as `usb:1532:00a3:if0:0001:0002`.
-fn usb_ids(key: &str) -> Option<(u64, u64)> {
-    let mut parts = key.strip_prefix("usb:")?.split(':');
-    let mut next = || u64::from_str_radix(parts.next()?, 16).ok();
-    Some((next()?, next()?))
 }
 
 fn setup_row(card: &Value) -> Option<SetupRow> {
@@ -862,19 +922,29 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
         can_start: supported && phase == "detected",
         can_retry: supported && phase == "failed",
         can_forget: is("configured"),
-        report: if supported && card["hardware_verified"] == false {
-            report_url(text("name"), usb_ids(text("key"))).into()
-        } else {
-            SharedString::default()
-        },
     })
 }
 
-fn show_setup(ctx: &Ctx, status: &Value) {
+/// The setup card of a device that works, by its id in the service.
+fn ready_key<'a>(status: &'a Value, id: &str) -> Option<&'a str> {
+    let mut cards = status["cards"].as_array()?.iter();
+    let card = cards.find(|c| c["phase"] == "ready" && c["engine_id"] == id)?;
+    card["key"].as_str().filter(|_| card["configured"] == true)
+}
+
+/// Setup cards of devices that the page does not show as a device already.
+fn show_setup(ctx: &Ctx) {
+    let status = ctx.slice("modules_setup");
+    let devices = ctx.slice("devices");
+    let known = |card: &Value| {
+        let mut ids = devices.as_array().into_iter().flatten();
+        card["phase"] == "ready" && ids.any(|d| d["info"]["id"] == card["engine_id"])
+    };
     let rows: Vec<_> = status["cards"]
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|card| !known(card))
         .filter_map(setup_row)
         .collect();
     ctx.ui()
@@ -1056,24 +1126,6 @@ mod tests {
     }
 
     #[test]
-    fn only_untested_devices_offer_a_report_without_the_serial_number() {
-        let device = |verified: Value| {
-            row(&json!({
-                "info": {"id": "hid:1532:00a3:SERIAL", "name": "Cobra & Co", "serial": "SERIAL",
-                    "usb_vid": 0x1532, "usb_pid": 0xa3},
-                "hardware_verified": verified,
-            }))
-            .report
-        };
-        assert_eq!(device(json!(true)), "");
-        assert_eq!(device(Value::Null), "");
-        let url = device(json!(false));
-        assert!(url.contains("Cobra%20%26%20Co") && url.contains("1532%3A00a3"));
-        assert!(!url.contains("SERIAL"));
-        assert_eq!(usb_ids("usb:1532:00a3:if0:0001:0002"), Some((0x1532, 0xa3)));
-    }
-
-    #[test]
     fn faults_are_shown_with_their_message() {
         let row = row(&json!({
             "info": {"id": "a", "name": "A", "vendor": "V", "kind": "Mouse"},
@@ -1082,6 +1134,16 @@ mod tests {
         assert_eq!(row.fault, "no answer");
         assert_eq!(row.tone, Tone::Danger);
         assert_eq!((row.x, row.w), (0.0, 1.0));
+    }
+
+    #[test]
+    fn a_working_device_is_known_by_its_setup_key() {
+        let card = |phase: &str, configured: bool| json!({"cards": [{"key": "usb:1", "phase": phase, "engine_id": "module:a", "configured": configured}]});
+        assert_eq!(ready_key(&card("ready", true), "module:a"), Some("usb:1"));
+        assert_eq!(ready_key(&card("ready", true), "module:b"), None);
+        assert_eq!(ready_key(&card("ready", false), "module:a"), None);
+        assert_eq!(ready_key(&card("failed", true), "module:a"), None);
+        assert_eq!(ready_key(&Value::Null, "module:a"), None);
     }
 
     #[test]

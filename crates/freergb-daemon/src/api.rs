@@ -762,6 +762,11 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 let value = params[name].as_u64().and_then(|v| usize::try_from(v).ok());
                 value.ok_or_else(|| invalid_params(format!("Missing {name}")))
             };
+            if params["corner"] == true {
+                let (header, part) = (number("header")?, number("part")?);
+                lock(engine).mainboard_rgb.light_corner(key.to_owned(), header, part).map_err(invalid_params)?;
+                return Ok(json!(true));
+            }
             let (header, start, count) = (number("header")?, number("start")?, number("count")?);
             lock(engine).mainboard_rgb.light(key.to_owned(), header, start, count).map_err(invalid_params)?;
             Ok(json!(true))
