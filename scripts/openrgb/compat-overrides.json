@@ -5,6 +5,13 @@
     "0b05:19af": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "MAINBOARD_RGB.md, mock tests" },
     "26ce:01a2": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
     "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
+    "046d:c084": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; upstream leaves the usage open, the module uses 2 (long reports)" },
+    "046d:c080": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; upstream leaves the usage open, the module uses 2 (long reports)" },
+    "046d:c08f": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; upstream leaves the usage open, the module uses 2 (long reports)" },
+    "046d:c085": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; upstream leaves the usage open, the module uses 2 (long reports)" },
+    "046d:c08c": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; upstream leaves the usage open, the module uses 2 (long reports)" },
+    "046d:c539": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests; mouse behind the receiver, upstream registers usage 1 and writes on usage 2" },
+    "046d:c53a": { "implementation": "module:logitech", "status": "implemented", "functions": "direct colour (mouse, not the mat)", "evidence": "simulated tests; mouse behind the receiver, upstream registers usage 1 and writes on usage 2" },
     "046d:c547": { "implementation": null, "status": "not-implemented", "functions": null, "evidence": "shared receiver; module:logitech-hidpp20 accepts only the G502 X PLUS behind it, not the G915" }
   },
   "families": {
