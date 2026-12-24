@@ -26,6 +26,9 @@ export struct FanRow {
     busy: bool,
     choice: int,
     options: [string],
+    // Names to pick, and the one that fits the header, or -1.
+    suggestions: [string],
+    fitting: int,
 }
 
 export global FanList {
@@ -33,13 +36,14 @@ export global FanList {
     // Fans that turn or have a name, and headers where nothing turns.
     in property <[FanRow]> moving;
     in property <[FanRow]> still;
-    in property <[string]> suggestions;
     // The choice all fans share, or -1.
     in property <int> common: -1;
     in property <bool> show-common;
     in property <bool> idle;
     in property <string> progress;
     in property <bool> naming;
+    // Only this fan is being renamed.
+    in property <string> single;
     // First naming: every turning fan needs an answer.
     in property <bool> must-answer;
     in property <int> answered;
@@ -80,6 +84,8 @@ component SyncTabs inherits Rectangle {
 
 component NamingRow inherits Rectangle {
     in property <FanRow> data;
+    // A suggested name says what it is; typed text needs the switch.
+    property <bool> typing;
     clip: true;
     VerticalLayout {
         Rectangle {
@@ -124,7 +130,7 @@ component NamingRow inherits Rectangle {
             HorizontalLayout {
                 alignment: start;
                 spacing: 6px;
-                for name in FanList.suggestions: Button { small: true; text: name; clicked => { FanList.suggest(root.data.id, name); } }
+                for name[i] in root.data.suggestions: Button { small: true; variant: i == root.data.fitting ? ButtonVariant.primary : ButtonVariant.outline; text: name; clicked => { FanList.suggest(root.data.id, name); } }
             }
             HorizontalLayout {
                 spacing: 8px;
@@ -132,10 +138,10 @@ component NamingRow inherits Rectangle {
                     label: Tr.t("cooling.sourcesSection.name");
                     placeholder: Tr.t("cooling.sourcesSection.name");
                     source: root.data.name;
-                    edited(text) => { FanList.typed(root.data.id, text); }
+                    edited(text) => { root.typing = text != ""; FanList.typed(root.data.id, text); }
                     accepted => { FanList.next(root.data.id); }
                 }
-                SyncTabs {
+                if root.typing || root.data.name != "": SyncTabs {
                     options: [Tr.t("cooling.role.fan"), Tr.t("cooling.role.pump")];
                     source: root.data.pump ? 1 : 0;
                     edited(i) => { FanList.set-pump(root.data.id, i == 1); }

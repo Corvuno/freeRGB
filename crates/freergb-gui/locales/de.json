@@ -313,7 +313,7 @@
   "cooling.fanOverview.fans": "Lüfter",
   "cooling.fanOverview.fanControlIsLockedUntilYouAccept": "Die Lüftersteuerung ist gesperrt, bis du den Sicherheitshinweis akzeptierst. freeRGB zeigt nur Messwerte an.",
   "cooling.fanOverview.openSetup": "Einrichtung öffnen",
-  "cooling.fanOverview.applyingYourFanSettingsConfirmTheWindows": "Lüftereinstellungen werden angewendet — bestätige die Windows-Abfrage.",
+  "cooling.fanOverview.applyingYourFanSettingsConfirmTheWindows": "Lüftereinstellungen werden angewendet. Bestätige die Windows-Abfrage.",
   "cooling.board.notSetUp": "Mainboard-Lüfter und Sensoren sind noch nicht eingerichtet.",
   "cooling.board.settingUp": "Wird eingerichtet …",
   "cooling.board.waiting": "Mainboard-Lüfter erscheinen etwa 90 Sekunden nach dem Start von Windows.",

@@ -36,6 +36,24 @@ pub struct Change {
     test: Option<(String, u64)>,
     /// A reply is on its way.
     calling: bool,
+    /// Tests of this change, including the running one.
+    tests: usize,
+    /// "Front (2 / 3)" while tests run.
+    progress: String,
+}
+
+impl Change {
+    /// What the user has asked for, shown until the service has answered.
+    fn preview(&self, fan: &Fan) -> Run {
+        if fan.pump || !self.ids.contains(&fan.id) {
+            return fan.run.clone();
+        }
+        match &self.want {
+            Want::Board => Run::Board,
+            Want::Full => Run::Fixed(100.0),
+            Want::Curve(curve, _) => Run::Curve(curve.clone(), String::new()),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -54,6 +72,8 @@ pub struct Simple {
     draft: Option<(String, String)>,
     /// Whether the names are being edited; unknown until the fans are.
     naming: Option<bool>,
+    /// The only fan being renamed.
+    single: Option<String>,
     /// No fan had a name, so every one needs an answer.
     first: bool,
     after: Option<After>,
@@ -138,9 +158,29 @@ fn options(fan: &Fan, curves: &[(String, FanCurve)]) -> (Vec<String>, i32) {
     (texts.collect(), now.map_or(-1, |i| i as i32))
 }
 
+/// Names to pick with one click.
+struct Names {
+    all: Vec<String>,
+    /// Names in use, in lower case, with their fan.
+    given: Vec<(String, String)>,
+}
+
+impl Names {
+    /// A name that another fan has gets its number before the click, not after.
+    fn offer(&self, fan: &Fan) -> Vec<String> {
+        let taken = |name: &str| {
+            let mut given = self.given.iter();
+            given.any(|(id, other)| *id != fan.id && other == name)
+        };
+        let names = self.all.iter();
+        names.map(|name| named::unique(name, taken)).collect()
+    }
+}
+
 fn row(
     fan: &Fan,
     state: &State,
+    names: &Names,
     curves: &[(String, FanCurve)],
     idle: bool,
     old: Option<FanRow>,
@@ -167,7 +207,13 @@ fn row(
         reason: fan.fault.as_str().into(),
         busy: !idle || !fan.writable,
         choice,
-        options: keep_list(old.map(|row| row.options), texts),
+        options: keep_list(old.as_ref().map(|row| row.options.clone()), texts),
+        suggestions: keep_list(old.map(|row| row.suggestions), names.offer(fan)),
+        fitting: if fan.name.is_none() {
+            named::fitting(&fan.label, &t("cooling.role.pump")).map_or(-1, |i| i as i32)
+        } else {
+            -1
+        },
     }
 }
 
@@ -212,18 +258,36 @@ pub fn show(ctx: &Ctx, state: &mut State) {
 
     let applying = ctx.slice("cooling_background")["apply"]["state"] == "applying";
     let idle = connected(ctx) && state.simple.change.is_none() && !applying;
-    let testing = state
-        .simple
-        .change
-        .as_ref()
-        .is_some_and(|c| c.test.is_some());
+    let progress = state.simple.change.as_ref().map_or("", |c| &c.progress);
+    let given = fans.iter().filter_map(|fan| {
+        let name = fan.name.as_ref()?.to_lowercase();
+        Some((fan.id.clone(), name))
+    });
+    let names = Names {
+        // `named::fitting` counts on this order.
+        all: vec![
+            "CPU".into(),
+            t("cooling.simple.front"),
+            t("cooling.simple.back"),
+            t("cooling.simple.top"),
+            t("cooling.role.pump"),
+        ],
+        given: given.collect(),
+    };
     let rows = |fans: Vec<&Fan>, old: &slint::ModelRc<FanRow>| -> Vec<FanRow> {
         fans.into_iter()
             .enumerate()
-            .map(|(i, fan)| row(fan, state, &curves, idle, old.row_data(i)))
+            .map(|(i, fan)| row(fan, state, &names, &curves, idle, old.row_data(i)))
             .collect()
     };
-    let listed: Vec<&Fan> = fans.iter().filter(|fan| fan.listed()).collect();
+    // The facts decide which fans are listed, the wish what they show.
+    let mut wished: Vec<Fan> = fans.iter().filter(|f| f.listed()).cloned().collect();
+    if let Some(change) = &state.simple.change {
+        for fan in &mut wished {
+            fan.run = change.preview(fan);
+        }
+    }
+    let listed: Vec<&Fan> = wished.iter().collect();
     let steerable: Vec<_> = listed.iter().filter(|fan| !fan.pump).collect();
     let mut common = steerable
         .iter()
@@ -249,8 +313,8 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     g.set_kernel(ctx.slice("hwmon")["started"] == true);
     g.set_naming(state.simple.naming == Some(true));
     g.set_progress(
-        if testing {
-            t("cooling.simple.testing")
+        if !progress.is_empty() {
+            format!("{progress}: {}", t("cooling.simple.testing"))
         } else if applying || state.simple.change.is_some() {
             t("cooling.fanOverview.applyingYourFanSettingsConfirmTheWindows")
         } else {
@@ -266,18 +330,13 @@ pub fn show(ctx: &Ctx, state: &mut State) {
         .collect();
     ui.global::<Access>().set_fans(closed.join(", ").into());
 
-    let names = vec![
-        "CPU".into(),
-        t("cooling.simple.front"),
-        t("cooling.simple.back"),
-        t("cooling.simple.top"),
-        t("cooling.role.pump"),
-    ];
-    let old = g.get_suggestions();
-    let names = keep_list(Some(old.clone()), names);
-    if names != old {
-        g.set_suggestions(names);
-    }
+    let single = state.simple.single.as_ref();
+    let single = single.and_then(|id| fans.iter().find(|fan| fan.id == *id));
+    g.set_single(single.map_or("", |fan| fan.title()).into());
+    let (moving, still) = match single {
+        Some(fan) => (vec![fan], Vec::new()),
+        None => (moving, still),
+    };
     let old = g.get_rows();
     set_model(&old, rows(listed, &old), |m| g.set_rows(m));
     let old = g.get_moving();
@@ -322,6 +381,23 @@ fn open_next(ctx: &Ctx, state: &mut State) {
     let (moving, _) = moving(state, &fans);
     let next = moving.iter().find(|fan| unanswered(state, fan));
     state.simple.open = next.map(|fan| fan.id.clone());
+}
+
+fn close_names(state: &mut State) {
+    state.simple.naming = Some(false);
+    state.simple.first = false;
+    state.simple.open = None;
+    state.simple.single = None;
+}
+
+/// Goes on after one fan has its answer: to the next one, or back to the list
+/// if only this one was to be renamed.
+fn answered(ctx: &Ctx, state: &mut State) {
+    if state.simple.single.is_some() {
+        close_names(state);
+    } else {
+        open_next(ctx, state);
+    }
 }
 
 /// The switch in the row, or what the header's own name suggests.
@@ -440,6 +516,8 @@ pub fn choose(ctx: &Ctx, state: &mut State, shared: &Shared, ids: Vec<String>, w
             stopped: BTreeSet::new(),
             test: None,
             calling: false,
+            tests: 0,
+            progress: String::new(),
         });
         advance(ctx, state, shared);
     }
@@ -518,13 +596,17 @@ fn step(ctx: &Ctx, state: &State, shared: &Shared, mut change: Change) -> Option
     let cpu = processor(ctx, false);
     if let Want::Curve(..) = change.want {
         let support = ctx.slice("cooling_support");
-        let untested = fans.iter().find(|fan| {
+        let untested = |fan: &&&Fan| {
             !fan.pump
                 && fan.needs_test
                 // This also covers a poll older than the finished test.
                 && support["channels"][&fan.native]["test"] != "passed"
-        });
-        if let Some(fan) = untested {
+        };
+        let left = fans.iter().filter(untested).count();
+        if let Some(fan) = fans.iter().find(untested) {
+            change.tests = change.tests.max(left);
+            let number = change.tests + 1 - left;
+            change.progress = format!("{} ({number} / {})", fan.title(), change.tests);
             let (Some(cpu), Some((_, rpm))) = (&cpu, &fan.tach) else {
                 no_temperature(ctx);
                 return None;
@@ -552,6 +634,7 @@ fn step(ctx: &Ctx, state: &State, shared: &Shared, mut change: Change) -> Option
             return Some(change);
         }
     }
+    change.progress.clear();
     if fans.is_empty() {
         return None;
     }
@@ -565,16 +648,40 @@ fn step(ctx: &Ctx, state: &State, shared: &Shared, mut change: Change) -> Option
         return None;
     };
     // Nothing to ask Windows for.
-    if set["channels"] != background["saved"]["channels"] {
-        let shared = shared.clone();
-        ctx.call("cooling.background.apply", set, move |ctx, reply| {
-            if let Err(error) = reply {
-                ctx.fail(&error);
-                shared.borrow_mut().simple.leaving.clear();
-            }
-        });
+    if set["channels"] == background["saved"]["channels"] {
+        return None;
     }
-    None
+    let shared = shared.clone();
+    ctx.call("cooling.background.apply", set, move |ctx, reply| {
+        if let Err(error) = reply {
+            ctx.fail(&error);
+            let mut s = shared.borrow_mut();
+            s.simple.leaving.clear();
+            s.simple.change = None;
+            show(ctx, &mut s);
+        } else {
+            await_service(ctx, &shared);
+        }
+    });
+    change.calling = true;
+    Some(change)
+}
+
+/// Keeps the wish on screen until Windows has answered. Asks by itself, as the
+/// polled state may miss a quick answer.
+fn await_service(ctx: &Ctx, shared: &Shared) {
+    let shared = shared.clone();
+    ctx.call("cooling.background.get", Value::Null, move |ctx, reply| {
+        if reply.is_ok_and(|view| view["apply"]["state"] == "applying") {
+            let c = ctx.clone();
+            let wait = std::time::Duration::from_millis(500);
+            slint::Timer::single_shot(wait, move || await_service(&c, &shared));
+            return;
+        }
+        let mut s = shared.borrow_mut();
+        s.simple.change = None;
+        show(ctx, &mut s);
+    });
 }
 
 /// Follows the daemon after a new state: goes on with a change, drops names
@@ -717,15 +824,19 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     g.on_next(move |_| {
         let mut state = s.borrow_mut();
         keep_draft(&c, &mut state, &s);
-        open_next(&c, &mut state);
+        answered(&c, &mut state);
         show(&c, &mut state);
     });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_suggest(move |id, name| {
         let mut state = s.borrow_mut();
         state.simple.draft = None;
-        give_name(&c, &mut state, &s, &id, &name, sounds_like_pump(&name));
-        open_next(&c, &mut state);
+        // A header the board calls a pump stays one, unless the user said no.
+        let fan = find(&c, &state, &id);
+        let pump = sounds_like_pump(&name)
+            || fan.is_some_and(|fan| sounds_like_pump(&fan.label) && is_pump(&state, &fan));
+        give_name(&c, &mut state, &s, &id, &name, pump);
+        answered(&c, &mut state);
         show(&c, &mut state);
     });
     let (c, s) = (ctx.clone(), shared.clone());
@@ -753,7 +864,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         } else if fan.name.is_some() {
             rename(&c, &mut state, &s, &fan, None, false);
         }
-        open_next(&c, &mut state);
+        answered(&c, &mut state);
         show(&c, &mut state);
     });
     let (c, s) = (ctx.clone(), shared.clone());
@@ -813,6 +924,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         let mut state = s.borrow_mut();
         state.simple.naming = Some(true);
         state.simple.first = false;
+        state.simple.single = find(&c, &state, &id).map(|fan| fan.id);
         state.simple.open = Some(id.into());
         show(&c, &mut state);
     });
@@ -820,9 +932,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     g.on_done(move || {
         let mut state = s.borrow_mut();
         keep_draft(&c, &mut state, &s);
-        state.simple.naming = Some(false);
-        state.simple.first = false;
-        state.simple.open = None;
+        close_names(&mut state);
         show(&c, &mut state);
     });
     let (c, s) = (ctx.clone(), shared.clone());

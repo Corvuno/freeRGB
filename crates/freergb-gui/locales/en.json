@@ -313,7 +313,7 @@
   "cooling.fanOverview.fans": "Fans",
   "cooling.fanOverview.fanControlIsLockedUntilYouAccept": "Fan control is locked until you accept the safety notice. freeRGB only shows the readings.",
   "cooling.fanOverview.openSetup": "Open setup",
-  "cooling.fanOverview.applyingYourFanSettingsConfirmTheWindows": "Applying your fan settings — confirm the Windows prompt.",
+  "cooling.fanOverview.applyingYourFanSettingsConfirmTheWindows": "Applying your fan settings. Confirm the Windows prompt.",
   "cooling.board.notSetUp": "Motherboard fans and sensors are not set up.",
   "cooling.board.settingUp": "Setting up…",
   "cooling.board.waiting": "Motherboard fans appear about 90 seconds after Windows starts.",

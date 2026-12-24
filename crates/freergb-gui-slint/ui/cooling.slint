@@ -482,7 +482,9 @@ export component SafetyDialog inherits Modal {
         vertical-stretch: 1;
         preferred-height: 560px;
         min-height: 120px;
-        Scroll {
+        notice := Scroll {
+            y: 0px;
+            height: parent.height - 44px;
             pad: 0px;
             Txt { text: Tr.t("onboarding.safety.intro"); wrap: word-wrap; }
             Muted { text: Tr.t("onboarding.safety.langNote"); wrap: word-wrap; }
@@ -499,6 +501,14 @@ export component SafetyDialog inherits Modal {
                 source: Cooling.notice-checked[i];
                 edited(v) => { Cooling.notice-check(i, v); }
             }
+        }
+        // The boxes to tick are at the end, out of sight.
+        if notice.more: Button {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height;
+            icon: Icons.arrow-down;
+            text: Tr.t("onboarding.continue");
+            clicked => { notice.page-down(); }
         }
     }
     if !Cooling.notice-sure: Muted { text: Tr.t("onboarding.safety.without"); wrap: word-wrap; vertical-stretch: 0; }
@@ -522,7 +532,7 @@ export component SafetyDialog inherits Modal {
 export component CoolingPage inherits Rectangle {
     VerticalLayout {
         PageHeader {
-            title: Cooling.tab == 2 ? Cooling.fan-name : Cooling.tab == 1 ? Tr.t("cooling.tab.expert") : FanList.naming ? Tr.t("cooling.simple.title") : Tr.t("nav.cooling");
+            title: Cooling.tab == 2 ? Cooling.fan-name : Cooling.tab == 1 ? Tr.t("cooling.tab.expert") : FanList.naming ? (FanList.single != "" ? FanList.single : Tr.t("cooling.simple.title")) : Tr.t("nav.cooling");
             if Cooling.tab == 0 && FanList.naming && FanList.any: VerticalLayout {
                 alignment: center;
                 Button { variant: primary; enabled: FanList.ready || !FanList.must-answer; text: Tr.t("common.done"); clicked => { FanList.done(); } }

@@ -418,6 +418,16 @@ pub fn unique(wish: &str, taken: impl Fn(&str) -> bool) -> String {
     name
 }
 
+/// Which suggested name fits what the board calls a header: the first one is
+/// the processor, the fifth the pump.
+pub fn fitting(label: &str, pump: &str) -> Option<usize> {
+    if sounds_like_pump(label, pump) {
+        Some(4)
+    } else {
+        label.to_lowercase().contains("cpu").then_some(0)
+    }
+}
+
 /// Whether a name can only mean a pump.
 pub fn sounds_like_pump(name: &str, pump: &str) -> bool {
     let name = name.to_lowercase();
@@ -539,6 +549,13 @@ mod tests {
                 support: &self.support,
             })
         }
+    }
+
+    #[test]
+    fn a_clear_header_name_points_to_a_suggestion() {
+        assert_eq!(fitting("CPU Fan", "Pumpe"), Some(0));
+        assert_eq!(fitting("CPU Pump", "Pumpe"), Some(4));
+        assert_eq!(fitting("Chassis Fan #1", "Pumpe"), None);
     }
 
     #[test]

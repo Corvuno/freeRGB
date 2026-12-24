@@ -730,6 +730,11 @@ export component Scroll inherits Rectangle {
     in property <length> pad: 28px;
     in property <length> pad-top: 4px;
     in property <length> pad-end: pad;
+    // There is more below what can be seen.
+    out property <bool> more: flick.content-height + flick.content-y > flick.height + 8px;
+    public function page-down() {
+        flick.content-y = max(flick.content-y - flick.height * 0.85, flick.height - flick.content-height);
+    }
     vertical-stretch: 1;
     flick := Flickable {
         // The mouse has the wheel and the bar. If a mouse drag scrolled too, the
