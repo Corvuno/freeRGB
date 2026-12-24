@@ -14,7 +14,7 @@ use freergb_module_api::{
     Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
     Restore, Zone, MODULE_API,
 };
-use link::{Answer, Events, Link, Patience, FRAME, PROBE, SETUP, WIRED_INDEX};
+use link::{Answer, Events, Link, Patience, CHECK, FRAME, PROBE, SETUP, WIRED_INDEX};
 
 pub const MODULE_ID: &str = "logitech-hidpp20";
 const TICK_MS: u64 = 1000;
@@ -26,11 +26,17 @@ const ROOT: u8 = 0;
 const FEATURE_NAME: u16 = 0x0005;
 const FEATURE_WIRELESS_STATUS: u16 = 0x1D4B;
 const FEATURE_RGB_EFFECTS: u16 = 0x8071;
+const FEATURE_PROFILES: u16 = 0x8100;
 const FEATURE_PER_LED: u16 = 0x8081;
 
-/// Frames between two attempts to end another program's effect. Our colours are
+/// Frames between two attempts to undo another program's take-over. Our colours are
 /// repeated at once; this only keeps two programs from answering each other.
 const EFFECT_PAUSE: u32 = 10;
+/// Lighting control: software (3) with the effect engine suspended (bit 0), and
+/// the flags of a mouse in use. Read with `GetSWControl`, as Solaar does.
+const SOFTWARE_MODE: u8 = 3;
+const EFFECTS_HELD: u8 = 1;
+const IN_USE: u8 = 5;
 
 /// `g502x_led_names` and `g502x_map`: LED name and place on a 7 x 3 grid.
 const LEDS: [(&str, u16, u16); 8] = [
@@ -62,9 +68,11 @@ struct Mouse {
     claimed: bool,
     /// Another program also sets this mouse's lighting.
     shared: bool,
-    /// Its effect has to be ended before our colours can show.
-    effect_set: bool,
+    /// It took the lighting; our colours may be written but not visible.
+    taken: bool,
     effect_pause: u32,
+    /// The mouse reports who holds its lighting in the form we expect.
+    readable: bool,
     power: Power,
     wanted: Option<Vec<Rgb>>,
     sent: Option<Vec<Rgb>>,
@@ -178,9 +186,12 @@ impl Mouse {
             ));
         }
         let wireless_status = index(h, FEATURE_WIRELESS_STATUS)?;
+        // Never written to; only shows when another program switches profiles.
+        let profiles = index(h, FEATURE_PROFILES)?;
         link.rgb = rgb;
         link.per_led = per_led;
         link.wireless_status = wireless_status;
+        link.profiles = profiles;
 
         // Bitmap of LED numbers; the G502 X has all of them on page 0.
         let bitmap = link
@@ -228,8 +239,9 @@ impl Mouse {
             sleep_ticks,
             claimed: false,
             shared: false,
-            effect_set: false,
+            taken: false,
             effect_pause: 0,
+            readable: false,
             power: Power::Active,
             wanted: None,
             sent: None,
@@ -276,6 +288,44 @@ impl Mouse {
         Ok(true)
     }
 
+    /// `GetSWControl`: mode and flags, `None` when silent.
+    fn control(&mut self, h: &mut dyn Hid) -> Result<Option<[u8; 2]>, ModuleError> {
+        let feature = self.link.rgb;
+        Ok(
+            match self.link.request(h, feature, 0x50, &[0, 0, 0], CHECK)? {
+                Answer::Data(d) => Some([d[1], d[2]]),
+                Answer::Refused(_) => Some([0, 0]),
+                Answer::Silent => None,
+            },
+        )
+    }
+
+    /// Notices lighting that was lost without an event: another program took or
+    /// released it, or the mouse slept and restarted. Clears `claimed` then.
+    fn check(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        if !self.claimed {
+            return Ok(());
+        }
+        let Some([mode, flags]) = self.control(h)? else {
+            self.claimed = false;
+            self.power = Power::Active;
+            return Ok(());
+        };
+        if !self.readable {
+            return Ok(());
+        }
+        if mode != SOFTWARE_MODE || flags & EFFECTS_HELD == 0 {
+            self.claimed = false;
+            self.power = Power::Active;
+        } else if self.power != Power::Active && flags == IN_USE {
+            // Another program saw the mouse wake up before we did.
+            self.power = Power::Active;
+            self.sent = None;
+            self.claimed = self.rgb(h, 0x80, &[1, 1], FRAME)?;
+        }
+        Ok(())
+    }
+
     /// Ends the running effect, so that the colours of single LEDs show.
     fn show_leds(&mut self, h: &mut dyn Hid) -> Result<bool, ModuleError> {
         self.rgb(h, 0x10, &[0xFF, self.effects], FRAME)
@@ -313,20 +363,28 @@ impl Mouse {
         if self.power == Power::Sleeping {
             return Ok(());
         }
-        if self.claimed {
-            if self.effect_set && self.effect_pause == 0 {
-                self.effect_set = false;
-                self.effect_pause = EFFECT_PAUSE;
+        if self.claimed && self.taken && self.effect_pause == 0 {
+            self.taken = false;
+            self.effect_pause = EFFECT_PAUSE;
+            self.sent = None;
+            self.check(h)?;
+            if self.claimed {
                 self.show_leds(h)?;
             }
+        }
+        if self.claimed {
             self.claimed = self.write_colors(h, &colors)?;
             return Ok(());
         }
-        self.claimed =
-            self.claim(h)? && self.write_colors(h, &colors)? && self.software_control(h, 3, 5)?;
+        self.claimed = self.claim(h)?
+            && self.write_colors(h, &colors)?
+            && self.software_control(h, SOFTWARE_MODE, IN_USE)?;
         if self.claimed {
             self.power = Power::Active;
-            self.effect_set = false;
+            self.taken = false;
+            self.readable = self
+                .control(h)?
+                .is_some_and(|[mode, flags]| mode == SOFTWARE_MODE && flags & EFFECTS_HELD != 0);
         }
         Ok(())
     }
@@ -349,7 +407,8 @@ impl Mouse {
             self.shared = true;
             self.sent = None;
         }
-        self.effect_set |= events.effect_set;
+        self.shared |= events.taken;
+        self.taken |= events.taken;
         match events.activity {
             Some(false) if self.claimed && self.power == Power::Active => {
                 if let Some(ticks) = self.sleep_ticks {
@@ -362,7 +421,7 @@ impl Mouse {
                 self.power = Power::Active;
                 self.sent = None;
                 let awake = (!was_dark || self.rgb(h, 0x80, &[1, 1], FRAME)?)
-                    && self.software_control(h, 3, 5)?;
+                    && self.software_control(h, SOFTWARE_MODE, IN_USE)?;
                 self.claimed &= awake;
             }
             _ => {}
@@ -383,6 +442,13 @@ impl Mouse {
             Power::Idle(n) => self.power = Power::Idle(n - 1),
             Power::Active | Power::Sleeping => {}
         }
+        let held = self.claimed;
+        self.check(h)?;
+        if held && !self.claimed {
+            // Taken back at once when another program let go; a mouse that is
+            // silent is asked again at the next tick.
+            return self.regain(h);
+        }
         if self.claimed {
             if self.shared && self.power == Power::Active {
                 // Also covers changes of the other program that we did not see.
@@ -392,7 +458,11 @@ impl Mouse {
             }
             return Ok(());
         }
-        // Asleep or out of range: one question, and only an answer gets a repaint.
+        self.regain(h)
+    }
+
+    /// Asleep or out of range: one question, and only an answer gets a repaint.
+    fn regain(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
         match feature(&mut self.link, h, FEATURE_RGB_EFFECTS, PROBE)? {
             Some(_) => self.paint(h),
             None => Ok(()),

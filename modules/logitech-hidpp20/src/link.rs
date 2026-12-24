@@ -25,6 +25,11 @@ pub const PROBE: Patience = Patience {
     attempts: 1,
     slices: 10,
 };
+/// Once a second; a single lost packet must not look like a sleeping mouse.
+pub const CHECK: Patience = Patience {
+    attempts: 2,
+    slices: 8,
+};
 pub const SETUP: Patience = Patience {
     attempts: 3,
     slices: 20,
@@ -61,8 +66,9 @@ pub struct Events {
     pub reconnected: bool,
     /// Another program, such as G HUB, may have painted over our colours.
     pub overpainted: bool,
-    /// It has set an effect, which can hide the colours of single LEDs.
-    pub effect_set: bool,
+    /// It has set an effect, taken the lighting or switched the profile. Any of
+    /// these can hide the colours of single LEDs.
+    pub taken: bool,
 }
 
 #[derive(Default, Debug)]
@@ -71,7 +77,10 @@ pub struct Link {
     pub rgb: u8,
     pub per_led: u8,
     pub wireless_status: u8,
+    pub profiles: u8,
     pub events: Events,
+    /// Our own requests whose answer may still arrive late.
+    pub late: u32,
 }
 
 enum Report {
@@ -111,7 +120,9 @@ impl Link {
         }
         let function = r[3] & 0xF0;
         match r[3] & 0x0F {
-            SOFTWARE_ID => {}
+            // Another program may use our id as well; only an answer that we
+            // still expect is certainly ours.
+            SOFTWARE_ID if self.late > 0 => self.late -= 1,
             // Events carry software id 0.
             0 if self.rgb != 0 && r[2] == self.rgb && function == 0x10 => {
                 self.events.activity = Some(r[4] != 0);
@@ -123,11 +134,17 @@ impl Link {
             // The mouse's answers to other programs reach us too. Power commands
             // are left out: taking over on those would keep the mouse awake.
             _ if self.rgb != 0 && r[2] == self.rgb => {
-                self.events.effect_set |= function == 0x10;
-                self.events.overpainted |= matches!(function, 0x10 | 0x50);
+                // Asking who holds the lighting (0x50 with 0) changes nothing.
+                let taken = function == 0x10 || (function == 0x50 && r[4] != 0);
+                self.events.taken |= taken;
+                self.events.overpainted |= taken;
             }
             _ if self.per_led != 0 && r[2] == self.per_led => {
                 self.events.overpainted |= function != 0;
+            }
+            // Set mode and set profile; the mouse then loads other lighting.
+            _ if self.profiles != 0 && r[2] == self.profiles => {
+                self.events.taken |= matches!(function, 0x10 | 0x30);
             }
             _ => {}
         }
@@ -185,6 +202,7 @@ impl Link {
             }
             if last == Answer::Silent {
                 lost += 1;
+                self.late = (self.late + 1).min(8);
             }
         }
         Ok(last)

@@ -2,7 +2,7 @@
 [package]
 name = "freergb-module-logitech-hidpp20"
 description = "freeRGB Logitech HID++ 2.0 per-LED lighting module, ported from OpenRGB"
-version = "0.1.2"
+version = "0.1.3"
 edition.workspace = true
 license = "GPL-2.0-or-later"
 rust-version.workspace = true

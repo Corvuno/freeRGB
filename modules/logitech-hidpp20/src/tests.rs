@@ -29,6 +29,9 @@ struct Fake {
     shown: [Rgb; 8],
     calls: usize,
     waited: u64,
+    /// Lighting control as the mouse holds it: mode and flags.
+    control: [u8; 2],
+    readable: bool,
 }
 
 impl Fake {
@@ -46,6 +49,8 @@ impl Fake {
             shown: [Rgb::default(); 8],
             calls: 0,
             waited: 0,
+            control: [0, 0],
+            readable: true,
         }
     }
     fn event(&mut self, feature: u8, function: u8, data: &[u8]) {
@@ -106,10 +111,22 @@ impl Fake {
                 assert_eq!(d[12], 0, "effects are never stored in the mouse");
                 vec![]
             }
-            (RGB_EFFECTS, 0x50 | 0x80) => vec![],
+            (RGB_EFFECTS, 0x50) if d[0] == 0 && !self.readable => return Err(0x07),
+            (RGB_EFFECTS, 0x50) => {
+                if d[0] == 1 {
+                    self.control = [d[1], d[2]];
+                }
+                vec![d[0], self.control[0], self.control[1]]
+            }
+            (RGB_EFFECTS, 0x80) => vec![],
             (PROFILES, _) => panic!("DPI and buttons belong to the mouse or G HUB"),
             _ => return Err(0x07),
         })
+    }
+    /// `SetSWControl` requests, without the ones that only read.
+    fn takeovers(&self) -> usize {
+        let set = |d: &&[u8]| d[0] == 1;
+        self.took(RGB_EFFECTS, 0x50).into_iter().filter(set).count()
     }
     fn took(&self, feature: u8, function: u8) -> Vec<&[u8]> {
         self.seen
@@ -253,7 +270,7 @@ fn first_frame_takes_over_in_the_recorded_order() {
     m.frame(&[RED; 8], &mut h).unwrap();
     assert_eq!(h.shown, [RED; 8]);
     let steps: Vec<(u8, u8, &[u8])> = h.seen.iter().map(|s| (s[0], s[1], &s[2..])).collect();
-    let expect: [(u8, u8, &[u8]); 10] = [
+    let expect: [(u8, u8, &[u8]); 11] = [
         (RGB_EFFECTS, 0x50, &[1, 3, 6]),
         (RGB_EFFECTS, 0x80, &[1, 1]),
         (RGB_EFFECTS, 0x10, &[0xFF, 2, 0, 0, 0, 0, 0, 0, 0x20, 0x64]),
@@ -272,6 +289,7 @@ fn first_frame_takes_over_in_the_recorded_order() {
         (PER_LED, 0x70, &[]),
         (PER_LED, 0x70, &[]),
         (RGB_EFFECTS, 0x50, &[1, 3, 5]),
+        (RGB_EFFECTS, 0x50, &[0, 0, 0]),
     ];
     assert_eq!(steps.len(), expect.len());
     for (step, want) in steps.iter().zip(expect) {
@@ -315,7 +333,7 @@ fn a_mouse_that_vanishes_is_taken_over_again_when_it_returns() {
     h.seen.clear();
     m.tick(&mut h).unwrap();
     assert_eq!(h.shown, [BLUE; 8]);
-    assert_eq!(h.took(RGB_EFFECTS, 0x50).len(), 2, "software control again");
+    assert_eq!(h.takeovers(), 2, "software control again");
 }
 
 #[test]
@@ -383,10 +401,10 @@ fn colours_painted_over_by_another_program_return_with_the_next_frame() {
         h.shown = [BLUE; 8];
         h.seen.clear();
         h.event(PER_LED, 0x7A, &[]);
-        h.event(RGB_EFFECTS, 0x5A, &[]);
+        h.event(RGB_EFFECTS, 0x5A, &[1, 3, 5]);
         m.frame(&[RED; 8], &mut h).unwrap();
         assert_eq!(h.shown, [RED; 8]);
-        assert!(h.took(RGB_EFFECTS, 0x50).is_empty(), "no new take-over");
+        assert_eq!(h.takeovers(), 0, "no new take-over");
     }
 }
 
@@ -413,10 +431,10 @@ fn reading_and_dpi_by_another_program_cause_no_traffic() {
     h.seen.clear();
     h.event(RGB_EFFECTS, 0x0A, &[0]);
     h.event(RGB_EFFECTS, 0x8A, &[1, 3]);
-    h.event(PROFILES, 0x1A, &[2]);
+    h.event(RGB_EFFECTS, 0x5A, &[0, 3, 5]);
+    h.event(PROFILES, 0x2A, &[2]);
     for _ in 0..6 {
         m.frame(&[RED; 8], &mut h).unwrap();
-        m.tick(&mut h).unwrap();
     }
     assert!(h.seen.is_empty());
 }
@@ -442,4 +460,80 @@ fn a_refused_frame_does_not_lose_the_mouse() {
     m.frame(&[BLUE; 8], &mut h).unwrap();
     assert_eq!(h.shown, [BLUE; 8]);
     assert!(h.took(RGB_EFFECTS, 0x50).is_empty());
+}
+
+/// G HUB starts, stops or switches the profile: the mouse still accepts colours,
+/// but no longer shows them.
+#[test]
+fn lighting_that_was_taken_away_silently_is_taken_back_within_a_second() {
+    for control in [[0, 0], [3, 2], [1, 1]] {
+        let (mut m, mut h) = ready();
+        m.frame(&[RED; 8], &mut h).unwrap();
+        h.seen.clear();
+        h.control = control;
+        m.tick(&mut h).unwrap();
+        assert_eq!(h.control, [3, 5], "{control:?}");
+        assert_eq!(h.took(PER_LED, 0x70).len(), 1);
+        within_limits(&mut h, 2_000);
+    }
+}
+
+#[test]
+fn a_seen_take_over_or_profile_switch_is_answered_with_the_next_frame() {
+    for (feature, function, data) in [(RGB_EFFECTS, 0x5A, [1, 0, 0]), (PROFILES, 0x1A, [2, 0, 0])] {
+        let (mut m, mut h) = ready();
+        m.frame(&[RED; 8], &mut h).unwrap();
+        h.control = [0, 0];
+        h.event(feature, function, &data);
+        m.frame(&[RED; 8], &mut h).unwrap();
+        assert_eq!(h.control, [3, 5]);
+    }
+}
+
+#[test]
+fn a_program_with_our_software_id_is_noticed_too() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.shown = [BLUE; 8];
+    h.event(PER_LED, 0x77, &[]);
+    m.frame(&[RED; 8], &mut h).unwrap();
+    assert_eq!(h.shown, [RED; 8]);
+}
+
+#[test]
+fn a_mouse_that_does_not_tell_who_holds_the_lighting_is_not_taken_over_every_second() {
+    let (mut m, mut h) = ready();
+    h.readable = false;
+    m.frame(&[RED; 8], &mut h).unwrap();
+    h.seen.clear();
+    for _ in 0..5 {
+        m.tick(&mut h).unwrap();
+    }
+    assert_eq!(h.takeovers(), 0);
+}
+
+#[test]
+fn a_dark_mouse_lights_up_again_without_the_activity_event() {
+    // Either another program woke it, or it slept so deeply that it restarted.
+    for deep in [false, true] {
+        let (mut m, mut h) = ready();
+        m.frame(&[RED; 8], &mut h).unwrap();
+        h.event(RGB_EFFECTS, 0x10, &[0]);
+        for _ in 0..6 {
+            m.tick(&mut h).unwrap();
+        }
+        m.frame(&[BLUE; 8], &mut h).unwrap();
+        assert_eq!(h.shown, [RED; 8], "dark");
+        if deep {
+            h.present = false;
+            m.tick(&mut h).unwrap();
+            h.present = true;
+            h.control = [0, 0];
+        } else {
+            h.control = [3, 5];
+        }
+        m.tick(&mut h).unwrap();
+        m.frame(&[BLUE; 8], &mut h).unwrap();
+        assert_eq!((h.shown, h.control), ([BLUE; 8], [3, 5]), "deep: {deep}");
+    }
 }
