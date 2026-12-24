@@ -39,6 +39,7 @@ dark-project
 das-keyboard
 dream-cheeky
 drgb
+ducky-keyboard
 evga-usb
 evision-keyboard
 fnatic-streak
@@ -56,6 +57,7 @@ hyperx-keyboard
 hyperx-microphone
 hyperx-microphone-v2
 hyperx-mouse
+hyperx-mousemat
 instant-mouse
 intel-arc-a770-le
 ionico
