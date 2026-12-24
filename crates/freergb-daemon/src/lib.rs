@@ -46,6 +46,7 @@ pub mod onboarding;
 pub mod openrgb;
 pub mod openrgb_server;
 pub mod profiles;
+pub mod ram;
 pub mod report;
 pub mod startup_guard;
 pub mod state;

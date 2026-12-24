@@ -235,6 +235,7 @@ pub struct Engine {
     pub modules: Option<Arc<freergb_modules::setup::Manager>>,
     pub openrgb: crate::openrgb::OpenRgb,
     pub network: crate::network::Network,
+    pub ram: crate::ram::Ram,
     pub openrgb_server: crate::openrgb_server::OpenRgbServer,
     light_test: Option<(std::collections::BTreeSet<String>, Instant)>,
     workers: Vec<Worker>,
@@ -511,6 +512,7 @@ impl Engine {
             mainboard_rgb: Default::default(),
             openrgb: Default::default(),
             network: Default::default(),
+            ram: Default::default(),
             openrgb_server: Default::default(),
             cooling_assignments: Default::default(),
             recorded_test_job: None,
@@ -578,7 +580,9 @@ impl Engine {
         if paused {
             let released = self.release_hardware()
                 + self.remove_devices(|id| {
-                    crate::openrgb::is_device(id) || crate::network::is_device(id)
+                    crate::openrgb::is_device(id)
+                        || crate::network::is_device(id)
+                        || crate::ram::is_device(id)
                 });
             let mut conflicts = self.conflicts.clone();
             if !conflicts.contains(&PAUSED_BY_USER) {
@@ -809,6 +813,10 @@ impl Engine {
             .as_ref()
             .and_then(|(_, at)| LIGHT_TEST.checked_sub(at.elapsed()))
             .map(|d| d.as_secs_f64())
+    }
+
+    pub fn device_ids(&self) -> Vec<DeviceId> {
+        self.workers.iter().map(|w| w.id.clone()).collect()
     }
 
     pub fn has_device(&self, id: &DeviceId) -> bool {

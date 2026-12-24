@@ -2,25 +2,26 @@
 [workspace]
 
 [package]
-name = "freergb-ram-check"
-description = "Looks for RAM lighting controllers (ENE) on AMD boards without changing any colour"
-version = "0.1.1"
+name = "freergb-ram-lights"
+description = "RAM lighting (ENE controllers) on AMD boards through PawnIO, with as little bus access as possible"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-2.0-or-later"
 rust-version = "1.80"
 publish = false
 
-[[bin]]
-name = "ram-check"
-path = "src/main.rs"
-
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
     "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
     "Win32_System_Registry",
+    "Win32_System_Services",
     "Win32_System_Threading",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
@@ -30,7 +31,7 @@ windows-sys = { version = "0.61", features = [
 strip = true
 
 [lints.rust]
-# deny, not forbid: windows.rs calls PawnIO and Win32.
+# deny, not forbid: src/windows calls PawnIO and Win32.
 unsafe_code = "deny"
 
 [lints.clippy]

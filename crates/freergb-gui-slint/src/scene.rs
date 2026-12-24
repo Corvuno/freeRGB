@@ -186,10 +186,12 @@ fn fans(count: usize) -> Drawing {
     }
 }
 
-fn memory() -> Drawing {
+fn memory(count: usize) -> Drawing {
     let mut bodies = Vec::new();
     let mut leds = Vec::new();
-    for stick in 0..2 {
+    // One device per stick, or OpenRGB's pairs.
+    let sticks = if count > 10 { 2 } else { 1 };
+    for stick in 0..sticks {
         let x = stick as f32 * 26.0;
         bodies.push((Part::Body, shape(x, 0.0, 18.0, 124.0, 4.0)));
         for i in 0..8 {
@@ -197,7 +199,7 @@ fn memory() -> Drawing {
         }
     }
     Drawing {
-        w: 44.0,
+        w: if sticks == 2 { 44.0 } else { 18.0 },
         h: 124.0,
         bodies,
         leds,
@@ -249,7 +251,7 @@ fn draw(kind: &str, leds: usize) -> Drawing {
         "Mouse" => mouse(),
         "FanHub" => fans((leds / 20).clamp(1, 4)),
         "Cooler" => fans(1),
-        "Memory" => memory(),
+        "Memory" => memory(leds),
         "Headset" => headset(),
         _ => strip(leds),
     };
@@ -820,6 +822,14 @@ mod tests {
         assert_eq!((a.real[0], c.real[0], c.real[11]), (1, 25, 36));
         // Turned clockwise, the first LED is at the right.
         assert_eq!(b.real[FAN_LEDS / 4], 13);
+    }
+
+    #[test]
+    fn a_single_ram_stick_is_drawn_as_one() {
+        let (one, two) = (draw("Memory", 8), draw("Memory", 16));
+        assert_eq!((one.bodies.len(), one.leds.len()), (1, 8));
+        assert_eq!((two.bodies.len(), two.leds.len()), (2, 16));
+        assert!(one.w < two.w);
     }
 
     #[test]
