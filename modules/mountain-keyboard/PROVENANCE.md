@@ -27,14 +27,23 @@ modes, the save command and the dial (upstream sets its colour only together wit
 save). Nothing is written to the keyboard's memory.
 
 Packets of a running effect follow each other after 1 ms instead of upstream's 5 ms, so
-that a frame of ten fits into 33 ms. This value is our own and needs a check on hardware.
+that a frame of ten fits into 33 ms. This value is our own.
 After a failed packet the module uses upstream's 5 ms, and colours that stay the same for
 half a second are sent once more at that pace.
+
+Added, not from upstream: the state question `11 00` once a second (byte 11 of the answer
+is the lighting mode, 6 for ours), and the use of the keyboard's answers. Both are
+documented for the Everest Max by everest-mac (`docs/PROTOCOL.md`) and everest-max-linux
+(`PROTOCOL.en.md`), both MIT; only facts were used, no code. A keyboard that shows another
+mode or stops answering is reported as a fault, and the service connects it anew. All
+colours are also sent anew every five minutes.
 
 Inferred, not from upstream: the two extra keys of an ISO keyboard (left of Z and beside
 Enter) are placed in the unused wire slots 13 and 111. This needs a check on hardware.
 
-Test status: simulated only; not confirmed on hardware.
+Test status: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later
+froze on one colour while every write succeeded. The state question and the use of
+answers are simulated only.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 

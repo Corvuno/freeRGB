@@ -34,6 +34,18 @@ pub fn select_custom() -> Report {
     r
 }
 
+/// Asks for the keyboard's state. Not in OpenRGB: documented for the Everest Max
+/// by everest-mac (MIT), `docs/PROTOCOL.md`. Changes nothing.
+pub fn state() -> Report {
+    let mut r = [0; REPORT_LEN];
+    r[1..3].copy_from_slice(&STATE_HEAD);
+    r
+}
+pub const STATE_HEAD: [u8; 2] = [0x11, 0x00];
+/// Place of the lighting mode in the answer, and the mode of [`select_custom`].
+pub const MODE_AT: usize = 11;
+pub const CUSTOM_MODE: u8 = 6;
+
 /// `SendColorStartPacketCmd`.
 pub fn start() -> Report {
     let mut r = [0xFF; REPORT_LEN];
