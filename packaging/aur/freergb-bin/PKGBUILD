@@ -1,7 +1,7 @@
 # Installs the binaries of the published GitHub release.
 # Update with scripts/update-aur.sh <version>.
 pkgname=freergb-bin
-_upstream=0.1.0-beta.10
+_upstream=0.1.0-beta.11
 pkgver=${_upstream//-/}
 pkgrel=1
 pkgdesc='RGB lighting, monitoring and fan control (beta, release binaries)'
@@ -18,7 +18,7 @@ conflicts=(freergb)
 options=(!strip !debug)
 install=freergb-bin.install
 source=("$url/releases/download/v$_upstream/freergb-$_upstream-amd64.deb")
-sha256sums=('b0abb45ad0fabe105c09e7a831d0814b3136e080d54c7276459b58257f6a7627')
+sha256sums=('43e96d87ff941987795660778e5eb91132817e43f079c1adca8ee20bdcdd42cd')
 
 package() {
   bsdtar -xf data.tar.* -C "$pkgdir"
