@@ -172,7 +172,7 @@ Held back:
 | msi-keyboard | 0/4 | MSIKeyboardController | T-bond, Adam Honse, Elchanan Haas | GPL-2.0-or-later | no module host: only `--list-devices`; table differs from generator output (header line) |
 | msi-laptop | 0/4 | MSILaptopController | not found in headers | GPL-2.0-or-later | no module host: only `--list-devices`; table differs from generator output (header line) |
 | msi-monitor72 | 0/2 | MSIMonitorController | Ken Sanislo | GPL-2.0-or-later | no module host: only `--list-devices` |
-| msi-motherboard | 0/124 | MSIMotherboardController | T-bond, Adam Honse, thombo | GPL-2.0-or-later | **wrong USB identifiers: `port-msi-devices.mjs` reads usage page and usage of `REGISTER_HID_DETECTOR_PU` as interface and usage page; no real board matches**; MSI 761 (copied from a Signal plugin) is not ported |
+| msi-motherboard | 0/124 | MSIMotherboardController | T-bond, Adam Honse, thombo | GPL-2.0-or-later | **wrong USB identifiers: `port-msi-devices.mjs` reads usage page and usage of `REGISTER_HID_DETECTOR_PU` as interface and usage page; no real board matches**; MSI 761 (copied from a Signal plugin) is not ported. **Update 2026-12-25:** identifiers fixed earlier; version 0.2.0 accepts 94 of 111 active rows, see its `PROVENANCE.md` |
 | msi-optix | 1/1 | MSIOptixController | Morgan Guimard (morg) | GPL-2.0-or-later | - |
 | n5312a | 1/1 | N5312AController | Morgan Guimard (morg) | GPL-2.0-or-later | - |
 | nollie | 10/16 | NollieController | Name (cnn1236661), Adam Honse (CalcProgrammer1) | GPL-2.0-or-later | - |

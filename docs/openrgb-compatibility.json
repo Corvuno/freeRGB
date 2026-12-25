@@ -15154,10 +15154,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:3ea4",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_4459",
@@ -15165,10 +15165,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:4459",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7B10",
@@ -15176,10 +15176,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b10",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7B12",
@@ -15275,10 +15275,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b94",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7B96",
@@ -15286,10 +15286,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7b96",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C02",
@@ -15352,10 +15352,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c42",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C56",
@@ -15374,10 +15374,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c59",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: OpenRGB switches direct colours off for this board"
   },
   {
    "name": "MSI Mystic Light MS_7C60",
@@ -15407,10 +15407,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c70",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C71",
@@ -15451,10 +15451,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c76",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: OpenRGB switches direct colours off for this board"
   },
   {
    "name": "MSI Mystic Light MS_7C77",
@@ -15517,10 +15517,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c83",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: OpenRGB switches direct colours off for this board"
   },
   {
    "name": "MSI Mystic Light MS_7C84",
@@ -15539,10 +15539,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c85",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C86",
@@ -15550,10 +15550,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c86",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: OpenRGB switches direct colours off for this board"
   },
   {
    "name": "MSI Mystic Light MS_7C87",
@@ -15572,10 +15572,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c88",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C89",
@@ -15583,10 +15583,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c89",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C90",
@@ -15649,10 +15649,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c96",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7C98",
@@ -15671,10 +15671,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7c99",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_7D03",
@@ -15693,10 +15693,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d04",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7D06",
@@ -16177,10 +16177,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7d88",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: OpenRGB sends no direct colours to this board"
   },
   {
    "name": "MSI Mystic Light MS_7D89",
@@ -16342,10 +16342,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e20",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E30",
@@ -16364,10 +16364,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e32",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E34",
@@ -16375,10 +16375,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e34",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E59",
@@ -16386,10 +16386,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e59",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E66",
@@ -16397,10 +16397,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e66",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E70",
@@ -16408,10 +16408,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e70",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E76",
@@ -16419,10 +16419,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e76",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E80",
@@ -16430,10 +16430,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e80",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E81",
@@ -16441,10 +16441,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e81",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_7E86",
@@ -16452,10 +16452,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:7e86",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the zones of this board are not known"
   },
   {
    "name": "MSI Mystic Light MS_905D",
@@ -16463,10 +16463,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:905d",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": ""
   },
   {
    "name": "MSI Mystic Light MS_B926",
@@ -16485,10 +16485,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0db0:0076",
-   "implementation": "module:msi-motherboard",
-   "status": "implemented",
-   "functions": "direct colour",
-   "evidence": "simulated tests"
+   "implementation": "",
+   "status": "not-implemented",
+   "functions": "",
+   "evidence": "module:msi-motherboard: the 761-byte protocol is not supported"
   },
   {
    "name": "MSI Optix controller",

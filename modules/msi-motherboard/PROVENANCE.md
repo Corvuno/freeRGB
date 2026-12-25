@@ -5,70 +5,109 @@ Ported from OpenRGB commit `bbc77470a7cba56af60989e54ba910d5ac66a3ac`,
 by `scripts/openrgb/port-msi-devices.mjs` from
 `MSIMotherboardControllerDetect.cpp`.
 
-The freeRGB port uses brokered HID feature reports and never reads a serial
-number or a device path.
+The freeRGB port uses brokered HID reports and never sees a device path.
+
+The board table and the detectors come from `scripts/openrgb/port-msi-devices.mjs`.
+`tests/data/upstream.txt` holds the reports OpenRGB's own classes send for every
+supported board; `scripts/openrgb/record-msi-motherboard.mjs` compiles them
+against a recording HID stub and writes the file.
+
+## Why the family is dangerous, and what protects the board
+
+OpenRGB once damaged lighting controllers with this code (issue 389) and switched
+it off (commit `ac2d9115`). The record for the Corsair header was one byte short
+(fixed in `495c3cfe`), so the settings block was one byte too short and everything
+behind that record, including the save flag, was shifted. OpenRGB names no cause;
+that this was it is our conclusion from the commits.
+
+- The 0x52 report is read first. Its length has to be the one known for the
+  product ID (112, 162 or 185 bytes; one more is tolerated as upstream does).
+  Unlike OpenRGB, no board is driven with guessed defaults.
+- Report ID, save flag, and mode and brightness of every zone used are checked.
+  Anything unexpected ends the start before the first output or feature report.
+- 112-byte, 162-byte and zone based 185-byte boards: the settings block sent for
+  colours is the block read from the board. Only the records of the driven zones
+  and the onboard master record change. It is sent only when it differs from the
+  last one the board accepted.
+- 185-byte boards with per-LED colours: the first frame sends upstream's constant
+  `ENABLE_PER_LED` block. It replaces all lighting settings of the board, not only
+  colours, until the read settings are sent back.
+- The save flag is always 0. Nothing in the module can set it.
+- On shutdown the settings read at the start are sent back, also with save flag 0.
+  If freeRGB is killed, the last colours stay until power is lost.
 
 ## Ported sub-controllers
 
-### 162-byte controller (MSIMotherboard162Controller) - fully ported
+| Family | Boards | Upstream path | freeRGB |
+|---|---|---|---|
+| 112 bytes | 1 (MS-7B16, the only board commit `c1dc0fdf` added it for) | `SetMode(STATIC)`, `SetZoneColor()`, `Update(false)` | byte-exact |
+| 162 bytes | 8, all of `board_configs` | same | byte-exact |
+| 185 bytes, per LED | 78, and 5 more behind the common ID | `SelectPerLedProtocol()` and `Update()`, synchronized mode | byte-exact: one constant 185-byte block, then one 725-byte report 0x53 per frame |
+| 185 bytes, zone based | 6, and 1 more behind the common ID | `SetLedColor()`, `Update()` | colour records as upstream; all other bytes as read from the board |
 
-| Upstream file/function | Rust mapping | Behaviour |
-|---|---|---|
-| `MSIMotherboardControllerDetect.cpp` 0x52 probe (162/163 bytes) | `lib.rs initialize_162()` | same probe as 112; variant switch by answer length |
-| `MSIMotherboard162Controller.cpp` constructor | `lib.rs initialize_162()` | save flag 0, onboard master colorFlags = custom color + sync onboard; board_configs table (PIDs 0x1720/0x7B12/0x7B17/0x7B85/0x7B92 10 LEDs, 0x7B18 6, 0x7B50 6, 0xB926 3, default zones_set0/10) |
-| `MSIMotherboard162Controller.cpp` `GetZoneData()` | `report::zone_slot_162()` / `ZONE_OFFSETS_162` | j_rgb_2 at offset 151, J_RAINBOW_2 remapped to on_board_led_10 (141) |
-| `MSIMotherboard162Controller.cpp` `SetMode()` (Direct = MSI_MODE_STATIC) | `report::set_mode_162()` | base part for zone<=13 (effect 1, 0x28 flags, custom color, clears sync bits), second part writes zone+1 for the onboard chain |
-| `MSIMotherboard162Controller.cpp` `SetZoneColor()` | `report::set_zone_color_162()` | color = color2 = LED color; onboard master block additionally receives the first onboard LED color |
-| `MSIMotherboard162Controller.cpp` `Update()` | `lib.rs frame_162()` | stateful 162-byte packet, LEDs per zone in reverse order like DeviceUpdateLEDs, save flag 0 |
+Boards with the common ID `0db0:0076` carry their product ID in the first four
+characters of the serial number. The signed probe policy (`probe-policy.json`)
+permits reading it; it is not stored or logged. An unknown product ID is refused.
 
-### 112-byte controller (MSIMotherboard112Controller) - fully ported
+Upstream files: `MSIMotherboardControllerDetect.cpp`, `MSIMotherboardCommon.h`,
+`MSIMotherboard112Controller.cpp`, `MSIMotherboard162Controller.cpp`,
+`MSIMotherboard185Controller.cpp`, `RGBController_MSIMotherboard112.cpp`,
+`RGBController_MSIMotherboard162.cpp`, `RGBController_MSIMotherboard185.cpp`.
 
-Upstream routes all 124 detector rows through one runtime probe
-(`DetectMSIMotherboardControllers`): a 0x52 feature-report get whose answer
-length selects the hardware variant. The Rust port performs the same probe in
-`initialize()` and fails closed for boards answering with the 162/185/761
-layouts, so `identify()` reports `supported=true` for the rows while only the
-112-byte lifecycle is implemented.
+OpenRGB's per-LED mode is based on [mystic-why](https://github.com/garashchenko/mystic-why)
+(ISC License, Copyright (c) 2020, Aleksandr Garashchenko). Its notice:
 
-| Upstream file/function | Rust mapping | Behaviour |
-|---|---|---|
-| `MSIMotherboardControllerDetect.cpp` 0x52 probe | `lib.rs initialize_with_zones()` | `get_feature(0x52, 200)`; only 112/113-byte answers proceed |
-| `MSIMotherboard112Controller.cpp` `ReadFwVersion()` | `report::fw_request()` / `fw_string()` | 64-byte writes `[01 B0 CC...]` (APROM) and `[01 B6 CC...]` (LDROM) + 64-byte reads; version = high/low nibble of byte 2 |
-| `MSIMotherboard112Controller.cpp` `ReadSettings()` | `lib.rs` | 112-byte 0x52 get report after the firmware reads |
-| `MSIMotherboardCommon.h` `FeaturePacket_112` / `ZoneData` | `report::ZONE_OFFSETS_112` / `direct_packet_112()` | Report id 0x52, 10-byte ZoneData blocks at offsets 1,11,21,31,41,51,61,71,81,91,101, save flag at 111 |
-| `MSIMotherboard112Controller.cpp` constructor (zone_based_per_led_data defaults) | `report::direct_packet_112()` | effect = MSI_MODE_STATIC, speedAndBrightnessFlags = 10<<2 (0x28), colorFlags = custom color (0x80) for all four configured zones and onboard LEDs 1..6 |
-| `MSIMotherboard112Controller.cpp` `SetLedColor()` + `GetZoneData()` | `report::zone_slot_for_led()` / `direct_packet_112()` | Direct color for zone value 1 (JRGB1), 8 (JRainbow1), 11 (JCorsair) and onboard values 13..18 (remap +1); value 19 drops (nullptr), onboard master keeps black color |
-| `MSIMotherboard112Controller.cpp` `Update()` (direct) | `lib.rs frame()` | Exactly one 112-byte feature report per frame, save flag 0 |
-| `RGBController_MSIMotherboard112.cpp` `SetupZones()` / LED names | `lib.rs` | Zones JRGB1, JRAINBOW1, JCORSAIR (1 LED each), "Onboard LEDs" (7); LED names `<zone> LED [n]` |
+> Permission to use, copy, modify, and/or distribute this software for any purpose
+> with or without fee is hereby granted, provided that the above copyright notice
+> and this permission notice appear in all copies.
+>
+> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD
+> TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN
+> NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL
+> DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER
+> IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+> CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-## Remaining sub-controllers (not ported)
+## Differences from upstream
 
-| Upstream path | Status | Grund |
-|---|---|---|
-| `MSIMotherboard162Controller` | portiert | 162-byte 0x52 variant; stateful SetMode/SetZoneColor (STATIC effect, 100% brightness flags, custom color, onboard +1 remap) and Update(save=0) byte-exakt |
-| `MSIMotherboard185Controller` | blockiert | (1) die beiden `MSI Mystic Light Common`/`X870` Zeilen auf VID 0x0DB0 extrahieren die echte PID aus der Seriennummer (freeRGB liest nie Seriennummern), (2) der `DIRECT_MODE_PER_LED`-Pfad versendet JRAINBOW/JCORSAIR-Reports mit 13 ms Sleeps (Modulprotokoll hat kein Timing), (3) ~90 Board-Konfig-Einträge mit Mixed-Mode-Remap; Aufwand/Nutzen und Regel-9-Gründe sprechen gegen einen Partial-Port, der nicht byte-exakt wäre |
-| `MSIMotherboard761Controller` | blockiert | needs the per-zone 0x51/0x50 protocol and the DMI mainboard name (`dmi.getMainboard()`), which is outside the brokered HID the freeRGB module provides |
+- 112 bytes: upstream's Direct mode sends a block built from constants. The module
+  uses upstream's Static path instead, which changes the block read from the board.
+  The seventh onboard LED is not listed, because the block has no record for it.
+- 185 bytes, zone based: upstream sends a block built from constants, which also
+  resets the LED counts of the ARGB headers. They stay as read. The Corsair header
+  is not driven: upstream writes colour values over its fan count there.
+- 185 bytes, per LED: ARGB headers have a fixed size of 40 LEDs (JRAINBOW1 and 2)
+  and 120 LEDs (JRAINBOW3, JCORSAIR). Longer strips need upstream's other mode with
+  several reports per frame, which is not ported.
+- PRO H610M-G DDR4 (MS-7D46): upstream gives JRGB1 and the first JRAINBOW1 LED the
+  same slot, so JRGB1 shows the colour of that LED. Kept as upstream.
+- Hardware effects and saving to flash are left out.
+- Shutdown restores the settings; upstream leaves the last colours.
 
-## Changes
+## Locked detector rows (17 of 111)
 
-- Only Direct mode is exposed; the 22 upstream hardware-effect modes, manual
-  save-to-flash and onboard-profile selection are omitted by the module API.
-- `DEVICE_TYPE_MOTHERBOARD` maps to the freeRGB `LightingController` kind.
-- The 0x52 variant probe runs in `initialize()` (HID available), not in
-  `identify()`; non-112 boards fail closed.
-- No serial-number read.
+| Boards | Reason |
+|---|---|
+| MS-7C59, 7C76, 7C83, 7C86 | OpenRGB switches direct colours off (`DIRECT_MODE_DISABLED`) |
+| MS-7D88 | OpenRGB's `Update()` sends nothing for this board in Direct |
+| MS-7D04 | no board configuration, so the zones are unknown |
+| MS-7E20, 7E32, 7E34, 7E59, 7E66, 7E70, 7E76, 7E80, 7E81, 7E86 and the X870 row (usage page 0xFF00) | 761-byte protocol. Its setup block is marked "Copying from signal plugin", and the SignalRGB plugins have no licence, so it is not ported |
+
+Thirteen further rows are compiled out upstream (`ENABLE_UNTESTED_MYSTIC_LIGHT`,
+"bricking risk"). Versions before 0.2.0 listed them by mistake; they are gone.
 
 ## Test status
 
-Simuliert geprüft, nicht auf Hardware bestätigt. Byte-exakt: 112-Byte-Direct-
-Paket (alle 12 Zone-Blöcke), LED-Zone-Remap, Firmware-Requests; Fake-Gerät
-Sequenz initialize -> frame -> shutdown mit Probe-/Firmware-/Settings-Replays.
+Simulated, not confirmed on hardware. All 99 boards (93 with their own product ID
+and 6 more that only exist behind the common ID) are compared with the recorded
+reports.
 
-## Fixes after the port
+## Fixes in 0.2.0
 
-- Detector identifiers: OpenRGB registers these rows with `REGISTER_HID_DETECTOR_PU`
-  (usage page `0x0001`, usage `0x00`, any interface). Earlier builds read the two
-  values as interface and usage page, so no board matched.
+- 162 bytes: old brightness bits were mixed into the new value, the onboard master
+  kept old sync bits, and MS-7B85 had 10 instead of 7 onboard LEDs.
+- The firmware version was read without waiting; an empty answer crashed the module.
+- 0.1.0 already fixed the detector identifiers (usage page `0x0001`, usage `0x00`).
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
@@ -81,10 +120,13 @@ Scope: files named in the hand-written record.
 | Upstream file | URL at commit | SPDX | Copyright / author lines in header |
 |---|---|---|---|
 | `Controllers/MSIMotherboardController/MSIMotherboardControllerDetect.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboardControllerDetect.cpp) | GPL-2.0-or-later | no copyright/author line in header |
-| `Controllers/MSIMotherboardController/MSIMotherboard162Controller/MSIMotherboard162Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard162Controller/MSIMotherboard162Controller.cpp) | GPL-2.0-or-later | T-bond 03 Apr 2020; Adam Honse 06 Mar 2021 |
-| `Controllers/MSIMotherboardController/MSIMotherboard112Controller/MSIMotherboard112Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard112Controller/MSIMotherboard112Controller.cpp) | GPL-2.0-or-later | thombo 17 Dec 2022 |
 | `Controllers/MSIMotherboardController/MSIMotherboardCommon.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboardCommon.h) | GPL-2.0-or-later | Adam Honse 06 Mar 2021 |
+| `Controllers/MSIMotherboardController/MSIMotherboard112Controller/MSIMotherboard112Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard112Controller/MSIMotherboard112Controller.cpp) | GPL-2.0-or-later | thombo 17 Dec 2022 |
+| `Controllers/MSIMotherboardController/MSIMotherboard162Controller/MSIMotherboard162Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard162Controller/MSIMotherboard162Controller.cpp) | GPL-2.0-or-later | T-bond 03 Apr 2020; Adam Honse 06 Mar 2021 |
+| `Controllers/MSIMotherboardController/MSIMotherboard185Controller/MSIMotherboard185Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard185Controller/MSIMotherboard185Controller.cpp) | GPL-2.0-or-later | the mystic-why project provided by Aleksandr; T-bond 03 Apr 2020; Adam Honse 06 Mar 2021 |
 | `Controllers/MSIMotherboardController/MSIMotherboard112Controller/RGBController_MSIMotherboard112.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard112Controller/RGBController_MSIMotherboard112.cpp) | GPL-2.0-or-later | thombo 17 Dec 2022 |
+| `Controllers/MSIMotherboardController/MSIMotherboard162Controller/RGBController_MSIMotherboard162.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard162Controller/RGBController_MSIMotherboard162.cpp) | GPL-2.0-or-later | T-bond 03 Apr 2020; Adam Honse 06 Mar 2021 |
+| `Controllers/MSIMotherboardController/MSIMotherboard185Controller/RGBController_MSIMotherboard185.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MSIMotherboardController/MSIMotherboard185Controller/RGBController_MSIMotherboard185.cpp) | GPL-2.0-or-later | T-bond 03 Apr 2020; Adam Honse 06 Mar 2021 |
 
 Changes: ported to a Rust freeRGB module (process module under `modules/msi-motherboard/`); behaviour changes are listed in the hand-written sections above.
 

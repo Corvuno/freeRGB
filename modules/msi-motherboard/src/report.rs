@@ -1,247 +1,310 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Packet builders for the MSI Mystic Light 112-byte motherboard controller.
-//! Every byte below mirrors MSIMotherboardCommon.h /
-//! MSIMotherboard112Controller.cpp (OpenRGB commit
-//! bbc77470a7cba56af60989e54ba910d5ac66a3ac).
-/// upstream: MSIMotherboardCommon.h FeaturePacket_112 (report id + 11 zones + save)
-pub const PACKET_112: usize = 112;
+//! Settings blocks and colour packets of the MSI Mystic Light controllers.
+//!
+//! The settings block (report 0x52) holds one record per zone and ends with the
+//! save flag. Blocks sent by this module are the block read from the board with
+//! only the records of driven zones changed; the save flag is always 0, so
+//! nothing is written to the controller's flash.
+//! Sources: MSIMotherboardCommon.h and the MSIMotherboard{112,162,185}Controller
+//! classes (OpenRGB commit bbc77470a7cba56af60989e54ba910d5ac66a3ac).
+use crate::table::{Board, Board185, Direct};
+use freergb_core::Rgb;
+
+pub const REPORT_ID: u8 = 0x52;
 /// upstream: MSIMotherboardControllerDetect.cpp probe buffer size
 pub const PROBE_LEN: usize = 200;
-/// upstream: MSIMotherboard112Controller.cpp constructor sets
-/// numof_onboard_leds = 7
-pub const ONBOARD_ZONE_LEDS: usize = 7;
-/// upstream: MSIMotherboard112Controller.cc uses 64-byte read/write packets
 pub const FW_PACKET_LEN: usize = 64;
-/// upstream: MSIMotherboardCommon.h ZoneData is 10 bytes per zone
-pub const ZONE_SIZE: usize = 10;
-/// ZoneData offsets inside FeaturePacket_112 (byte 0 is the report id 0x52)
-/// upstream: MSIMotherboardCommon.h FeaturePacket_112 field order
-pub const ZONE_OFFSETS_112: [usize; 11] = [1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101];
-// Zone field offsets (relative to the zone base):
-//   +0 effect, +1..3 color, +4 speedAndBrightnessFlags, +5..7 color2,
-//   +8 colorFlags, +9 padding
-// Flag macros: MSIMotherboardCommon.h
-//   MSI_BRIGHTNESS_LEVEL_100 = 10, brightness shift 2  -> 0x28
-//   MSI_COLOR_FLAG_USE_CUSTOM_COLOR = 1 << 7           -> 0x80
-const BRIGHTNESS_100_FLAGS: u8 = 10 << 2; // MSI_BRIGHTNESS_LEVEL_100 << SHIFT
-pub const USE_CUSTOM_COLOR: u8 = 1 << 7;
-pub const MSI_MODE_STATIC: u8 = 1;
-/// upstream: MSIMotherboardCommon.h MSI_COLOR_FLAG_SYNC_SETTING_ONBOARD
-pub const SYNC_ONBOARD: u8 = 1 << 0;
-/// upstream: MSIMotherboard112Controller.cpp SetLedColor() + GetZoneData()
-/// LED value (MSI_ZONE) -> zone slot index in the 112-byte packet. Upstream
-/// adds +1 to every onboard zone value before the lookup, so the master
-/// zone 13 lands in on_board_led_1 and value 19 is dropped (nullptr).
-pub fn zone_slot_for_led(value: u8) -> Option<usize> {
-    match value {
-        // MSI_ZONE_J_RGB_1 -> j_rgb_1
-        1 => Some(0),
-        // MSI_ZONE_J_RAINBOW_1 -> j_rainbow_1
-        8 => Some(1),
-        // MSI_ZONE_J_CORSAIR -> j_corsair_1
-        11 => Some(2),
-        // MSI_ZONE_ON_BOARD_LED_0..6 with the +1 remap
-        // 13->14 on_board_led_1, ..., 18->19 on_board_led_6
-        13..=18 => Some(4 + (value as usize - 13) + 1),
-        _ => None,
+/// upstream: sizeof(FeaturePacket_PerLED_185)
+pub const PER_LED_LEN: usize = 5 + 240 * 3;
+
+const JRGB1: u8 = 1;
+const JRGB2: u8 = 2;
+const PIPE1: u8 = 3;
+const PIPE2: u8 = 4;
+const JRAINBOW1: u8 = 8;
+const JRAINBOW2: u8 = 9;
+const JRAINBOW3: u8 = 10;
+const JCORSAIR: u8 = 11;
+const ONBOARD: u8 = 13;
+
+const MODE_STATIC: u8 = 1;
+/// Highest value of upstream's MSI_MODE that a board can report.
+const MODE_MAX: u8 = 39;
+const BRIGHTNESS_100: u8 = 10 << 2;
+const CUSTOM_COLOR: u8 = 0x80;
+const SYNC_ONBOARD: u8 = 0x01;
+
+/// upstream: SYNC_PER_LED_MODE_JRAINBOW_LED_COUNT / _CORSAIR_LED_COUNT
+const JRAINBOW_LEDS: usize = 40;
+const JCORSAIR_LEDS: usize = 120;
+
+/// One zone shown to the host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZoneSpec {
+    pub zone: u8,
+    pub leds: usize,
+}
+
+impl ZoneSpec {
+    pub fn name(&self) -> &'static str {
+        match self.zone {
+            JRGB1 => "JRGB1",
+            JRGB2 => "JRGB2",
+            PIPE1 => "PIPE1",
+            PIPE2 => "PIPE2",
+            JRAINBOW1 => "JRAINBOW1",
+            JRAINBOW2 => "JRAINBOW2",
+            JRAINBOW3 => "JRAINBOW3",
+            JCORSAIR => "JCORSAIR",
+            _ => "Onboard LEDs",
+        }
     }
 }
-/// Writes a direct-mode ZoneData block the way
-/// SSIMotherboard112Controller prepares `zone_based_per_led_data`:
-/// effect = MSI_MODE_STATIC, color/color2 = LED color,
-/// speedAndBrightnessFlags = 100% brightness, colorFlags = custom color.
-fn write_zone_direct(p: &mut [u8], slot: usize, c: freergb_core::Rgb) {
-    let off = ZONE_OFFSETS_112[slot];
-    p[off] = MSI_MODE_STATIC;
-    p[off + 1..off + 4].copy_from_slice(&[c.r, c.g, c.b]);
-    p[off + 4] = BRIGHTNESS_100_FLAGS;
-    p[off + 5..off + 8].copy_from_slice(&[c.r, c.g, c.b]);
-    p[off + 8] = USE_CUSTOM_COLOR;
-    // padding byte stays 0
+
+impl Board {
+    pub fn block_len(&self) -> usize {
+        match self {
+            Board::Bytes112 => 112,
+            Board::Bytes162(_) => 162,
+            Board::Bytes185(_) => 185,
+        }
+    }
+
+    pub fn zones(&self) -> Vec<ZoneSpec> {
+        let spec = |zone, leds| ZoneSpec { zone, leds };
+        let all = match self {
+            // The block has records for six onboard LEDs; upstream lists a
+            // seventh one whose colour it drops.
+            Board::Bytes112 => vec![
+                spec(JRGB1, 1),
+                spec(JRAINBOW1, 1),
+                spec(JCORSAIR, 1),
+                spec(ONBOARD, 6),
+            ],
+            Board::Bytes162(b) => b
+                .zones
+                .iter()
+                .map(|&z| spec(z, if z == ONBOARD { b.onboard } else { 1 }))
+                .collect(),
+            Board::Bytes185(b) => b
+                .zones
+                .iter()
+                // In zone based mode upstream writes colour values
+                // over the fan count of the Corsair record. That header is left alone.
+                .filter(|&&z| b.direct == Direct::PerLed || z != JCORSAIR)
+                .map(|&z| {
+                    let per_led = b.direct == Direct::PerLed;
+                    let leds = match z {
+                        ONBOARD => b.onboard,
+                        PIPE1 => b.pipe1,
+                        PIPE2 => b.pipe2,
+                        JRAINBOW1 | JRAINBOW2 if per_led => JRAINBOW_LEDS,
+                        JRAINBOW3 | JCORSAIR if per_led => JCORSAIR_LEDS,
+                        _ => 1,
+                    };
+                    spec(z, leds)
+                })
+                .collect(),
+        };
+        all.into_iter().filter(|z| z.leds > 0).collect()
+    }
+
+    /// Offset of a zone record in the settings block (upstream: GetZoneData()).
+    /// `ONBOARD` is the master record, `ONBOARD + n` onboard LED n.
+    fn record(&self, zone: u8) -> Option<usize> {
+        let onboard = usize::from(zone.saturating_sub(ONBOARD));
+        match self {
+            Board::Bytes112 | Board::Bytes162(_) => match zone {
+                JRGB1 => Some(1),
+                JRAINBOW1 => Some(11),
+                JCORSAIR => Some(21),
+                ONBOARD..=19 => Some(41 + onboard * 10),
+                20..=23 if self.block_len() == 162 => Some(41 + onboard * 10),
+                JRAINBOW2 if self.block_len() == 162 => Some(141),
+                JRGB2 if self.block_len() == 162 => Some(151),
+                _ => None,
+            },
+            Board::Bytes185(b) => {
+                let mixed = b.pid >= 0x7D03;
+                match zone {
+                    JRGB1 => Some(1),
+                    PIPE1 => Some(11),
+                    PIPE2 => Some(21),
+                    JRAINBOW1 => Some(31),
+                    JRAINBOW2 => Some(42),
+                    JRAINBOW3 | JCORSAIR => Some(53),
+                    19 if mixed => Some(64),
+                    ONBOARD..=22 => Some(74 + onboard * 10),
+                    JRGB2 if mixed => Some(134),
+                    JRGB2 => Some(174),
+                    _ => None,
+                }
+            }
+        }
+    }
+
+    /// Checks the settings read from the board before anything is sent.
+    pub fn check_settings(&self, block: &[u8]) -> Result<(), String> {
+        let len = self.block_len();
+        // upstream accepts one extra byte, which some HID backends count.
+        if block.len() != len && block.len() != len + 1 {
+            return Err(format!(
+                "the board answered with {} bytes instead of {len}",
+                block.len()
+            ));
+        }
+        if block[0] != REPORT_ID {
+            return Err(format!("unexpected report {:#04x}", block[0]));
+        }
+        if block[len - 1] != 0 {
+            return Err("the save flag of the settings is set".into());
+        }
+        let records = self.zones().into_iter().map(|z| z.zone).chain([ONBOARD]);
+        for at in records.filter_map(|z| self.record(z)) {
+            let brightness = (block[at + 4] >> 2) & 0x1F;
+            if block[at] > MODE_MAX || brightness > 10 {
+                return Err(format!(
+                    "unknown settings at byte {at}: mode {}, brightness {brightness}",
+                    block[at]
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The settings block for one frame: `settings` with new colours.
+    pub fn colour_block(&self, settings: &[u8], colors: &[Rgb]) -> Vec<u8> {
+        let mut block = settings[..self.block_len()].to_vec();
+        *block.last_mut().unwrap() = 0;
+        let zone_based = matches!(self, Board::Bytes185(_));
+        let mut write = |zone: u8, c: Rgb| {
+            let Some(at) = self.record(zone) else { return };
+            // upstream 112/162: SetMode(STATIC) keeps the sync bits of a record
+            // except the onboard one; the master record starts as custom colour
+            // only. upstream 185: records hold custom colour only.
+            let flags = if zone_based || zone == ONBOARD {
+                CUSTOM_COLOR
+            } else if zone < ONBOARD {
+                (block[at + 8] | CUSTOM_COLOR) & !SYNC_ONBOARD
+            } else {
+                block[at + 8] | CUSTOM_COLOR
+            };
+            block[at..at + 10].copy_from_slice(&[
+                MODE_STATIC,
+                c.r,
+                c.g,
+                c.b,
+                BRIGHTNESS_100,
+                c.r,
+                c.g,
+                c.b,
+                flags,
+                0,
+            ]);
+        };
+        if zone_based {
+            // Without this record the onboard LEDs keep following its effect.
+            write(ONBOARD, Rgb::default());
+        }
+        let mut rest = colors;
+        for spec in self.zones() {
+            let (zone_colors, tail) = rest.split_at(spec.leds);
+            rest = tail;
+            if spec.zone != ONBOARD {
+                write(spec.zone, zone_colors[0]);
+                continue;
+            }
+            if !zone_based {
+                write(ONBOARD, zone_colors[0]);
+            }
+            for (led, &c) in zone_colors.iter().enumerate() {
+                write(ONBOARD + 1 + led as u8, c);
+            }
+        }
+        block
+    }
 }
-/// upstream: MSIMotherboard112Controller.cpp Update() in direct mode
-/// Builds the 112-byte zone_based_per_led_data packet:
-/// [0x52, zones..., save_data=0]. Zone colors follow the upstream LED
-/// table (JRGB1, JRAINBOW1, JCORSAIR, 7 onboard LEDs); the onboard
-/// master zone keeps its constructor defaults (color black) and value 19
-/// is dropped, mirroring SetLedColor's remap.
-pub fn direct_packet_112(colors: &[freergb_core::Rgb]) -> Vec<u8> {
-    let mut p = vec![0u8; PACKET_112];
-    p[0] = 0x52;
-    // Zones with upstream defaults: effect STATIC, flags zero except the
-    // initialized ones below.
-    for slot in 0..11 {
-        p[ZONE_OFFSETS_112[slot]] = MSI_MODE_STATIC;
+
+/// upstream: `enable_per_led_msg` in synchronized mode. Switches a 185-byte
+/// board to per-LED colours until other settings are sent or power is lost.
+pub const ENABLE_PER_LED: [u8; 185] = {
+    let mut p = [0u8; 185];
+    p[0] = REPORT_ID;
+    // (offset, speed and brightness, colour flags) of the 10-byte records
+    let records: [(usize, u8, u8); 17] = [
+        (1, 0x08, 0x80),
+        (11, 0x2A, 0x80),
+        (21, 0x2A, 0x80),
+        (31, 0x29, 0x80),
+        (42, 0x29, 0x80),
+        (64, 0x28, 0x80),
+        (74, 0xA9, 0xBF),
+        (84, 0x28, 0x80),
+        (94, 0x28, 0x80),
+        (104, 0x28, 0x80),
+        (114, 0x28, 0x80),
+        (124, 0x28, 0x80),
+        (134, 0x28, 0x80),
+        (144, 0x28, 0x80),
+        (154, 0x28, 0x80),
+        (164, 0x28, 0x80),
+        (174, 0x2A, 0x80),
+    ];
+    let mut i = 0;
+    while i < records.len() {
+        let (at, speed, flags) = records[i];
+        p[at] = MODE_STATIC;
+        p[at + 4] = speed;
+        p[at + 8] = flags;
+        i += 1;
     }
-    // JRGB1 / JRainbow1 / JCorsair: constructor sets brightness 100 and
-    // custom color; frame colors fill both color fields.
-    for idx in 0..3usize {
-        let c = colors.get(idx).copied().unwrap_or_default();
-        write_zone_direct(p.as_mut_slice(), idx, c);
+    p[74] = 0x25; // MSI_DIRECT_MODE on the onboard master record
+    p[41] = JRAINBOW_LEDS as u8;
+    p[52] = JRAINBOW_LEDS as u8;
+    // Corsair record: effect, fan flags, padding[2], LED count
+    p[53] = MODE_STATIC;
+    p[57] = 0x29;
+    p[61] = 0x82;
+    p[63] = JCORSAIR_LEDS as u8;
+    p
+};
+
+/// upstream: `per_led_data_onboard_and_sync`, all zones in one report.
+pub fn per_led_packet(board: &Board185, zones: &[ZoneSpec], colors: &[Rgb]) -> Vec<u8> {
+    let mut p = vec![0u8; PER_LED_LEN];
+    p[..5].copy_from_slice(&[0x53, 0x25, 0x06, 0x00, 0x00]);
+    let pipe1 = board.onboard;
+    let pipe2 = pipe1 + board.pipe1;
+    let jrgb = pipe2 + board.pipe2;
+    let jrainbow1 = jrgb + board.jrgbs;
+    let jrainbow2 = jrainbow1 + JRAINBOW_LEDS;
+    let jcorsair = jrainbow2 + JRAINBOW_LEDS;
+    let mut rest = colors;
+    for spec in zones {
+        let (zone_colors, tail) = rest.split_at(spec.leds);
+        rest = tail;
+        let start = match spec.zone {
+            PIPE1 => pipe1,
+            PIPE2 => pipe2,
+            JRGB1 => jrgb,
+            JRGB2 => jrgb + 1,
+            JRAINBOW1 => jrainbow1,
+            JRAINBOW2 => jrainbow2,
+            JRAINBOW3 | JCORSAIR => jcorsair,
+            _ => 0,
+        };
+        for (led, c) in zone_colors.iter().enumerate() {
+            let at = 5 + (start + led) * 3;
+            p[at..at + 3].copy_from_slice(&[c.r, c.g, c.b]);
+        }
     }
-    // Onboard LEDs: master zone (slot 4) keeps color 0 but has the direct
-    // flags from the constructor; LEDs 1..6 receive colors 3..9 of the
-    // frame (values 13..18); value 19 is dropped upstream.
-    let master = freergb_core::Rgb::default();
-    write_zone_direct(p.as_mut_slice(), 4, master);
-    for k in 0..6usize {
-        let c = colors.get(3 + k).copied().unwrap_or_default();
-        write_zone_direct(p.as_mut_slice(), 5 + k, c);
-    }
-    p[111] = 0; // save_data
     p
 }
-/// upstream: MSIMotherboard112Controller.cpp ReadFwVersion() - APROM request
-pub fn fw_request(report_id: u8) -> Vec<u8> {
-    let mut p = vec![0u8; FW_PACKET_LEN];
+
+/// upstream: ReadFwVersion() request; 0xB0 asks for APROM, 0xB6 for LDROM.
+pub fn fw_request(command: u8) -> Vec<u8> {
+    let mut p = vec![0xCC; FW_PACKET_LEN];
     p[0] = 0x01;
-    p[1] = report_id;
-    for b in p.iter_mut().skip(2) {
-        *b = 0xCC;
-    }
+    p[1] = command;
     p
-}
-/// Firmware version string from an APROM/LDROM response.
-/// upstream: ReadFwVersion() - high nibble . low nibble of byte 2
-pub fn fw_string(response: &[u8]) -> String {
-    let high = response[2] >> 4;
-    let low = response[2] & 0x0F;
-    format!("{}.{}", high, low)
-}
-/// upstream: MSIMotherboardCommon.h FeaturePacket_162
-pub const PACKET_162: usize = 162;
-/// ZoneData offsets inside FeaturePacket_162:
-/// j_rgb_1, j_rainbow_1, j_corsair_1, j_corsair_outer, on_board, led_1..10,
-/// j_rgb_2 (see MSIMotherboardCommon.h)
-pub const ZONE_OFFSETS_162: [usize; 16] = [
-    1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101, 111, 121, 131, 141, 151,
-];
-/// upstream: MSIMotherboard162Controller.cpp GetZoneData()
-/// MSI_ZONE value -> zone slot index in the 162-byte packet.
-pub fn zone_slot_162(value: u8) -> Option<usize> {
-    match value {
-        1 => Some(0),  // j_rgb_1
-        2 => Some(15), // j_rgb_2
-        8 => Some(1),  // j_rainbow_1
-        9 => Some(14), // upstream maps J_RAINBOW_2 to on_board_led_10
-        13 => Some(4), // on_board_led
-        14..=23 => Some(4 + (value as usize - 13)),
-        11 => Some(2), // j_corsair_1
-        _ => None,
-    }
-}
-/// upstream: MSIMotherboard162Controller.cpp board_configs table
-/// (PID, onboard LED count, supported zone values in RGBController order).
-pub fn board_config_162(pid: u16) -> (usize, &'static [u8]) {
-    match pid {
-        0x1720 | 0x7B12 | 0x7B17 | 0x7B85 | 0x7B92 => (10, &[1, 2, 8, 11]),
-        0x7B18 => (6, &[1, 2, 8]),
-        0x7B50 => (6, &[1, 2, 8, 9]),
-        0xB926 => (3, &[8]),
-        _ => (10, &[1, 2, 8, 11]),
-    }
-}
-/// Flags/macros mirrored from MSIMotherboardCommon.h (shared with 162).
-const SYNC_ONBOARD_FLAG: u8 = 1 << 0;
-const SYNC_JRGB_FLAG: u8 = 1 << 7;
-/// upstream: MSIMotherboard162Controller.cpp SetMode() with
-/// mode = MSI_MODE_STATIC (the "Direct" mode value), no speed, brightness 100.
-/// The base part (zone <= 13) writes effect/flags and clears the sync bits
-/// (mode <= MSI_MODE_DOUBLE_FLASHING); the second part (zone >= 13) writes
-/// zone+1 for the multi-LED onboard chain.
-pub fn set_mode_162(data: &mut [u8], value: u8) {
-    let static_effect = MSI_MODE_STATIC;
-    if (value as u16) <= 13 {
-        if let Some(slot) = zone_slot_162(value) {
-            let off = ZONE_OFFSETS_162[slot];
-            data[off] = static_effect;
-            data[off + 4] = ((data[off + 4] & !SYNC_JRGB_FLAG) & 0xFC) | BRIGHTNESS_100_FLAGS;
-            data[off + 8] |= USE_CUSTOM_COLOR;
-            data[off + 8] &= !SYNC_ONBOARD_FLAG;
-            data[off + 9] = 0;
-        }
-    }
-    if value >= 13 {
-        if let Some(slot) = zone_slot_162(value + 1) {
-            let off = ZONE_OFFSETS_162[slot];
-            data[off] = static_effect;
-            data[off + 4] = ((data[off + 4] & !SYNC_JRGB_FLAG) & 0xFC) | BRIGHTNESS_100_FLAGS;
-            data[off + 8] |= USE_CUSTOM_COLOR;
-            data[off + 9] = 0;
-        }
-    }
-}
-/// upstream: MSIMotherboard162Controller.cpp SetZoneColor() with
-/// color2 == color1 (RGBController_UpdateLed passes rgb twice).
-pub fn set_zone_color_162(data: &mut [u8], value: u8, c: freergb_core::Rgb) {
-    if (value as u16) <= 13 {
-        if let Some(slot) = zone_slot_162(value) {
-            let off = ZONE_OFFSETS_162[slot];
-            data[off + 1..off + 4].copy_from_slice(&[c.r, c.g, c.b]);
-            data[off + 5..off + 8].copy_from_slice(&[c.r, c.g, c.b]);
-        }
-    }
-    if value >= 13 {
-        if let Some(slot) = zone_slot_162(value + 1) {
-            let off = ZONE_OFFSETS_162[slot];
-            data[off + 1..off + 4].copy_from_slice(&[c.r, c.g, c.b]);
-            data[off + 5..off + 8].copy_from_slice(&[c.r, c.g, c.b]);
-        }
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use freergb_core::Rgb;
-    const A: Rgb = Rgb { r: 1, g: 2, b: 3 };
-    const B: Rgb = Rgb { r: 4, g: 5, b: 6 };
-    const C: Rgb = Rgb { r: 7, g: 8, b: 9 };
-    // upstream: MSIMotherboard112Controller.cpp SetLedColor + Update(direct)
-    #[test]
-    fn direct_packet_112_is_byte_exact() {
-        let colors = [A, B, C, A, B, C, A, B, C, A];
-        let p = direct_packet_112(&colors);
-        assert_eq!(p.len(), 112);
-        assert_eq!(p[0], 0x52);
-        // j_rgb_1 zone (offset 1): effect 1, rgb, 0x28, rgb2, 0x80, pad 0
-        assert_eq!(&p[1..11], &[1, 1, 2, 3, 0x28, 1, 2, 3, 0x80, 0]);
-        // j_rainbow_1 (11) and j_corsair_1 (21)
-        assert_eq!(&p[11..21], &[1, 4, 5, 6, 0x28, 4, 5, 6, 0x80, 0]);
-        assert_eq!(&p[21..31], &[1, 7, 8, 9, 0x28, 7, 8, 9, 0x80, 0]);
-        // j_corsair_outerll120 (31): never written in direct mode, only the
-        // default STATIC effect byte
-        assert_eq!(&p[31..41], &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        // on_board_led master (41): flags set by the constructor, color black
-        assert_eq!(&p[41..51], &[1, 0, 0, 0, 0x28, 0, 0, 0, 0x80, 0]);
-        // on_board_led_1..6 receive frame colors 3..9 (values 13..18)
-        assert_eq!(&p[51..61], &[1, 1, 2, 3, 0x28, 1, 2, 3, 0x80, 0]);
-        assert_eq!(&p[61..71], &[1, 4, 5, 6, 0x28, 4, 5, 6, 0x80, 0]);
-        assert_eq!(&p[71..81], &[1, 7, 8, 9, 0x28, 7, 8, 9, 0x80, 0]);
-        assert_eq!(&p[81..91], &[1, 1, 2, 3, 0x28, 1, 2, 3, 0x80, 0]);
-        assert_eq!(&p[91..101], &[1, 4, 5, 6, 0x28, 4, 5, 6, 0x80, 0]);
-        assert_eq!(&p[101..111], &[1, 7, 8, 9, 0x28, 7, 8, 9, 0x80, 0]);
-        assert_eq!(p[111], 0);
-    }
-    // upstream: MSIMotherboard112Controller.cpp SetLedColor value remap
-    #[test]
-    fn zone_slot_mapping_matches_upstream_remap() {
-        assert_eq!(zone_slot_for_led(1), Some(0));
-        assert_eq!(zone_slot_for_led(8), Some(1));
-        assert_eq!(zone_slot_for_led(11), Some(2));
-        assert_eq!(zone_slot_for_led(13), Some(5));
-        assert_eq!(zone_slot_for_led(18), Some(10));
-        assert_eq!(zone_slot_for_led(19), None);
-        assert_eq!(zone_slot_for_led(0), None);
-    }
-    // upstream: MSIMotherboard112Controller.cpp ReadFwVersion()
-    #[test]
-    fn fw_requests_are_byte_exact() {
-        let p = fw_request(0xB0);
-        assert_eq!(&p[0..3], &[0x01, 0xB0, 0xCC]);
-        assert!(p.iter().skip(2).all(|b| *b == 0xCC));
-        let q = fw_request(0xB6);
-        assert_eq!(&q[0..2], &[0x01, 0xB6]);
-        assert_eq!(fw_string(&[0, 0, 0x25, 0]), "2.5");
-        assert_eq!(fw_string(&[0, 0, 0x11, 0]), "1.1");
-    }
 }

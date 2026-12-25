@@ -76,14 +76,13 @@ Family totals: **4 done, 2 partial, 10 missing**.
 | `JGINYUEInternalUSBController` | 1 | USB HID | **missing** | HID detector/claim, V1 initialization, colour packet protocol and zone layout. |
 | `JGINYUEInternalUSBV2Controller` | 1 | USB HID | **missing** | HID detector/claim, V2 initialization, colour packet protocol and zone layout (separate from V1). |
 | `LenovoMotherboardController` | 1 | USB HID | **done** | `modules/lenovo-motherboard-led`: two LEDs via static-as-direct feature reports. No missing baseline direct-colour piece; vendor effects/DMI naming are omitted. |
-| `MSIMotherboardController` | 124 | USB HID | **partial** | `modules/msi-motherboard`: runtime 0x52 probe and 112/162-byte paths. 185/761-byte controller protocols/layouts remain missing; VID/PID alone cannot establish the runtime variant. |
+| `MSIMotherboardController` | 124 | USB HID | **partial** | `modules/msi-motherboard`: 112-, 162- and 185-byte boards (94 of 111 active detector rows). It reads and checks the settings before the first write and restores them on shutdown. The 761-byte protocol is missing; 13 rows are compiled out upstream. |
 | `MSIRGBController` | 1 | other (network/serial/OS) | **missing** | Legacy SuperIO MSI-RGB discovery, chip gates and RGB register protocol; not the USB Mystic Light controller. |
 
 Evidence: native adapters are in `crates/freergb-protocols/src/` with daemon
 selection in `crates/freergb-protocols/src/registry.rs`; daemon settings in
 `crates/freergb-daemon/src/mainboard_rgb.rs`. Module evidence is the named module's
-`src/lib.rs`, `report.rs` and detector tables. MSI's `initialize_with_zones`
-accepts 112/162-byte probes; its older table comment mentioning only 112 is stale.
+`src/lib.rs`, `report.rs` and detector tables.
 The pinned upstream `ASRockSMBusControllerDetect.cpp` dispatches to
 `ASRockASRRGBSMBusController`, `ASRockPolychromeV1SMBusController` and
 `ASRockPolychromeV2SMBusController`: each is **missing**, requiring its own
