@@ -8,7 +8,7 @@
 
 use super::{lighting_programs, wide, Access, PawnBus};
 use crate::bus::Limits;
-use crate::lights::{Fault, Lights};
+use crate::lights::{Fault, Lights, Stop};
 use crate::protocol::{parse, Ask, MAX_LINE};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
@@ -51,6 +51,8 @@ pub const GIVE_ADDRESSES: &str = "--give-addresses";
 
 /// The sticks while freeRGB is connected. Shared with the stop request.
 static LIGHTS: Mutex<Option<Lights<PawnBus>>> = Mutex::new(None);
+/// The first error, kept until the service ends.
+static STOP: Mutex<Stop> = Mutex::new(Stop::new());
 static STATUS: OnceLock<usize> = OnceLock::new();
 /// Since when nobody is connected; `None` while freeRGB is.
 static ALONE: Mutex<Option<Instant>> = Mutex::new(None);
@@ -76,6 +78,10 @@ fn stop_when_idle() {
 
 fn lights() -> std::sync::MutexGuard<'static, Option<Lights<PawnBus>>> {
     LIGHTS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn stop_state() -> std::sync::MutexGuard<'static, Stop> {
+    STOP.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Keeps a short log beside the program, where only administrators can write.
@@ -180,7 +186,7 @@ unsafe extern "system" fn control(code: u32) {
 fn leave(lights: &mut Option<Lights<PawnBus>>) {
     if let Some(mut lights) = lights.take() {
         if lighting_programs().is_ok_and(|names| names.is_empty()) {
-            lights.release_all();
+            let _ = stop_state().note(lights.release_all());
         }
     }
 }
@@ -308,13 +314,17 @@ fn answer(lights: &mut Option<Lights<PawnBus>>, ask: Option<Ask>, give: bool) ->
         }
         _ => return "refused".into(),
     };
-    match result {
+    match stop_state().note(result) {
         Ok(()) => "ok".into(),
         Err(fault) => describe(&fault),
     }
 }
 
 fn hello(lights: &mut Option<Lights<PawnBus>>, give: bool, now: SystemTime) -> String {
+    let mut stop = stop_state();
+    if let Err(fault) = stop.check() {
+        return describe(&fault);
+    }
     let limits = if give {
         Limits::LightsAndAddresses
     } else {
@@ -322,7 +332,8 @@ fn hello(lights: &mut Option<Lights<PawnBus>>, give: bool, now: SystemTime) -> S
     };
     let opened = PawnBus::open(limits)
         .map_err(Fault::Stopped)
-        .and_then(|bus| Lights::open(bus, give, now));
+        // Not before: without PawnIO there was no traffic to stop.
+        .and_then(|bus| stop.note(Lights::open(bus, give, now)));
     match opened {
         Ok(found) => {
             let sticks: Vec<String> = found

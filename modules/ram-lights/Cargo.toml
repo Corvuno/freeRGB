@@ -4,7 +4,7 @@
 [package]
 name = "freergb-ram-lights"
 description = "RAM lighting (ENE controllers) on AMD boards through PawnIO, with as little bus access as possible"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "GPL-2.0-or-later"
 rust-version = "1.80"

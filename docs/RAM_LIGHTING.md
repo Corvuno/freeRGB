@@ -26,8 +26,10 @@ the Windows part checks that list again before every exchange:
 * Writes: colours in direct mode, direct mode on or off, apply. The controller's save command
   cannot be expressed.
 * The lock shared by monitoring programs is held from choosing a register until it was used.
-* The first error ends all traffic until freeRGB is restarted. Sticks that stop answering,
-  as after sleep, are looked for again, at most five times in ten minutes. A helper that does not answer in time counts as an error.
+* The first error ends all traffic. The service remembers it until it stops, 90 seconds after
+  freeRGB has left, so neither a restart of freeRGB nor another program starts it sooner. Sticks
+  that stop answering, as after sleep, are looked for again, at most five times in ten minutes.
+  A helper that does not answer in time counts as an error.
 * Nothing is sent while OpenRGB, SignalRGB, iCUE or ASUS Aura runs. The service looks every
   two seconds, freeRGB with every device search.
 
@@ -36,7 +38,8 @@ the Windows part checks that list again before every exchange:
 After a cold start all sticks can answer at 0x77 until a program gives each its own address.
 The service does this only when it was installed with `--give-addresses`; the owner of the PC
 has to agree first. Otherwise the state is `shared_address` and the sticks keep their own
-effect.
+effect. An address is only given out when nothing answers there, neither to a plain read nor to
+one that names a register.
 
 ## Installing
 

@@ -5,7 +5,7 @@
 //! and SetAllColorsDirect, and the address change its detector.
 
 use crate::bus::{Bus, BusError, Request, Write, MAX_LEDS, SHARED, SLOTS};
-use crate::check::{look, look_at, Found};
+use crate::check::{answers, look, look_at, Found};
 use std::time::{Duration, SystemTime};
 
 /// The only controller whose colour memory is known to sit where
@@ -29,6 +29,32 @@ impl From<BusError> for Fault {
             BusError::NoAnswer => Fault::Lost,
             BusError::Failed(why) => Fault::Stopped(why),
         }
+    }
+}
+
+/// Remembers the first error on the bus for as long as the service runs, so
+/// that no new connection starts the traffic again.
+#[derive(Debug, Default)]
+pub struct Stop(Option<String>);
+
+impl Stop {
+    pub const fn new() -> Self {
+        Self(None)
+    }
+
+    pub fn check(&self) -> Result<(), Fault> {
+        match &self.0 {
+            Some(why) => Err(Fault::Stopped(why.clone())),
+            None => Ok(()),
+        }
+    }
+
+    /// Passes a result on and remembers an error that ends all traffic.
+    pub fn note<T>(&mut self, result: Result<T, Fault>) -> Result<T, Fault> {
+        if let (None, Err(Fault::Stopped(why))) = (&self.0, &result) {
+            self.0 = Some(why.clone());
+        }
+        result
     }
 }
 
@@ -171,11 +197,10 @@ impl<B: Bus> Lights<B> {
         result
     }
 
-    pub fn release_all(&mut self) {
+    /// Hands back every stick, up to the first error.
+    pub fn release_all(&mut self) -> Result<(), Fault> {
         let addresses: Vec<u8> = self.sticks.iter().map(|s| s.address).collect();
-        for address in addresses {
-            let _ = self.release(address);
-        }
+        addresses.into_iter().try_for_each(|a| self.release(a))
     }
 
     /// Another lighting program appeared: leave the bus to it, without a word.
@@ -214,11 +239,9 @@ fn separate(bus: &mut impl Bus) -> Result<(), Fault> {
             Err(error) => return Err(error.into()),
         }
         let address = 0x70 + slot;
-        match bus.run(address, &[Request::Presence]) {
-            Err(BusError::NoAnswer) => {}
-            // In use already.
-            Ok(_) => continue,
-            Err(error) => return Err(error.into()),
+        // In use already.
+        if answers(bus, address)? {
+            continue;
         }
         // All sticks here hear both, only the one in this slot moves. In an
         // empty slot nothing happens.
@@ -248,6 +271,8 @@ mod tests {
         listening: bool,
         direct: bool,
         applied: bool,
+        /// Only answers when a register is named.
+        named_only: bool,
         colours: [[u8; 3]; 8],
     }
 
@@ -276,6 +301,9 @@ mod tests {
                 }
                 let mut heard = false;
                 for chip in world.chips.iter_mut().filter(|c| c.address == address) {
+                    if chip.named_only && request == Request::Presence {
+                        continue;
+                    }
                     heard = true;
                     last = match request {
                         Request::Presence | Request::Read(0) => 0,
@@ -321,6 +349,7 @@ mod tests {
             listening: false,
             direct: false,
             applied: false,
+            named_only: false,
             colours: [[9; 3]; 8],
         };
         Sim(Rc::new(RefCell::new(World {
@@ -365,7 +394,7 @@ mod tests {
             assert_eq!(world.chips[0].colours, frame);
             assert_eq!(world.chips[1].colours, [[9; 3]; 8]);
         }
-        lights.release_all();
+        lights.release_all().unwrap();
         assert!(!sim.0.borrow().chips[0].applied);
         assert_eq!(writes(&sim), 13, "the untouched stick gets nothing");
     }
@@ -437,7 +466,7 @@ mod tests {
                         let _ = lights.light(address, &[[second as u8; 3]; 8], at(second));
                     }
                 }
-                lights.release_all();
+                let _ = lights.release_all();
                 let _ = lights.alive(at(100));
             }
             let count = sim.0.borrow().log.len();
@@ -456,7 +485,33 @@ mod tests {
         lights.light(0x71, &[[5; 3]; 8], at(1)).unwrap().unwrap();
         let before = sim.0.borrow().log.len();
         lights.abandon();
-        lights.release_all();
+        lights.release_all().unwrap();
         assert_eq!(sim.0.borrow().log.len(), before);
+    }
+
+    #[test]
+    fn an_address_that_only_answers_to_a_register_is_taken_too() {
+        let sim = sim(Limits::LightsAndAddresses, [0x73, SHARED]);
+        sim.0.borrow_mut().chips[0].named_only = true;
+        Lights::open(sim.clone(), true, at(0)).unwrap();
+        let world = sim.0.borrow();
+        assert_eq!(world.chips[0].address, 0x73);
+        assert_eq!(world.chips[1].address, SHARED, "stays where it was");
+    }
+
+    #[test]
+    fn an_error_is_remembered_for_the_next_connection() {
+        let mut stop = Stop::new();
+        stop.check().unwrap();
+        // Sleep is no reason to stop for good.
+        let _ = stop.note::<()>(Err(Fault::Lost));
+        stop.check().unwrap();
+        let sim = sim(Limits::Lights, [0x71, 0x73]);
+        sim.0.borrow_mut().fail_at = Some(1);
+        assert!(stop.note(Lights::open(sim, false, at(0))).is_err());
+        let first = stop.check();
+        assert!(matches!(first, Err(Fault::Stopped(_))));
+        let _ = stop.note::<()>(Err(Fault::Stopped("later".into())));
+        assert_eq!(stop.check(), first);
     }
 }

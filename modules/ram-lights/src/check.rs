@@ -45,12 +45,22 @@ pub fn look(bus: &mut impl Bus) -> Outcome {
     outcome
 }
 
+/// Whether anything is at this address.
+pub fn answers(bus: &mut impl Bus, address: u8) -> Result<bool, BusError> {
+    // Some controllers only answer when a register is named.
+    for request in [Request::Presence, Request::Read(0)] {
+        match bus.run(address, &[request]) {
+            Err(BusError::NoAnswer) => {}
+            other => return other.map(|_| true),
+        }
+    }
+    Ok(false)
+}
+
 pub fn look_at(bus: &mut impl Bus, address: u8) -> Result<Found, BusError> {
-    match bus.run(address, &[Request::Presence]) {
-        // Some controllers only answer when a register is named.
-        Err(BusError::NoAnswer) => bus.run(address, &[Request::Read(0)])?,
-        other => other?,
-    };
+    if !answers(bus, address)? {
+        return Err(BusError::NoAnswer);
+    }
     // Something is there now, so silence from here on is a fault.
     let mut ask = |requests: &[Request]| {
         bus.run(address, requests).map_err(|e| match e {
