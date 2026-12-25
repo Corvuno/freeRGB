@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::devices_table::DETECTORS;
+use crate::g502x;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 #[derive(Debug)]
 pub struct Detector {
@@ -46,6 +47,7 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
                 d.handler
             )),
         },
+        None if g502x::table::device(i).is_some() => g502x::table::identify(i),
         None => Identification {
             supported: false,
             model: None,

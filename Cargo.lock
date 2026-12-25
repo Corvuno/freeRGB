@@ -3122,7 +3122,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-logitech"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "freergb-core",
  "freergb-module-api",

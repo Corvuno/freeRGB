@@ -304,6 +304,14 @@ fn other_interfaces_of_the_new_keyboards_are_not_claimed() {
     assert!(!table::identify(&keyboard(0xc547, 2, 0xff00, 1)).supported);
 }
 
+/// Name requests and feature lookups; nothing that changes a device.
+fn assert_only_questions(writes: &[Vec<u8>], name: &str) {
+    for w in writes {
+        let question = w[2..4] == [0x03, 0x1e] || (w[2] == 0 && w[3] & 0xf0 == 0);
+        assert!(question, "{name}: {w:02x?}");
+    }
+}
+
 #[test]
 fn receiver_is_used_only_after_it_names_a_g915() {
     let i = keyboard(0xc547, 2, 0xff00, 2);
@@ -323,9 +331,9 @@ fn receiver_is_used_only_after_it_names_a_g915() {
             ..Default::default()
         };
         assert!(Logitech::default().initialize(&i, &mut h).is_err());
-        assert_eq!(h.w.len(), 1, "{name}: only the name request");
+        assert_only_questions(&h.w, name);
     }
     let mut silent = Keyboard::default();
     assert!(Logitech::default().initialize(&i, &mut silent).is_err());
-    assert_eq!(silent.w.len(), 1);
+    assert_only_questions(&silent.w, "silent");
 }
