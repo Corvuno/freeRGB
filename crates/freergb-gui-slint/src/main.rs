@@ -35,6 +35,7 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
+mod timeline;
 mod tour;
 
 #[allow(unsafe_code, clippy::all)]

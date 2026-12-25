@@ -112,9 +112,10 @@ the OpenRGB switches are not part of the file.
 | `diagnostics.export` | – | Offline report version 1 with anonymous device/plugin indexes and fault flags; omits IDs/serials, paths, names, raw errors and user macro/profile contents. See `DIAGNOSTICS.md`. |
 | `screen.monitors` | – | `[{id, label, primary, x, y, width, height}]`, the monitors `screen_ambience` can capture |
 | `screen.get` / `screen.set` | `{monitor?, region?, ignore_black_bars?, fps?}` | capture settings; `set` replaces all of them (missing fields take the defaults: primary monitor, `{x:0,y:0,w:1,h:1}`, `true`, `30`), is saved and restarts a running capture. An unplugged monitor falls back to the primary one. Under Wayland the portal dialog may decide the monitor. |
-| `effects.list` | – | effect names: `solid`, `rainbow_wave`, `breathing`, `gradient`, `color_cycle`, `radial_rainbow`, `scanner`, `twinkle`, `audio_pulse`, `audio_spectrum`, `screen_ambience`, `layers` (audio/screen effects start the respective capture only while active) |
+| `effects.list` | – | effect names: `solid`, `rainbow_wave`, `breathing`, `gradient`, `color_cycle`, `radial_rainbow`, `scanner`, `twinkle`, `audio_pulse`, `audio_spectrum`, `screen_ambience`, `timeline`, `layers` (audio/screen effects start the respective capture only while active) |
 | `effects.default` | `{"name": "scanner"}` | default `EffectSpec` for that effect (use it as a template for `effects.set`) |
 | `effects.set` with `{"type":"layers","layers":[…]}` | each layer: `{"effect": EffectSpec, "blend": "normal|add|multiply|screen|max", "opacity": 0..1, "region": {x,y,w,h}?}`, 1–8 layers, no nesting | custom effect from the editor (validated, `-32602` on errors) |
+| `effects.set` with `{"type":"timeline",…}` | `{"rows": [[{"at": 0..1, "color": {r,g,b}}, …], …], "duration_ms": 100..600000, "smooth"?: true, "direction"?: "across" or "down"}`, 1–6 rows of 1–64 points in ascending order | effect drawn by the user, see [Drawn effects](#drawn-effects) |
 | `custom_effects.list` | – | names of saved custom effects |
 | `custom_effects.save` | `{"name": "…", "effect": EffectSpec}` | `true` (validated) |
 | `custom_effects.get` | `{"name": "…"}` | the saved `EffectSpec` |
@@ -216,6 +217,20 @@ returns everything to one effect.
   such as one from an older version, uses the main effect everywhere.
 - **Limits.** 32 zones per device, 64 different effects and 4 different
   marketplace effects over all devices.
+
+### Drawn effects
+
+`timeline` plays colours that the user painted along a time axis. `at` is a
+fraction of `duration_ms`; the end continues at the start without a seam.
+
+- **`smooth`** (default `true`) fades from point to point and from row to row.
+  With `false` each colour stays until the next point, and rows have hard borders.
+- **`direction`** places the rows on the canvas: `across` (default) from left to
+  right, `down` from top to bottom.
+- **Clock.** All drawn effects follow the service's own clock, `uptime_s` in
+  `diagnostics.get`. The position in the drawing is `uptime_s` modulo the
+  duration. They therefore run in step on all devices, and changing a drawing
+  does not start it over.
 
 ## Errors
 

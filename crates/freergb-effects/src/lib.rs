@@ -7,6 +7,7 @@ pub mod extra;
 pub mod keyboard;
 pub mod layers;
 pub mod screen;
+pub mod timeline;
 
 pub use audio::{AudioHandle, EffectContext, ScreenHandle, TemperatureHandle};
 
@@ -81,10 +82,23 @@ pub enum EffectSpec {
     ScreenAmbience {
         saturation: f32,
     },
+    /// Drawn by the user: rows of colours along a repeating time axis.
+    Timeline {
+        rows: Vec<Vec<timeline::Point>>,
+        duration_ms: u32,
+        #[serde(default = "yes")]
+        smooth: bool,
+        #[serde(default)]
+        direction: timeline::Direction,
+    },
     /// Custom effect from the editor: a stack of built-in effects.
     Layers {
         layers: Vec<layers::Layer>,
     },
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn ms(v: u32) -> Duration {
@@ -93,7 +107,7 @@ fn ms(v: u32) -> Duration {
 
 impl EffectSpec {
     /// API names of all effects, in display order.
-    pub const NAMES: [&'static str; 12] = [
+    pub const NAMES: [&'static str; 13] = [
         "solid",
         "rainbow_wave",
         "breathing",
@@ -105,6 +119,7 @@ impl EffectSpec {
         "audio_pulse",
         "audio_spectrum",
         "screen_ambience",
+        "timeline",
         "layers",
     ];
 
@@ -154,6 +169,27 @@ impl EffectSpec {
                 background: Rgb::BLACK,
             },
             "screen_ambience" => EffectSpec::ScreenAmbience { saturation: 1.4 },
+            // One colour after the other wanders from row to row.
+            "timeline" => EffectSpec::Timeline {
+                rows: [0.0, 0.12, 0.24]
+                    .map(|shift| {
+                        [
+                            (0.05, Rgb::new(10, 20, 90)),
+                            (0.3, accent),
+                            (0.45, Rgb::new(255, 0, 128)),
+                            (0.7, Rgb::new(10, 20, 90)),
+                        ]
+                        .map(|(at, color)| timeline::Point {
+                            at: at + shift,
+                            color,
+                        })
+                        .to_vec()
+                    })
+                    .to_vec(),
+                duration_ms: 4000,
+                smooth: true,
+                direction: timeline::Direction::Across,
+            },
             "layers" => EffectSpec::Layers {
                 layers: vec![
                     layers::Layer::new(EffectSpec::RainbowWave {
@@ -192,7 +228,18 @@ impl EffectSpec {
             EffectSpec::AudioPulse { .. } => "audio_pulse",
             EffectSpec::AudioSpectrum { .. } => "audio_spectrum",
             EffectSpec::ScreenAmbience { .. } => "screen_ambience",
+            EffectSpec::Timeline { .. } => "timeline",
             EffectSpec::Layers { .. } => "layers",
+        }
+    }
+
+    /// Whether this effect follows the clock that all drawn effects share, so
+    /// that they stay in step and do not start over at every edit.
+    pub fn shares_clock(&self) -> bool {
+        match self {
+            EffectSpec::Timeline { .. } => true,
+            EffectSpec::Layers { layers } => layers.iter().any(|l| l.effect.shares_clock()),
+            _ => false,
         }
     }
 
@@ -256,6 +303,14 @@ impl EffectSpec {
                 }
             }
             EffectSpec::Layers { layers } => layers::validate(layers),
+            EffectSpec::Timeline {
+                rows, duration_ms, ..
+            } => {
+                if !(100..=600_000).contains(duration_ms) {
+                    return Err("duration_ms must be 100..=600000".into());
+                }
+                timeline::validate(rows)
+            }
             EffectSpec::RainbowWave { speed, scale }
             | EffectSpec::RadialRainbow { speed, scale } => {
                 range("speed", *speed, -100.0, 100.0)?;
@@ -299,6 +354,17 @@ impl EffectSpec {
             // Loading untrusted code requires the daemon's installed-package resolver.
             EffectSpec::Marketplace { .. } => Box::new(Solid { color: Rgb::BLACK }),
             EffectSpec::Layers { ref layers } => Box::new(layers::Layered::new(layers, ctx)),
+            EffectSpec::Timeline {
+                ref rows,
+                duration_ms,
+                smooth,
+                direction,
+            } => Box::new(timeline::Timeline {
+                rows: rows.clone(),
+                duration: ms(duration_ms),
+                smooth,
+                direction,
+            }),
             EffectSpec::ScreenAmbience { saturation } => Box::new(screen::ScreenAmbience {
                 saturation,
                 ctx: ctx.clone(),

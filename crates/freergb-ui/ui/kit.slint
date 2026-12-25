@@ -826,7 +826,7 @@ export global Presets {
     out property <[color]> colors: [#ff0000, #ff7a00, #ffd000, #00d060, #009bde, #7a3cff, #ff2d92, #ffffff];
 }
 
-component Chip inherits Rectangle {
+export component Chip inherits Rectangle {
     in property <color> ink;
     in property <bool> chosen;
     in property <string> label;
@@ -863,6 +863,8 @@ component Chip inherits Rectangle {
 // Colour swatch that opens a picker: saturation/brightness area, hue, presets.
 export component ColorField inherits Rectangle {
     in property <string> label;
+    // Only the swatch, which the label then names in a tooltip.
+    in property <bool> compact;
     in property <color> value;
     // Shows the presets below the swatch, without opening the picker.
     in property <bool> quick;
@@ -897,7 +899,7 @@ export component ColorField inherits Rectangle {
         y: 0;
         height: 36px;
         spacing: 10px;
-        Txt { text: root.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
+        if !root.compact: Txt { text: root.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
         swatch := Rectangle {
             width: 64px;
             border-radius: Theme.radius;
@@ -913,7 +915,8 @@ export component ColorField inherits Rectangle {
             FocusRing { shown: scope.has-focus; }
         }
     }
-    TouchArea { y: 0; height: 36px; mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
+    touch := TouchArea { y: 0; height: 36px; mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
+    if root.compact: TipFor { text: root.label; active: touch.has-hover && !touch.pressed; }
     scope := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {

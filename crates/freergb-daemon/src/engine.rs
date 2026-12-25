@@ -1384,7 +1384,7 @@ impl Engine {
                     && plan.as_ref().is_some_and(|p| p.uses(index))
             });
             let positions = plans.iter().flatten().flat_map(|p| p.positions(index));
-            r.render(now, (!full).then(|| positions.collect()));
+            r.render(now, self.started, (!full).then(|| positions.collect()));
         }
         plans
     }
@@ -1570,10 +1570,13 @@ impl Engine {
             }
         }
         self.sync_plugins();
-        self.effect.render(
-            now.saturating_duration_since(self.effect_start),
-            &mut self.canvas,
-        );
+        let start = if self.spec.shares_clock() {
+            self.started
+        } else {
+            self.effect_start
+        };
+        self.effect
+            .render(now.saturating_duration_since(start), &mut self.canvas);
         if matches!(self.spec, EffectSpec::Marketplace { .. })
             && self
                 .effect_fault
@@ -3155,6 +3158,40 @@ mod tests {
         assert_eq!(e.clear_device_effects(None).unwrap(), 1);
         assert_eq!(next_frame(&mut e, &hub_log, now), [Rgb::GREEN; 4]);
         assert!(e.running.is_empty());
+    }
+
+    #[test]
+    fn drawn_effects_share_one_clock_and_survive_edits() {
+        // Red in the first half of the loop, blue in the second.
+        let drawing = |duration_ms| EffectSpec::Timeline {
+            rows: vec![[(0.0, Rgb::RED), (0.5, Rgb::BLUE)]
+                .map(|(at, color)| freergb_effects::timeline::Point { at, color })
+                .to_vec()],
+            duration_ms,
+            smooth: false,
+            direction: Default::default(),
+        };
+        let mut e = Engine::new(drawing(10_000), 30);
+        let (a, b) = (
+            VirtualDevice::new("a", LedLayout::strip(1)),
+            VirtualDevice::new("b", LedLayout::strip(1)),
+        );
+        let (a_log, b_log) = (a.frame_log(), b.frame_log());
+        e.add_device(Box::new(a));
+        e.add_device(Box::new(b));
+        assert!(wait_until(|| e
+            .devices()
+            .iter()
+            .all(|d| d.status == DeviceStatus::Connected)));
+        let later = e.started + Duration::from_secs(6);
+        assert_eq!(next_frame(&mut e, &a_log, later), [Rgb::BLUE]);
+        // An edit goes on at the same moment instead of starting over, and so
+        // does a drawing that only one device has.
+        e.set_effect(drawing(10_001));
+        assert_eq!(next_frame(&mut e, &a_log, later), [Rgb::BLUE]);
+        e.set_device_effect(change("b", None, Some(drawing(10_002))))
+            .unwrap();
+        assert_eq!(next_frame(&mut e, &b_log, later), [Rgb::BLUE]);
     }
 
     #[test]

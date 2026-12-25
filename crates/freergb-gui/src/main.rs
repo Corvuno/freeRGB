@@ -287,6 +287,7 @@ fn label(name: &str) -> &'static str {
         "audio_pulse" => "Audio pulse",
         "audio_spectrum" => "Audio spectrum",
         "screen_ambience" => "Screen ambience",
+        "timeline" => "Drawn (timeline)",
         "layers" => "Custom (layers)",
         _ => "Unknown",
     }
@@ -610,6 +611,10 @@ fn effect_params(ui: &mut egui::Ui, spec: &mut EffectSpec) -> bool {
                 .add(egui::Slider::new(saturation, 0.5..=2.5).text("saturation"))
                 .changed();
             ui.label("Mirrors the primary monitor. Place devices in the Layout section to match where they sit around the screen.");
+        }
+        EffectSpec::Timeline { duration_ms, .. } => {
+            changed |= period_edit(ui, duration_ms, 500..=30_000);
+            ui.label("Draw the colours in the freeRGB window; the legacy window only plays them.");
         }
         EffectSpec::Layers { layers } => {
             ui.label("Custom effect: layers are drawn bottom to top.");
