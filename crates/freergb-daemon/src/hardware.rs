@@ -35,11 +35,14 @@ pub struct ScanOptions {
 /// Adds newly attached supported devices to the engine. Returns how many
 /// were added.
 pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
-    let mut conflicts = crate::conflicts::running();
+    let crate::conflicts::Running {
+        mut conflicts,
+        mainboard_vendors: vendors,
+    } = crate::conflicts::running();
     if lock(engine).lighting_paused() {
         conflicts.push(crate::engine::PAUSED_BY_USER);
     }
-    let list = freergb_hid::enumerate();
+    let list = freergb_hid::enumerate_changed();
     let share = crate::openrgb::sync(
         engine,
         list.as_deref().unwrap_or_default(),
@@ -82,9 +85,8 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         return 0;
     }
     lock(engine).prune_finished();
-    let (mainboard, vendors) = {
+    let mainboard = {
         let mut e = lock(engine);
-        let vendors = crate::conflicts::mainboard_vendors_running();
         if !vendors.is_empty() && e.mainboard_rgb.vendor_software() != vendors.as_slice() {
             tracing::warn!(
                 ?vendors,
@@ -95,7 +97,7 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         if !vendors.is_empty() || !e.mainboard_rgb.settings().enabled {
             e.remove_devices(|id| crate::mainboard_rgb::device_key(&id.0).is_some());
         }
-        (e.mainboard_rgb.settings().clone(), vendors)
+        e.mainboard_rgb.settings().clone()
     };
     let mut added = 0;
     // HID path -> built-in adapter's device name; modules never claim these.
