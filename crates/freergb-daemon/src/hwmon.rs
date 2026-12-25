@@ -429,9 +429,15 @@ fn driver_missing(chips: &[Chip], dmi: &Path) -> bool {
         read_i64(&dmi.join("chassis_type")),
         Some(3..=7 | 13 | 15..=17 | 24 | 35 | 36)
     );
+    // Graphics cards, USB fan hubs and the ASUS firmware interface have fan
+    // controls too, but say nothing about the motherboard's chip.
+    let elsewhere = |chip: &Chip| {
+        ["amdgpu", "radeon", "nouveau", "i915", "xe", "asus"].contains(&chip.name.as_str())
+            || chip.id.contains("/usb")
+    };
     let answers = |chip: &Chip| {
-        chip.pwms.iter().any(|pwm| pwm.enable.is_some())
-            || driver(&chip.name).is_some_and(|d| d.family != "asus_ec")
+        driver(&chip.name).is_some_and(|d| d.family != "asus_ec")
+            || (!elsewhere(chip) && chip.pwms.iter().any(|pwm| pwm.enable.is_some()))
     };
     desktop && !chips.iter().any(answers)
 }
@@ -1610,8 +1616,29 @@ mod tests {
             assert_eq!(p.summary().reason, reason, "type {chassis}");
         }
         std::fs::write(dmi.join("chassis_type"), "3").unwrap();
-        lock(&p.shared).chips[0].name = "nct6799".into();
-        assert_eq!(p.summary().reason, "");
+        lock(&p.shared).chips[0].pwms = vec![Pwm {
+            index: 1,
+            label: "PWM 1".into(),
+            raw: Some(80),
+            enable: Some(2),
+            mode: None,
+            writable: false,
+        }];
+        // Only a fan control of the motherboard itself proves the driver.
+        for (name, reason) in [
+            ("amdgpu", "not_set_up"),
+            ("asus", "not_set_up"),
+            ("nct7802", ""),
+            ("nct6799", ""),
+        ] {
+            lock(&p.shared).chips[0].name = name.into();
+            assert_eq!(p.summary().reason, reason, "{name}");
+        }
+        let mut shared = lock(&p.shared);
+        shared.chips[0].name = "nzxtsmart2".into();
+        shared.chips[0].id = "nzxtsmart2@/sys/devices/pci0000:00/usb1/1-4".into();
+        drop(shared);
+        assert_eq!(p.summary().reason, "not_set_up");
     }
 
     #[test]
