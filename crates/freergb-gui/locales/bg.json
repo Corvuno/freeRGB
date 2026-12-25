@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} не реагира на теста и остава под управлението на BIOS.",
   "cooling.simple.hubShown": "Само показване",
   "cooling.simple.hubSnapshot": "Обороти при отварянето на тази страница.",
-  "cooling.simple.hubInUse": "Друга програма управлява iCUE LINK Hub. Затвори я, за да се покажат вентилаторите му."
+  "cooling.simple.hubInUse": "Друга програма управлява iCUE LINK Hub. Затвори я, за да се покажат вентилаторите му.",
+  "cooling.quiet.start": "Тихо за един час",
+  "cooling.quiet.stop": "Край на тихия режим",
+  "cooling.quiet.dismiss": "Скриване",
+  "cooling.quiet.background": "Вентилаторите на фоновата услуга запазват обичайната си скорост.",
+  "cooling.quiet.tooWarm": "Твърде топло за тих режим: {sensor}, {value} °C. Вентилаторите работят нормално.",
+  "cooling.quiet.sensorLost": "Няма тих режим без показание от {sensor}. Вентилаторите работят нормално.",
+  "cooling.quiet.fansChanged": "Тихият режим приключи, защото управлението на вентилаторите се промени.",
+  "cooling.quiet.interrupted": "Тихият режим приключи, защото температурите не бяха проверявани известно време."
 }

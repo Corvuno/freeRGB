@@ -1515,5 +1515,13 @@
   "cooling.simple.testFailed": "Níor fhreagair {name} don tástáil agus fanann sé faoin BIOS.",
   "cooling.simple.hubShown": "Taispeáint amháin",
   "cooling.simple.hubSnapshot": "Luasanna ó osclaíodh an leathanach seo.",
-  "cooling.simple.hubInUse": "Tá clár eile ag rialú an iCUE LINK Hub. Dún é chun a ghaothráin a fheiceáil."
+  "cooling.simple.hubInUse": "Tá clár eile ag rialú an iCUE LINK Hub. Dún é chun a ghaothráin a fheiceáil.",
+  "cooling.quiet.start": "Ciúin ar feadh uair an chloig",
+  "cooling.quiet.stop": "Cuir deireadh leis an mód ciúin",
+  "cooling.quiet.dismiss": "Folaigh",
+  "cooling.quiet.background": "Coinníonn feananna na seirbhíse cúlra a ngnáthluas.",
+  "cooling.quiet.tooWarm": "Róthe don mhód ciúin: {sensor}, {value} °C. Tá na feananna ag rith mar is gnách.",
+  "cooling.quiet.sensorLost": "Níl mód ciúin ann gan léamh ó {sensor}. Tá na feananna ag rith mar is gnách.",
+  "cooling.quiet.fansChanged": "Tá deireadh leis an mód ciúin mar gur athraíodh rialú na bhfeananna.",
+  "cooling.quiet.interrupted": "Tá deireadh leis an mód ciúin mar nár seiceáladh na teochtaí ar feadh tamaill."
 }

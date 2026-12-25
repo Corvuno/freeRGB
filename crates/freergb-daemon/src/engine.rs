@@ -140,6 +140,14 @@ pub struct CoolingSupportEntry {
     pub held_full: bool,
 }
 
+/// Monitoring tools list limits and distances next to real temperatures.
+pub(crate) fn is_temperature_limit(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    ["distance", "critical", "warning", "limit", "resolution"]
+        .iter()
+        .any(|word| name.contains(word))
+}
+
 /// Hottest fresh reading per kind of hardware, for effects. Takes the same device
 /// list as the custom sensors; limits and distances are not temperatures.
 fn temperatures(devices: &Value) -> freergb_core::Temperatures {
@@ -154,16 +162,13 @@ fn temperatures(devices: &Value) -> freergb_core::Temperatures {
         let provider = device["provider"].as_str().unwrap_or("device");
         for sensor in device["sensors"].as_array().into_iter().flatten() {
             let name = sensor["name"].as_str().unwrap_or_default();
-            let lower = name.to_ascii_lowercase();
             let (Some(celsius), Some("°C" | "C")) =
                 (sensor["value"].as_f64(), sensor["unit"].as_str())
             else {
                 continue;
             };
             if sensor["age_ms"].as_u64().is_none_or(|age| age > MAX_AGE_MS)
-                || ["distance", "critical", "warning", "limit", "resolution"]
-                    .iter()
-                    .any(|word| lower.contains(word))
+                || is_temperature_limit(name)
             {
                 continue;
             }
@@ -226,6 +231,7 @@ pub struct Engine {
     pub storage_temps: crate::storage_temps::StorageTemps,
     /// GPU fans (NVML); started only with hardware access.
     pub gpu: crate::gpu_cooling::GpuCooling,
+    pub quiet: crate::quiet::Quiet,
     pub cooling_plugins: crate::cooling_plugins::CoolingPlugins,
     /// Fans behind an iCUE LINK hub, for display only.
     pub link_fans: crate::link_fans::LinkFans,
@@ -466,6 +472,7 @@ impl Engine {
             hwmon: Default::default(),
             storage_temps: Default::default(),
             gpu: Default::default(),
+            quiet: Default::default(),
             cooling_plugins: Default::default(),
             link_fans: Default::default(),
             cooling_sessions: Default::default(),
@@ -1547,6 +1554,12 @@ impl Engine {
             }
             *guard(&self.temperatures) = temperatures(&devices);
             self.controls.refresh_sensors(&devices);
+            self.quiet
+                .check(&devices, &self.controls.composite_feed, self.quiet_fans());
+            let wanted = self.quiet.holds() && self.background_quiet_fans().count > 0;
+            if !self.background.follow_quiet(wanted) {
+                self.quiet.service_refused();
+            }
             self.gpu.tick(&self.controls.composite_feed, now);
             self.cooling_plugins
                 .feed(&self.controls.composite_feed, now);
@@ -1947,6 +1960,37 @@ impl Engine {
         Ok(())
     }
 
+    fn quiet_fans(&self) -> crate::quiet::Fans {
+        let mut fans = self.hwmon.quiet_fans();
+        fans.add(self.gpu.quiet_fans());
+        fans.add(self.cooling_plugins.quiet_fans());
+        fans.add(self.cooling_sessions.quiet_fans());
+        fans.add(self.background_quiet_fans());
+        fans
+    }
+
+    fn background_quiet_fans(&self) -> crate::quiet::Fans {
+        use freergb_control::channels::ChannelRole;
+        self.background.quiet_fans(|control| {
+            let channels = self.mainboard.channels();
+            channels
+                .iter()
+                .find(|c| c.kind == "control" && c.sensor_id == control)
+                .is_some_and(|c| self.channel_bindings.role(&c.id) == Some(ChannelRole::Fan))
+        })
+    }
+
+    /// One hour of quiet fans (docs/COOLING_SAFETY.md, "Quiet mode").
+    pub fn start_quiet(&mut self) -> Result<(), String> {
+        self.onboarding.require_safety()?;
+        self.hwmon.set_quiet(self.quiet.clone());
+        self.gpu.set_quiet(self.quiet.clone());
+        self.cooling_plugins.set_quiet(self.quiet.clone());
+        self.quiet
+            .start(&self.quiet_fans().key)
+            .map_err(|reason| crate::quiet::describe(&reason))
+    }
+
     /// Starts a live cooling job through the normal policy and remembers
     /// continuous assignments for the next daemon start.
     pub fn start_cooling(
@@ -1973,6 +2017,7 @@ impl Engine {
         }
         let remembered = crate::cooling_assignments::persistable(&request)
             .then(|| (asked, self.cooling_identity(&request.control_id)));
+        self.cooling_sessions.set_quiet(self.quiet.clone());
         let job = self.cooling_sessions.start(request, &policy)?;
         if let Some((request, Some(identity))) = remembered {
             self.cooling_assignments.remember(request, identity);
@@ -2059,6 +2104,7 @@ impl Engine {
             .cooling_assignments
             .take_resumable(|id| identities.get(id).cloned(), ready);
         let mut resumed = Vec::new();
+        self.cooling_sessions.set_quiet(self.quiet.clone());
         for mut request in requests {
             request.origin = Some("resume");
             request.composite_feed = Some(self.controls.composite_feed.clone());
@@ -2691,6 +2737,85 @@ mod tests {
         assert_eq!(catalog[0]["category"], "gpu");
         assert_eq!(catalog[0]["value"], 57.0);
         assert_eq!(engine.monitoring_sensors()[0].provider, "gpu.driver");
+    }
+
+    /// Curves of the protected Windows service, with a script in its place.
+    #[test]
+    #[cfg(unix)]
+    fn quiet_mode_reaches_the_background_service() {
+        use freergb_control::channels::{ChannelBinding, ChannelRole, ElectricalMode};
+        let base = "/lpc/nct6701d/0";
+        for (accepts, name) in [(true, "engine-quiet"), (false, "engine-quiet-old")] {
+            let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+            engine
+                .onboarding
+                .acknowledge(crate::onboarding::SAFETY_TEXT_VERSION, true)
+                .unwrap();
+            engine.mainboard.load_for_test(&serde_json::json!({
+                "version":1,"status":"ready","message":"fixture","hardware":[{"id":base,"name":"Fixture","sensors":[
+                    {"id":format!("{base}/control/0"),"name":"Fan #1","kind":"control","value":60.0,"age_ms":0,"control_available":true},
+                    {"id":format!("{base}/fan/0"),"name":"Fan #1","kind":"fan","value":900.0,"age_ms":0,"control_available":false},
+                    {"id":"/amdcpu/0/temperature/2","name":"Tctl","kind":"temperature","value":50.0,"age_ms":0,"control_available":false}]}]
+            }));
+            let channels = engine.mainboard.channels();
+            let id = |kind: &str| channels.iter().find(|c| c.kind == kind).unwrap().id.clone();
+            let mut binding = ChannelBinding {
+                provider: channels[0].provider.to_string(),
+                device_id: channels[0].device_id.clone(),
+                control_id: id("control"),
+                tachometer_id: Some(id("fan")),
+                header: "Front".into(),
+                role: ChannelRole::Pump,
+                electrical_mode: ElectricalMode::Unknown,
+            };
+            let mut bind = |engine: &mut Engine, role| {
+                binding.role = role;
+                let mut config = freergb_control::channels::ChannelBindings::default();
+                config.bindings.push(binding.clone());
+                engine
+                    .channel_bindings
+                    .save(config, &channels)
+                    .unwrap_or_else(|_| panic!("binding"));
+            };
+            let (dir, background) = crate::background::tests::running_service(
+                name,
+                accepts,
+                &format!("{base}/control/0"),
+                "/amdcpu/0/temperature/2",
+            );
+            engine.background = background;
+            let mut now = Instant::now();
+            bind(&mut engine, ChannelRole::Pump);
+            engine.tick(now);
+            assert_eq!(engine.quiet.view()["fans"], 0, "never a pump");
+            bind(&mut engine, ChannelRole::Fan);
+            let mut tick = |engine: &mut Engine| {
+                now += Duration::from_secs(1);
+                engine.tick(now);
+            };
+            tick(&mut engine);
+            assert_eq!(engine.quiet.view()["fans"], 1);
+            engine.start_quiet().unwrap();
+            tick(&mut engine);
+            let asked = || std::fs::read_to_string(dir.join("asked")).unwrap_or_default();
+            assert!(wait_until(|| asked() == "quiet\n"));
+            if accepts {
+                std::thread::sleep(Duration::from_millis(200));
+                tick(&mut engine);
+                assert_eq!(engine.quiet.view()["active"], true);
+                engine.quiet.stop();
+                assert!(wait_until(|| {
+                    tick(&mut engine);
+                    asked() == "quiet\nnormal\n"
+                }));
+            } else {
+                assert!(wait_until(|| {
+                    tick(&mut engine);
+                    engine.quiet.view()["ended"]["reason"] == "service_refused"
+                }));
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

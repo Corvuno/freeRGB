@@ -73,6 +73,11 @@ pub enum ControlMode {
         inner: Box<ControlMode>,
         shaping: OutputShaping,
     },
+    /// A fan curve that quiet mode may hold back (`crate::quiet`).
+    Quieted {
+        inner: Box<ControlMode>,
+        quiet: crate::quiet::Quiet,
+    },
 }
 /// Duty limits for this execution, derived from the channel's support tier
 /// (`freergb_control::fan_support::limits`). The default is the verified/legacy
@@ -233,11 +238,16 @@ pub async fn run_with_limits<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>
     // Lower tiers return to their captured firmware mode on any supervision fault
     // (explicit close); legacy verified workers keep holding 100% for recovery.
     let graceful = tier.is_some();
+    let (mode, quiet) = match mode {
+        ControlMode::Quieted { inner, quiet } => (*inner, Some(quiet)),
+        mode => (mode, None),
+    };
     let (mode, shaping) = match mode {
         ControlMode::Shaped { inner, shaping } => {
             if matches!(
                 *inner,
                 ControlMode::Shaped { .. }
+                    | ControlMode::Quieted { .. }
                     | ControlMode::Calibration { .. }
                     | ControlMode::ChannelTest { .. }
                     | ControlMode::Sweep { .. }
@@ -284,6 +294,9 @@ pub async fn run_with_limits<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>
                 return Err("Critical temperature must be 40..100 C".into());
             }
             *critical_c
+        }
+        ControlMode::Quieted { .. } => {
+            return Err("Quiet mode wraps the outermost mode only".into())
         }
         ControlMode::Shaped { .. } => unreachable!("unwrapped above"),
     };
@@ -541,6 +554,11 @@ pub async fn run_with_limits<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>
                 }
                 _ => return Err("Missing cooling mode".into()),
             };
+            // Before shaping, so a fan still gets its kick when it starts.
+            let raw = match &quiet {
+                Some(quiet) if !failsafe => quiet.duty(raw, f32::from(limits.floor_percent)),
+                _ => raw,
+            };
             let duty = match &shaping {
                 Some(shaping) => shaper.apply(
                     shaping,
@@ -789,6 +807,63 @@ mod tests {
                 }
             }
         })
+    }
+
+    #[tokio::test]
+    async fn quiet_mode_holds_a_running_curve_back_and_then_lets_go() {
+        let (transport, worker) = tokio::io::duplex(4096);
+        let peer = tiered_peer(worker, "lhm_supported");
+        let client = NativeSessionClient::from_authenticated_transport(transport)
+            .await
+            .unwrap();
+        let epoch = Instant::now();
+        let (samples, rx) = mpsc::channel(4);
+        let sampler = feed(samples, epoch, 1000.0, false);
+        let (stop, stop_rx) = oneshot::channel();
+        let curve = FanCurve {
+            points: [0.0, 80.0]
+                .map(|temperature_c| freergb_control::CurvePoint {
+                    temperature_c,
+                    duty_percent: 70.0,
+                })
+                .to_vec(),
+            minimum_percent: 40.0,
+            ..FanCurve::default()
+        };
+        let quiet = crate::quiet::Quiet::running();
+        let runtime = tokio::spawn(run(
+            client,
+            ControlMode::Quieted {
+                inner: Box::new(ControlMode::Curve(curve)),
+                quiet: quiet.clone(),
+            },
+            SamplerFrame {
+                temperature_c: 30.0,
+                temperature_at_ms: 0,
+                rpm: 1000.0,
+                rpm_at_ms: 0,
+            },
+            rx,
+            stop_rx,
+            epoch,
+        ));
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        // The engine's checks stop, so the normal curve returns.
+        quiet.advance(3_500);
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        stop.send(()).unwrap();
+        let report = runtime.await.unwrap().unwrap();
+        assert!(report.fault.is_none(), "{:?}", report.fault);
+        assert_eq!(report.minimum_applied_percent, 40);
+        sampler.abort();
+        let mut duties: Vec<u64> = peer
+            .await
+            .unwrap()
+            .iter()
+            .filter_map(|r| r["duty_percent"].as_u64())
+            .collect();
+        duties.dedup();
+        assert_eq!(duties[..2], [40, 70], "{duties:?}");
     }
 
     /// Duty-responsive fan: the peer stores each applied duty, the feed reports

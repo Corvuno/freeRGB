@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} reageerde niet op de test en blijft bij het BIOS.",
   "cooling.simple.hubShown": "Alleen weergave",
   "cooling.simple.hubSnapshot": "Snelheden van toen deze pagina werd geopend.",
-  "cooling.simple.hubInUse": "Een ander programma bestuurt de iCUE LINK Hub. Sluit het om de ventilatoren te zien."
+  "cooling.simple.hubInUse": "Een ander programma bestuurt de iCUE LINK Hub. Sluit het om de ventilatoren te zien.",
+  "cooling.quiet.start": "Een uur stil",
+  "cooling.quiet.stop": "Stille modus beëindigen",
+  "cooling.quiet.dismiss": "Verbergen",
+  "cooling.quiet.background": "Ventilatoren van de achtergrondservice houden hun normale snelheid.",
+  "cooling.quiet.tooWarm": "Te warm voor de stille modus: {sensor}, {value} °C. De ventilatoren draaien normaal.",
+  "cooling.quiet.sensorLost": "Geen stille modus zonder meetwaarde van {sensor}. De ventilatoren draaien normaal.",
+  "cooling.quiet.fansChanged": "De stille modus is beëindigd omdat de ventilatorregeling is gewijzigd.",
+  "cooling.quiet.interrupted": "De stille modus is beëindigd omdat de temperaturen een tijdje niet zijn gecontroleerd."
 }

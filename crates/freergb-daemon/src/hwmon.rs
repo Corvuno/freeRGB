@@ -21,6 +21,7 @@
 //! * a stalled tachometer (0 RPM while commanded >= 40%) faults the channel.
 use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
 use crate::mainboard::{BoardIdentity, Channel, ProviderSummary, SensorEntry};
+use crate::quiet::{Fans, Quiet};
 use freergb_control::{CurveController, FanCurve};
 use freergb_device_api::SensorReading;
 use serde::{Deserialize, Serialize};
@@ -377,6 +378,7 @@ struct Shared {
     unresolved: Vec<Original>,
     /// Independent guard process; `None` only without a daemon (tests).
     guard: Option<Arc<GuardLink>>,
+    quiet: Quiet,
     last_tick: Option<Instant>,
 }
 
@@ -461,6 +463,7 @@ impl HwmonProvider {
                 error: None,
                 unresolved: Vec::new(),
                 guard: None,
+                quiet: Quiet::default(),
                 last_tick: None,
             })),
             stop: Arc::new((Mutex::new(false), Condvar::new())),
@@ -475,6 +478,41 @@ impl HwmonProvider {
     /// From now on fans are only taken while this guard answers.
     pub fn set_guard(&self, guard: Arc<GuardLink>) {
         lock(&self.shared).guard = Some(guard);
+    }
+    pub fn set_quiet(&self, quiet: Quiet) {
+        lock(&self.shared).quiet = quiet;
+    }
+    /// What quiet mode needs to know: pumps and fans fixed at 100 % keep
+    /// their speed.
+    pub fn quiet_fans(&self) -> Fans {
+        let shared = lock(&self.shared);
+        let mut fans = Fans {
+            key: json!([
+                shared.paused,
+                shared.unrestricted,
+                shared
+                    .active
+                    .values()
+                    .map(|a| &a.assignment)
+                    .collect::<Vec<_>>()
+            ])
+            .to_string(),
+            ..Fans::default()
+        };
+        if shared.paused {
+            return fans;
+        }
+        for active in shared.active.values().filter(|a| !a.assignment.pump) {
+            match &active.assignment.mode {
+                Mode::Manual { percent } if *percent >= 100.0 => continue,
+                Mode::Manual { .. } => {}
+                Mode::Curve { curve, sensor_id } => {
+                    fans.sensors.push((sensor_id.clone(), curve.critical_c));
+                }
+            }
+            fans.count += 1;
+        }
+        fans
     }
     fn config_path(&self) -> Option<PathBuf> {
         self.state_dir
@@ -1184,6 +1222,14 @@ fn control_step(shared: &mut Shared) -> bool {
         .is_some_and(|at| at.elapsed() <= Duration::from_millis(3000));
     let unrestricted = shared.unrestricted;
     let mono = mono_ms();
+    let quiet = shared.quiet.clone();
+    let quieted = |assignment: &Assignment, requested: f32, minimum: f32| {
+        if assignment.pump {
+            requested
+        } else {
+            quiet.duty(requested, minimum)
+        }
+    };
     let hottest = fresh
         .then(|| {
             shared
@@ -1241,14 +1287,16 @@ fn control_step(shared: &mut Shared) -> bool {
                 // Backend-independent safety: a missing, stale or critical
                 // temperature (or a stalled loop) forces 100%.
                 active.interlock.observe(mono, hottest);
-                let decision = active.interlock.evaluate(*percent, mono);
+                let percent = quieted(assignment, *percent, FAN_FLOOR);
+                let decision = active.interlock.evaluate(percent, mono);
                 interlocked = decision.interlock;
                 decision.duty_percent
             }
             Mode::Curve { curve, .. } => {
-                active
+                let requested = active
                     .controller
-                    .update_at(curve, input.temperature, 0, now_ms)
+                    .update_at(curve, input.temperature, 0, now_ms);
+                quieted(assignment, requested, curve.minimum_percent)
             }
         };
         let duty = if active.identify.is_some() {
@@ -1692,6 +1740,99 @@ mod tests {
             ("5", "128")
         );
         assert!(!f.root.join("state/hwmon-control-journal.json").exists());
+    }
+
+    #[test]
+    fn quiet_mode_slows_fans_but_never_a_pump_or_a_fail_safe() {
+        let f = Fixture::new("quiet");
+        let mut p = f.provider();
+        p.start(true, true).unwrap();
+        let chip = chip_id(&p);
+        let curve = FanCurve {
+            points: [30.0, 80.0]
+                .map(|temperature_c| freergb_control::CurvePoint {
+                    temperature_c,
+                    duty_percent: 80.0,
+                })
+                .to_vec(),
+            minimum_percent: 40.0,
+            ..FanCurve::default()
+        };
+        let assign = |index, mode, pump| {
+            p.assign(Assignment {
+                channel_id: channel_id(&chip, index),
+                mode,
+                pump,
+                allow_stop: false,
+            })
+            .unwrap();
+        };
+        let step = || {
+            let mut shared = lock(&p.shared);
+            shared.chips = scan(&p.root);
+            shared.scanned = Some(Instant::now());
+            tick(&mut shared);
+        };
+        assign(
+            1,
+            Mode::Curve {
+                curve,
+                sensor_id: temp_id(&chip, 1),
+            },
+            false,
+        );
+        // A pump wrongly set to a low speed is protected as always.
+        assign(2, Mode::Manual { percent: 60.0 }, true);
+        assert_eq!(
+            (f.read("pwm1"), f.read("pwm2")),
+            ("204".into(), "255".into())
+        );
+        let fans = p.quiet_fans();
+        assert_eq!(fans.count, 1, "the pump does not count");
+        assert_eq!(fans.sensors[0].0, temp_id(&chip, 1));
+
+        let quiet = Quiet::running();
+        p.set_quiet(quiet.clone());
+        step();
+        assert_eq!(
+            (f.read("pwm1"), f.read("pwm2")),
+            ("102".into(), "255".into())
+        );
+        // Lost sensor and critical temperature: full speed at once, also
+        // before the engine has ended quiet mode.
+        f.set("temp1_input", "broken");
+        step();
+        assert_eq!(f.read("pwm1"), "255");
+        f.set("temp1_input", "90000");
+        step();
+        assert_eq!(f.read("pwm1"), "255");
+        f.set("temp1_input", "45000");
+        step();
+        assert_eq!(f.read("pwm1"), "102");
+        // The engine stops checking: normal curve again.
+        quiet.advance(3_500);
+        step();
+        assert_eq!(f.read("pwm1"), "204");
+
+        assign(1, Mode::Manual { percent: 70.0 }, false);
+        assert_ne!(p.quiet_fans().key, fans.key);
+        p.set_quiet(Quiet::running());
+        step();
+        assert_eq!(f.read("pwm1"), "102");
+        for input in ["temp1_input", "temp2_input"] {
+            f.set(input, "broken");
+        }
+        // The manual interlock tolerates three seconds without a reading.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while f.read("pwm1") != "255" && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(200));
+            step();
+        }
+        assert_eq!(f.read("pwm1"), "255");
+        assign(1, Mode::Manual { percent: 100.0 }, false);
+        assert_eq!(p.quiet_fans().count, 0, "fixed full speed is kept");
+        p.set_paused(true).unwrap();
+        assert_eq!(p.quiet_fans().count, 0);
     }
 
     #[test]

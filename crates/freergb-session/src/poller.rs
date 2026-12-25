@@ -53,6 +53,7 @@ pub const OPTIONAL: &[(&str, &str)] = &[
     ("curve_set", "cooling.curve_set.get"),
     ("curve_set_values", "cooling.curve_set.values"),
     ("hwmon", "cooling.hwmon.get"),
+    ("cooling_quiet", "cooling.quiet.get"),
     ("mainboard_rgb", "mainboard_rgb.get"),
     ("macro_device_keys", "macros.device_keys.get"),
     ("marketplace", "marketplace.status"),

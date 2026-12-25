@@ -1505,5 +1505,13 @@
   "cooling.simple.testFailed": "{name} n'a pas réagi au test et reste géré par le BIOS.",
   "cooling.simple.hubShown": "Affichage seul",
   "cooling.simple.hubSnapshot": "Vitesses à l'ouverture de cette page.",
-  "cooling.simple.hubInUse": "Un autre programme contrôle l'iCUE LINK Hub. Ferme-le pour voir ses ventilateurs."
+  "cooling.simple.hubInUse": "Un autre programme contrôle l'iCUE LINK Hub. Ferme-le pour voir ses ventilateurs.",
+  "cooling.quiet.start": "Silencieux pendant une heure",
+  "cooling.quiet.stop": "Quitter le mode silencieux",
+  "cooling.quiet.dismiss": "Masquer",
+  "cooling.quiet.background": "Les ventilateurs du service en arrière-plan gardent leur vitesse normale.",
+  "cooling.quiet.tooWarm": "Trop chaud pour le mode silencieux : {sensor}, {value} °C. Les ventilateurs tournent normalement.",
+  "cooling.quiet.sensorLost": "Pas de mode silencieux sans mesure de {sensor}. Les ventilateurs tournent normalement.",
+  "cooling.quiet.fansChanged": "Le mode silencieux est terminé, car la commande des ventilateurs a changé.",
+  "cooling.quiet.interrupted": "Le mode silencieux est terminé, car les températures n’ont pas été vérifiées pendant un moment."
 }

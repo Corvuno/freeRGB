@@ -882,6 +882,21 @@ limits and recovery behaviour: [COOLING_LINUX_HWMON.md](COOLING_LINUX_HWMON.md).
 The provider `mainboard.hwmon` is appended to `cooling.providers.list`, its
 channels to `cooling.channels.list` and its readings to `monitoring.sensors.list`.
 
+## Quiet mode (additive, 2026-12-23)
+
+`cooling.quiet.get`, `cooling.quiet.start` and `cooling.quiet.stop` take no
+parameters and return the same object. Rules and limits:
+[COOLING_SAFETY.md](COOLING_SAFETY.md), "Quiet mode".
+
+`{active, holding, remaining_s, duration_s, fans, refusal, ended, ended_ago_s}`:
+`holding` is false while the daemon could not check the temperatures for a moment,
+`fans` counts the fans quiet mode may slow down, `refusal` says why it could not
+start now and `ended` why the last run ended (both `null` or `{reason, ...}`).
+Reasons: `time_over`, `stopped`, `too_warm {sensor, celsius, limit_c}`,
+`sensor_lost {sensor}`, `fans_changed`, `interrupted`, `service_refused`, `no_fans`,
+`no_temperature`.
+A refused start returns `-32006`. Starting again restarts the hour.
+
 ## Job origin and calibration fixes (additive, 2026-11-05)
 
 * Every job in `cooling.sessions.status` (top level and `jobs[]`) carries

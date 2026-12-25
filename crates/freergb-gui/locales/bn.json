@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} পরীক্ষায় সাড়া দেয়নি এবং BIOS-এর নিয়ন্ত্রণে থাকছে।",
   "cooling.simple.hubShown": "শুধু প্রদর্শন",
   "cooling.simple.hubSnapshot": "এই পৃষ্ঠা খোলার সময়ের গতি।",
-  "cooling.simple.hubInUse": "অন্য একটি প্রোগ্রাম iCUE LINK Hub নিয়ন্ত্রণ করছে। এর ফ্যানগুলো দেখতে সেটি বন্ধ করুন।"
+  "cooling.simple.hubInUse": "অন্য একটি প্রোগ্রাম iCUE LINK Hub নিয়ন্ত্রণ করছে। এর ফ্যানগুলো দেখতে সেটি বন্ধ করুন।",
+  "cooling.quiet.start": "এক ঘণ্টা নীরব",
+  "cooling.quiet.stop": "নীরব মোড শেষ করুন",
+  "cooling.quiet.dismiss": "লুকান",
+  "cooling.quiet.background": "ব্যাকগ্রাউন্ড সেবার ফ্যানগুলো স্বাভাবিক গতিতেই থাকে।",
+  "cooling.quiet.tooWarm": "নীরব মোডের জন্য বেশি গরম: {sensor}, {value} °C। ফ্যানগুলো স্বাভাবিকভাবে চলছে।",
+  "cooling.quiet.sensorLost": "{sensor} এর মান ছাড়া নীরব মোড সম্ভব নয়। ফ্যানগুলো স্বাভাবিকভাবে চলছে।",
+  "cooling.quiet.fansChanged": "ফ্যান নিয়ন্ত্রণ বদলে যাওয়ায় নীরব মোড শেষ হয়েছে।",
+  "cooling.quiet.interrupted": "কিছুক্ষণ তাপমাত্রা পরীক্ষা না হওয়ায় নীরব মোড শেষ হয়েছে।"
 }

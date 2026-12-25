@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} ei reagoinut testiin ja jää BIOSin ohjaukseen.",
   "cooling.simple.hubShown": "Vain näyttö",
   "cooling.simple.hubSnapshot": "Nopeudet tämän sivun avaushetkeltä.",
-  "cooling.simple.hubInUse": "Toinen ohjelma ohjaa iCUE LINK Hubia. Sulje se, niin sen tuulettimet näkyvät."
+  "cooling.simple.hubInUse": "Toinen ohjelma ohjaa iCUE LINK Hubia. Sulje se, niin sen tuulettimet näkyvät.",
+  "cooling.quiet.start": "Hiljaa tunnin ajan",
+  "cooling.quiet.stop": "Lopeta hiljainen tila",
+  "cooling.quiet.dismiss": "Piilota",
+  "cooling.quiet.background": "Taustapalvelun tuulettimet pitävät normaalin nopeutensa.",
+  "cooling.quiet.tooWarm": "Liian lämmintä hiljaiselle tilalle: {sensor}, {value} °C. Tuulettimet toimivat normaalisti.",
+  "cooling.quiet.sensorLost": "Ei hiljaista tilaa ilman lukemaa anturilta {sensor}. Tuulettimet toimivat normaalisti.",
+  "cooling.quiet.fansChanged": "Hiljainen tila päättyi, koska tuulettimien ohjaus muuttui.",
+  "cooling.quiet.interrupted": "Hiljainen tila päättyi, koska lämpötiloja ei tarkistettu hetkeen."
 }

@@ -50,6 +50,7 @@ pub mod onboarding;
 pub mod openrgb;
 pub mod openrgb_server;
 pub mod profiles;
+pub mod quiet;
 pub mod redact;
 pub mod report;
 pub mod settings_files;

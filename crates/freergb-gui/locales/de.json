@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} hat auf den Test nicht reagiert und bleibt beim BIOS.",
   "cooling.simple.hubShown": "Nur Anzeige",
   "cooling.simple.hubSnapshot": "Drehzahlen vom Öffnen dieser Seite.",
-  "cooling.simple.hubInUse": "Ein anderes Programm steuert den iCUE LINK Hub. Schließe es, damit seine Lüfter erscheinen."
+  "cooling.simple.hubInUse": "Ein anderes Programm steuert den iCUE LINK Hub. Schließe es, damit seine Lüfter erscheinen.",
+  "cooling.quiet.start": "Eine Stunde leise",
+  "cooling.quiet.stop": "Leise-Modus beenden",
+  "cooling.quiet.dismiss": "Ausblenden",
+  "cooling.quiet.background": "Lüfter im Hintergrunddienst behalten ihre normale Drehzahl.",
+  "cooling.quiet.tooWarm": "Zu warm für den Leise-Modus: {sensor}, {value} °C. Die Lüfter laufen normal.",
+  "cooling.quiet.sensorLost": "Kein Leise-Modus ohne Messwert von {sensor}. Die Lüfter laufen normal.",
+  "cooling.quiet.fansChanged": "Der Leise-Modus ist beendet, weil sich die Lüftersteuerung geändert hat.",
+  "cooling.quiet.interrupted": "Der Leise-Modus ist beendet, weil die Temperaturen eine Weile nicht geprüft wurden."
 }

@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} teste yanıt vermedi ve BIOS kontrolünde kalıyor.",
   "cooling.simple.hubShown": "Yalnızca gösterim",
   "cooling.simple.hubSnapshot": "Bu sayfa açıldığındaki hızlar.",
-  "cooling.simple.hubInUse": "iCUE LINK Hub'ı başka bir program kontrol ediyor. Fanlarını görmek için o programı kapat."
+  "cooling.simple.hubInUse": "iCUE LINK Hub'ı başka bir program kontrol ediyor. Fanlarını görmek için o programı kapat.",
+  "cooling.quiet.start": "Bir saat sessiz",
+  "cooling.quiet.stop": "Sessiz modu bitir",
+  "cooling.quiet.dismiss": "Gizle",
+  "cooling.quiet.background": "Arka plan hizmetindeki fanlar normal hızını korur.",
+  "cooling.quiet.tooWarm": "Sessiz mod için fazla sıcak: {sensor}, {value} °C. Fanlar normal çalışıyor.",
+  "cooling.quiet.sensorLost": "{sensor} değeri olmadan sessiz mod kullanılamaz. Fanlar normal çalışıyor.",
+  "cooling.quiet.fansChanged": "Fan kontrolü değiştiği için sessiz mod sona erdi.",
+  "cooling.quiet.interrupted": "Sıcaklıklar bir süre denetlenmediği için sessiz mod sona erdi."
 }

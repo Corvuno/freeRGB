@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} nem reagált a tesztre, és a BIOS vezérli tovább.",
   "cooling.simple.hubShown": "Csak megjelenítés",
   "cooling.simple.hubSnapshot": "Fordulatszámok az oldal megnyitásakor.",
-  "cooling.simple.hubInUse": "Az iCUE LINK Hubot egy másik program vezérli. Zárd be, hogy megjelenjenek a ventilátorai."
+  "cooling.simple.hubInUse": "Az iCUE LINK Hubot egy másik program vezérli. Zárd be, hogy megjelenjenek a ventilátorai.",
+  "cooling.quiet.start": "Egy óra csend",
+  "cooling.quiet.stop": "Csendes mód befejezése",
+  "cooling.quiet.dismiss": "Elrejtés",
+  "cooling.quiet.background": "A háttérszolgáltatás ventilátorai megtartják a szokásos sebességüket.",
+  "cooling.quiet.tooWarm": "Túl meleg van a csendes módhoz: {sensor}, {value} °C. A ventilátorok a szokásos módon működnek.",
+  "cooling.quiet.sensorLost": "Nincs csendes mód {sensor} mérési értéke nélkül. A ventilátorok a szokásos módon működnek.",
+  "cooling.quiet.fansChanged": "A csendes mód véget ért, mert megváltozott a ventilátorok vezérlése.",
+  "cooling.quiet.interrupted": "A csendes mód véget ért, mert a hőmérsékletek ellenőrzése egy ideig szünetelt."
 }

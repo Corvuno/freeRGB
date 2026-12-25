@@ -20,6 +20,10 @@ pub struct TrayState {
     pub fan_problems: Vec<String>,
     /// Interactive sessions currently driving a channel (stop-all target).
     pub live_sessions: usize,
+    /// freeRGB drives a fan that quiet mode may slow down.
+    pub quiet_available: bool,
+    /// Minutes left while quiet mode runs.
+    pub quiet_minutes: Option<u64>,
 }
 
 fn names(value: &Value) -> Vec<String> {
@@ -116,6 +120,7 @@ impl TrayState {
         background: Option<Value>,
         cooling_profiles: Option<Value>,
         sessions: Option<Value>,
+        quiet: Option<Value>,
     ) -> Self {
         if version.is_none() {
             return Self::default();
@@ -124,6 +129,7 @@ impl TrayState {
         let service = &background["service"];
         let channels = service["channels"].as_array().cloned().unwrap_or_default();
         let cooling = cooling_profiles.unwrap_or(Value::Null);
+        let quiet = quiet.unwrap_or(Value::Null);
         Self {
             connected: true,
             recording: false,
@@ -139,6 +145,9 @@ impl TrayState {
             active_cooling_profile: cooling["active"].as_str().map(str::to_owned),
             fan_problems: problems(&channels, sessions.as_ref()),
             live_sessions: live(sessions.as_ref()),
+            quiet_available: quiet["fans"].as_u64().is_some_and(|n| n > 0),
+            quiet_minutes: (quiet["active"] == true)
+                .then(|| quiet["remaining_s"].as_u64().unwrap_or(0).div_ceil(60)),
         }
     }
 
@@ -172,6 +181,13 @@ impl TrayState {
             )
         } else {
             "Fans: BIOS control".into()
+        }
+    }
+
+    pub fn quiet_line(&self) -> String {
+        match self.quiet_minutes {
+            Some(minutes) => format!("Quiet fans ({minutes} min left)"),
+            None => "Quiet fans for 1 hour".into(),
         }
     }
 
@@ -233,7 +249,7 @@ mod tests {
 
     #[test]
     fn disconnected_service_shows_a_clear_state() {
-        let state = TrayState::from_replies(None, None, None, None, None, None, None, None);
+        let state = TrayState::from_replies(None, None, None, None, None, None, None, None, None);
         assert!(!state.connected && state.dimmed());
         assert_eq!(state.status_line(), "freeRGB service is not running");
         assert_eq!(state.fan_line(), "Fan control unavailable");
@@ -254,7 +270,9 @@ mod tests {
             Some(json!({"available":true,"service":{"channels":[]}})),
             None,
             None,
+            None,
         );
+        assert!(!state.quiet_available);
         assert!(state.connected && state.fans_available && state.fans_locked);
         assert!(state.fan_line().contains("locked"));
     }
@@ -274,7 +292,10 @@ mod tests {
             Some(
                 json!({"jobs":[{"job_id":3,"state":"faulted","control_id":"/lpc/nct/0/control/2"}]}),
             ),
+            Some(json!({"active":true,"fans":1,"remaining_s":2401})),
         );
+        assert!(state.quiet_available);
+        assert_eq!(state.quiet_line(), "Quiet fans (41 min left)");
         assert_eq!(state.fan_problems.len(), 2);
         assert!(state.fan_problems[0].contains("rpm implausible"));
         let before = TrayState {
@@ -307,6 +328,7 @@ mod tests {
                 None,
                 Some(onboarding),
                 Some(json!({"available":true,"service":{"paused":paused,"channels":[]}})),
+                None,
                 None,
                 None,
             )

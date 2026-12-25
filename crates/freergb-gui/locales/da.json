@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} reagerede ikke på testen og styres fortsat af BIOS.",
   "cooling.simple.hubShown": "Kun visning",
   "cooling.simple.hubSnapshot": "Hastigheder fra da siden blev åbnet.",
-  "cooling.simple.hubInUse": "Et andet program styrer iCUE LINK Hub. Luk det for at se dens blæsere."
+  "cooling.simple.hubInUse": "Et andet program styrer iCUE LINK Hub. Luk det for at se dens blæsere.",
+  "cooling.quiet.start": "Stille i en time",
+  "cooling.quiet.stop": "Afslut stille tilstand",
+  "cooling.quiet.dismiss": "Skjul",
+  "cooling.quiet.background": "Blæsere i baggrundstjenesten beholder deres normale hastighed.",
+  "cooling.quiet.tooWarm": "For varmt til stille tilstand: {sensor}, {value} °C. Blæserne kører normalt.",
+  "cooling.quiet.sensorLost": "Ingen stille tilstand uden en måling fra {sensor}. Blæserne kører normalt.",
+  "cooling.quiet.fansChanged": "Stille tilstand er slut, fordi blæserstyringen blev ændret.",
+  "cooling.quiet.interrupted": "Stille tilstand er slut, fordi temperaturerne ikke blev kontrolleret i et stykke tid."
 }

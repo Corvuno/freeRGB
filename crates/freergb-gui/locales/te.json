@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} పరీక్షకు స్పందించలేదు, BIOS నియంత్రణలోనే ఉంటుంది.",
   "cooling.simple.hubShown": "ప్రదర్శన మాత్రమే",
   "cooling.simple.hubSnapshot": "ఈ పేజీ తెరిచినప్పటి వేగాలు.",
-  "cooling.simple.hubInUse": "మరో ప్రోగ్రామ్ iCUE LINK Hub‌ను నియంత్రిస్తోంది. దాని ఫ్యాన్‌లను చూడటానికి దాన్ని మూసివేయండి."
+  "cooling.simple.hubInUse": "మరో ప్రోగ్రామ్ iCUE LINK Hub‌ను నియంత్రిస్తోంది. దాని ఫ్యాన్‌లను చూడటానికి దాన్ని మూసివేయండి.",
+  "cooling.quiet.start": "ఒక గంట నిశ్శబ్దం",
+  "cooling.quiet.stop": "నిశ్శబ్ద మోడ్‌ను ముగించు",
+  "cooling.quiet.dismiss": "దాచు",
+  "cooling.quiet.background": "బ్యాక్‌గ్రౌండ్ సేవలోని ఫ్యాన్లు సాధారణ వేగంతోనే ఉంటాయి.",
+  "cooling.quiet.tooWarm": "నిశ్శబ్ద మోడ్‌కు చాలా వేడిగా ఉంది: {sensor}, {value} °C. ఫ్యాన్లు సాధారణంగా నడుస్తున్నాయి.",
+  "cooling.quiet.sensorLost": "{sensor} రీడింగ్ లేకుండా నిశ్శబ్ద మోడ్ సాధ్యం కాదు. ఫ్యాన్లు సాధారణంగా నడుస్తున్నాయి.",
+  "cooling.quiet.fansChanged": "ఫ్యాన్ నియంత్రణ మారినందున నిశ్శబ్ద మోడ్ ముగిసింది.",
+  "cooling.quiet.interrupted": "కొంతసేపు ఉష్ణోగ్రతలను తనిఖీ చేయనందున నిశ్శబ్ద మోడ్ ముగిసింది."
 }

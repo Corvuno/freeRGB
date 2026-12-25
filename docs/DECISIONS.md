@@ -170,3 +170,10 @@
     snapshot. Built into the service instead of a cooling plugin, because nobody should
     have to install something to see the fans. Live speeds, control and lighting come
     together, as they need a session that freeRGB holds and guards. See PROTOCOLS.md.
+32. **Quiet mode (2026-12-23).** One press, one hour, no settings. The daemon caps
+    what the curves ask for instead of switching to another curve, so every existing
+    fail-safe stays in force, and a cap that is not renewed expires. It ends for good
+    on the first doubt and is never saved. The Windows service takes part through a
+    short lease without administrator consent, because it can only slow authorized
+    fans down to their floor and checks floors, pumps and heat itself. See
+    COOLING_SAFETY.md, "Quiet mode".

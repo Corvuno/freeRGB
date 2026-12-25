@@ -1505,5 +1505,13 @@
   "cooling.simple.testFailed": "{name} no ha respost a la prova i continua sota el control de la BIOS.",
   "cooling.simple.hubShown": "Només visualització",
   "cooling.simple.hubSnapshot": "Velocitats en obrir aquesta pàgina.",
-  "cooling.simple.hubInUse": "Un altre programa controla l'iCUE LINK Hub. Tanca'l per veure'n els ventiladors."
+  "cooling.simple.hubInUse": "Un altre programa controla l'iCUE LINK Hub. Tanca'l per veure'n els ventiladors.",
+  "cooling.quiet.start": "Silenci durant una hora",
+  "cooling.quiet.stop": "Acaba el mode silenciós",
+  "cooling.quiet.dismiss": "Amaga",
+  "cooling.quiet.background": "Els ventiladors del servei en segon pla mantenen la velocitat normal.",
+  "cooling.quiet.tooWarm": "Massa calor per al mode silenciós: {sensor}, {value} °C. Els ventiladors funcionen amb normalitat.",
+  "cooling.quiet.sensorLost": "No hi ha mode silenciós sense lectura de {sensor}. Els ventiladors funcionen amb normalitat.",
+  "cooling.quiet.fansChanged": "El mode silenciós s’ha acabat perquè ha canviat el control dels ventiladors.",
+  "cooling.quiet.interrupted": "El mode silenciós s’ha acabat perquè les temperatures no s’han comprovat durant una estona."
 }

@@ -30,6 +30,7 @@ fn read_state() -> TrayState {
         call("cooling.background.get", Value::Null),
         call("cooling.profiles.list", Value::Null),
         call("cooling.sessions.status", Value::Null),
+        call("cooling.quiet.get", Value::Null),
     );
     state.recording =
         call("macros.record.status", Value::Null).is_some_and(|v| v["recording"] == true);
@@ -93,6 +94,7 @@ enum Action {
     Brightness(f64),
     Profile(String),
     PauseFans(bool),
+    QuietFans(bool),
     CoolingProfile(String),
     StopAllLive,
     Quit,
@@ -182,6 +184,17 @@ fn build_menu(state: &TrayState) -> Menus {
             pause_fans.id().clone(),
             Action::PauseFans(!state.fans_paused),
         );
+        let active = state.quiet_minutes.is_some();
+        if !state.fans_locked && (state.quiet_available || active) {
+            let quiet = CheckMenuItem::new(state.quiet_line(), true, active, None);
+            add(
+                &menu,
+                &mut actions,
+                &quiet,
+                quiet.id().clone(),
+                Action::QuietFans(!active),
+            );
+        }
         if fans && !state.cooling_profiles.is_empty() {
             let profiles = Submenu::new("Cooling profile (asks for permission)", true);
             for name in &state.cooling_profiles {
@@ -233,6 +246,8 @@ fn perform(action: &Action, done: mpsc::Sender<()>) -> bool {
                 Action::Brightness(value) => ("brightness.set", json!({"value": value})),
                 Action::Profile(name) => ("profiles.load", json!({"name": name})),
                 Action::PauseFans(paused) => ("cooling.fans.pause", json!({"paused": paused})),
+                Action::QuietFans(true) => ("cooling.quiet.start", Value::Null),
+                Action::QuietFans(false) => ("cooling.quiet.stop", Value::Null),
                 Action::CoolingProfile(name) => {
                     ("cooling.profiles.activate", json!({"name": name}))
                 }

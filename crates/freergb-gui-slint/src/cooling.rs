@@ -9,6 +9,7 @@ mod expert;
 mod fans;
 mod import;
 mod named;
+mod quiet;
 mod safety;
 mod simple;
 
@@ -298,6 +299,7 @@ pub fn init(ctx: &Ctx) {
     expert::init(ctx, &shared);
     import::init(ctx, &shared);
     init_notice(ctx, &shared);
+    quiet::init(ctx);
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_answer(move |yes| answer(&c, &s, yes));
     refresh(ctx, &mut shared.borrow_mut());

@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} சோதனைக்குப் பதிலளிக்கவில்லை; BIOS கட்டுப்பாட்டிலேயே இருக்கும்.",
   "cooling.simple.hubShown": "காட்சி மட்டும்",
   "cooling.simple.hubSnapshot": "இந்தப் பக்கம் திறக்கப்பட்டபோது இருந்த வேகங்கள்.",
-  "cooling.simple.hubInUse": "வேறொரு நிரல் iCUE LINK Hub-ஐக் கட்டுப்படுத்துகிறது. அதன் விசிறிகளைப் பார்க்க அதை மூடவும்."
+  "cooling.simple.hubInUse": "வேறொரு நிரல் iCUE LINK Hub-ஐக் கட்டுப்படுத்துகிறது. அதன் விசிறிகளைப் பார்க்க அதை மூடவும்.",
+  "cooling.quiet.start": "ஒரு மணி நேரம் அமைதி",
+  "cooling.quiet.stop": "அமைதிப் பயன்முறையை முடி",
+  "cooling.quiet.dismiss": "மறை",
+  "cooling.quiet.background": "பின்னணிச் சேவையின் விசிறிகள் வழக்கமான வேகத்திலேயே இருக்கும்.",
+  "cooling.quiet.tooWarm": "அமைதிப் பயன்முறைக்கு அதிக வெப்பம்: {sensor}, {value} °C. விசிறிகள் வழக்கம்போல் இயங்குகின்றன.",
+  "cooling.quiet.sensorLost": "{sensor} அளவீடு இல்லாமல் அமைதிப் பயன்முறை இயங்காது. விசிறிகள் வழக்கம்போல் இயங்குகின்றன.",
+  "cooling.quiet.fansChanged": "விசிறிக் கட்டுப்பாடு மாறியதால் அமைதிப் பயன்முறை முடிந்தது.",
+  "cooling.quiet.interrupted": "சிறிது நேரம் வெப்பநிலை சரிபார்க்கப்படாததால் அமைதிப் பயன்முறை முடிந்தது."
 }

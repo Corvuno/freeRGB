@@ -1510,5 +1510,13 @@
   "cooling.simple.testFailed": "{name} se na preizkus ni odzval in ostaja pod nadzorom BIOS-a.",
   "cooling.simple.hubShown": "Samo prikaz",
   "cooling.simple.hubSnapshot": "Hitrosti ob odprtju te strani.",
-  "cooling.simple.hubInUse": "iCUE LINK Hub upravlja drug program. Zapri ga, da se prikažejo njegovi ventilatorji."
+  "cooling.simple.hubInUse": "iCUE LINK Hub upravlja drug program. Zapri ga, da se prikažejo njegovi ventilatorji.",
+  "cooling.quiet.start": "Eno uro tiho",
+  "cooling.quiet.stop": "Končaj tihi način",
+  "cooling.quiet.dismiss": "Skrij",
+  "cooling.quiet.background": "Ventilatorji storitve v ozadju ohranijo običajno hitrost.",
+  "cooling.quiet.tooWarm": "Pretoplo za tihi način: {sensor}, {value} °C. Ventilatorji delujejo običajno.",
+  "cooling.quiet.sensorLost": "Brez odčitka {sensor} tihi način ni mogoč. Ventilatorji delujejo običajno.",
+  "cooling.quiet.fansChanged": "Tihi način se je končal, ker se je spremenilo upravljanje ventilatorjev.",
+  "cooling.quiet.interrupted": "Tihi način se je končal, ker se temperature nekaj časa niso preverjale."
 }

@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} reagerade inte på testet och styrs fortsatt av BIOS.",
   "cooling.simple.hubShown": "Endast visning",
   "cooling.simple.hubSnapshot": "Varvtal från när sidan öppnades.",
-  "cooling.simple.hubInUse": "Ett annat program styr iCUE LINK Hub. Stäng det för att se dess fläktar."
+  "cooling.simple.hubInUse": "Ett annat program styr iCUE LINK Hub. Stäng det för att se dess fläktar.",
+  "cooling.quiet.start": "Tyst i en timme",
+  "cooling.quiet.stop": "Avsluta tyst läge",
+  "cooling.quiet.dismiss": "Dölj",
+  "cooling.quiet.background": "Fläktar i bakgrundstjänsten behåller sin normala hastighet.",
+  "cooling.quiet.tooWarm": "För varmt för tyst läge: {sensor}, {value} °C. Fläktarna går normalt.",
+  "cooling.quiet.sensorLost": "Inget tyst läge utan mätvärde från {sensor}. Fläktarna går normalt.",
+  "cooling.quiet.fansChanged": "Tyst läge har avslutats eftersom fläktstyrningen ändrades.",
+  "cooling.quiet.interrupted": "Tyst läge har avslutats eftersom temperaturerna inte kontrollerades på ett tag."
 }

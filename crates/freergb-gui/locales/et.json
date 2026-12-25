@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} ei reageerinud testile ja jääb BIOS-i juhtida.",
   "cooling.simple.hubShown": "Ainult kuva",
   "cooling.simple.hubSnapshot": "Kiirused selle lehe avamise hetkest.",
-  "cooling.simple.hubInUse": "iCUE LINK Hubi juhib teine programm. Sulge see, et näha selle ventilaatoreid."
+  "cooling.simple.hubInUse": "iCUE LINK Hubi juhib teine programm. Sulge see, et näha selle ventilaatoreid.",
+  "cooling.quiet.start": "Tund aega vaikselt",
+  "cooling.quiet.stop": "Lõpeta vaikne režiim",
+  "cooling.quiet.dismiss": "Peida",
+  "cooling.quiet.background": "Taustateenuse ventilaatorid hoiavad tavalist kiirust.",
+  "cooling.quiet.tooWarm": "Vaikse režiimi jaoks liiga soe: {sensor}, {value} °C. Ventilaatorid töötavad tavapäraselt.",
+  "cooling.quiet.sensorLost": "Vaikset režiimi pole ilma anduri {sensor} näiduta. Ventilaatorid töötavad tavapäraselt.",
+  "cooling.quiet.fansChanged": "Vaikne režiim lõppes, sest ventilaatorite juhtimine muutus.",
+  "cooling.quiet.interrupted": "Vaikne režiim lõppes, sest temperatuure ei kontrollitud mõnda aega."
 }

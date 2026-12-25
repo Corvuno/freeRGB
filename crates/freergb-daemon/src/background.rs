@@ -3,12 +3,14 @@
 //! elevated, consented helper (UAC); the service runs them without a GUI or
 //! daemon and publishes a status file. See `COOLING_BROAD_SUPPORT_PLAN.md` WP4.
 use crate::cooling_sessions::{SessionPolicy, StartRequest};
+use crate::quiet::{can_slow, Fans};
 use freergb_control::FanCurve;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 pub const MAX_CHANNELS: usize = 8;
 
@@ -92,6 +94,18 @@ pub struct ApplyState {
     pub error: Option<String>,
 }
 
+/// The service keeps quiet mode for 90 s after each request. A daemon that is
+/// gone therefore gives the fans back by itself.
+const QUIET_RENEWAL: Duration = Duration::from_secs(30);
+
+#[derive(Default)]
+struct QuietLease {
+    asked: Option<Instant>,
+    /// A helper process is asking right now.
+    busy: bool,
+    refused: bool,
+}
+
 pub struct Background {
     helper: Option<PathBuf>,
     path: Option<PathBuf>,
@@ -99,6 +113,7 @@ pub struct Background {
     /// What the service runs. A refused change is taken back.
     saved: Arc<Mutex<BackgroundRequest>>,
     apply: Arc<Mutex<ApplyState>>,
+    quiet: Arc<Mutex<QuietLease>>,
 }
 
 impl Default for Background {
@@ -112,6 +127,7 @@ impl Default for Background {
                 state: "idle",
                 error: None,
             })),
+            quiet: Arc::default(),
         }
     }
 }
@@ -184,6 +200,81 @@ impl Background {
             .filter(|value| value["version"] == 1 && value["channels"].is_array())
             .unwrap_or(Value::Null)
     }
+    /// The running curves of the service that quiet mode may slow down. The
+    /// service checks role, floor and temperature again on its own.
+    pub fn quiet_fans(&self, is_fan: impl Fn(&str) -> bool) -> Fans {
+        let saved = lock(&self.saved);
+        let mut fans = Fans::default();
+        if self.helper.is_none() || saved.channels.is_empty() {
+            return fans;
+        }
+        let status = self.service_status();
+        let running = |id: &str| {
+            status["channels"].as_array().is_some_and(|c| {
+                c.iter()
+                    .any(|c| c["control_id"] == id && c["state"] == "running")
+            })
+        };
+        for channel in &saved.channels {
+            if !running(&channel.control_id)
+                || !is_fan(&channel.control_id)
+                || !can_slow(&channel.curve)
+            {
+                continue;
+            }
+            fans.count += 1;
+            fans.key += &json!(channel).to_string();
+            fans.sensors.extend(
+                channel
+                    .temperature_id
+                    .split(',')
+                    .map(|id| (id.to_owned(), channel.curve.critical_c)),
+            );
+        }
+        fans
+    }
+    /// Called with every quiet mode check. Asks the service without blocking;
+    /// `false` once it refused.
+    pub fn follow_quiet(&self, quiet: bool) -> bool {
+        let Some(helper) = self.helper.clone() else {
+            return true;
+        };
+        let mut lease = lock(&self.quiet);
+        if lease.busy {
+            return true;
+        }
+        if std::mem::take(&mut lease.refused) && quiet {
+            lease.asked = None;
+            return false;
+        }
+        let due = match lease.asked {
+            None => quiet,
+            Some(at) => !quiet || at.elapsed() >= QUIET_RENEWAL,
+        };
+        if !due {
+            return true;
+        }
+        lease.asked = quiet.then(Instant::now);
+        lease.busy = true;
+        let shared = self.quiet.clone();
+        let spawned = std::thread::Builder::new()
+            .name("cooling-quiet".into())
+            .spawn(move || {
+                let action = if quiet { "quiet" } else { "normal" };
+                let reply = ask_service(&helper, action, "background_quiet");
+                if let Err(error) = &reply {
+                    tracing::warn!(%error, action, "quiet mode in the fan service");
+                }
+                let mut lease = lock(&shared);
+                lease.busy = false;
+                lease.refused = quiet && reply != Ok(true);
+            });
+        if spawned.is_err() {
+            lease.busy = false;
+            lease.refused = quiet;
+        }
+        true
+    }
     /// Validate every channel (caller resolves policies), persist the request
     /// locally and start the elevated hand-over in the background.
     pub fn apply(&mut self, request: BackgroundRequest, entries: Vec<Value>) -> Result<(), String> {
@@ -242,9 +333,15 @@ impl Background {
 /// pausing only returns channels to firmware, resuming restarts the already
 /// authorized configuration). Returns the service's paused state.
 pub fn set_paused(helper: &std::path::Path, paused: bool) -> Result<bool, String> {
+    let action = if paused { "pause" } else { "resume" };
+    ask_service(helper, action, "background_paused")
+}
+
+/// One request to the protected service, answered with one flag.
+fn ask_service(helper: &std::path::Path, action: &str, flag: &str) -> Result<bool, String> {
     let mut command = std::process::Command::new(helper);
     command
-        .args(["--background", if paused { "pause" } else { "resume" }])
+        .args(["--background", action])
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     #[cfg(windows)]
@@ -260,7 +357,7 @@ pub fn set_paused(helper: &std::path::Path, paused: bool) -> Result<bool, String
     }
     let reply: Value = serde_json::from_slice(output.stdout.trim_ascii())
         .map_err(|_| "Invalid reply from the protected fan service")?;
-    reply["background_paused"]
+    reply[flag]
         .as_bool()
         .ok_or_else(|| "Invalid reply from the protected fan service".into())
 }
@@ -316,7 +413,7 @@ fn base64_encode(bytes: &[u8]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use freergb_control::channels::ChannelRole;
     use freergb_control::fan_support::{ChannelEvidence, SupportTier};
@@ -404,6 +501,124 @@ mod tests {
         assert_eq!(base64_encode(b"f"), "Zg==");
         assert_eq!(base64_encode(b"fo"), "Zm8=");
         assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
+    }
+
+    /// A helper script that writes down what it is asked.
+    #[cfg(unix)]
+    fn service(name: &str, reply: &str) -> (PathBuf, Background) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("freergb-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let helper = dir.join("helper.sh");
+        let script = format!(
+            "#!/bin/sh\necho \"$2\" >> {}/asked\necho '{reply}'\n",
+            dir.display()
+        );
+        std::fs::write(&helper, script).unwrap();
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Busy while a process another test starts right now still holds the file.
+        while std::process::Command::new(&helper).output().is_err() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        std::fs::remove_file(dir.join("asked")).unwrap();
+        (dir, Background::default().enable(helper))
+    }
+    /// A service that runs one curve.
+    #[cfg(unix)]
+    pub(crate) fn running_service(
+        name: &str,
+        accepts: bool,
+        control: &str,
+        temperature: &str,
+    ) -> (PathBuf, Background) {
+        let reply = json!({"version": 1, "background_quiet": accepts}).to_string();
+        let (dir, mut background) = service(name, &reply);
+        let mut entry = channel(40.0);
+        entry.control_id = control.into();
+        entry.temperature_id = temperature.into();
+        lock(&background.saved).channels = vec![entry];
+        let status = dir.join("status.json");
+        let running =
+            json!({"version": 1, "channels": [{"control_id": control, "state": "running"}]});
+        std::fs::write(&status, running.to_string()).unwrap();
+        background.status_path = Some(status);
+        (dir, background)
+    }
+    #[cfg(unix)]
+    fn settle(background: &Background) {
+        for _ in 0..500 {
+            if !lock(&background.quiet).busy {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the helper did not answer");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn quiet_mode_is_renewed_and_given_back() {
+        let (dir, background) = service("quiet-lease", r#"{"version":1,"background_quiet":true}"#);
+        let asked = || std::fs::read_to_string(dir.join("asked")).unwrap_or_default();
+        assert!(background.follow_quiet(false));
+        settle(&background);
+        assert_eq!(asked(), "", "nothing to ask without quiet mode");
+        for _ in 0..3 {
+            assert!(background.follow_quiet(true));
+            settle(&background);
+        }
+        assert_eq!(asked(), "quiet\n", "one request is enough for a while");
+        lock(&background.quiet).asked = Instant::now().checked_sub(QUIET_RENEWAL);
+        assert!(background.follow_quiet(true));
+        settle(&background);
+        assert_eq!(asked(), "quiet\nquiet\n");
+        for _ in 0..2 {
+            assert!(background.follow_quiet(false));
+            settle(&background);
+        }
+        assert_eq!(asked(), "quiet\nquiet\nnormal\n");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn an_older_service_refuses_quiet_mode() {
+        let (dir, background) = service("quiet-old", r#"{"version":1,"background_paused":false}"#);
+        assert!(background.follow_quiet(true));
+        settle(&background);
+        assert!(!background.follow_quiet(true));
+        assert!(background.follow_quiet(false), "reported once");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_running_curves_of_fans_count_for_quiet_mode() {
+        let path =
+            std::env::temp_dir().join(format!("freergb-quiet-status-{}", std::process::id()));
+        let mut flat = channel(40.0);
+        flat.control_id = "/lpc/it8689e/0/control/2".into();
+        for point in &mut flat.curve.points {
+            point.duty_percent = 40.0;
+        }
+        let mut background = Background::default().enable("helper".into());
+        background.status_path = Some(path.clone());
+        lock(&background.saved).channels = vec![channel(40.0), flat];
+        let status = |state: &str| {
+            let entry = |n: u8| json!({"control_id": format!("/lpc/it8689e/0/control/{n}"), "state": state});
+            std::fs::write(
+                &path,
+                json!({"version": 1, "channels": [entry(1), entry(2)]}).to_string(),
+            )
+            .unwrap();
+        };
+        status("running");
+        let fans = background.quiet_fans(|_| true);
+        assert_eq!(fans.count, 1, "a flat curve cannot get slower");
+        assert_eq!(fans.sensors[0].0, "/lpc/it8689e/0/temperature/0");
+        assert_eq!(background.quiet_fans(|_| false).count, 0, "pumps");
+        status("suspended");
+        assert_eq!(background.quiet_fans(|_| true).count, 0);
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

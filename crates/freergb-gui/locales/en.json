@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} did not respond to the test and stays with the BIOS.",
   "cooling.simple.hubShown": "Display only",
   "cooling.simple.hubSnapshot": "Speeds from when this page was opened.",
-  "cooling.simple.hubInUse": "Another program controls the iCUE LINK Hub. Close it to see its fans."
+  "cooling.simple.hubInUse": "Another program controls the iCUE LINK Hub. Close it to see its fans.",
+  "cooling.quiet.start": "Quiet for one hour",
+  "cooling.quiet.stop": "End quiet mode",
+  "cooling.quiet.dismiss": "Dismiss",
+  "cooling.quiet.background": "Fans in the background service keep their normal speed.",
+  "cooling.quiet.tooWarm": "Too warm for quiet mode: {sensor}, {value} °C. The fans run normally.",
+  "cooling.quiet.sensorLost": "No quiet mode without a reading from {sensor}. The fans run normally.",
+  "cooling.quiet.fansChanged": "Quiet mode has ended because the fan control changed.",
+  "cooling.quiet.interrupted": "Quiet mode has ended because the temperatures were not checked for a while."
 }

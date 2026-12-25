@@ -1510,5 +1510,13 @@
   "cooling.simple.testFailed": "{name} nesureagavo į bandymą ir lieka valdomas BIOS.",
   "cooling.simple.hubShown": "Tik rodoma",
   "cooling.simple.hubSnapshot": "Greičiai atidarius šį puslapį.",
-  "cooling.simple.hubInUse": "iCUE LINK Hub valdo kita programa. Užverk ją, kad matytum jo ventiliatorius."
+  "cooling.simple.hubInUse": "iCUE LINK Hub valdo kita programa. Užverk ją, kad matytum jo ventiliatorius.",
+  "cooling.quiet.start": "Tylu vieną valandą",
+  "cooling.quiet.stop": "Baigti tylųjį režimą",
+  "cooling.quiet.dismiss": "Slėpti",
+  "cooling.quiet.background": "Foninės tarnybos ventiliatoriai išlaiko įprastą greitį.",
+  "cooling.quiet.tooWarm": "Per šilta tyliajam režimui: {sensor}, {value} °C. Ventiliatoriai veikia įprastai.",
+  "cooling.quiet.sensorLost": "Tylusis režimas neveikia be {sensor} rodmens. Ventiliatoriai veikia įprastai.",
+  "cooling.quiet.fansChanged": "Tylusis režimas baigėsi, nes pasikeitė ventiliatorių valdymas.",
+  "cooling.quiet.interrupted": "Tylusis režimas baigėsi, nes temperatūra kurį laiką nebuvo tikrinama."
 }

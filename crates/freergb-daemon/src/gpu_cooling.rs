@@ -23,6 +23,7 @@
 use crate::composite_feed::CompositeFeed;
 use crate::fan_guard::{GuardLink, Source, RETAKE_GAP};
 use crate::gpu_temps::{gpu_of, GpuTemps, Reader};
+use crate::quiet::{Fans, Quiet};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -157,6 +158,7 @@ pub struct GpuCooling {
     /// Independent guard process; `None` only without a daemon (tests).
     guard: Option<Arc<GuardLink>>,
     last_tick: Option<Instant>,
+    quiet: Quiet,
     pub temps: GpuTemps,
 }
 
@@ -171,6 +173,32 @@ impl GpuCooling {
     /// From now on fans are only taken while this guard answers.
     pub fn set_guard(&mut self, guard: Arc<GuardLink>) {
         self.guard = Some(guard);
+    }
+
+    pub fn set_quiet(&mut self, quiet: Quiet) {
+        self.quiet = quiet;
+    }
+
+    /// What quiet mode needs to know; fans fixed at 100 % keep their speed.
+    pub fn quiet_fans(&self) -> Fans {
+        let assignments: Vec<&GpuAssignment> =
+            self.active.values().map(|a| &a.assignment).collect();
+        let mut fans = Fans {
+            key: json!([self.paused, assignments]).to_string(),
+            ..Fans::default()
+        };
+        if self.paused {
+            return fans;
+        }
+        for assignment in assignments {
+            match &assignment.mode {
+                GpuMode::Manual { percent } if *percent >= 100.0 => continue,
+                GpuMode::Manual { .. } => {}
+                GpuMode::Composite { output } => fans.outputs.push(output.clone()),
+            }
+            fans.count += 1;
+        }
+        fans
     }
 
     /// Production backends available on this platform (none fail hard).
@@ -588,11 +616,13 @@ impl GpuCooling {
                         let celsius = sample.interlock_c();
                         active.interlock.observe(since_epoch(at), celsius);
                     }
-                    let decision = active.interlock.evaluate(*percent, mono);
+                    let decision = active
+                        .interlock
+                        .evaluate(self.quiet.duty(*percent, floor), mono);
                     active.interlocked = decision.interlock;
                     decision.duty_percent
                 }
-                GpuMode::Composite { output } => feed.duty(output, now),
+                GpuMode::Composite { output } => self.quiet.duty(feed.duty(output, now), floor),
             }
             .clamp(floor, 100.0);
             let retaken = if retake || active.unguarded {
@@ -972,6 +1002,49 @@ mod tests {
             fan_id: "sim:gpu0/fan0".into(),
             mode: GpuMode::Manual { percent },
         }
+    }
+
+    #[test]
+    fn quiet_mode_slows_gpu_fans_but_never_a_fail_safe() {
+        let state = dir("quiet");
+        let id = "sim:gpu0/fan0";
+        let sim = SimulatedGpu::with_fans(&[id]);
+        let mut gpu = controller(&sim, &state);
+        let now = Instant::now();
+        gpu.set_quiet(Quiet::running());
+        gpu.assign(manual(70.0)).unwrap();
+        assert_eq!(gpu.quiet_fans().count, 1);
+        // No temperature yet: the interlock wins over quiet mode.
+        gpu.tick(&CompositeFeed::default(), now);
+        assert_eq!(sim.fan(id).duty, 100.0);
+        gpu.temps.set_for_test("sim:gpu0", now, Some(50.0));
+        gpu.tick(&CompositeFeed::default(), now);
+        assert_eq!(sim.fan(id).duty, 40.0);
+
+        let feed = CompositeFeed::default();
+        gpu.assign(GpuAssignment {
+            fan_id: id.into(),
+            mode: GpuMode::Composite {
+                output: "Mix".into(),
+            },
+        })
+        .unwrap();
+        assert_eq!(gpu.quiet_fans().outputs, ["Mix"]);
+        gpu.tick(&feed, now);
+        assert_eq!(sim.fan(id).duty, 100.0, "missing composite output");
+        let output = CurveOutput {
+            percent: 65.0,
+            failsafe: false,
+        };
+        feed.publish([("Mix".into(), output)].into(), now);
+        gpu.tick(&feed, now);
+        assert_eq!(sim.fan(id).duty, 40.0);
+        gpu.set_quiet(Quiet::default());
+        gpu.tick(&feed, now);
+        assert_eq!(sim.fan(id).duty, 65.0);
+        drop(gpu);
+        assert!(!sim.fan(id).manual);
+        let _ = std::fs::remove_dir_all(state);
     }
 
     #[test]

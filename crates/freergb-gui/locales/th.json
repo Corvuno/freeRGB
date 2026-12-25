@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} ไม่ตอบสนองต่อการทดสอบและยังคงให้ BIOS ควบคุม",
   "cooling.simple.hubShown": "แสดงเท่านั้น",
   "cooling.simple.hubSnapshot": "ความเร็วขณะเปิดหน้านี้",
-  "cooling.simple.hubInUse": "โปรแกรมอื่นกำลังควบคุม iCUE LINK Hub ปิดโปรแกรมนั้นเพื่อดูพัดลม"
+  "cooling.simple.hubInUse": "โปรแกรมอื่นกำลังควบคุม iCUE LINK Hub ปิดโปรแกรมนั้นเพื่อดูพัดลม",
+  "cooling.quiet.start": "เงียบหนึ่งชั่วโมง",
+  "cooling.quiet.stop": "สิ้นสุดโหมดเงียบ",
+  "cooling.quiet.dismiss": "ซ่อน",
+  "cooling.quiet.background": "พัดลมในบริการเบื้องหลังยังคงความเร็วปกติ",
+  "cooling.quiet.tooWarm": "ร้อนเกินไปสำหรับโหมดเงียบ: {sensor}, {value} °C พัดลมทำงานตามปกติ",
+  "cooling.quiet.sensorLost": "ใช้โหมดเงียบไม่ได้หากไม่มีค่าจาก {sensor} พัดลมทำงานตามปกติ",
+  "cooling.quiet.fansChanged": "โหมดเงียบสิ้นสุดลงเพราะการควบคุมพัดลมเปลี่ยนไป",
+  "cooling.quiet.interrupted": "โหมดเงียบสิ้นสุดลงเพราะไม่ได้ตรวจสอบอุณหภูมิสักพักหนึ่ง"
 }

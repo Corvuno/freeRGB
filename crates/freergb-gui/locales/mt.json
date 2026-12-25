@@ -1515,5 +1515,13 @@
   "cooling.simple.testFailed": "{name} ma rrispondiex għat-test u jibqa' taħt il-BIOS.",
   "cooling.simple.hubShown": "Wiri biss",
   "cooling.simple.hubSnapshot": "Veloċitajiet minn meta nfetħet din il-paġna.",
-  "cooling.simple.hubInUse": "Programm ieħor qed jikkontrolla l-iCUE LINK Hub. Agħlqu biex tara l-fannijiet tiegħu."
+  "cooling.simple.hubInUse": "Programm ieħor qed jikkontrolla l-iCUE LINK Hub. Agħlqu biex tara l-fannijiet tiegħu.",
+  "cooling.quiet.start": "Skiet għal siegħa",
+  "cooling.quiet.stop": "Temm il-modalità siekta",
+  "cooling.quiet.dismiss": "Aħbi",
+  "cooling.quiet.background": "Il-fannijiet tas-servizz fl-isfond iżommu l-veloċità normali tagħhom.",
+  "cooling.quiet.tooWarm": "Sħun iżżejjed għall-modalità siekta: {sensor}, {value} °C. Il-fannijiet qed jaħdmu b’mod normali.",
+  "cooling.quiet.sensorLost": "M’hemmx modalità siekta mingħajr qari minn {sensor}. Il-fannijiet qed jaħdmu b’mod normali.",
+  "cooling.quiet.fansChanged": "Il-modalità siekta ntemmet għax inbidel il-kontroll tal-fannijiet.",
+  "cooling.quiet.interrupted": "Il-modalità siekta ntemmet għax it-temperaturi ma ġewx iċċekkjati għal ftit ħin."
 }

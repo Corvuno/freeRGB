@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "Hindi tumugon ang {name} sa pagsubok at mananatili sa BIOS.",
   "cooling.simple.hubShown": "Ipinapakita lang",
   "cooling.simple.hubSnapshot": "Mga bilis noong binuksan ang pahinang ito.",
-  "cooling.simple.hubInUse": "Ibang program ang kumokontrol sa iCUE LINK Hub. Isara ito para makita ang mga fan nito."
+  "cooling.simple.hubInUse": "Ibang program ang kumokontrol sa iCUE LINK Hub. Isara ito para makita ang mga fan nito.",
+  "cooling.quiet.start": "Tahimik nang isang oras",
+  "cooling.quiet.stop": "Tapusin ang tahimik na mode",
+  "cooling.quiet.dismiss": "Itago",
+  "cooling.quiet.background": "Nananatili sa normal na bilis ang mga fan ng background service.",
+  "cooling.quiet.tooWarm": "Masyadong mainit para sa tahimik na mode: {sensor}, {value} °C. Normal ang takbo ng mga fan.",
+  "cooling.quiet.sensorLost": "Walang tahimik na mode kapag walang sukat mula sa {sensor}. Normal ang takbo ng mga fan.",
+  "cooling.quiet.fansChanged": "Natapos ang tahimik na mode dahil nagbago ang kontrol ng fan.",
+  "cooling.quiet.interrupted": "Natapos ang tahimik na mode dahil hindi nasuri ang temperatura nang ilang sandali."
 }

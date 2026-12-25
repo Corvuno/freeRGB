@@ -251,14 +251,42 @@ internal interface IBackgroundSession
     void Close();
 }
 
+// Quiet mode (docs/COOLING_SAFETY.md, "Quiet mode"): caps what the curves of
+// normal fans ask for. The user-level daemon decides about the hour and has to
+// ask again before each lease ends. This side trusts it with nothing but the
+// wish: pumps, floors, critical heat and failed sensors come first here as well,
+// and one curve sensor at its limit ends the lease for every channel.
+internal sealed class BackgroundQuiet
+{
+    internal const long LeaseMs = 90000;
+    internal const int Cap = 40;
+    internal const double Limit = 80, CriticalMargin = 5;
+    private readonly object gate = new object();
+    private readonly Func<long> clock; // Monotonic.
+    private long until = -1;
+    internal BackgroundQuiet(Func<long> clock) { this.clock = clock; }
+    internal bool Holds { get { lock (gate) return clock() < until; } }
+    internal void Set(bool quiet) { lock (gate) until = quiet ? clock() + LeaseMs : -1; }
+    internal int Duty(BackgroundChannelConfig config, int requested, double? temperature)
+    {
+        if (!Holds) return requested;
+        if (temperature.HasValue && temperature.Value >= Math.Min(Limit, Math.Min(config.Critical, config.Curve.Critical) - CriticalMargin)) { Set(false); return requested; }
+        // 100% is what critical heat and a failed sensor ask for.
+        if (config.Role != "fan" || requested >= 100 || !temperature.HasValue) return requested;
+        int lowest = Math.Max(Cap, Math.Max(config.Floor, (int)Math.Ceiling(config.Curve.Minimum)));
+        return Math.Min(requested, lowest);
+    }
+}
+
 // One control step per tick. Never commands below the protected floor; any
 // non-active receipt ends the run (the worker already returned/held the channel).
 internal sealed class BackgroundChannelController
 {
     private readonly BackgroundChannelConfig config;
+    private readonly BackgroundQuiet quiet;
     internal string State = "starting", Fault, Warning;
     internal int Duty = 100;
-    internal BackgroundChannelController(BackgroundChannelConfig config) { this.config = config; }
+    internal BackgroundChannelController(BackgroundChannelConfig config, BackgroundQuiet quiet = null) { this.config = config; this.quiet = quiet; }
     // A new worker session begins at 100%; nothing measured before still counts.
     internal void Restart()
     {
@@ -287,6 +315,7 @@ internal sealed class BackgroundChannelController
         int duty = (int)Math.Ceiling(target);
         if (duty < config.Floor) duty = config.Floor;
         if (duty > 100) duty = 100;
+        if (quiet != null) duty = quiet.Duty(config, duty, session.Temperature);
         session.SetDuty(duty);
         Duty = duty;
         State = "running";
@@ -327,10 +356,16 @@ internal sealed class BackgroundCooling : IDisposable
     }
     private readonly object gate = new object();
     private readonly ManualResetEvent stop = new ManualResetEvent(false);
+    private readonly BackgroundQuiet quiet;
     private readonly List<Channel> channels = new List<Channel>();
     private Thread statusThread;
     private static string Root { get { return Path.GetDirectoryName(BrokerTransport.DirectoryPath); } }
     private static string PausePath { get { return Path.Combine(Root, "mainboard-control-paused.json"); } }
+    internal BackgroundCooling()
+    {
+        var clock = Stopwatch.StartNew();
+        quiet = new BackgroundQuiet(delegate { return clock.ElapsedMilliseconds; });
+    }
     internal void Start()
     {
         BrokerService.CheckInstallation(false);
@@ -347,7 +382,7 @@ internal sealed class BackgroundCooling : IDisposable
         lock (gate)
             foreach (var config in configs)
             {
-                var channel = new Channel { Config = config, Controller = new BackgroundChannelController(config), Suspended = paused };
+                var channel = new Channel { Config = config, Controller = new BackgroundChannelController(config, quiet), Suspended = paused };
                 channel.Thread = new Thread(delegate() { Run(channel); }) { IsBackground = true, Name = "freeRGB background cooling" };
                 channels.Add(channel);
                 channel.Thread.Start();
@@ -370,9 +405,12 @@ internal sealed class BackgroundCooling : IDisposable
     // User pause (tray): every channel returns to firmware until resumed.
     private volatile bool paused;
     internal bool Paused { get { return paused; } }
+    // Never saved: a restarted service follows the plain curves.
+    internal bool Quiet(bool on) { quiet.Set(on && !paused); return quiet.Holds; }
     internal void PauseAll(bool pause)
     {
         paused = pause;
+        quiet.Set(false);
         try { NativeStateFile.Save(PausePath, pause ? new[] { "background" } : new string[0]); }
         catch (IOException) { } catch (UnauthorizedAccessException) { }
         lock (gate) foreach (var c in channels) c.Suspended = pause;

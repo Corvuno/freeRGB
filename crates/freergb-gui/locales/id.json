@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} tidak merespons pengujian dan tetap dikendalikan BIOS.",
   "cooling.simple.hubShown": "Hanya tampilan",
   "cooling.simple.hubSnapshot": "Kecepatan saat halaman ini dibuka.",
-  "cooling.simple.hubInUse": "Program lain mengendalikan iCUE LINK Hub. Tutup program itu untuk melihat kipasnya."
+  "cooling.simple.hubInUse": "Program lain mengendalikan iCUE LINK Hub. Tutup program itu untuk melihat kipasnya.",
+  "cooling.quiet.start": "Senyap selama satu jam",
+  "cooling.quiet.stop": "Akhiri mode senyap",
+  "cooling.quiet.dismiss": "Sembunyikan",
+  "cooling.quiet.background": "Kipas di layanan latar belakang tetap pada kecepatan normal.",
+  "cooling.quiet.tooWarm": "Terlalu panas untuk mode senyap: {sensor}, {value} °C. Kipas berjalan normal.",
+  "cooling.quiet.sensorLost": "Tidak ada mode senyap tanpa pembacaan dari {sensor}. Kipas berjalan normal.",
+  "cooling.quiet.fansChanged": "Mode senyap berakhir karena kontrol kipas berubah.",
+  "cooling.quiet.interrupted": "Mode senyap berakhir karena suhu tidak diperiksa untuk beberapa saat."
 }

@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} はテストに反応しなかったため、BIOS の制御のままです。",
   "cooling.simple.hubShown": "表示のみ",
   "cooling.simple.hubSnapshot": "このページを開いたときの回転数です。",
-  "cooling.simple.hubInUse": "別のプログラムが iCUE LINK Hub を制御しています。ファンを表示するには、そのプログラムを終了してください。"
+  "cooling.simple.hubInUse": "別のプログラムが iCUE LINK Hub を制御しています。ファンを表示するには、そのプログラムを終了してください。",
+  "cooling.quiet.start": "1時間静かにする",
+  "cooling.quiet.stop": "静音モードを終了",
+  "cooling.quiet.dismiss": "閉じる",
+  "cooling.quiet.background": "バックグラウンドサービスのファンは通常の速度のままです。",
+  "cooling.quiet.tooWarm": "静音モードには温度が高すぎます：{sensor}、{value} °C。ファンは通常どおり動作しています。",
+  "cooling.quiet.sensorLost": "{sensor} の測定値がないため静音モードは使えません。ファンは通常どおり動作しています。",
+  "cooling.quiet.fansChanged": "ファン制御が変更されたため、静音モードを終了しました。",
+  "cooling.quiet.interrupted": "しばらく温度を確認できなかったため、静音モードを終了しました。"
 }

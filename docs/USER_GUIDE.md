@@ -136,6 +136,8 @@ gated. Read this before enabling it.
   behaviour only; very few have been confirmed on real hardware. The coverage
   tables on the website show the tier of each chip. If your chip is read-only,
   freeRGB will not offer control.
+- The speaker button on the cooling page runs the fans as quietly as is safe for
+  one hour. It ends by itself, earlier if it gets too warm, and never slows a pump.
 - If anything looks wrong (fans stop, temperatures climb), use the tray
   **stop-all / 100%** action, or close the application and use your BIOS fan
   profile. Background details: [COOLING.md](COOLING.md),

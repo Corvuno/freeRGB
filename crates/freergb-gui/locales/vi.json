@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} không phản hồi khi kiểm tra và vẫn do BIOS điều khiển.",
   "cooling.simple.hubShown": "Chỉ hiển thị",
   "cooling.simple.hubSnapshot": "Tốc độ khi mở trang này.",
-  "cooling.simple.hubInUse": "Một chương trình khác đang điều khiển iCUE LINK Hub. Hãy đóng nó để xem các quạt."
+  "cooling.simple.hubInUse": "Một chương trình khác đang điều khiển iCUE LINK Hub. Hãy đóng nó để xem các quạt.",
+  "cooling.quiet.start": "Yên tĩnh trong một giờ",
+  "cooling.quiet.stop": "Kết thúc chế độ yên tĩnh",
+  "cooling.quiet.dismiss": "Ẩn",
+  "cooling.quiet.background": "Quạt trong dịch vụ nền giữ tốc độ bình thường.",
+  "cooling.quiet.tooWarm": "Quá nóng cho chế độ yên tĩnh: {sensor}, {value} °C. Quạt chạy bình thường.",
+  "cooling.quiet.sensorLost": "Không có chế độ yên tĩnh khi thiếu số đo từ {sensor}. Quạt chạy bình thường.",
+  "cooling.quiet.fansChanged": "Chế độ yên tĩnh đã kết thúc vì điều khiển quạt thay đổi.",
+  "cooling.quiet.interrupted": "Chế độ yên tĩnh đã kết thúc vì nhiệt độ không được kiểm tra trong một lúc."
 }

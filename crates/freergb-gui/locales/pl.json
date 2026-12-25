@@ -1510,5 +1510,13 @@
   "cooling.simple.testFailed": "{name} nie zareagował na test i pozostaje pod kontrolą BIOS-u.",
   "cooling.simple.hubShown": "Tylko podgląd",
   "cooling.simple.hubSnapshot": "Prędkości z chwili otwarcia tej strony.",
-  "cooling.simple.hubInUse": "Inny program steruje iCUE LINK Hub. Zamknij go, aby zobaczyć jego wentylatory."
+  "cooling.simple.hubInUse": "Inny program steruje iCUE LINK Hub. Zamknij go, aby zobaczyć jego wentylatory.",
+  "cooling.quiet.start": "Cisza przez godzinę",
+  "cooling.quiet.stop": "Zakończ tryb cichy",
+  "cooling.quiet.dismiss": "Ukryj",
+  "cooling.quiet.background": "Wentylatory usługi w tle zachowują zwykłą prędkość.",
+  "cooling.quiet.tooWarm": "Za ciepło na tryb cichy: {sensor}, {value} °C. Wentylatory pracują normalnie.",
+  "cooling.quiet.sensorLost": "Brak trybu cichego bez odczytu z {sensor}. Wentylatory pracują normalnie.",
+  "cooling.quiet.fansChanged": "Tryb cichy zakończył się, ponieważ zmieniło się sterowanie wentylatorami.",
+  "cooling.quiet.interrupted": "Tryb cichy zakończył się, ponieważ temperatury przez chwilę nie były sprawdzane."
 }

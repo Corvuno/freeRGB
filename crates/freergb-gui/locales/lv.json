@@ -1505,5 +1505,13 @@
   "cooling.simple.testFailed": "{name} nereaģēja uz pārbaudi un paliek BIOS pārziņā.",
   "cooling.simple.hubShown": "Tikai rādīšana",
   "cooling.simple.hubSnapshot": "Ātrumi šīs lapas atvēršanas brīdī.",
-  "cooling.simple.hubInUse": "iCUE LINK Hub vada cita programma. Aizver to, lai redzētu tā ventilatorus."
+  "cooling.simple.hubInUse": "iCUE LINK Hub vada cita programma. Aizver to, lai redzētu tā ventilatorus.",
+  "cooling.quiet.start": "Klusums uz stundu",
+  "cooling.quiet.stop": "Beigt kluso režīmu",
+  "cooling.quiet.dismiss": "Paslēpt",
+  "cooling.quiet.background": "Fona pakalpojuma ventilatori saglabā parasto ātrumu.",
+  "cooling.quiet.tooWarm": "Klusajam režīmam ir pārāk silts: {sensor}, {value} °C. Ventilatori darbojas kā parasti.",
+  "cooling.quiet.sensorLost": "Klusais režīms nav iespējams bez {sensor} rādījuma. Ventilatori darbojas kā parasti.",
+  "cooling.quiet.fansChanged": "Klusais režīms ir beidzies, jo mainījās ventilatoru vadība.",
+  "cooling.quiet.interrupted": "Klusais režīms ir beidzies, jo temperatūra kādu laiku netika pārbaudīta."
 }

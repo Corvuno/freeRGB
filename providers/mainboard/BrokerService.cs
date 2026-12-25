@@ -41,6 +41,7 @@ internal sealed class BrokerService : ServiceBase
             NativeControlBroker.SuspendBackground = next.Suspend;
             NativeControlBroker.ResumeBackground = next.Resume;
             NativeControlBroker.PauseBackground = next.PauseAll;
+            NativeControlBroker.QuietBackground = next.Quiet;
             NativeControlBroker.BackgroundPaused = delegate { return next.Paused; };
             next.Start();
             background = next;

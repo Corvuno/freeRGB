@@ -1510,5 +1510,13 @@
   "cooling.simple.testFailed": "{name} na test nereaguje a zůstává pod kontrolou BIOSu.",
   "cooling.simple.hubShown": "Jen zobrazení",
   "cooling.simple.hubSnapshot": "Otáčky při otevření této stránky.",
-  "cooling.simple.hubInUse": "iCUE LINK Hub ovládá jiný program. Zavři ho, aby se zobrazily jeho ventilátory."
+  "cooling.simple.hubInUse": "iCUE LINK Hub ovládá jiný program. Zavři ho, aby se zobrazily jeho ventilátory.",
+  "cooling.quiet.start": "Hodinu potichu",
+  "cooling.quiet.stop": "Ukončit tichý režim",
+  "cooling.quiet.dismiss": "Skrýt",
+  "cooling.quiet.background": "Ventilátory služby na pozadí si drží běžné otáčky.",
+  "cooling.quiet.tooWarm": "Na tichý režim je příliš teplo: {sensor}, {value} °C. Ventilátory běží normálně.",
+  "cooling.quiet.sensorLost": "Bez hodnoty ze senzoru {sensor} není tichý režim možný. Ventilátory běží normálně.",
+  "cooling.quiet.fansChanged": "Tichý režim skončil, protože se změnilo řízení ventilátorů.",
+  "cooling.quiet.interrupted": "Tichý režim skončil, protože se teploty chvíli nekontrolovaly."
 }

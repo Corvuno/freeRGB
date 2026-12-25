@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} ने चाचणीला प्रतिसाद दिला नाही आणि तो BIOS च्या नियंत्रणात राहील.",
   "cooling.simple.hubShown": "फक्त प्रदर्शन",
   "cooling.simple.hubSnapshot": "हे पृष्ठ उघडतानाचा वेग.",
-  "cooling.simple.hubInUse": "दुसरा प्रोग्राम iCUE LINK Hub नियंत्रित करत आहे. त्याचे पंखे पाहण्यासाठी तो बंद करा."
+  "cooling.simple.hubInUse": "दुसरा प्रोग्राम iCUE LINK Hub नियंत्रित करत आहे. त्याचे पंखे पाहण्यासाठी तो बंद करा.",
+  "cooling.quiet.start": "एक तास शांत",
+  "cooling.quiet.stop": "शांत मोड बंद करा",
+  "cooling.quiet.dismiss": "लपवा",
+  "cooling.quiet.background": "पार्श्वभूमी सेवेतील पंखे त्यांचा नेहमीचा वेग ठेवतात.",
+  "cooling.quiet.tooWarm": "शांत मोडसाठी खूप गरम आहे: {sensor}, {value} °C. पंखे नेहमीप्रमाणे चालू आहेत.",
+  "cooling.quiet.sensorLost": "{sensor} च्या मोजमापाशिवाय शांत मोड शक्य नाही. पंखे नेहमीप्रमाणे चालू आहेत.",
+  "cooling.quiet.fansChanged": "पंख्यांचे नियंत्रण बदलल्यामुळे शांत मोड संपला.",
+  "cooling.quiet.interrupted": "काही काळ तापमान तपासले न गेल्यामुळे शांत मोड संपला."
 }

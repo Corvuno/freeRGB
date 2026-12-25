@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} tidak bertindak balas terhadap ujian dan kekal dikawal BIOS.",
   "cooling.simple.hubShown": "Paparan sahaja",
   "cooling.simple.hubSnapshot": "Kelajuan semasa halaman ini dibuka.",
-  "cooling.simple.hubInUse": "Program lain mengawal iCUE LINK Hub. Tutup program itu untuk melihat kipasnya."
+  "cooling.simple.hubInUse": "Program lain mengawal iCUE LINK Hub. Tutup program itu untuk melihat kipasnya.",
+  "cooling.quiet.start": "Senyap selama sejam",
+  "cooling.quiet.stop": "Tamatkan mod senyap",
+  "cooling.quiet.dismiss": "Sembunyikan",
+  "cooling.quiet.background": "Kipas dalam perkhidmatan latar belakang mengekalkan kelajuan biasa.",
+  "cooling.quiet.tooWarm": "Terlalu panas untuk mod senyap: {sensor}, {value} °C. Kipas berjalan seperti biasa.",
+  "cooling.quiet.sensorLost": "Tiada mod senyap tanpa bacaan daripada {sensor}. Kipas berjalan seperti biasa.",
+  "cooling.quiet.fansChanged": "Mod senyap telah tamat kerana kawalan kipas berubah.",
+  "cooling.quiet.interrupted": "Mod senyap telah tamat kerana suhu tidak diperiksa buat seketika."
 }

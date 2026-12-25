@@ -30,6 +30,8 @@ Menu:
   (BIOS) control. No UAC: pausing only reduces control and resuming restarts the
   configuration the user already authorized. Paused until resumed, also across
   service restarts and reboots (`mainboard-control-paused.json`). Unavailable while the safety notice is not accepted.
+* Quiet fans for 1 hour (`cooling.quiet.start|stop`), with the minutes left. Shown
+  only while the daemon drives a fan it may slow down.
 * Cooling profiles (`cooling.profiles.activate`, asks for UAC).
 * Start freeRGB service (when it is not running) / Quit freeRGB
   (`daemon.shutdown`; background fan curves keep running in the protected

@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} نے جانچ کا جواب نہیں دیا اور BIOS کے کنٹرول میں رہے گا۔",
   "cooling.simple.hubShown": "صرف نمائش",
   "cooling.simple.hubSnapshot": "یہ صفحہ کھولتے وقت کی رفتار۔",
-  "cooling.simple.hubInUse": "کوئی دوسرا پروگرام iCUE LINK Hub کو کنٹرول کر رہا ہے۔ اس کے پنکھے دیکھنے کے لیے اسے بند کریں۔"
+  "cooling.simple.hubInUse": "کوئی دوسرا پروگرام iCUE LINK Hub کو کنٹرول کر رہا ہے۔ اس کے پنکھے دیکھنے کے لیے اسے بند کریں۔",
+  "cooling.quiet.start": "ایک گھنٹہ خاموشی",
+  "cooling.quiet.stop": "خاموش موڈ ختم کریں",
+  "cooling.quiet.dismiss": "چھپائیں",
+  "cooling.quiet.background": "پس منظر سروس کے پنکھے اپنی معمول کی رفتار برقرار رکھتے ہیں۔",
+  "cooling.quiet.tooWarm": "خاموش موڈ کے لیے بہت گرم ہے: {sensor}، {value} °C۔ پنکھے معمول کے مطابق چل رہے ہیں۔",
+  "cooling.quiet.sensorLost": "{sensor} کی ریڈنگ کے بغیر خاموش موڈ ممکن نہیں۔ پنکھے معمول کے مطابق چل رہے ہیں۔",
+  "cooling.quiet.fansChanged": "پنکھوں کا کنٹرول بدلنے کی وجہ سے خاموش موڈ ختم ہو گیا۔",
+  "cooling.quiet.interrupted": "کچھ دیر درجہ حرارت کی جانچ نہ ہونے کی وجہ سے خاموش موڈ ختم ہو گیا۔"
 }

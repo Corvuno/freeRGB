@@ -711,6 +711,19 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 .map(|released| json!({"released": released}))
                 .map_err(|e| (-32006, e))
         }
+        "cooling.quiet.get" => Ok(lock(engine).quiet.view()),
+        "cooling.quiet.start" => {
+            let mut engine = lock(engine);
+            engine
+                .start_quiet()
+                .map(|()| engine.quiet.view())
+                .map_err(|e| (-32006, e))
+        }
+        "cooling.quiet.stop" => {
+            let engine = lock(engine);
+            engine.quiet.stop();
+            Ok(engine.quiet.view())
+        }
         "cooling.sessions.status" => Ok(json!(lock(engine).cooling_sessions.status())),
         "cooling.sessions.start" => serde_json::from_value(params.clone())
             .map_err(invalid_params)

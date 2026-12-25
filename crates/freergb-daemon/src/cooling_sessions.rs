@@ -1,5 +1,6 @@
 //! Daemon-owned live cooling jobs. GUI only supplies explicit selection and user
 //! intent; the protected service authorizes/binds native sources and checks IO.
+use crate::quiet::{Fans, Quiet};
 use crate::{
     cooling_host::CoolingHost,
     cooling_runtime::{ControlMode, RuntimeLimits, RuntimeReport},
@@ -94,6 +95,35 @@ pub struct Plan {
     pub limits: RuntimeLimits,
     /// Bounded run time (identification); `None` runs until stopped.
     pub duration: Option<Duration>,
+}
+
+/// A continuous fan curve quiet mode can slow down. Fixed speeds are
+/// authorized with exactly their duty, and RPM targets regulate themselves.
+fn quiet_fan(plan: &Plan) -> Option<Fans> {
+    if plan.role != ChannelRole::Fan || plan.duration.is_some() {
+        return None;
+    }
+    let mode = match &plan.mode {
+        ControlMode::Shaped { inner, .. } => inner,
+        mode => mode,
+    };
+    let mut fans = Fans::default();
+    match mode {
+        ControlMode::Curve(curve) => {
+            if !crate::quiet::can_slow(curve) {
+                return None;
+            }
+        }
+        ControlMode::Composite { output, .. } => fans.outputs.push(output.clone()),
+        _ => return None,
+    }
+    fans.sensors = plan
+        .request
+        .temperature_id
+        .split(',')
+        .map(|id| (id.to_owned(), f32::from(plan.critical_c)))
+        .collect();
+    Some(fans)
 }
 
 /// How long `mode:"identify"` holds a header at 100%.
@@ -582,6 +612,9 @@ pub struct CoolingSessions {
     view: View,
     thread: Option<std::thread::JoinHandle<()>>,
     next: u64,
+    quiet: Quiet,
+    /// Jobs that quiet mode may hold back, with what their curves need.
+    quieted: std::collections::BTreeMap<u64, Fans>,
     journal: Journal,
 }
 impl Default for CoolingSessions {
@@ -595,6 +628,8 @@ impl Default for CoolingSessions {
             })),
             thread: None,
             next: 0,
+            quiet: Quiet::default(),
+            quieted: Default::default(),
             journal: Journal::default(),
         }
     }
@@ -668,13 +703,20 @@ impl CoolingSessions {
     pub fn start(&mut self, request: StartRequest, policy: &SessionPolicy) -> Result<u64, String> {
         // As it was asked for: an identification runs as a flat curve.
         let identify = request.mode == "identify";
-        let plan = request.plan(policy)?;
+        let mut plan = request.plan(policy)?;
         let mode = if identify {
             "identify"
         } else {
             &plan.request.mode
         }
         .to_owned();
+        let quieted = quiet_fan(&plan);
+        if quieted.is_some() {
+            plan.mode = ControlMode::Quieted {
+                inner: Box::new(plan.mode),
+                quiet: self.quiet.clone(),
+            };
+        }
         let sender = self
             .sender
             .as_ref()
@@ -750,7 +792,30 @@ impl CoolingSessions {
             );
             return Err("Cooling worker unavailable".into());
         }
+        if let Some(fan) = quieted {
+            self.quieted.insert(id, fan);
+        }
+        let active: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
+        self.quieted.retain(|id, _| active.contains(id));
         Ok(id)
+    }
+    /// For jobs started from now on.
+    pub fn set_quiet(&mut self, quiet: Quiet) {
+        self.quiet = quiet;
+    }
+    /// What quiet mode needs to know about the running jobs.
+    pub fn quiet_fans(&self) -> Fans {
+        let active: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
+        let mut fans = Fans {
+            key: format!("{active:?}"),
+            ..Fans::default()
+        };
+        for (_, fan) in self.quieted.iter().filter(|(id, _)| active.contains(id)) {
+            fans.count += 1;
+            fans.sensors.extend(fan.sensors.iter().cloned());
+            fans.outputs.extend(fan.outputs.iter().cloned());
+        }
+        fans
     }
     pub fn stop(&self, id: u64) -> Result<(), String> {
         let active = self

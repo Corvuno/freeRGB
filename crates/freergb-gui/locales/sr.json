@@ -1505,5 +1505,13 @@
   "cooling.simple.testFailed": "{name} није реаговао на тест и остаје под контролом BIOS-а.",
   "cooling.simple.hubShown": "Само приказ",
   "cooling.simple.hubSnapshot": "Брзине при отварању ове странице.",
-  "cooling.simple.hubInUse": "Други програм управља уређајем iCUE LINK Hub. Затвори га да се прикажу његови вентилатори."
+  "cooling.simple.hubInUse": "Други програм управља уређајем iCUE LINK Hub. Затвори га да се прикажу његови вентилатори.",
+  "cooling.quiet.start": "Тихо један сат",
+  "cooling.quiet.stop": "Заврши тихи режим",
+  "cooling.quiet.dismiss": "Сакриј",
+  "cooling.quiet.background": "Вентилатори позадинске услуге задржавају уобичајену брзину.",
+  "cooling.quiet.tooWarm": "Претопло за тихи режим: {sensor}, {value} °C. Вентилатори раде нормално.",
+  "cooling.quiet.sensorLost": "Нема тихог режима без очитавања сензора {sensor}. Вентилатори раде нормално.",
+  "cooling.quiet.fansChanged": "Тихи режим је завршен јер се променило управљање вентилаторима.",
+  "cooling.quiet.interrupted": "Тихи режим је завршен јер се температуре неко време нису проверавале."
 }

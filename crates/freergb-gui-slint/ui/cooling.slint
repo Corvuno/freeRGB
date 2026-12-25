@@ -2,6 +2,7 @@ import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Tabs, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, Dragging } from "@freergb/kit.slint";
 import { SyncSlider, SyncSelect, Entry, CheckRow, Notice, Modal, Disclosure } from "cooling_kit.slint";
+import { Quiet, QuietButton, QuietNotice } from "cooling_quiet.slint";
 import { FanList, FanNaming, FanControl } from "cooling_simple.slint";
 import { FansSection } from "cooling_fans.slint";
 import { ImportDialog, FanImport } from "cooling_import.slint";
@@ -537,6 +538,7 @@ export component CoolingPage inherits Rectangle {
                 alignment: center;
                 Button { variant: primary; enabled: FanList.ready || !FanList.must-answer; text: Tr.t("common.done"); clicked => { FanList.done(); } }
             }
+            if Cooling.tab == 0 && !FanList.naming: QuietButton { }
             VerticalLayout {
                 alignment: center;
                 Button {
@@ -548,6 +550,7 @@ export component CoolingPage inherits Rectangle {
             }
         }
         if Cooling.tab == 0: Scroll {
+            if Quiet.ended != "": QuietNotice { }
             if FanList.naming || !FanList.any: FanNaming { }
             if !FanList.naming && FanList.any: FanControl { }
         }

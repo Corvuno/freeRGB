@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} haikuitikia jaribio na inabaki chini ya BIOS.",
   "cooling.simple.hubShown": "Onyesho tu",
   "cooling.simple.hubSnapshot": "Kasi wakati ukurasa huu ulipofunguliwa.",
-  "cooling.simple.hubInUse": "Programu nyingine inadhibiti iCUE LINK Hub. Ifunge ili uone feni zake."
+  "cooling.simple.hubInUse": "Programu nyingine inadhibiti iCUE LINK Hub. Ifunge ili uone feni zake.",
+  "cooling.quiet.start": "Kimya kwa saa moja",
+  "cooling.quiet.stop": "Maliza hali ya kimya",
+  "cooling.quiet.dismiss": "Ficha",
+  "cooling.quiet.background": "Feni za huduma ya chinichini hubaki na kasi yao ya kawaida.",
+  "cooling.quiet.tooWarm": "Kuna joto sana kwa hali ya kimya: {sensor}, {value} °C. Feni zinafanya kazi kama kawaida.",
+  "cooling.quiet.sensorLost": "Hakuna hali ya kimya bila kipimo cha {sensor}. Feni zinafanya kazi kama kawaida.",
+  "cooling.quiet.fansChanged": "Hali ya kimya imeisha kwa sababu udhibiti wa feni umebadilika.",
+  "cooling.quiet.interrupted": "Hali ya kimya imeisha kwa sababu halijoto haikukaguliwa kwa muda."
 }

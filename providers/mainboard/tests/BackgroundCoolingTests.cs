@@ -33,8 +33,54 @@ internal static class BackgroundCoolingTests
         Plausibility();
         Configuration();
         Controller();
+        Quiet();
         MaintenanceDrain();
         Console.WriteLine("PASS: background curve parity with Rust vectors, RPM plausibility, strict protected configuration and controller floors/faults. Synthetic only.");
+    }
+    // Quiet mode may lower a curve, never a floor, a pump or an emergency.
+    private static void Quiet()
+    {
+        long now = 0;
+        var quiet = new BackgroundQuiet(delegate { return now; });
+        // 30 C: 40%, 70 C: 100%.
+        var fan = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel("",40,"verified","fan")))[0],quiet);
+        var high = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel("",60,"verified","fan")))[0],quiet);
+        var pump = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel(",\"pump_unlocked\":true",40,"unrestricted","pump")))[0],quiet);
+        var session = new FakeBackgroundSession { State = "active", Temperature = 50, Rpm = 900, AgeMs = 100 };
+        Func<BackgroundChannelController,int> step = delegate(BackgroundChannelController c) { Assert(c.Step(session,now),"Quiet mode ended a session."); return c.Duty; };
+        Assert(step(fan) == 70 && step(high) == 80,"The curve changed without quiet mode.");
+        quiet.Set(true);
+        Assert(step(fan) == 40 && step(high) == 60,"Quiet mode did not slow a fan to its own floor.");
+        Assert(step(pump) == 70,"Quiet mode slowed a pump.");
+        now += BackgroundQuiet.LeaseMs - 1;
+        Assert(step(fan) == 40,"The lease ended early.");
+        now += 1;
+        Assert(step(fan) == 70,"An unrenewed lease still holds the fan.");
+        // A failed or old reading asks for 100%.
+        quiet.Set(true);
+        session.AgeMs = 5000;
+        Assert(step(fan) == 100,"Quiet mode held back a fan with an old reading.");
+        session.AgeMs = 100; session.Temperature = null;
+        Assert(step(fan) == 100,"Quiet mode held back a fan without a sensor.");
+        session.Temperature = 50;
+        quiet.Set(false);
+        Assert(step(fan) == 70,"Quiet mode did not end when asked to.");
+        // Heat ends it for every channel, and cooling down does not bring it back.
+        string flat = Channel("",40,"verified","fan").Replace("\"duty_percent\":100","\"duty_percent\":60");
+        var warm = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(flat))[0],quiet);
+        quiet.Set(true);
+        session.Temperature = 79.9;
+        Assert(step(warm) == 40,"Quiet mode ended below the limit.");
+        session.Temperature = 80;
+        Assert(step(warm) == 60 && !quiet.Holds,"Quiet mode survived its temperature limit.");
+        session.Temperature = 50;
+        Assert(step(warm) > 40,"Quiet mode came back by itself.");
+        // A low critical temperature lowers the limit.
+        string cool = flat.Replace("\"critical_c\":85","\"critical_c\":75");
+        var early = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(cool))[0],quiet);
+        quiet.Set(true);
+        session.Temperature = 70;
+        Assert(step(early) == 60 && !quiet.Holds,"Quiet mode ignored a low critical temperature.");
     }
     // D6: an active background curve must not refuse the installer drain.
     private static void MaintenanceDrain()

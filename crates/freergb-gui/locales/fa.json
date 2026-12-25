@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} به آزمایش پاسخ نداد و تحت کنترل BIOS می‌ماند.",
   "cooling.simple.hubShown": "فقط نمایش",
   "cooling.simple.hubSnapshot": "سرعت‌ها هنگام باز شدن این صفحه.",
-  "cooling.simple.hubInUse": "برنامهٔ دیگری iCUE LINK Hub را کنترل می‌کند. آن را ببندید تا فن‌هایش نمایش داده شوند."
+  "cooling.simple.hubInUse": "برنامهٔ دیگری iCUE LINK Hub را کنترل می‌کند. آن را ببندید تا فن‌هایش نمایش داده شوند.",
+  "cooling.quiet.start": "یک ساعت بی‌صدا",
+  "cooling.quiet.stop": "پایان حالت بی‌صدا",
+  "cooling.quiet.dismiss": "پنهان کردن",
+  "cooling.quiet.background": "فن‌های سرویس پس‌زمینه سرعت عادی خود را حفظ می‌کنند.",
+  "cooling.quiet.tooWarm": "برای حالت بی‌صدا خیلی گرم است: {sensor}، {value} °C. فن‌ها عادی کار می‌کنند.",
+  "cooling.quiet.sensorLost": "بدون مقدار {sensor} حالت بی‌صدا ممکن نیست. فن‌ها عادی کار می‌کنند.",
+  "cooling.quiet.fansChanged": "حالت بی‌صدا پایان یافت، چون کنترل فن‌ها تغییر کرد.",
+  "cooling.quiet.interrupted": "حالت بی‌صدا پایان یافت، چون دماها مدتی بررسی نشدند."
 }

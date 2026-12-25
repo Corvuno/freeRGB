@@ -1505,5 +1505,13 @@
   "cooling.simple.testFailed": "{name} nu a răspuns la test și rămâne controlat de BIOS.",
   "cooling.simple.hubShown": "Doar afișare",
   "cooling.simple.hubSnapshot": "Turațiile de la deschiderea acestei pagini.",
-  "cooling.simple.hubInUse": "Alt program controlează iCUE LINK Hub. Închide-l pentru a-i vedea ventilatoarele."
+  "cooling.simple.hubInUse": "Alt program controlează iCUE LINK Hub. Închide-l pentru a-i vedea ventilatoarele.",
+  "cooling.quiet.start": "Silențios timp de o oră",
+  "cooling.quiet.stop": "Încheie modul silențios",
+  "cooling.quiet.dismiss": "Ascunde",
+  "cooling.quiet.background": "Ventilatoarele din serviciul de fundal își păstrează turația normală.",
+  "cooling.quiet.tooWarm": "Prea cald pentru modul silențios: {sensor}, {value} °C. Ventilatoarele merg normal.",
+  "cooling.quiet.sensorLost": "Fără mod silențios dacă lipsește valoarea de la {sensor}. Ventilatoarele merg normal.",
+  "cooling.quiet.fansChanged": "Modul silențios s-a încheiat deoarece s-a schimbat controlul ventilatoarelor.",
+  "cooling.quiet.interrupted": "Modul silențios s-a încheiat deoarece temperaturile nu au fost verificate o vreme."
 }

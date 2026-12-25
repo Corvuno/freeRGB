@@ -1500,5 +1500,13 @@
   "cooling.simple.testFailed": "{name} reagerte ikke på testen og styres fortsatt av BIOS.",
   "cooling.simple.hubShown": "Kun visning",
   "cooling.simple.hubSnapshot": "Hastigheter fra da siden ble åpnet.",
-  "cooling.simple.hubInUse": "Et annet program styrer iCUE LINK Hub. Lukk det for å se viftene."
+  "cooling.simple.hubInUse": "Et annet program styrer iCUE LINK Hub. Lukk det for å se viftene.",
+  "cooling.quiet.start": "Stille i en time",
+  "cooling.quiet.stop": "Avslutt stille modus",
+  "cooling.quiet.dismiss": "Skjul",
+  "cooling.quiet.background": "Vifter i bakgrunnstjenesten beholder normal hastighet.",
+  "cooling.quiet.tooWarm": "For varmt for stille modus: {sensor}, {value} °C. Viftene går normalt.",
+  "cooling.quiet.sensorLost": "Ingen stille modus uten måling fra {sensor}. Viftene går normalt.",
+  "cooling.quiet.fansChanged": "Stille modus er avsluttet fordi viftestyringen ble endret.",
+  "cooling.quiet.interrupted": "Stille modus er avsluttet fordi temperaturene ikke ble kontrollert på en stund."
 }
