@@ -113,57 +113,7 @@ fn recent(at: Option<Instant>) -> bool {
 }
 
 pub fn init(ctx: &Ctx) {
-    let audio = Arc::new(Mutex::new(AudioFeatures::default()));
-    let screen: ScreenHandle = Arc::default();
-    let context = EffectContext {
-        audio: Some(audio.clone()),
-        screen: Some(screen.clone()),
-        ..EffectContext::default()
-    };
-    let spec = EffectSpec::default_for("rainbow_wave").expect("known effect");
-    let tiles = EffectSpec::NAMES
-        .iter()
-        .filter_map(|name| {
-            let spec = EffectSpec::default_for(name)?;
-            Some(Tile {
-                name,
-                effect: spec.build_with(&context),
-                spec,
-                lights: Canvas::new(1, 1),
-            })
-        })
-        .collect();
-    let state: Shared = Rc::new(RefCell::new(State {
-        effect: spec.build_with(&context),
-        main: spec.clone(),
-        spec,
-        target: None,
-        owns: Owns::new(),
-        used: BTreeMap::new(),
-        color: None,
-        runs: Vec::new(),
-        suggested: Vec::new(),
-        started: Instant::now(),
-        canvas: Canvas::new(128, 48),
-        edited: None,
-        brightness_edited: None,
-        layer: 0,
-        sources: Vec::new(),
-        places: BTreeMap::new(),
-        scene: scene::Scene::default(),
-        pictures: Rc::default(),
-        shown: Vec::new(),
-        pitch: 0,
-        tiles,
-        tile_model: Rc::default(),
-        installed: Vec::new(),
-        installed_model: Rc::default(),
-        matrix: Matrix::new(164, 66, 1.0),
-        fields: Rc::default(),
-        context,
-        audio,
-        screen,
-    }));
+    let state: Shared = Rc::new(RefCell::new(State::new()));
 
     let ui = ctx.ui();
     let g = ui.global::<Lighting>();
@@ -244,12 +194,7 @@ pub fn init(ctx: &Ctx) {
         show_target_change(ctx, state);
     }));
     g.on_same_everywhere(handler!(|ctx, state| {
-        {
-            let mut s = state.borrow_mut();
-            s.owns.clear();
-            s.sync_runs();
-            s.edited = Some(Instant::now());
-        }
+        state.borrow_mut().same_everywhere();
         send(ctx, state, "device_effects.clear", json!({}));
         show_target_change(ctx, state);
     }));
@@ -570,6 +515,67 @@ pub fn sources(devices: &Value) -> Vec<scene::Source> {
 }
 
 impl State {
+    fn new() -> Self {
+        let audio = Arc::new(Mutex::new(AudioFeatures::default()));
+        let screen: ScreenHandle = Arc::default();
+        let context = EffectContext {
+            audio: Some(audio.clone()),
+            screen: Some(screen.clone()),
+            ..EffectContext::default()
+        };
+        let spec = EffectSpec::default_for("rainbow_wave").expect("known effect");
+        let tiles = EffectSpec::NAMES
+            .iter()
+            .filter_map(|name| {
+                let spec = EffectSpec::default_for(name)?;
+                Some(Tile {
+                    name,
+                    effect: spec.build_with(&context),
+                    spec,
+                    lights: Canvas::new(1, 1),
+                })
+            })
+            .collect();
+        Self {
+            effect: spec.build_with(&context),
+            main: spec.clone(),
+            spec,
+            target: None,
+            owns: Owns::new(),
+            used: BTreeMap::new(),
+            color: None,
+            runs: Vec::new(),
+            suggested: Vec::new(),
+            started: Instant::now(),
+            canvas: Canvas::new(128, 48),
+            edited: None,
+            brightness_edited: None,
+            layer: 0,
+            sources: Vec::new(),
+            places: BTreeMap::new(),
+            scene: scene::Scene::default(),
+            pictures: Rc::default(),
+            shown: Vec::new(),
+            pitch: 0,
+            tiles,
+            tile_model: Rc::default(),
+            installed: Vec::new(),
+            installed_model: Rc::default(),
+            matrix: Matrix::new(164, 66, 1.0),
+            fields: Rc::default(),
+            context,
+            audio,
+            screen,
+        }
+    }
+
+    /// Every device follows the main effect again.
+    fn same_everywhere(&mut self) {
+        self.owns.clear();
+        self.sync_runs();
+        self.edited = Some(Instant::now());
+    }
+
     fn set_main(&mut self, spec: EffectSpec) {
         if spec != self.main {
             self.effect = spec.build_with(&self.context);
@@ -1480,6 +1486,29 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// What a click on an effect in the setup does.
+    #[test]
+    fn an_effect_for_everything_also_reaches_devices_with_their_own() {
+        let mut state = State::new();
+        let own = targets::Own {
+            effect: EffectSpec::default_for("scanner"),
+            ..targets::Own::default()
+        };
+        state.owns.insert("mouse".into(), own);
+        state.sync_runs();
+        let mouse = Target {
+            device: "mouse".into(),
+            zone: None,
+        };
+        let shown = |s: &State| targets::shown(&s.owns, &s.main, Some(&mouse)).0;
+        let wanted = EffectSpec::default_for("twinkle").unwrap();
+        state.set_main(wanted.clone());
+        assert_eq!(shown(&state).name(), "scanner", "its own effect wins");
+        state.same_everywhere();
+        assert_eq!(shown(&state), wanted);
+        assert!(state.runs.is_empty());
     }
 
     #[test]

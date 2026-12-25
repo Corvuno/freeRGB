@@ -260,7 +260,7 @@ export component FansSection inherits VerticalLayout {
             Button { small: true; variant: ghost; icon: Icons.rotate-ccw; text: Tr.t("cooling.hwmonSection.returnAllHeadersToBios"); enabled: Fans.connected; clicked => { Fans.release-all(); } }
         }
     }
-    if Board.reason != "": BoardNotice { }
+    if Board.reason != "": BoardNotice { technical: true; }
     if Fans.live: Section {
         title: Tr.t("cooling.fanOverview.fans");
         BoardFans { picked => { assign.open = true; } }

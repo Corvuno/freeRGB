@@ -8,7 +8,9 @@ use crate::ctx::Ctx;
 use crate::devices::{report_url, setup_row};
 use crate::i18n::t;
 use crate::prefs;
-use crate::ui::{Access, FanList, Lighting, Onboarding, SetupState, Shell, WizardDevice};
+use crate::ui::{
+    Access, Cooling, FanList, Lighting, Onboarding, SetupState, Shell, Tour, WizardDevice,
+};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -23,6 +25,13 @@ const DONE: &str = "setup-complete.json";
 /// How long a starting service, and then its first scan, may take before the
 /// setup speaks of a problem.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// Remembers that the user has seen their fans in the fan step. Setups finished
+/// before it existed lack the note and get this one step once.
+const FANS_ASKED: &str = "fans-asked.json";
+/// The motherboard's fans may take a while after the start. Later the step
+/// would interrupt someone at work, so it waits for the next start.
+const FAN_TRIES: u32 = 10;
+const FAN_PAUSE: Duration = Duration::from_secs(3);
 /// Length of the service's light test.
 const PULSE: Duration = Duration::from_millis(2400);
 
@@ -272,6 +281,9 @@ pub fn init(ctx: &Ctx) {
                 if known && !g.get_known() {
                     // From here on the first scan may take its time.
                     be_patient(ctx, &state);
+                    if value["completed"] == true && !prefs::read::<bool>(FANS_ASKED) {
+                        look_for_fans(ctx, FAN_TRIES);
+                    }
                 }
                 g.set_known(known);
                 if value["completed"] == true {
@@ -281,7 +293,7 @@ pub fn init(ctx: &Ctx) {
                 let active = wanted(state.borrow().closed, prefs::read(DONE), value);
                 if active && !g.get_active() {
                     open(ctx, &state);
-                } else if !active {
+                } else if !active && !g.get_alone() {
                     g.set_active(false);
                 }
             }
@@ -310,10 +322,53 @@ fn open(ctx: &Ctx, state: &Shared) {
     ui.global::<Shell>().set_page(0);
     ctx.set_page(0);
     let g = ui.global::<Onboarding>();
+    g.set_alone(false);
     g.set_step(DEVICES_STEP);
     g.set_active(true);
     be_patient(ctx, state);
     show_devices(ctx, state);
+}
+
+/// Asks for the fans of a setup that was finished before it did.
+fn look_for_fans(ctx: &Ctx, tries: u32) {
+    let Some(tries) = tries.checked_sub(1) else {
+        return;
+    };
+    ctx.call("cooling.bindings.get", Value::Null, move |ctx, bindings| {
+        ctx.call("cooling.hwmon.get", Value::Null, move |ctx, hwmon| {
+            ctx.call(
+                "cooling.channels.list",
+                Value::Null,
+                move |ctx, channels| {
+                    // Without the names every fan would seem to lack one.
+                    if let (Ok(bindings), Ok(channels)) = (bindings, channels) {
+                        let hwmon = hwmon.unwrap_or_default();
+                        if crate::cooling::unnamed_fan(&channels, &bindings, &hwmon) {
+                            ask_for_fans(ctx);
+                            return;
+                        }
+                    }
+                    let c = ctx.clone();
+                    slint::Timer::single_shot(FAN_PAUSE, move || look_for_fans(&c, tries));
+                },
+            );
+        });
+    });
+}
+
+/// The fan step alone, unless something else covers the window.
+fn ask_for_fans(ctx: &Ctx) {
+    let ui = ctx.ui();
+    let g = ui.global::<Onboarding>();
+    if g.get_active()
+        || ui.global::<Tour>().get_active()
+        || ui.global::<Cooling>().get_notice_open()
+    {
+        return;
+    }
+    g.set_alone(true);
+    show_fans(ctx);
+    g.set_active(true);
 }
 
 fn be_patient(ctx: &Ctx, state: &Shared) {
@@ -329,17 +384,30 @@ fn be_patient(ctx: &Ctx, state: &Shared) {
 
 /// Goes on with the tour of the app after the last step.
 fn finish(ctx: &Ctx, state: &Shared) {
-    ctx.ui().global::<FanList>().invoke_done();
+    let ui = ctx.ui();
+    ui.global::<FanList>().invoke_done();
+    let alone = ui.global::<Onboarding>().get_alone();
     close(ctx, state);
-    crate::tour::start(ctx);
+    if !alone {
+        crate::tour::start(ctx);
+    }
 }
 
 /// Ends the setup, finished or not. Works without the service too.
 fn close(ctx: &Ctx, state: &Shared) {
-    state.borrow_mut().closed = true;
     let ui = ctx.ui();
-    ui.global::<Onboarding>().set_active(false);
+    let g = ui.global::<Onboarding>();
+    if g.get_step() == FANS_STEP && ui.global::<FanList>().get_moving().row_count() > 0 {
+        // Without the note the step only comes once more.
+        let _ = prefs::write(FANS_ASKED, &true);
+    }
+    g.set_active(false);
     ctx.set_page(ui.global::<Shell>().get_page());
+    if g.get_alone() {
+        g.set_alone(false);
+        return;
+    }
+    state.borrow_mut().closed = true;
     // The setup has shown the missing rights; no dialog on top.
     if !ui.global::<Access>().get_names().is_empty() {
         ui.global::<Access>().set_asked(true);

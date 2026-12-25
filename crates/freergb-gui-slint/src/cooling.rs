@@ -113,6 +113,21 @@ impl Default for State {
     }
 }
 
+/// Whether a motherboard fan turns that has no name yet.
+pub fn unnamed_fan(channels: &Value, bindings: &Value, hwmon: &Value) -> bool {
+    let bindings = serde_json::from_value(bindings["config"].clone()).unwrap_or_default();
+    let facts = named::Facts {
+        channels,
+        bindings: &bindings,
+        hwmon,
+        background: &Value::Null,
+        sessions: &Value::Null,
+        support: &Value::Null,
+    };
+    let fans = named::fans(&facts);
+    fans.iter().any(|fan| fan.spinning() && fan.name.is_none())
+}
+
 fn connected(ctx: &Ctx) -> bool {
     ctx.slice("connection")["connected"] == true
 }

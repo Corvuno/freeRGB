@@ -586,8 +586,11 @@ started. `failed` covers authorization/pre-start failure. `faulted` (lower tiers
 only) means supervision or the worker ended the run and the channel was returned
 to its captured firmware mode with a cleared journal; new starts remain possible.
 `blocked` means uncertain
-native execution/return: inspect protected recovery state before daemon restart;
-new starts are refused. No failed outcome is evidence of successful return.
+native execution/return, and new starts are refused. A job that is lost without a
+report becomes `blocked` only while the protected service still has a channel in its
+recovery journal, or the journal cannot be read; with an empty journal it is
+`failed`. The journal is read again at each start, so a channel that the service has
+returned since does not need a daemon restart. No failed outcome is evidence of successful return.
 
 `cooling.sessions.stop` requires `job_id` as u64 matching the active job. It returns
 `true` when queued, not when released. It may be repeated while active. During

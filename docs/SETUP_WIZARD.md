@@ -70,6 +70,11 @@ the setup, and Settings opens it again.
    step says why there are none and offers the motherboard setup; it is never skipped
    silently.
 
+A setup finished before step 4 existed shows this step alone, once, when the window
+starts: only if a turning fan has no name yet, and only within the first half minute,
+so that it does not interrupt anyone later. `fans-asked.json` in the settings folder
+remembers that the user has seen the step.
+
 Then the tour starts (`src/tour.rs`, `ui/tour.slint`): five one-line notes over the
 real pages, each next to the control it is about. Everything else is dimmed, the
 control itself can be used. Escape or the cross ends it, Settings starts it again.

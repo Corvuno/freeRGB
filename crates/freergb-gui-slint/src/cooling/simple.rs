@@ -11,6 +11,7 @@ use crate::models::{keep_list, set_model};
 use crate::ui::{Access, Cooling, FanList, FanRow};
 use freergb_control::channels::ChannelBindings;
 use freergb_control::FanCurve;
+use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model};
 use std::collections::BTreeSet;
@@ -68,6 +69,8 @@ pub struct Simple {
     /// Role picked before the fan has a name.
     roles: std::collections::BTreeMap<String, bool>,
     open: Option<String>,
+    /// Asked to spin faster; the service has not shown the job yet.
+    asked: BTreeSet<String>,
     /// A name being typed; it counts without a confirmation.
     draft: Option<(String, String)>,
     /// Whether the names are being edited; unknown until the fans are.
@@ -197,7 +200,7 @@ fn row(
         pump: is_pump(state, fan),
         skipped: fan.name.is_none() && state.simple.skipped.contains(&fan.id),
         open: state.simple.open.as_ref() == Some(&fan.id),
-        identifying: fan.identifying,
+        identifying: fan.identifying || state.simple.asked.contains(&fan.id),
         can_identify: idle && fan.writable && (fan.kernel() || fan.tach.is_some()),
         fault: if fan.fault.is_empty() {
             "".into()
@@ -434,12 +437,19 @@ fn give_name(ctx: &Ctx, s: &mut State, shared: &Shared, id: &str, wish: &str, pu
                 .filter_map(|other| other.name.as_ref())
                 .any(|other| other.to_lowercase() == name)
         });
-        if fan.name.as_ref() != Some(&name) || fan.pump != pump {
+        if fan.name.as_ref() != Some(&name) || fan.pump != pump || fan.right_tach.is_some() {
             rename(ctx, s, shared, fan, Some(&name), pump);
             // A pump must not follow the curve of a fan. Linux does this
             // in the daemon already.
             if pump && !fan.pump && fan.run != Run::Board && !fan.kernel() {
                 choose(ctx, s, shared, vec![fan.id.clone()], Want::Board);
+            }
+            // The Windows service watches the speed sensor it was given.
+            if let (Run::Curve(curve, _), false, false, true) =
+                (&fan.run, pump, fan.kernel(), fan.right_tach.is_some())
+            {
+                let want = Want::Curve(curve.clone(), None);
+                choose(ctx, s, shared, vec![fan.id.clone()], want);
             }
         }
         s.simple.skipped.remove(id);
@@ -453,7 +463,7 @@ fn no_temperature(ctx: &Ctx) {
     ));
 }
 
-fn identify(ctx: &Ctx, state: &mut State, id: &str) {
+fn identify(ctx: &Ctx, state: &mut State, shared: &Shared, id: &str) {
     let Some(fan) = find(ctx, state, id) else {
         return;
     };
@@ -462,12 +472,12 @@ fn identify(ctx: &Ctx, state: &mut State, id: &str) {
         open_notice(ctx);
         return;
     }
+    if fan.identifying || state.simple.asked.contains(id) {
+        return;
+    }
     if fan.kernel() {
-        ctx.act(
-            "cooling.hwmon.identify",
-            json!({ "channel_id": fan.native }),
-            "",
-        );
+        let params = json!({ "channel_id": fan.native });
+        spin(ctx, state, shared, id, "cooling.hwmon.identify", params);
         return;
     }
     let Some((_, rpm)) = &fan.tach else { return };
@@ -475,12 +485,37 @@ fn identify(ctx: &Ctx, state: &mut State, id: &str) {
         no_temperature(ctx);
         return;
     };
-    ctx.act(
-        "cooling.sessions.start",
-        json!({ "mode": "identify", "control_id": fan.native, "temperature_id": temperature,
-            "rpm_id": rpm, "confirmed_fan": false }),
-        "",
-    );
+    let params = json!({ "mode": "identify", "control_id": fan.native,
+        "temperature_id": temperature, "rpm_id": rpm, "confirmed_fan": false });
+    spin(ctx, state, shared, id, "cooling.sessions.start", params);
+}
+
+/// Starts the test and locks its button until the polled state shows the job.
+fn spin(ctx: &Ctx, state: &mut State, shared: &Shared, id: &str, method: &str, params: Value) {
+    state.simple.asked.insert(id.to_owned());
+    show(ctx, state);
+    let (id, shared) = (id.to_owned(), shared.clone());
+    ctx.call(method, params, move |ctx, reply| {
+        if reply.is_ok() {
+            // A job that ended between two polls never shows up.
+            let c = ctx.clone();
+            let wait = std::time::Duration::from_secs(5);
+            slint::Timer::single_shot(wait, move || unlock(&c, &shared, &id));
+            return;
+        }
+        unlock(ctx, &shared, &id);
+        match reply {
+            Ok(_) | Err(CallError::Superseded) => {}
+            Err(error) => ctx.fail(&error),
+        }
+    });
+}
+
+fn unlock(ctx: &Ctx, shared: &Shared, id: &str) {
+    let mut state = shared.borrow_mut();
+    if state.simple.asked.remove(id) {
+        show(ctx, &mut state);
+    }
 }
 
 /// Asks for the safety notice once the current handler has let go of the state.
@@ -694,10 +729,15 @@ pub fn follow(ctx: &Ctx, state: &mut State, shared: &Shared, slice: &str, value:
         }
         "onboarding" if value["safety_acknowledged"] == true => match state.simple.after.take() {
             Some(After::Choose(ids, want)) => choose(ctx, state, shared, ids, want),
-            Some(After::Identify(id)) => identify(ctx, state, &id),
+            Some(After::Identify(id)) => identify(ctx, state, shared, &id),
             None => {}
         },
         _ => {}
+    }
+    if !state.simple.asked.is_empty() {
+        for fan in all(ctx, state).iter().filter(|fan| fan.identifying) {
+            state.simple.asked.remove(&fan.id);
+        }
     }
     advance(ctx, state, shared);
     if !state.simple.leaving.is_empty() {
@@ -881,7 +921,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_identify(move |id| {
-        identify(&c, &mut s.borrow_mut(), &id);
+        identify(&c, &mut s.borrow_mut(), &s, &id);
     });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_choose(move |id, index| {
