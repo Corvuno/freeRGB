@@ -404,7 +404,16 @@ impl Manager {
                         m.compatible().ok().map(|a| a.size),
                     )
                 });
-            let installed_match = installed.iter().find_map(|m| {
+            // A module that the catalog no longer lists gives way to the one that took
+            // over its device.
+            let replaced = |id: &str| {
+                catalog_match.is_some()
+                    && inner
+                        .catalog
+                        .as_ref()
+                        .is_some_and(|c| c.module(id).is_none())
+            };
+            let installed_match = installed.iter().filter(|m| !replaced(&m.id)).find_map(|m| {
                 m.devices
                     .iter()
                     .find(|d| d.matches(i))
