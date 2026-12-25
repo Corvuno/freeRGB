@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
+hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 978 | 1 | 194 |
+| USB HID | 1175 | 2 | 991 | 1 | 181 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -44,9 +44,9 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | `AresonController` | USB HID | 6 | 0 | 6 | 0 | 0 | module:areson |
 | `ASRockPolychromeUSBController` | USB HID | 2 | 0 | 2 | 0 | 0 | native:asrock-polychrome |
 | `ASRockSMBusController` | SMBus/I2C, I2C/PCI (GPU) | 8 | 0 | 0 | 0 | 8 | — |
-| `AsusAuraCoreController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
+| `AsusAuraCoreController` | USB HID | 5 | 0 | 5 | 0 | 0 | module:asus-aura-core |
 | `AsusAuraGPUController` | I2C/PCI (GPU) | 74 | 0 | 0 | 0 | 74 | — |
-| `AsusAuraUSBController` | USB HID | 101 | 0 | 99 | 0 | 2 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor, module:asus-aura-headset-stand |
+| `AsusAuraUSBController` | USB HID | 101 | 0 | 101 | 0 | 0 | module:asus-aura-usb, native:asus-aura, module:asus-aura-mousemat, module:asus-aura-mouse, module:asus-aura-monitor, module:asus-aura-headset-stand |
 | `AsusLegacyUSBController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `AsusMonitorController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:asus-monitor |
 | `AsusTUFLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -65,7 +65,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | `CorsairICueLinkController` | USB HID | 1 | 1 | 0 | 0 | 0 | native:icue-link |
 | `CorsairLightingNodeController` | USB HID | 7 | 0 | 7 | 0 | 0 | module:corsair-lighting-node |
 | `CorsairPeripheralController` | USB HID | 39 | 0 | 30 | 0 | 9 | module:corsair-peripheral, module:corsair-k55-pro-xt, module:corsair-k65-mini |
-| `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 31 | 0 | 6 | module:corsair-peripheral-v2, native:bragi |
+| `CorsairPeripheralV2Controller` | USB HID | 38 | 1 | 37 | 0 | 0 | module:corsair-peripheral-v2, native:bragi |
 | `CorsairVengeanceController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
 | `CougarController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:cougar |
 | `CreativeController` | other (network/serial/OS), USB HID | 2 | 0 | 1 | 0 | 1 | module:creative-soundblaster-xg6 |
@@ -272,11 +272,11 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | ASRock Radeon RX 9070 XT Steel Legend | `ASRockSMBusController` | I2C/PCI (GPU) | 1002:7550:1849:5403 | — | — | not-implemented |
 | ASRock Radeon RX 9070 XT Steel Legend Dark | `ASRockSMBusController` | I2C/PCI (GPU) | 1002:7550:1849:5414 | — | — | not-implemented |
 | ASRock Radeon RX 9070 XT Taichi 16GB OC | `ASRockSMBusController` | I2C/PCI (GPU) | 1002:7550:1849:5401 | — | — | not-implemented |
-| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1854 | — | — | not-implemented |
-| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1866 | — | — | not-implemented |
-| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1869 | — | — | not-implemented |
-| ASUS ROG Strix SCAR 15 | `AsusAuraCoreController` | USB HID | 0b05:19b6 | — | — | not-implemented |
-| ASUS ROG Strix SCAR 17 | `AsusAuraCoreController` | USB HID | 0b05:1866 | — | — | not-implemented |
+| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1854 | module:asus-aura-core | direct colour | implemented |
+| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1866 | module:asus-aura-core | direct colour | implemented |
+| ASUS Aura Core | `AsusAuraCoreController` | USB HID | 0b05:1869 | module:asus-aura-core | direct colour | implemented |
+| ASUS ROG Strix SCAR 15 | `AsusAuraCoreController` | USB HID | 0b05:19b6 | module:asus-aura-core | direct colour | implemented |
+| ASUS ROG Strix SCAR 17 | `AsusAuraCoreController` | USB HID | 0b05:1866 | module:asus-aura-core | direct colour | implemented |
 | ASUS AREZ STRIX Radeon RX Vega 56 Gaming OC | `AsusAuraGPUController` | I2C/PCI (GPU) | 1002:687f:1043:0555 | — | — | not-implemented |
 | ASUS ROG Poseidon GeForce GTX 1080 Ti | `AsusAuraGPUController` | I2C/PCI (GPU) | 10de:1b06:1043:85ec | — | — | not-implemented |
 | ASUS ROG STRIX GeForce GTX 1050 Gaming OC | `AsusAuraGPUController` | I2C/PCI (GPU) | 10de:1c81:1043:85d8 | — | — | not-implemented |
@@ -372,7 +372,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | Asus ROG Chakram Core | `AsusAuraUSBController` | USB HID | 0b05:1958 | module:asus-aura-mouse | direct colour | implemented |
 | Asus ROG Chakram X 2.4GHz | `AsusAuraUSBController` | USB HID | 0b05:1a1a | module:asus-aura-mouse | direct colour | implemented |
 | Asus ROG Chakram X USB | `AsusAuraUSBController` | USB HID | 0b05:1a18 | module:asus-aura-mouse | direct colour | implemented |
-| ASUS ROG Claymore | `AsusAuraUSBController` | USB HID | 0b05:184d | — | — | not-implemented |
+| ASUS ROG Claymore | `AsusAuraUSBController` | USB HID | 0b05:184d | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Falchion (Wired) | `AsusAuraUSBController` | USB HID | 0b05:193c | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Falchion (Wireless) | `AsusAuraUSBController` | USB HID | 0b05:193e | module:asus-aura-usb | direct colour | implemented |
 | ASUS ROG Gladius II | `AsusAuraUSBController` | USB HID | 0b05:1845 | module:asus-aura-mouse | direct colour | implemented |
@@ -415,7 +415,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | ASUS ROG Strix Impact | `AsusAuraUSBController` | USB HID | 0b05:1847 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II | `AsusAuraUSBController` | USB HID | 0b05:18e1 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II Electro Punk | `AsusAuraUSBController` | USB HID | 0b05:1956 | module:asus-aura-mouse | direct colour | implemented |
-| ASUS ROG Strix Impact II Gundam | `AsusAuraUSBController` | USB HID | 0b05:189e | — | — | not-implemented |
+| ASUS ROG Strix Impact II Gundam | `AsusAuraUSBController` | USB HID | 0b05:189e | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II Moonlight White | `AsusAuraUSBController` | USB HID | 0b05:19d2 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II Wireless 2.4 Ghz | `AsusAuraUSBController` | USB HID | 0b05:1949 | module:asus-aura-mouse | direct colour | implemented |
 | ASUS ROG Strix Impact II Wireless USB | `AsusAuraUSBController` | USB HID | 0b05:1947 | module:asus-aura-mouse | direct colour | implemented |
@@ -645,7 +645,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | Corsair Dark Core RGB SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4b | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Harpoon Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b5e | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Ironclaw Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b4c | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair Ironclaw Wireless SE | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b00 | — | — | not-implemented |
+| Corsair Ironclaw Wireless SE | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b00 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Ironclaw Wireless SE (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b32 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K100 MX Red | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7d | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K100 RGB Optical | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b7c | module:corsair-peripheral-v2 | direct colour | implemented |
@@ -658,7 +658,7 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | Corsair K60 RGB PRO TKL Black | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc7 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K60 RGB PRO TKL White | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bed | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K70 Core RGB | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bfd | native:bragi | direct colour, per-key, hardware mode restore | hardware-verified |
-| Corsair K70 Core RGB TKL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b01 | — | — | not-implemented |
+| Corsair K70 Core RGB TKL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:2b01 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K70 RGB PRO | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc4 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K70 RGB PRO V2 | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bb3 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair K70 RGB TKL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b73 | module:corsair-peripheral-v2 | direct colour | implemented |
@@ -671,14 +671,14 @@ hardware-verified: 2, implemented: 978, blocked: 2, not-implemented: 1160.
 | Corsair M65 RGB Ultra Wired | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9e | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M65 RGB Ultra Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bb5 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M75 Gaming Mouse | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bf0 | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair M75 Wireless | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bdc | — | — | not-implemented |
+| Corsair M75 Wireless | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bdc | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair M75 Wireless (Wired) | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bf1 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair MM700 | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b9b | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair MM700 3XL | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1bc9 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Scimitar Elite RGB | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1be3 | module:corsair-peripheral-v2 | direct colour | implemented |
-| Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1ba6 | — | — | not-implemented |
-| Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b66 | — | — | not-implemented |
-| Corsair Slipstream Wireless Receiver SW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b65 | — | — | not-implemented |
+| Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1ba6 | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair Slipstream Wireless Receiver HW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b66 | module:corsair-peripheral-v2 | direct colour | implemented |
+| Corsair Slipstream Wireless Receiver SW | `CorsairPeripheralV2Controller` | USB HID | 1b1c:1b65 | module:corsair-peripheral-v2 | direct colour | implemented |
 | Corsair Vengeance RGB DRAM | `CorsairVengeanceController` | SMBus DRAM | dynamic | — | — | not-implemented |
 | Cougar 700K EVO Gaming Keyboard | `CougarController` | USB HID | 060b:7010 | module:cougar | direct colour | implemented |
 | Cougar Revenger ST | `CougarController` | USB HID | 12cf:0412 | module:cougar | direct colour | implemented |

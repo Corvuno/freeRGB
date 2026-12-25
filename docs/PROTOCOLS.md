@@ -249,6 +249,27 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
   test: read-only probe (`0x82`, `0xB0`), find out how to read and restore the current mode,
   and ask the user.
 
+## Corsair wireless receivers and K70 CORE RGB TKL (OpenRGB port) [P]
+
+* Source: OpenRGB `CorsairPeripheralV2Controller`, commit `bbc77470`. Module
+  `corsair-peripheral-v2`; details in its `PROVENANCE.md`.
+* Receivers `1b1c:1ba6`, `1b66`, `1b65`, `1bdc`, `2b00`: `08 02 12` returns the receiver's
+  product ID, `09 02 12` that of the paired device. Everything after that uses `09`.
+* K70 CORE RGB TKL `1b1c:2b01`: the Bragi packets above, with every packet acknowledged as on
+  the full-size keyboard. That it needs this is an assumption.
+* Tests: simulated devices and a byte comparison with the compiled OpenRGB code. No hardware.
+
+## ASUS laptops and Claymore (OpenRGB port) [P]
+
+* Source: OpenRGB `AsusAuraCoreController` and `AsusAuraTUFKeyboardController`, commit
+  `bbc77470`. Modules `asus-aura-core` and `asus-aura-usb`.
+* Laptops (usage `FF31:0079`, feature report `0x5D`): `B3` sets a zone, `B5` shows it, `BC`
+  sends single keys, `BA C5 C4` the brightness, `05 20 31 00 10` asks for the layout.
+  `B4` (store) and `BD` (light while booting and sleeping) are never sent.
+* Claymore `0b05:184d`: `40 60` asks for the number pad, `41 01` and `41 03` allow remote
+  control, `41 00` ends it, `C0 81` sends keys. `50 55` (store) is never sent.
+* Tests: simulated devices and a byte comparison with the compiled OpenRGB code. No hardware.
+
 ## OpenRGB network SDK (client)
 
 * Sources: the project's `Documentation/OpenRGBSDK.md` (packet ids and data blocks up to

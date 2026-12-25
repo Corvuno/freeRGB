@@ -458,10 +458,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1854",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-core: ASUS Aura Core detector is inventoried but its complete protocol is not ported"
+   "implementation": "module:asus-aura-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Core",
@@ -469,10 +469,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1866",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-core: ASUS Aura Core detector is inventoried but its complete protocol is not ported"
+   "implementation": "module:asus-aura-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS Aura Core",
@@ -480,10 +480,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "0b05:1869",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-core: ASUS Aura Core detector is inventoried but its complete protocol is not ported"
+   "implementation": "module:asus-aura-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix SCAR 15",
@@ -491,10 +491,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:19b6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-core: ASUS Aura Core detector is inventoried but its complete protocol is not ported"
+   "implementation": "module:asus-aura-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix SCAR 17",
@@ -502,10 +502,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0b05:1866",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-core: ASUS Aura Core detector is inventoried but its complete protocol is not ported"
+   "implementation": "module:asus-aura-core",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS AREZ STRIX Radeon RX Vega 56 Gaming OC",
@@ -1558,10 +1558,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:184d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Falchion (Wired)",
@@ -2031,10 +2031,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "0b05:189e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:asus-aura-usb: this ASUS Aura controller or interface is not ported"
+   "implementation": "module:asus-aura-mouse",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "ASUS ROG Strix Impact II Moonlight White",
@@ -4561,10 +4561,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:2b00",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Ironclaw Wireless SE (Wired)",
@@ -4704,10 +4704,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:2b01",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair K70 RGB PRO",
@@ -4847,10 +4847,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1bdc",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair M75 Wireless (Wired)",
@@ -4902,10 +4902,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1ba6",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Slipstream Wireless Receiver HW",
@@ -4913,10 +4913,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b66",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Slipstream Wireless Receiver SW",
@@ -4924,10 +4924,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "1b1c:1b65",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:corsair-peripheral-v2: Corsair V2 detector is inventoried but its protocol is not ported"
+   "implementation": "module:corsair-peripheral-v2",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Corsair Vengeance RGB DRAM",

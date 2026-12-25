@@ -19,13 +19,30 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
             && (d.usage_page == 65535 || d.usage_page == i.usage_page)
     })
 }
+/// True when upstream opens this interface with its software controller. Behind a
+/// receiver, the receiver's own row decides, not the paired mouse.
+pub fn software_controller(i: &InterfaceInfo) -> bool {
+    detector(i).is_some_and(|d| d.handler == "DetectCorsairV2SoftwareControllers")
+}
+
+/// Upstream name of a device that is known only by its reported PID.
+pub fn device_name(pid: u16) -> Option<&'static str> {
+    DETECTORS
+        .iter()
+        .find(|d| d.pid == pid)
+        .map(|d| d.name.trim_end_matches(" (Wired)"))
+}
+
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
-    // Claimed: the wired devices in the session tables, each on the handler
+    // Claimed: the devices in the session tables and the receivers, each on the handler
     // upstream registers it with. The simulation covers open, probe,
     // software mode, colour framing and the keepalive tick.
     let kind = d.and_then(|x| {
-        if x.handler == "DetectCorsairV2HardwareControllers"
+        if crate::session::RECEIVER_PIDS.contains(&x.pid) {
+            // The paired device is only known once the receiver has been asked.
+            Some(DeviceKind::Mouse)
+        } else if x.handler == "DetectCorsairV2HardwareControllers"
             && crate::session::matrix_layout(x.pid).is_some()
         {
             Some(DeviceKind::Keyboard)

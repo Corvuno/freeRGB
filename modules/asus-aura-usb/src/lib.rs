@@ -31,7 +31,11 @@ enum State {
     /// LED count per addressable header.
     Headers(Vec<usize>),
     ScopeTkl,
-    Tuf(&'static tuf_layouts::Layout, bool),
+    Tuf {
+        layout: &'static tuf_layouts::Layout,
+        per_key: bool,
+        claymore: bool,
+    },
     /// Controller and LED count.
     Extra(extra::Extra, usize),
 }
@@ -187,9 +191,17 @@ impl Module for AsusAuraUsb {
                 self.state = State::Extra(x, count);
                 (x.kind(), count, 1, leds, zones, None)
             }
-            Family::Tuf => {
-                let (layouts, per_key) = tuf::model(i).ok_or_else(|| err("unknown keyboard"))?;
-                let layout = tuf::layout(layouts, hid)?;
+            Family::Tuf | Family::Claymore => {
+                let claymore = family == Family::Claymore;
+                let (layout, per_key) = if claymore {
+                    let layout = tuf::claymore_layout(hid)?;
+                    tuf::claymore_take_control(hid)?;
+                    (layout, true)
+                } else {
+                    let (layouts, per_key) =
+                        tuf::model(i).ok_or_else(|| err("unknown keyboard"))?;
+                    (tuf::layout(layouts, hid)?, per_key)
+                };
                 let leds: Vec<_> = layout
                     .keys
                     .iter()
@@ -202,7 +214,11 @@ impl Module for AsusAuraUsb {
                     name: "Keyboard".into(),
                     leds: leds.len(),
                 }];
-                self.state = State::Tuf(layout, per_key);
+                self.state = State::Tuf {
+                    layout,
+                    per_key,
+                    claymore,
+                };
                 (
                     DeviceKind::Keyboard,
                     layout.width.into(),
@@ -267,7 +283,9 @@ impl Module for AsusAuraUsb {
                 }
                 extra::frame(*x, colors, hid)
             }
-            State::Tuf(layout, per_key) => {
+            State::Tuf {
+                layout, per_key, ..
+            } => {
                 if colors.len() != layout.keys.len() {
                     return Err(err("invalid Aura frame length"));
                 }
@@ -280,9 +298,11 @@ impl Module for AsusAuraUsb {
             }
         }
     }
-    fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
-        self.state = State::Idle;
-        Ok(())
+    fn shutdown(&mut self, _: Option<Rgb>, hid: &mut dyn Hid) -> Result<(), ModuleError> {
+        match std::mem::take(&mut self.state) {
+            State::Tuf { claymore: true, .. } => tuf::claymore_release(hid),
+            _ => Ok(()),
+        }
     }
 }
 #[cfg(test)]

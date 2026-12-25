@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Corsair V2 hardware-controller session for wired mice (1B1C:xxxx).
+//! Corsair V2 session (1B1C:xxxx).
 //!
 //! Sequence and byte layouts come from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac:
 //! `CorsairPeripheralV2Controller` constructor (PID lookup, light endpoint probe),
 //! `CorsairPeripheralV2HardwareController` constructor and `SetLedsDirect`.
 //!
-//! This session is not yet connected to `identify()`: the device is not claimed as
-//! supported. Its bytes are checked only by the simulation tests below.
+//! Mice behind a wireless receiver use the same packets with another write command.
+//! The bytes are checked only by simulation.
 
 use crate::matrix_layouts::{MatrixLayout, MATRIX_LAYOUTS};
-use crate::protocol::{self, Packet, ADDR_LIGHTING_HW, LIGHT_CTRL1, LIGHT_CTRL2, WRITE_WIRED_ID};
+use crate::protocol::{
+    self, Packet, ADDR_LIGHTING_HW, LIGHT_CTRL1, LIGHT_CTRL2, WRITE_WIRED_ID, WRITE_WIRELESS_ID,
+};
 use freergb_module_api::sdk::Hid;
 use freergb_module_api::{ErrorCode, ModuleError};
 
@@ -84,10 +86,10 @@ fn proto(e: impl std::fmt::Display) -> ModuleError {
 /// as the upstream buffer does after its memset.
 fn exchange(h: &mut dyn Hid, p: &Packet) -> Result<Vec<u8>, ModuleError> {
     h.write(p).map_err(proto)?;
-    match h.read(REPLY_LEN, READ_TIMEOUT_MS) {
-        Ok(r) => Ok(r),
-        Err(_) => Ok(vec![0u8; REPLY_LEN]),
-    }
+    // The host answers a timed-out read with an empty report.
+    let mut reply = h.read(REPLY_LEN, READ_TIMEOUT_MS).unwrap_or_default();
+    reply.resize(REPLY_LEN, 0);
+    Ok(reply)
 }
 
 /// `GetAddress`: returns the 32-bit value from reply bytes 3..=6, or `None` for a
@@ -102,17 +104,58 @@ fn get_address(h: &mut dyn Hid, write_cmd: u8, address: u8) -> Result<Option<u32
     ))
 }
 
-/// Read PID, then the device identity request (0x11). Returns the PID of a
-/// device in the mouse or linear keyboard tables.
-pub fn open(h: &mut dyn Hid) -> Result<u16, ModuleError> {
-    let pid = get_address(h, WRITE_WIRED_ID, 0x12)?;
-    let write_cmd = pid
-        .and_then(|p| u16::try_from(p).ok())
-        .map_or(WRITE_WIRED_ID, write_cmd_for);
+/// Attempts to read a product id. Upstream makes eight, 120 ms apart; the host
+/// allows 1000 ms of pauses for one request, and a receiver needs two rounds.
+const PID_ATTEMPTS: usize = 5;
+const PID_RETRY_DELAY_MS: u64 = 100;
+
+/// `GetAddressRetry(0x12)`: straight after plugging in, a device answers with an
+/// error, and a receiver whose mouse sleeps answers zero.
+fn read_pid(h: &mut dyn Hid, write_cmd: u8) -> Result<Option<u16>, ModuleError> {
+    for attempt in 0..PID_ATTEMPTS {
+        if attempt > 0 {
+            let _ = h.delay_ms(PID_RETRY_DELAY_MS);
+        }
+        if let Some(pid) = get_address(h, write_cmd, 0x12)?.filter(|p| *p != 0) {
+            return Ok(u16::try_from(pid).ok());
+        }
+    }
+    Ok(None)
+}
+
+/// Wireless receivers (`CORSAIR_SLIPSTREAM_*`). They answer for themselves on the
+/// wired write command and pass the wireless one on to the paired device.
+pub const RECEIVER_PIDS: &[u16] = &[0x1BA6, 0x1B66, 0x1B65, 0x1BDC, 0x2B00];
+
+/// The device that answered: its own PID, also behind a receiver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Opened {
+    pub pid: u16,
+    pub write_cmd: u8,
+}
+
+/// Reads the PID, asks a receiver for the PID of its device, then sends the
+/// device identity request (0x11). Fails for a device without a table.
+pub fn open(h: &mut dyn Hid) -> Result<Opened, ModuleError> {
+    let mut pid = read_pid(h, WRITE_WIRED_ID)?;
+    let write_cmd = if pid.is_some_and(|p| RECEIVER_PIDS.contains(&p)) {
+        // Neither of the two special keyboards is wireless.
+        pid = read_pid(h, WRITE_WIRELESS_ID)?.filter(|p| *p != K57_WIRED_PID);
+        if pid.is_none() {
+            return Err(ModuleError::new(
+                ErrorCode::Unsupported,
+                "no supported device is switched on at this receiver",
+            ));
+        }
+        WRITE_WIRELESS_ID
+    } else {
+        pid.map_or(WRITE_WIRED_ID, write_cmd_for)
+    };
     // The 0x11 request is sent by the upstream constructor; its reply is not used.
     let _ = exchange(h, &protocol::get_address(write_cmd, 0x11))?;
-    pid.filter(|p| leds_for_pid(*p).is_some())
-        .map(|p| p as u16)
+    pid.filter(|p| *p != crate::acknowledged::K70_CORE_TKL_PID)
+        .filter(|p| leds_for_pid(u32::from(*p)).is_some())
+        .map(|pid| Opened { pid, write_cmd })
         .ok_or_else(|| proto("reported PID is not in the simulated device tables"))
 }
 
@@ -150,15 +193,19 @@ pub fn matrix_layout_named(pid: u16, layout: &str) -> Option<&'static MatrixLayo
         .find(|l| l.pid == pid && l.layout == layout)
 }
 
-/// `GetKeyboardLayout` (`GetAddress(0x41)`): 2 is ISO, 4 is JIS. ANSI, ABNT (3),
-/// an unknown value and a protocol error all map to ANSI, as in
-/// `RGBController_CorsairV2Hardware::SetupZones`.
+/// `GetKeyboardLayout` (`GetAddress(0x41)`).
 pub fn keyboard_layout(h: &mut dyn Hid, write_cmd: u8) -> Result<&'static str, ModuleError> {
-    Ok(match get_address(h, write_cmd, 0x41)? {
+    Ok(layout_name(get_address(h, write_cmd, 0x41)?))
+}
+
+/// 2 is ISO, 4 is JIS. ANSI, ABNT (3), an unknown value and a protocol error all
+/// map to ANSI, as in `RGBController_CorsairV2Hardware::SetupZones`.
+pub fn layout_name(value: Option<u32>) -> &'static str {
+    match value {
         Some(2) => "ISO",
         Some(4) => "JIS",
         _ => "ANSI",
-    })
+    }
 }
 
 /// True for a PID in the linear keyboard table (software colour path).
@@ -220,24 +267,10 @@ pub fn restore_hardware_mode(h: &mut dyn Hid, write_cmd: u8) -> Result<(), Modul
     Ok(())
 }
 
-/// `SetLedsDirect` for a mouse: colours in upstream zone order.
-pub fn frame(
-    h: &mut dyn Hid,
-    spec: &MouseSpec,
-    write_cmd: u8,
-    light_ctrl: u8,
-    colors: &[[u8; 3]],
-) -> Result<(), ModuleError> {
-    if colors.len() != spec.leds {
-        return Err(proto("colour count does not match the device's LEDs"));
-    }
-    frame_hardware(h, write_cmd, light_ctrl, colors)
-}
-
 /// Hardware-mode frame for a buffer of `colors.len()` slots: colour blocks on
 /// endpoint 1, triplets on endpoint 2 (`SetLedsDirectColourBlocks` and
 /// `SetLedsDirectTriplets` in `CorsairPeripheralV2HWController`).
-fn frame_hardware(
+pub fn frame_hardware(
     h: &mut dyn Hid,
     write_cmd: u8,
     light_ctrl: u8,
@@ -277,32 +310,9 @@ pub const NO_PROBE_PIDS: &[u16] = &[0x1B7C, 0x1BC5, 0x1B7D];
 
 pub const SOFTWARE_MATRIX_PIDS: &[u16] = &[0x1BA0, 0x1B8D, 0x1BAD, 0x1B6E];
 
-/// Matrix keyboard frame: the whole buffer is sent, so the device receives
-/// `buffer_len` colours, not the key count. Hardware-controller keyboards use
-/// colour blocks or triplets by endpoint; software-controller keyboards use
-/// colour blocks only.
-pub fn frame_matrix(
-    h: &mut dyn Hid,
-    layout: &MatrixLayout,
-    write_cmd: u8,
-    light_ctrl: u8,
-    colors: &[[u8; 3]],
-) -> Result<(), ModuleError> {
-    let buffer = matrix_buffer(layout, colors)?;
-    if SOFTWARE_MATRIX_PIDS.contains(&layout.pid) {
-        frame_software(h, layout.buffer_len, write_cmd, light_ctrl, &buffer)
-    } else {
-        frame_hardware(h, write_cmd, light_ctrl, &buffer)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn spec(pid: u16) -> &'static MouseSpec {
-        MICE.iter().find(|m| m.pid == pid).unwrap()
-    }
 
     /// Records every write and answers reads from a script of replies.
     struct Sim {
@@ -349,7 +359,13 @@ mod tests {
             writes: vec![],
             replies: vec![reply(Some(M75_PID_REPLY), 0), reply(None, 0)],
         };
-        assert_eq!(open(&mut s).unwrap(), M75_PID);
+        assert_eq!(
+            open(&mut s).unwrap(),
+            Opened {
+                pid: M75_PID,
+                write_cmd: WRITE_WIRED_ID
+            }
+        );
         assert_eq!(s.writes.len(), 2);
         assert_eq!(&s.writes[0][..4], &[0, 8, 0x02, 0x12]);
         assert_eq!(&s.writes[1][..4], &[0, 8, 0x02, 0x11]);
@@ -410,14 +426,7 @@ mod tests {
             writes: vec![],
             replies: vec![],
         };
-        frame(
-            &mut s,
-            spec(M75_PID),
-            WRITE_WIRED_ID,
-            LIGHT_CTRL2,
-            &[[1, 2, 3], [4, 5, 6]],
-        )
-        .unwrap();
+        frame_hardware(&mut s, WRITE_WIRED_ID, LIGHT_CTRL2, &[[1, 2, 3], [4, 5, 6]]).unwrap();
         // start, block 1 (8 bytes of data), stop
         assert_eq!(s.writes.len(), 3);
         assert_eq!(&s.writes[0][..5], &[0, 8, 0x0D, 0, 34]);
@@ -431,14 +440,7 @@ mod tests {
             writes: vec![],
             replies: vec![],
         };
-        frame(
-            &mut s,
-            spec(M75_PID),
-            WRITE_WIRED_ID,
-            LIGHT_CTRL1,
-            &[[1, 2, 3], [4, 5, 6]],
-        )
-        .unwrap();
+        frame_hardware(&mut s, WRITE_WIRED_ID, LIGHT_CTRL1, &[[1, 2, 3], [4, 5, 6]]).unwrap();
         // blocks: reds [1,4], greens [2,5], blues [3,6]
         assert_eq!(&s.writes[1][8..14], &[1, 4, 2, 5, 3, 6]);
     }
@@ -452,33 +454,16 @@ mod tests {
                 writes: vec![],
                 replies: vec![reply(Some(b), 0), reply(None, 0)],
             };
-            assert_eq!(open(&mut s).unwrap(), m.pid, "{}", m.name);
+            assert_eq!(open(&mut s).unwrap().pid, m.pid, "{}", m.name);
             let colors = vec![[7u8, 8, 9]; m.leds];
             let mut f = Sim {
                 writes: vec![],
                 replies: vec![],
             };
-            frame(&mut f, m, WRITE_WIRED_ID, LIGHT_CTRL2, &colors).unwrap();
+            frame_hardware(&mut f, WRITE_WIRED_ID, LIGHT_CTRL2, &colors).unwrap();
             // Block header length is 3 * leds + 2 in triplet mode.
             assert_eq!(f.writes[1][4] as usize, 3 * m.leds + 2, "{}", m.name);
         }
-    }
-
-    #[test]
-    fn frame_rejects_wrong_colour_count_without_io() {
-        let mut s = Sim {
-            writes: vec![],
-            replies: vec![],
-        };
-        assert!(frame(
-            &mut s,
-            spec(M75_PID),
-            WRITE_WIRED_ID,
-            LIGHT_CTRL2,
-            &[[0, 0, 0]]
-        )
-        .is_err());
-        assert!(s.writes.is_empty());
     }
 }
 
@@ -569,14 +554,10 @@ pub fn keepalive_due(ms_since_last_frame: u64) -> bool {
 /// greens, blues), regardless of the light endpoint.
 pub fn frame_software(
     h: &mut dyn Hid,
-    leds: usize,
     write_cmd: u8,
     light_ctrl: u8,
     colors: &[[u8; 3]],
 ) -> Result<(), ModuleError> {
-    if colors.len() != leds {
-        return Err(proto("colour count does not match the device's LEDs"));
-    }
     send_frame(
         h,
         &protocol::set_leds(write_cmd, light_ctrl, &protocol::colour_blocks(colors)),
@@ -621,7 +602,7 @@ mod keyboard_tests {
             [13, 14, 15],
             [16, 17, 18],
         ];
-        frame_software(&mut h, 6, 8, LIGHT_CTRL2, &colors).unwrap();
+        frame_software(&mut h, 8, LIGHT_CTRL2, &colors).unwrap();
         // start, block header with length 18, one data packet, stop
         assert_eq!(h.0.len(), 3);
         assert_eq!(&h.0[1][4..6], &[18, 0]);
@@ -635,13 +616,6 @@ mod keyboard_tests {
     fn keepalive_only_after_thirty_seconds() {
         assert!(!keepalive_due(29_999));
         assert!(keepalive_due(30_000));
-    }
-
-    #[test]
-    fn frame_rejects_wrong_count() {
-        let mut h = Rec(vec![]);
-        assert!(frame_software(&mut h, 6, 8, LIGHT_CTRL2, &[[0, 0, 0]]).is_err());
-        assert!(h.0.is_empty());
     }
 }
 
@@ -681,10 +655,8 @@ mod pacing_tests {
     #[test]
     fn single_block_frame_reads_after_start_block_and_stop() {
         let mut h = Log::default();
-        let spec = MICE.iter().find(|m| m.pid == 0x1BF0).unwrap();
-        frame(
+        frame_hardware(
             &mut h,
-            spec,
             protocol::WRITE_WIRED_ID,
             LIGHT_CTRL2,
             &[[1, 2, 3], [4, 5, 6]],
@@ -698,7 +670,7 @@ mod pacing_tests {
         let mut h = Log::default();
         // 18 bytes for the K55 plus a 70-byte payload: start, block 1, one continuation, stop.
         let colors = vec![[0u8, 0, 0]; 30]; // 90 bytes of colour blocks, so continuations
-        frame_software(&mut h, 30, protocol::WRITE_WIRED_ID, LIGHT_CTRL1, &colors).unwrap();
+        frame_software(&mut h, protocol::WRITE_WIRED_ID, LIGHT_CTRL1, &colors).unwrap();
         // Start: write, read. Block 1: write, read. Continuation: write, delay. Stop: write, read.
         assert_eq!(h.events, vec!["w", "r", "w", "r", "w", "d", "w", "r"]);
     }
