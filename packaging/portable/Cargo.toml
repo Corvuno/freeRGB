@@ -1,0 +1,38 @@
+[workspace]
+
+[package]
+name = "freergb-portable"
+description = "Starts freeRGB from its own folder and installs an update package that lies next to it"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.89"
+publish = false
+
+[[bin]]
+name = "freeRGB"
+path = "src/bin/start.rs"
+
+[[bin]]
+name = "pack"
+path = "src/bin/pack.rs"
+
+[dependencies]
+anyhow = "1"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[profile.release]
+strip = true
+opt-level = "s"
+lto = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
