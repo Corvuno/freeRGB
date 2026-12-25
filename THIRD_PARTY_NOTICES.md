@@ -175,7 +175,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | font-types | 0.12.7 | MIT OR Apache-2.0 | (not declared) | https://github.com/googlefonts/fontations | [LICENSE-APACHE](#text-af2a770a05), [LICENSE-MIT](#text-f03893164c) |
 | fontdb | 0.24.0 | MIT | Yevhenii Reizner | https://github.com/RazrFalcon/fontdb | [LICENSE](#text-c80c671db1) |
 | fontique | 0.12.0 | Apache-2.0 OR MIT | (not declared) | https://github.com/linebender/parley | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-fa9dc7e4b3) |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-33ed9a8ecf) |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-33ed9a8ecf) |
 | futures | 0.3.34 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/futures-rs | [LICENSE-APACHE](#text-ca1991cda7), [LICENSE-MIT](#text-b420d8add2) |
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/futures-rs | [LICENSE-APACHE](#text-ca1991cda7), [LICENSE-MIT](#text-b420d8add2) |
 | futures-core | 0.3.34 | MIT OR Apache-2.0 | (not declared) | https://github.com/rust-lang/futures-rs | [LICENSE-APACHE](#text-ca1991cda7), [LICENSE-MIT](#text-b420d8add2) |
@@ -413,7 +413,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | serde | 1.0.229 | MIT OR Apache-2.0 | Erick Tryzelaar; David Tolnay | https://github.com/serde-rs/serde | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | Erick Tryzelaar; David Tolnay | https://github.com/serde-rs/serde | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 | Erick Tryzelaar; David Tolnay | https://github.com/serde-rs/serde | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | (not declared) | https://github.com/serde-rs/json | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | (not declared) | https://github.com/serde-rs/json | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | David Tolnay | https://github.com/dtolnay/serde-repr | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-30fefc3a7d) |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | (not declared) | https://github.com/toml-rs/toml | [LICENSE-APACHE](#text-4e3938f8fe), [LICENSE-MIT](#text-4498464c28) |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 | Anthony Ramine | https://github.com/nox/serde_urlencoded | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-b5dae95324) |
@@ -518,7 +518,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
 | unicode-xid | 0.2.6 | MIT OR Apache-2.0 | erick.tryzelaar; kwantam; Manish Goregaokar | https://github.com/unicode-rs/unicode-xid | [COPYRIGHT](#text-20cec30ad7), [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-033a9383ff) |
 | untrusted | 0.9.0 | ISC | Brian Smith | https://github.com/briansmith/untrusted | [LICENSE.txt](#text-a1fff34429) |
 | unty | 0.0.4 | MIT OR Apache-2.0 | Victor Koenders | https://github.com/bincode-org/unty | [LICENSE-APACHE](#text-47106ab088), [LICENSE-MIT](#text-72f3b25b9d) |
-| url | 2.5.8 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-7a8093fb4a) |
+| url | 2.5.9 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url | [LICENSE-APACHE](#text-769f80b5bc), [LICENSE-MIT](#text-7a8093fb4a) |
 | usvg | 0.49.0 | Apache-2.0 OR MIT | (not declared) | https://github.com/linebender/resvg | [LICENSE-APACHE](#text-59899c6091), [LICENSE-MIT](#text-bf23df5f4f) |
 | utf8_iter | 1.0.4 | Apache-2.0 OR MIT | Henri Sivonen | https://github.com/hsivonen/utf8_iter | [COPYRIGHT](#text-76c0e37c10), [LICENSE-APACHE](#text-43070e2d4e), [LICENSE-MIT](#text-7dc2f64024) |
 | utf8parse | 0.2.2 | Apache-2.0 OR MIT | Joe Wilm; Christian Duerr | https://github.com/alacritty/vte | [LICENSE-APACHE](#text-95bd3988be), [LICENSE-MIT](#text-db2c904eb5) |
@@ -910,7 +910,7 @@ Applies to: ab_glyph 0.2.32, ab_glyph_rasterizer 0.1.10, arboard 3.7.0, fdeflate
 
 ### active-win-pos-rs 0.11.0 and 82 more
 
-Applies to: active-win-pos-rs 0.11.0, adler2 2.0.1, allocator-api2 0.2.22, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, borsh 1.9.0, concurrent-queue 2.5.0, countme 3.0.1, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, drm 0.14.1, drm 0.15.0, drm-ffi 0.9.1, drm-sys 0.8.1, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.14.2, glow 0.16.0, glow 0.18.0, io-lifetimes 1.0.11, itoa 1.0.18, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 0.38.44, rustix 1.1.5, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_repr 0.1.21, smol_str 0.2.2, smol_str 0.3.7, spin_on 0.1.1, syn 2.0.119, syn 3.0.9, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.12.4, unicode-ident 1.0.27, x11-dl 2.21.0, zbus-lockstep 0.5.2, zbus-lockstep-macros 0.5.2, zmij 1.0.23, zvariant_utils 4.2.0
+Applies to: active-win-pos-rs 0.11.0, adler2 2.0.1, allocator-api2 0.2.22, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, borsh 1.9.0, concurrent-queue 2.5.0, countme 3.0.1, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, drm 0.14.1, drm 0.15.0, drm-ffi 0.9.1, drm-sys 0.8.1, endi 1.1.1, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, glow 0.14.2, glow 0.16.0, glow 0.18.0, io-lifetimes 1.0.11, itoa 1.0.18, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, paste 1.0.15, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 0.38.44, rustix 1.1.5, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, serde_repr 0.1.21, smol_str 0.2.2, smol_str 0.3.7, spin_on 0.1.1, syn 2.0.119, syn 3.0.9, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.12.4, unicode-ident 1.0.27, x11-dl 2.21.0, zbus-lockstep 0.5.2, zbus-lockstep-macros 0.5.2, zmij 1.0.23, zvariant_utils 4.2.0
 
 ~~~text
 Permission is hereby granted, free of charge, to any
@@ -942,7 +942,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### active-win-pos-rs 0.11.0 and 32 more
 
-Applies to: active-win-pos-rs 0.11.0, allocator-api2 0.2.22, anyhow 1.0.104, async-trait 0.1.92, itoa 1.0.18, libc 0.2.191, litrs 1.0.1, num_enum 0.7.6, num_enum_derive 0.7.6, parley_engine 0.12.0, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, serde_repr 0.1.21, serde_urlencoded 0.7.1, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-index-collections 3.5.0, typed-path 0.12.4, unicode-ident 1.0.27, utf8parse 0.2.2
+Applies to: active-win-pos-rs 0.11.0, allocator-api2 0.2.22, anyhow 1.0.104, async-trait 0.1.92, itoa 1.0.18, libc 0.2.191, litrs 1.0.1, num_enum 0.7.6, num_enum_derive 0.7.6, parley_engine 0.12.0, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, serde_repr 0.1.21, serde_urlencoded 0.7.1, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-index-collections 3.5.0, typed-path 0.12.4, unicode-ident 1.0.27, utf8parse 0.2.2
 
 ~~~text
                               Apache License
@@ -1358,7 +1358,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### ahash 0.8.12 and 127 more
 
-Applies to: ahash 0.8.12, arrayvec 0.7.9, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, atomic-waker 1.1.2, base64 0.22.1, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, blocking 1.7.0, bumpalo 3.20.3, by_address 1.2.1, cfg-if 1.0.5, concurrent-queue 2.5.0, countme 3.0.1, critical-section 1.2.0, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, data-url 0.3.2, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.10, fnv 1.0.7, fontique 0.12.0, form_urlencoded 1.2.2, futures-lite 2.6.1, gethostname 1.1.0, gif 0.14.2, glow 0.14.2, glow 0.16.0, glow 0.18.0, hashbrown 0.14.5, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, htmlparser 0.2.1, httparse 1.10.1, hyper-rustls 0.27.10, i2cdev 0.6.2, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.14.2, io-lifetimes 1.0.11, itertools 0.15.0, keyboard-types 0.7.0, keyboard-types 0.8.3, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, lock_api 0.4.14, log 0.4.34, muda 0.17.2, muda 0.21.2, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, parlance 0.1.2, parley 0.12.0, parley_data 0.12.0, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.11.0, primal-check 0.3.4, rayon 1.12.0, rayon-core 1.13.0, regex-automata 0.4.18, regex-syntax 0.8.11, renderdoc-sys 1.1.0, rowan 0.17.0, roxmltree 0.21.3, rustc-hash 1.1.0, rustix 0.38.44, rustix 1.1.5, rustls 0.23.46, scoped-tls 1.0.1, scoped-tls-hkt 0.1.5, scopeguard 1.2.0, signal-hook-registry 1.4.8, simplecss 0.2.2, smallvec 1.16.7, smol_str 0.2.2, smol_str 0.3.7, socket2 0.6.5, spin_on 0.1.1, stable_deref_trait 1.2.1, svgtypes 0.16.2, swash 0.2.11, text-size 1.1.1, thread_local 1.1.10, tray-icon 0.21.3, ttf-parser 0.25.1, unicase 2.10.0, unicode-bidi 0.3.18, unicode-segmentation 1.13.3, unicode-vo 0.1.0, unicode-width 0.1.14, unicode-width 0.2.2, unicode-xid 0.2.6, url 2.5.8, uuid 1.28.0, weezl 0.1.12, yazi 0.2.2, zeno 0.3.3
+Applies to: ahash 0.8.12, arrayvec 0.7.9, async-channel 2.5.0, async-executor 1.14.0, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.2.0, async-signal 0.2.14, async-task 4.7.1, atomic-waker 1.1.2, base64 0.22.1, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, blocking 1.7.0, bumpalo 3.20.3, by_address 1.2.1, cfg-if 1.0.5, concurrent-queue 2.5.0, countme 3.0.1, critical-section 1.2.0, crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, data-url 0.3.2, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.14, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, flate2 1.1.10, fnv 1.0.7, fontique 0.12.0, form_urlencoded 1.2.3, futures-lite 2.6.1, gethostname 1.1.0, gif 0.14.2, glow 0.14.2, glow 0.16.0, glow 0.18.0, hashbrown 0.14.5, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, htmlparser 0.2.1, httparse 1.10.1, hyper-rustls 0.27.10, i2cdev 0.6.2, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.14.2, io-lifetimes 1.0.11, itertools 0.15.0, keyboard-types 0.7.0, keyboard-types 0.8.3, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, linux-raw-sys 0.9.4, lock_api 0.4.14, log 0.4.34, muda 0.17.2, muda 0.21.2, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, parlance 0.1.2, parley 0.12.0, parley_data 0.12.0, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, polling 3.11.0, primal-check 0.3.4, rayon 1.12.0, rayon-core 1.13.0, regex-automata 0.4.18, regex-syntax 0.8.11, renderdoc-sys 1.1.0, rowan 0.17.0, roxmltree 0.21.3, rustc-hash 1.1.0, rustix 0.38.44, rustix 1.1.5, rustls 0.23.46, scoped-tls 1.0.1, scoped-tls-hkt 0.1.5, scopeguard 1.2.0, signal-hook-registry 1.4.8, simplecss 0.2.2, smallvec 1.16.7, smol_str 0.2.2, smol_str 0.3.7, socket2 0.6.5, spin_on 0.1.1, stable_deref_trait 1.2.1, svgtypes 0.16.2, swash 0.2.11, text-size 1.1.1, thread_local 1.1.10, tray-icon 0.21.3, ttf-parser 0.25.1, unicase 2.10.0, unicode-bidi 0.3.18, unicode-segmentation 1.13.3, unicode-vo 0.1.0, unicode-width 0.1.14, unicode-width 0.2.2, unicode-xid 0.2.6, url 2.5.9, uuid 1.28.0, weezl 0.1.12, yazi 0.2.2, zeno 0.3.3
 
 ~~~text
                               Apache License
@@ -6222,7 +6222,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### data-url 0.3.2 and 3 more
 
-Applies to: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.8
+Applies to: data-url 0.3.2, idna 1.1.0, percent-encoding 2.3.2, url 2.5.9
 
 ~~~text
 Copyright (c) 2013-2025 The rust-url developers
@@ -8119,9 +8119,9 @@ DEALINGS IN THE SOFTWARE.
 
 <a id="text-33ed9a8ecf"></a>
 
-### form_urlencoded 1.2.2
+### form_urlencoded 1.2.3
 
-Applies to: form_urlencoded 1.2.2
+Applies to: form_urlencoded 1.2.3
 
 ~~~text
 Copyright (c) 2013-2016 The rust-url developers
