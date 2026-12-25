@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
+hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 1021 | 1 | 151 |
+| USB HID | 1175 | 2 | 1024 | 1 | 148 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -31,7 +31,7 @@ hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 |---|---|---:|---:|---:|---:|---:|---|
 | `A4TechController` | USB HID | 6 | 0 | 6 | 0 | 0 | module:a4tech |
 | `AcerNitroHidKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:acer-nitro-hid-keyboard |
-| `AlienwareController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `AlienwareController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:alienware-g-series |
 | `AlienwareKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:alienware-keyboard |
 | `AlienwareMonitorController` | USB HID | 2 | 0 | 1 | 0 | 1 | module:alienware-monitor |
 | `AMBXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -131,7 +131,7 @@ hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 | `InstantMouseController` | USB HID | 4 | 0 | 4 | 0 | 0 | module:instant-mouse |
 | `IntelArcA770LEController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:intel-arc-a770-le |
 | `IonicoController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:ionico |
-| `JGINYUEInternalUSBController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `JGINYUEInternalUSBController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:jginyue-usb |
 | `JGINYUEInternalUSBV2Controller` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `KasaSmartController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `KeychronKeyboardController` | USB HID | 1 | 0 | 0 | 1 | 0 | module:valkyrie-keyboard |
@@ -238,8 +238,8 @@ hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 | Bloody W90 Max | `A4TechController` | USB HID | 09da:3666 | module:a4tech | direct colour | implemented |
 | Bloody W90 Pro | `A4TechController` | USB HID | 09da:39b6 | module:a4tech | direct colour | implemented |
 | AcerNitroHidKeyboardController | `AcerNitroHidKeyboardController` | USB HID | 0cf2:5130 | module:acer-nitro-hid-keyboard | direct colour | implemented |
-| Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0550 | — | — | not-implemented |
-| Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0551 | — | — | not-implemented |
+| Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0550 | module:alienware-g-series | direct colour | implemented |
+| Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0551 | module:alienware-g-series | direct colour | implemented |
 | Alienware AW410K | `AlienwareKeyboardController` | USB HID | 04f2:1968 | module:alienware-keyboard | direct colour | implemented |
 | Alienware AW510K | `AlienwareKeyboardController` | USB HID | 04f2:1830 | module:alienware-keyboard | direct colour | implemented |
 | Alienware AW3225QF | `AlienwareMonitorController` | USB HID | 187c:1013 | module:alienware-monitor | direct colour | implemented |
@@ -1357,7 +1357,7 @@ hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 | Intel Arc A770 Limited Edition | `IntelArcA770LEController` | USB HID | 2516:01b5 | module:intel-arc-a770-le | direct colour | implemented |
 | Ionico Keyboard | `IonicoController` | USB HID | 048d:ce00 | module:ionico | direct colour | implemented |
 | Ionico Light Bar | `IonicoController` | USB HID | 048d:6005 | module:ionico | direct colour | implemented |
-| JGINYUE Internal USB Controller | `JGINYUEInternalUSBController` | USB HID | 0416:a125 | — | — | not-implemented |
+| JGINYUE Internal USB Controller | `JGINYUEInternalUSBController` | USB HID | 0416:a125 | module:jginyue-usb | direct colour | implemented |
 | JGINYUE Internal USB ControllerV2 | `JGINYUEInternalUSBV2Controller` | USB HID | 1a86:e30b | — | — | not-implemented |
 | KasaSmart | `KasaSmartController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Keychron Gaming Keyboard 1 | `KeychronKeyboardController` | USB HID | 05ac:024f | module:valkyrie-keyboard | — | blocked:detector-mismatch |
