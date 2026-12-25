@@ -278,7 +278,7 @@ fn attach(
         tracing::info!(device = %id, %module, "starting module device");
         let mut device = ModuleDevice::new(id, name, launch, interface, open);
         device.set_probe_policy(verified.manifest.probe);
-        lock(engine).add_device(Box::new(device));
+        lock(engine).add_scanned(Box::new(device));
     }
 }
 
