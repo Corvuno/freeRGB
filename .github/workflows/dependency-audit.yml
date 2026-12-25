@@ -1,0 +1,54 @@
+name: Dependency audit
+
+# Compares every committed Cargo.lock with the RustSec advisory database.
+# A known vulnerability fails the run; unmaintained, unsound and yanked crates
+# are only listed in the log. Advisories appear without a change in this
+# repository, hence the weekly run. Pull requests are checked only when they
+# touch the dependencies, so a new advisory never blocks unrelated work.
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "**/Cargo.lock"
+      - ".cargo/audit.toml"
+      - ".github/workflows/dependency-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.lock"
+      - ".cargo/audit.toml"
+      - ".github/workflows/dependency-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: known vulnerabilities (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action, pinned toolchain below
+        with:
+          toolchain: 1.99.1
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Check every lockfile
+        shell: bash
+        run: |
+          failed=0
+          while IFS= read -r lock; do
+            echo "::group::$lock"
+            result=0
+            cargo audit --file "$lock" || result=$?
+            echo "::endgroup::"
+            if [ "$result" -ne 0 ]; then
+              echo "::error file=$lock::cargo audit failed for $lock; see the log"
+              failed=1
+            fi
+          done < <(git ls-files 'Cargo.lock' '**/Cargo.lock')
+          exit "$failed"
