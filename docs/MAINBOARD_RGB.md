@@ -394,6 +394,17 @@ Configuration replies are 64..65 bytes, report marker `ec`, response `30`, with
 analog headers and addressable headers. Names reflect firmware slot order; physical
 connector mapping still needs confirmation.
 
+Direct colours only show on an LED group whose own effect channel is in direct
+mode, and firmwares number those channels differently. The worker asks for the
+list (`ec 31 <channel>`, then `ec b1`; the reply's type is `1x` fixed or `2x`
+header x, 0 ends the list). Without a complete list it assumes the usual numbering,
+fixed LEDs first. List and choice are logged. After Gen1 selection it waits 50 ms
+before the mode writes. The two requests, the types and the wait were read in OpenRGB
+[merge request 3971](https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/3971)
+(GPL-2.0-or-later); the code here is written separately. On a ROG STRIX B650E-F GAMING
+WIFI (`0b05:19af`, Windows) the controller lists channels 0-2 as fixed and 3-5 as
+headers 1-3, and all three headers follow direct colours.
+
 The worker queries configuration (`ec b0`), then uses volatile direct mode
 (`ec 35`, effect `ff`). Direct RGB payloads (`ec 40`) carry 20 RGB triplets per
 65-byte output report; final packet applies the channel. ARGB offsets above 255
