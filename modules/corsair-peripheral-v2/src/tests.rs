@@ -38,12 +38,12 @@ fn is_claimed_mouse(row: usize) -> bool {
         && (crate::session::MICE.iter().any(|m| m.pid == d.pid)
             || crate::session::matrix_layout(d.pid).is_some()))
         || (d.handler == "DetectCorsairV2SoftwareControllers"
-            && crate::session::is_keyboard_pid(d.pid)
-            && d.pid != crate::session::K57_WIRED_PID)
+            && (crate::session::is_keyboard_pid(d.pid)
+                || crate::session::software_device(d.pid).is_some()))
 }
 
 #[test]
-fn only_the_eight_simulated_mice_are_claimed() {
+fn only_the_tabled_devices_are_claimed() {
     let mut claimed = 0;
     for row in 0..crate::devices_table::DETECTORS.len() {
         let id = crate::table::identify(&info_for(row));
@@ -53,6 +53,10 @@ fn only_the_eight_simulated_mice_are_claimed() {
             let want = if crate::session::is_keyboard_pid(crate::devices_table::DETECTORS[row].pid)
             {
                 freergb_module_api::DeviceKind::Keyboard
+            } else if crate::session::software_device(crate::devices_table::DETECTORS[row].pid)
+                .is_some_and(|d| d.mousemat)
+            {
+                freergb_module_api::DeviceKind::Mousemat
             } else {
                 freergb_module_api::DeviceKind::Mouse
             };
@@ -64,12 +68,10 @@ fn only_the_eight_simulated_mice_are_claimed() {
     }
     let expected = crate::session::MICE.len()
         + crate::session::LINEAR_KEYBOARDS.len()
+        + crate::session::SOFTWARE_DEVICES.len()
         + crate::devices_table::DETECTORS
             .iter()
-            .filter(|d| {
-                crate::session::matrix_layout(d.pid).is_some()
-                    && d.pid != crate::session::K57_WIRED_PID
-            })
+            .filter(|d| crate::session::matrix_layout(d.pid).is_some())
             .count();
     assert_eq!(claimed, expected);
 }
@@ -173,7 +175,7 @@ fn keepalive_resends_the_last_keyboard_frame_at_thirty_seconds() {
         active: Some(crate::Active {
             pid: 0x1BA4,
             leds: 6,
-            is_keyboard: true,
+            software: true,
             layout: "ANSI",
             write_cmd: 8,
             light_ctrl: 34,
@@ -224,7 +226,7 @@ fn k70_keepalive_resends_the_same_mapped_frame_as_the_first_frame() {
         active: Some(crate::Active {
             pid: 0x1B73,
             leds: 97,
-            is_keyboard: true,
+            software: true,
             layout: "ANSI",
             write_cmd: 8,
             light_ctrl: 34,
@@ -259,12 +261,100 @@ fn software_matrix_keyboards_are_claimed_on_their_software_handler() {
             let d = &crate::devices_table::DETECTORS[r];
             assert_eq!(d.handler, "DetectCorsairV2SoftwareControllers", "{pid:04X}");
             let id = crate::table::identify(&info_for(r));
-            if *pid == crate::session::K57_WIRED_PID {
-                assert!(!id.supported, "{pid:04X} row {r}");
-                continue;
-            }
             assert!(id.supported, "{pid:04X} row {r}");
             assert_eq!(id.kind, Some(freergb_module_api::DeviceKind::Keyboard));
         }
     }
+}
+
+/// Simulated device: records writes, answers every read with the next reply.
+struct Device {
+    pid: u16,
+    writes: Vec<Vec<u8>>,
+    reads: usize,
+}
+
+impl Hid for Device {
+    fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+        self.writes.push(r.to_vec());
+        Ok(r.len())
+    }
+    fn read(&mut self, len: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        self.reads += 1;
+        let mut reply = vec![0u8; len];
+        // Answer to the PID request (address 0x12).
+        if self
+            .writes
+            .last()
+            .is_some_and(|w| w[2] == 2 && w[3] == 0x12)
+        {
+            reply[3..5].copy_from_slice(&self.pid.to_le_bytes());
+        }
+        Ok(reply)
+    }
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        panic!("unused")
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        panic!("unused")
+    }
+}
+
+fn info_for_pid(pid: u16) -> InterfaceInfo {
+    let row = crate::devices_table::DETECTORS
+        .iter()
+        .position(|d| d.pid == pid)
+        .unwrap();
+    info_for(row)
+}
+
+#[test]
+fn software_mousemat_sends_colour_blocks_and_keeps_alive() {
+    use freergb_core::Rgb;
+    let mut h = Device {
+        pid: 0x1B9B,
+        writes: vec![],
+        reads: 0,
+    };
+    let mut m = crate::CorsairPeripheralV2::default();
+    let caps = m.initialize(&info_for_pid(0x1B9B), &mut h).unwrap();
+    assert_eq!(caps.kind, freergb_module_api::DeviceKind::Mousemat);
+    assert_eq!(caps.layout.leds.len(), 3);
+    assert_eq!(m.tick_interval_ms(), Some(crate::TICK_MS));
+    h.writes.clear();
+    let c = |r, g, b| Rgb { r, g, b };
+    m.frame(&[c(1, 2, 3), c(4, 5, 6), c(7, 8, 9)], &mut h)
+        .unwrap();
+    assert_eq!(h.writes.len(), 3);
+    // Length 9, then all reds, all greens, all blues.
+    assert_eq!(&h.writes[1][4..6], &[9, 0]);
+    assert_eq!(&h.writes[1][8..17], &[1, 4, 7, 2, 5, 8, 3, 6, 9]);
+}
+
+#[test]
+fn k57_uses_write_command_0x80_and_reads_no_replies_to_writes() {
+    use freergb_core::Rgb;
+    let mut h = Device {
+        pid: 0x1B6E,
+        writes: vec![],
+        reads: 0,
+    };
+    let mut m = crate::CorsairPeripheralV2::default();
+    let caps = m.initialize(&info_for_pid(0x1B6E), &mut h).unwrap();
+    // PID on 0x08, then 0x11, software mode, lighting control and layout on 0x80.
+    let ids: Vec<u8> = h.writes.iter().map(|w| w[1]).collect();
+    assert_eq!(ids, [0x08, 0x80, 0x80, 0x80, 0x80]);
+    // Replies are read for the two address requests after the switch and the PID.
+    assert_eq!(h.reads, 3);
+    let order: Vec<(u8, u8)> = h.writes.iter().map(|w| (w[2], w[3])).collect();
+    assert_eq!(order, [(2, 0x12), (2, 0x11), (2, 0x41), (1, 3), (2, 0x5F)]);
+    h.writes.clear();
+    h.reads = 0;
+    let colors = vec![Rgb { r: 1, g: 2, b: 3 }; caps.layout.leds.len()];
+    m.frame(&colors, &mut h).unwrap();
+    assert!(h.writes.iter().all(|w| w[1] == 0x80));
+    // Start transaction on light endpoint 1.
+    assert_eq!(&h.writes[0][2..5], &[0x0D, 0, 1]);
+    m.shutdown(None, &mut h).unwrap();
+    assert_eq!(h.reads, 0);
 }

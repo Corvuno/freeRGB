@@ -9,10 +9,16 @@ use std::sync::mpsc::{self, Receiver, Sender};
 /// Methods the frontend may call. Mirrors `docs/LOCAL_API.md`; daemon shutdown
 /// is deliberately absent: closing or using the GUI never stops the service.
 pub const ALLOWED: &[&str] = &[
+    "backup.status",
+    "backup.export",
+    "backup.inspect",
+    "backup.import",
+    "backup.undo",
     "community.submit",
     "community.inbox",
     "community.thread",
     "community.reply",
+    "cooling.mainboard.enable",
     "marketplace.status",
     "marketplace.ratings.refresh",
     "marketplace.rate",
@@ -89,6 +95,7 @@ pub const ALLOWED: &[&str] = &[
     "layouts.import",
     "diagnostics.get",
     "diagnostics.export",
+    "diagnostics.bug_report",
     "effects.list",
     "effects.default",
     "effects.get",
@@ -103,6 +110,7 @@ pub const ALLOWED: &[&str] = &[
     "custom_effects.save",
     "custom_effects.delete",
     "automation.get",
+    "automation.programs",
     "automation.app_rules.save",
     "automation.app_rules.enable",
     "automation.hotkeys.save",
@@ -150,6 +158,7 @@ pub const ALLOWED: &[&str] = &[
     "cooling.hwmon.get",
     "cooling.hwmon.set",
     "cooling.hwmon.release",
+    "cooling.hwmon.identify",
     "macros.device_keys.get",
     "macros.device_keys.save",
     "macros.device_keys.enable",
@@ -163,6 +172,7 @@ pub const ALLOWED: &[&str] = &[
     "macros.run",
     "macros.cancel",
     "macros.status",
+    "macros.input.enable",
 ];
 
 /// High-frequency writes (slider drags) whose older queued values are obsolete.

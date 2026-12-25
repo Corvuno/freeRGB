@@ -31,6 +31,41 @@ exception is a connection that has called `events.subscribe` (below).
 
 CLI client: `freergb ctl <method> [params-json]`.
 
+## Bug report
+
+`diagnostics.bug_report` returns `{title, text, url}`: version, system, devices,
+installed modules, the result of setup, the state of motherboard service and
+driver, how far its setup got, the start guard, why no fans are listed, impossible
+sensor values that were ignored, and the last log lines of the service, with user and computer
+name, paths, serial numbers, network addresses and user-chosen names removed.
+`url` is a prefilled GitHub issue with as much of the log as a link can carry.
+Nothing is sent by the service.
+
+## Settings backup
+
+One file holds lighting (profiles, layouts, own effects, keyboard and screen
+settings), cooling profiles and curves, macros, shortcuts and application rules,
+mainboard headers, network lights and the window options. `path` must be an
+absolute path to a `.json` file, because the file can exceed the request limit.
+
+| Method | Params | Result |
+|---|---|---|
+| `backup.export` | `{path, current_name?, app?}` | `{summary}`; the cooling setup in use is stored as a profile called `current_name` |
+| `backup.inspect` | `{path}` | `{summary, digest}`; changes nothing |
+| `backup.import` | `{path, digest, app?}` | `{summary, warnings, app}`; `digest` must match the inspected file |
+| `backup.undo` | – | `{warnings, app}`; takes the last load back |
+| `backup.status` | – | `{can_undo}` |
+
+`app` is `{language, theme, automatic_updates}`, carried for the window.
+A file is untrusted: at most 4 MiB, strictly parsed and validated as a whole
+before anything changes. Errors are `backup:damaged`, `backup:foreign`,
+`backup:newer`, `backup:too_large`, `backup:unreadable` and `backup:changed`.
+Cooling profiles and curves are only added, never replaced or activated, and fan
+confirmations are cleared unless the mainboard is the same. Global shortcuts and
+application rules are switched off when the file changes them or any macro.
+Consent, fan unlocks, channel roles, file sensor paths, the network source id and
+the OpenRGB switches are not part of the file.
+
 ## Methods
 | Method | Params | Result |
 |---|---|---|
@@ -56,6 +91,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `macros.save` / `macros.delete` | `{name,definition}` / `{name}` | Validate/store or delete |
 | `macros.run` / `macros.cancel` | `{name}` / – | Start saved definition or cancel subsequent steps |
 | `macros.status` | – | `{running,input_enabled,error}` |
+| `macros.input.enable` | `{enabled}` | `true`; whether macros may type text and press keys (off by default, saved; Windows only) |
 | `plugins.list` | – | `[{id,name,access,enabled,allowed,status,last_error,frames}]`; status null while stopped or awaiting start/conflict resolution |
 | `plugins.start` / `plugins.stop` | `{"id":"example-strip"}` | `true`; only IDs explicitly configured with `--plugin`; start occurs on next render tick |
 | `modules.status` | – | Setup state: `{first_run, cards:[{key,name,vendor,kind,phase,module,download_size,progress,error,configured,dismissed,builtin,installed,connected,engine_id,technical}], catalog, job, installed, trusted_release_key, light_test_remaining_s}`. See [hardware modules](HARDWARE_MODULES.md) |
@@ -102,6 +138,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `colors.match` | `{"id"` or `"key", "header", "balance", "color": [r, g, b], "others": 0.0..=1.0}` or `{}` | `true`; every light shows `color` (the others at the share `others`), the named device or header with `balance`, which is not saved. Ends with `{}`, or 3 s after the last call |
 | `devices.set_brightness` | `{"id": "hid:1b1c:1bfd:…", "value": 0.0..=1.0}` | `true`; per-device brightness, multiplied with the global one, persisted |
 | `automation.get` | – | `{app_rules:{supported,reason,enabled,active,rules,foreground,error}, hotkeys:{supported,reason,enabled,active,bindings,error}, profile_revision}`; `profile_revision` rises when the service loads a lighting profile |
+| `automation.programs` | – | `[{name,executable,running}]`, programs with a window first, then those in the start menu; file names only, no paths or window titles. Starters whose real program is unknown (scripts, Flatpak, `Update.exe`) appear only while the program runs |
 | `automation.app_rules.save` | `{rules:[{executable,profile,cooling_profile?}]}` | `true`; see `APPLICATION_PROFILES.md` |
 | `automation.hotkeys.save` | `{bindings:[{function_key,alt,shift,macro_name,cooling_profile?}]}` | `true`; Ctrl plus Alt and/or Shift with F6–F10 |
 | `automation.app_rules.enable` / `automation.hotkeys.enable` | `{enabled}` | `true`; consent is persisted; enabling fails if unsupported or a referenced profile/macro is missing |
@@ -250,7 +287,11 @@ install/start a driver or issue hardware writes:
   `age_ms:number|null`, `board:null|{manufacturer,product,bios_version}` (public
   SMBIOS strings, at most 128 characters each). Status values: `disabled`, `starting`, `ready`,
   `missing_library`, `missing_driver`, `permission_denied`, `no_supported_hardware`,
-  `faulted`, `stale`. `age_ms` is elapsed time since the cached request began.
+  `faulted`, `stale`. `reason` names why `mainboard.lhm` has no readings: `not_set_up`,
+  `waiting` (Windows has just started), `library`, `driver`, `service`, `portable`,
+  `no_channels`, `blocked` (Windows did not survive the last start), `error`, `unavailable`
+  (other system or no hardware access), or empty when it is ready.
+  `mainboard.hwmon` uses `not_set_up` when a desktop computer has no fan chip driver loaded. `age_ms` is elapsed time since the cached request began.
 * `cooling.channels.list` returns cached mainboard fan-RPM and control-percentage
   channels. Each item: `provider`, `id`, `device_id`, `name`, `kind` (`fan` or
   `control`), `reading` (unchanged `SensorReading` shape), `control_available:bool`,
@@ -274,6 +315,11 @@ install/start a driver or issue hardware writes:
   return null sensor values. Mainboard readings older than 5000 ms return null
   values with their increasing age; faults clear the mainboard inventory. Existing
   `devices.list`, `SensorReading` and `Diagnostics` are unchanged.
+
+`cooling.mainboard.enable` (no parameters) connects a running daemon to the motherboard
+service that Setup has just installed next to it, so nothing has to be restarted. It fails
+with `-32006` when nothing is set up or the daemon runs with `--no-hardware`. It neither
+installs anything nor asks for elevation.
 
 Mainboard Celsius readings also join `cooling.sensors.sources` and derived graph
 inputs; the graph's stricter 3000 ms freshness bound still applies. API version
@@ -367,7 +413,7 @@ to `is_setter()`.
   `state` (`unavailable`, `identity_mismatch`, `incompatible_channel`, `stale`,
   `user_assigned`), `hardware_verified:false`, `writable:false`.
 * `cooling.bindings.save` takes `{config}` and replaces the complete set, returning
-  `true`. Each binding has `provider:"mainboard.lhm"`, `device_id`, `control_id`,
+  `true`. Each binding has `provider:"mainboard.lhm"|"mainboard.hwmon"`, `device_id`, `control_id`,
   optional nullable `tachometer_id`, `header`, `role:"fan"|"pump"`, and optional
   `electrical_mode:"unknown"|"pwm"|"dc"` (default `unknown`). Unknown fields are
   ignored. Version and other fields are required. Maximum 128 bindings/256 KiB;
@@ -378,6 +424,8 @@ to `is_setter()`.
   capability in cached inventory. Missing/stale references may be saved offline.
   Invalid input or available identity/kind/capability conflicts: `-32602`;
   persistence failure: `-32000`. Either leaves active configuration unchanged.
+  A Linux header (`mainboard.hwmon`) that is bound as a pump runs at 100 % from then
+  on, if freeRGB controls it at all.
 
 Get resolves cached readings only; missing values/age >3000 ms yield `stale`
 after identity/kind/availability checks. User annotations never enable writes,
@@ -585,7 +633,8 @@ GUI or daemon (`COOLING_BROAD_SUPPORT_PLAN.md`, work package 4).
   only with channel-test evidence. The helper asks for UAC and the service's
   `--configure-cooling` re-validates and writes the protected
   `mainboard-control-channels.json`, then reloads (service command 130). An empty
-  list disables background control.
+  list disables background control. If Windows or the user refuses the change,
+  `saved` returns to the set the service still runs.
 
 ## Guided channel test and channel evidence (additive, 2026-10-22)
 
@@ -770,8 +819,9 @@ is non-zero on any daemon error.
   `{paused, released}`. Pausing hands every real device back to hardware mode
   (as with conflicting RGB software); `diagnostics.get` lists `"Paused by you"`
   under `conflicts` meanwhile.
-* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops an active interactive
-  session and pauses/resumes all background channels in the protected service
+* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops every interactive
+  session and cooling plugin (resuming starts them again), hwmon and GPU fans, and
+  pauses/resumes all background channels in the protected service
   (`freergb-mainboard.exe --background pause|resume|status`, broker pipe
   records `background pause|resume|status`). The service status file reports
   `paused`.
@@ -803,7 +853,8 @@ completion, ABI, installation, permissions and error behavior.
 
 ## Linux hwmon fan control (additive, 2026-10-24)
 
-`cooling.hwmon.get`, `cooling.hwmon.set` and `cooling.hwmon.release` control
+`cooling.hwmon.get`, `cooling.hwmon.set`, `cooling.hwmon.release` and
+`cooling.hwmon.identify` control
 motherboard fan headers through the Linux kernel hwmon drivers. Parameters,
 limits and recovery behaviour: [COOLING_LINUX_HWMON.md](COOLING_LINUX_HWMON.md).
 The provider `mainboard.hwmon` is appended to `cooling.providers.list`, its

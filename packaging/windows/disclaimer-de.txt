@@ -4,8 +4,12 @@ freeRGB ist kostenlose, nicht kommerzielle, experimentelle Open-Source-Software,
 
 freeRGB kann die Beleuchtung ändern und – nach einer gesonderten Bestätigung in der App – Lüfter- und Pumpendrehzahlen senken. Falsche Einstellungen, falsche Header-Zuordnungen, ungetestete Hardware, Treiber- oder Firmwareverhalten oder Softwarefehler können zu Überhitzung, Datenverlust, Beschädigung oder Zerstörung von Hardware, Brand und im Extremfall zu schweren Verletzungen oder zum Tod führen. Die Lüfter- und Pumpensteuerung ist für die meisten Mainboards und Geräte nicht auf echter Hardware bestätigt.
 
+Auf Desktop-PCs installiert das Setup für Mainboard-Lüfter und Sensoren zusätzlich den Treiber PawnIO von namazso (https://pawnio.eu, Quelltext und Lizenz GPL-2.0: https://github.com/namazso/PawnIO) und einen eigenen Windows-Dienst. Beides lässt sich vor der Installation unter „Anpassen“ abwählen. Falls nötig, kommt .NET Framework 4.8 von Microsoft dazu. Der Treiber greift direkt auf Chips des Mainboards zu und wird ohne jede Gewährleistung bereitgestellt. Auf ungeeigneter Hardware kann der PC einfrieren.
+
 Online- und Community-Funktionen, Telemetrie und Download-Zählung sind standardmäßig ausgeschaltet.
 
 Installation und Nutzung erfolgen auf eigene Gefahr und Verantwortung. Da die Software unentgeltlich überlassen wird, haftet der Entwickler, soweit gesetzlich zulässig, nur für Vorsatz und grobe Fahrlässigkeit sowie für arglistig verschwiegene Mängel. Unberührt bleibt die Haftung, die gesetzlich nicht ausgeschlossen oder beschränkt werden kann, insbesondere für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, für Vorsatz und grobe Fahrlässigkeit sowie nach zwingendem Produkthaftungsrecht.
+
+freeRGB steht in keiner Verbindung zu Hardwareherstellern oder anderen RGB-Softwareprojekten. Produkt- und Firmennamen gehören ihren jeweiligen Inhabern und beschreiben nur die Kompatibilität.
 
 Zusätzlich gelten die Lizenzbedingungen (MIT / Apache-2.0 sowie GPL-2.0-or-later für Module) einschließlich ihrer Gewährleistungsausschlüsse, soweit gesetzlich zulässig.

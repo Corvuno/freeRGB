@@ -39,6 +39,10 @@ export component FocusRing inherits Rectangle {
     }
 }
 
+// Set while a slider, point or handle is held, so a finger on it moves it and
+// does not scroll the page.
+export global Dragging { in-out property <bool> held; }
+
 // The tooltip on screen. Slint's own `Tooltip` runs out of the window at its
 // edges; this one is placed by `TipLayer`, which every window has once, on top.
 export global Tips {
@@ -267,8 +271,8 @@ export component Section inherits Card {
                     color: Theme.foreground;
                     font-size: Theme.text-lg;
                     font-weight: Theme.medium;
-                    vertical-alignment: center;
                     overflow: elide;
+                    vertical-alignment: center;
                     accessible-role: text;
                 }
                 if root.hint != "": Info { text: root.hint; }
@@ -376,6 +380,7 @@ export component Slider inherits Rectangle {
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
+        changed pressed => { Dragging.held = self.pressed; }
         moved => {
             if (self.pressed) {
                 root.put(root.minimum + (self.mouse-x - 8px) / (root.width - 16px) * (root.maximum - root.minimum));
@@ -513,6 +518,9 @@ export component Input inherits Rectangle {
     in property <TextHorizontalAlignment> align: left;
     callback accepted(string);
     callback edited(string);
+    // Escape was pressed.
+    callback cancelled();
+    forward-focus: edit;
     height: 36px;
     min-width: 60px;
     horizontal-stretch: 1;
@@ -556,6 +564,10 @@ export component Input inherits Rectangle {
                 selection-foreground-color: Theme.foreground;
                 accepted => { root.accepted(self.text); }
                 edited => { root.edited(self.text); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) { root.cancelled(); }
+                    reject
+                }
             }
         }
     }
@@ -622,6 +634,7 @@ export component Select inherits Rectangle {
             border-width: 1px;
             border-color: Theme.border;
             Flickable {
+                mouse-drag-pan-enabled: false;
                 x: 5px;
                 y: 5px;
                 width: parent.width - 10px;
@@ -721,8 +734,17 @@ export component Scroll inherits Rectangle {
     in property <length> pad: 28px;
     in property <length> pad-top: 4px;
     in property <length> pad-end: pad;
+    // There is more below what can be seen.
+    out property <bool> more: flick.content-height + flick.content-y > flick.height + 8px;
+    public function page-down() {
+        flick.content-y = max(flick.content-y - flick.height * 0.85, flick.height - flick.content-height);
+    }
     vertical-stretch: 1;
     flick := Flickable {
+        // The mouse has the wheel and the bar. If a mouse drag scrolled too, the
+        // page would take sliders and curve points away from the pointer.
+        mouse-drag-pan-enabled: false;
+        interactive: !Dragging.held;
         width: 100%;
         height: 100%;
         content-width: self.width;
@@ -746,6 +768,7 @@ export component Scroll inherits Rectangle {
         border-radius: 3px;
         background: Theme.muted-foreground.with-alpha(bar.has-hover || bar.pressed ? 0.6 : 0.3);
         bar := TouchArea {
+            changed pressed => { Dragging.held = self.pressed; }
             moved => {
                 if (self.pressed) {
                     flick.content-y = clamp(flick.content-y - (self.mouse-y - self.pressed-y) / root.height * flick.content-height,
@@ -809,10 +832,52 @@ export global ColorCode {
     pure callback parse(string) -> color;
 }
 
+// The colours most people look for, one click away. LEDs show any admixture far
+// more than a screen does, so these are pure.
+export global Presets {
+    out property <[color]> colors: [#ff0000, #ff5000, #ffb400, #00ff00, #00ffff, #0000ff, #5500ff, #ff0080, #ffffff];
+}
+
+component Chip inherits Rectangle {
+    in property <color> ink;
+    in property <bool> chosen;
+    in property <string> label;
+    callback clicked;
+    border-radius: Theme.radius-sm;
+    background: ink;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: chosen;
+    accessible-action-default => { root.clicked(); }
+    if root.chosen: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: Theme.radius-sm + 3px;
+        border-width: 2px;
+        border-color: Theme.foreground;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus && !root.chosen; radius: Theme.radius-sm; }
+}
+
 // Colour swatch that opens a picker: saturation/brightness area, hue, code, presets.
 export component ColorField inherits Rectangle {
     in property <string> label;
     in property <color> value;
+    // Shows the presets below the swatch, without opening the picker.
+    in property <bool> quick;
     callback changed(color);
     property <float> hue;
     property <float> sat;
@@ -837,12 +902,26 @@ export component ColorField inherits Rectangle {
             changed(ColorCode.parse(text));
         }
     }
-    height: 36px;
+    height: quick ? 72px : 36px;
     vertical-stretch: 0;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { load(); popup.show(); }
+    if root.quick: HorizontalLayout {
+        y: 46px;
+        height: 26px;
+        spacing: 7px;
+        for preset[i] in Presets.colors: Chip {
+            horizontal-stretch: 1;
+            ink: preset;
+            label: root.label + " " + (i + 1);
+            chosen: root.value == preset;
+            clicked => { root.changed(preset); }
+        }
+    }
     HorizontalLayout {
+        y: 0;
+        height: 36px;
         spacing: 10px;
         Txt { text: root.label; font-size: Theme.text-sm; horizontal-stretch: 1; overflow: elide; }
         swatch := Rectangle {
@@ -860,7 +939,7 @@ export component ColorField inherits Rectangle {
             FocusRing { shown: scope.has-focus; }
         }
     }
-    TouchArea { mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
+    TouchArea { y: 0; height: 36px; mouse-cursor: pointer; clicked => { root.load(); popup.show(); } }
     scope := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
@@ -871,7 +950,7 @@ export component ColorField inherits Rectangle {
     popup := PopupWindow {
         close-policy: close-on-click-outside;
         x: root.width - self.width;
-        y: root.height + 4px;
+        y: 40px;
         width: 236px;
         height: 294px;
         Rectangle {
@@ -903,6 +982,7 @@ export component ColorField inherits Rectangle {
                             root.val = clamp(1 - self.mouse-y / self.height, 0, 1);
                             root.emit();
                         }
+                        changed pressed => { Dragging.held = self.pressed; }
                         moved => { if (self.pressed) { self.take(); } }
                         clicked => { self.take(); }
                     }
@@ -923,6 +1003,7 @@ export component ColorField inherits Rectangle {
                             root.hue = clamp((self.mouse-x - 7px) / (self.width - 14px), 0, 1) * 359.9;
                             root.emit();
                         }
+                        changed pressed => { Dragging.held = self.pressed; }
                         moved => { if (self.pressed) { self.take(); } }
                         clicked => { self.take(); }
                     }
@@ -939,10 +1020,9 @@ export component ColorField inherits Rectangle {
                         edited(v) => { root.typed(v); }
                     }
                 }
-                // LEDs show any admixture far more than a screen does, so these are pure.
                 HorizontalLayout {
                     spacing: 7px;
-                    for preset in [#ff0000, #ff5000, #ffb400, #00ff00, #00ffff, #0000ff, #5500ff, #ff0080, #ffffff]: Rectangle {
+                    for preset in Presets.colors: Rectangle {
                         height: 20px;
                         border-radius: 5px;
                         background: preset;

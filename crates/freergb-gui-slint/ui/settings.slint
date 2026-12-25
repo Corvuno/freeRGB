@@ -1,7 +1,11 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
+import { Service, ServiceSection } from "service.slint";
 import { Onboarding } from "onboarding.slint";
+import { Backup } from "backup.slint";
+import { BugReport } from "bug_report.slint";
+import { Tour } from "tour.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Select, SwitchRow, Tabs, PageHeader, Scroll, Badge, Tone, Separator, Info } from "@freergb/kit.slint";
 
 export struct PluginRow { id: string, name: string, detail: string, state: string, tone: Tone, running: bool, allowed: bool }
@@ -15,6 +19,7 @@ export global Settings {
     in-out property <int> theme;
     in property <string> version;
     in property <string> service;
+    in property <bool> connected;
     in property <string> update-message;
     in property <bool> update-busy;
     in property <bool> update-available;
@@ -83,7 +88,6 @@ export component SettingsPage inherits VerticalLayout {
             Separator { }
             Row {
                 title: Tr.t("settings.language.label");
-                hint: Tr.t("settings.language.hint");
                 VerticalLayout {
                     alignment: center;
                     Select { width: 240px; label: Tr.t("settings.language.label"); options: Settings.languages; selected <=> Settings.language; picked(i) => { Settings.set-language(i); } }
@@ -93,7 +97,6 @@ export component SettingsPage inherits VerticalLayout {
         Section {
             title: Tr.t("settings.updates");
             description: Settings.update-message;
-            hint: Tr.t("settings.updates.hint");
             HorizontalLayout {
                 alignment: start;
                 spacing: 8px;
@@ -103,17 +106,29 @@ export component SettingsPage inherits VerticalLayout {
             }
             SwitchRow { title: Tr.t("settings.updates.automatic"); checked <=> Settings.update-automatic; toggled(v) => { Settings.set-automatic(v); } }
         }
+        if Service.managed: ServiceSection { connected: Settings.connected; }
+        Section {
+            title: Tr.t("settings.backup.title");
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Button { text: Tr.t("settings.backup.save"); icon: Icons.save; enabled: !Backup.busy; clicked => { Backup.save(); } }
+                Button { text: Tr.t("settings.backup.load"); icon: Icons.arrow-up-to-line; enabled: !Backup.busy; clicked => { Backup.choose(); } }
+                if Backup.can-undo: Button { variant: ghost; icon: Icons.rotate-ccw; label: Tr.t("settings.backup.undo"); clicked => { Backup.undo(); } }
+            }
+        }
         Section {
             title: Tr.t("settings.setup");
             HorizontalLayout {
                 spacing: 16px;
-                Muted { text: Tr.t("settings.setup.again"); wrap: word-wrap; horizontal-stretch: 1; }
+                Muted { text: Tr.t("setup.wizard.title"); wrap: word-wrap; horizontal-stretch: 1; }
+                if Settings.connected: VerticalLayout { alignment: center; Button { text: Tr.t("tour.start"); clicked => { Tour.start(); } } }
                 VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.run"); clicked => { Onboarding.run-again(); } } }
             }
             Separator { }
             HorizontalLayout {
                 spacing: 16px;
-                Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("settings.setup.locked"); wrap: word-wrap; horizontal-stretch: 1; }
+                Muted { text: Onboarding.acknowledged ? Tr.t("settings.setup.accepted") : Tr.t("onboarding.fansNote"); wrap: word-wrap; horizontal-stretch: 1; }
                 if Onboarding.acknowledged: VerticalLayout { alignment: center; Button { text: Tr.t("settings.setup.withdraw"); clicked => { Onboarding.revoke(); } } }
             }
         }
@@ -145,6 +160,7 @@ export component SettingsPage inherits VerticalLayout {
             Row { title: Tr.t("settings.about.service"); Muted { text: Settings.service; } }
             Muted { text: Tr.t("settings.about.disclaimer"); wrap: word-wrap; }
             Muted { text: Tr.t("settings.about.risk"); wrap: word-wrap; }
+            HorizontalLayout { alignment: start; Button { text: Tr.t("settings.report.button"); icon: Icons.external-link; clicked => { BugReport.create(); } } }
             HorizontalLayout { alignment: start; AboutSlint { width: 124px; height: 90px; } }
         }
     }

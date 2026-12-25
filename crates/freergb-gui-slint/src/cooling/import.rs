@@ -5,7 +5,7 @@
 use super::fans::{board_temperatures, channels};
 use super::{ask, connected, locked, Ask, Shared};
 use crate::ctx::{error_text, on_ui, Ctx};
-use crate::file_dialog;
+use crate::dialog;
 use crate::i18n::{t, tf};
 use crate::models::{index_of, keep_list, set_model, strings};
 use crate::ui::{FanImport, ImportFan, ImportTemperature};
@@ -13,7 +13,6 @@ use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::rc::Rc;
 
 /// One fan of the file and what the user decided about it.
@@ -330,9 +329,13 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         c.ui().global::<FanImport>().set_choosing(true);
         let title = t("cooling.fancontrol.pick");
         std::thread::spawn(move || {
-            let folder = std::env::var_os("ProgramFiles(x86)")
-                .map(|p| PathBuf::from(p).join("FanControl").join("Configurations"));
-            let chosen = file_dialog::open(&title, "FanControl", folder.as_deref());
+            let chosen = dialog::choose(&dialog::Request {
+                title: &title,
+                filter: "FanControl",
+                save: None,
+                kind: "json",
+                start: "FanControl\\Configurations",
+            });
             let file = chosen.map(|path| path.map(|p| read(&p)));
             on_ui(move |ctx| {
                 ctx.ui().global::<FanImport>().set_choosing(false);

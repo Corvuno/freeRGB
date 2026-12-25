@@ -62,7 +62,7 @@ impl Onboarding {
             Ok(())
         } else {
             Err(
-                "Fan control is locked until the safety notice is acknowledged in the setup wizard"
+                "Fan control is locked until the safety notice is accepted on the Cooling page"
                     .into(),
             )
         }

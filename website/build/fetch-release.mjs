@@ -17,8 +17,19 @@ async function get(path) {
 
 try {
   const [releases, info] = await Promise.all([get(`repos/${repo}/releases?per_page=20`), get(`repos/${repo}`)])
-  const latest = releases.find((r) => !r.draft && /^v\d/.test(r.tag_name)) ?? null
+  // GitHub does not list releases by date (beta.10 came after beta.9), so sort them.
+  const latest = releases
+    .filter((r) => !r.draft && /^v\d/.test(r.tag_name))
+    .sort((x, y) => y.published_at.localeCompare(x.published_at))[0] ?? null
+  // Hardware modules the app can download today, from the published catalog.
+  const published = await get(`repos/${repo}/releases/tags/modules`)
+  const asset = published.assets.find((a) => a.name === "catalog.json")
+  if (!asset) throw new Error("modules release has no catalog.json")
+  const catalog = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(15000) })
+  if (!catalog.ok) throw new Error(`catalog.json: HTTP ${catalog.status}`)
+  const modules = [...new Set((await catalog.json()).modules.map((m) => m.id))].sort()
   const data = {
+    modules,
     fetchedAt: new Date().toISOString(),
     stars: typeof info.stargazers_count === "number" ? info.stargazers_count : null,
     release: latest && {

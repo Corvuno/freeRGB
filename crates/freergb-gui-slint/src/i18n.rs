@@ -9,6 +9,7 @@ include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 type Table = HashMap<String, String>;
 
 struct State {
+    tag: &'static str,
     current: Table,
     english: Table,
 }
@@ -16,7 +17,8 @@ struct State {
 thread_local! {
     // Used on the UI thread only.
     static STATE: RefCell<State> = RefCell::new(State {
-        current: system_table(),
+        tag: system_tag(),
+        current: table(system_tag()).unwrap_or_default(),
         english: table("en").unwrap_or_default(),
     });
 }
@@ -49,19 +51,26 @@ fn pick(tag: &str) -> Option<&'static str> {
         })
 }
 
-fn system_table() -> Table {
+fn system_tag() -> &'static str {
     std::env::var("FREERGB_LANG")
         .ok()
         .or_else(sys_locale::get_locale)
         .and_then(|tag| pick(&tag))
-        .and_then(table)
-        .unwrap_or_default()
+        .unwrap_or("en")
 }
 
 /// Selects a catalogue; `None` follows the system language.
 pub fn set_language(tag: Option<&str>) {
-    let next = tag.and_then(table).unwrap_or_else(system_table);
-    STATE.with_borrow_mut(|s| s.current = next);
+    let known = |tag| LOCALES.iter().map(|(name, _)| *name).find(|n| *n == tag);
+    let tag = tag.and_then(known).unwrap_or_else(system_tag);
+    STATE.with_borrow_mut(|s| {
+        s.tag = tag;
+        s.current = table(tag).unwrap_or_default();
+    });
+}
+
+pub fn is_german() -> bool {
+    STATE.with_borrow(|s| s.tag == "de")
 }
 
 /// Text for `key`, English if untranslated, the key itself as a last resort.

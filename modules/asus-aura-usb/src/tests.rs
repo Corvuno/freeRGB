@@ -36,11 +36,15 @@ impl Hid for Fake {
         }
         Ok(reply)
     }
-    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-        unreachable!()
+    fn send_feature(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
+        self.writes.push(b.to_vec());
+        Ok(b.len())
     }
-    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
-        unreachable!()
+    fn get_feature(&mut self, _: &[u8], len: usize) -> Result<Vec<u8>, ModuleError> {
+        Ok(vec![0; len])
+    }
+    fn delay_ms(&mut self, _: u64) -> Result<(), ModuleError> {
+        Ok(())
     }
 }
 #[test]
@@ -167,4 +171,69 @@ fn every_tuf_layout_is_usable() {
                 .all(|k| u16::from(k.1) < l.width && u16::from(k.2) < l.height));
         }
     }
+}
+
+fn at(pid: u16, interface: i32, usage_page: u16, usage: u16) -> InterfaceInfo {
+    InterfaceInfo {
+        interface,
+        usage_page,
+        usage,
+        ..iface(pid)
+    }
+}
+
+fn run(i: &InterfaceInfo, leds: usize) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let (mut module, mut hid) = (AsusAuraUsb::default(), Fake::default());
+    let caps = module.initialize(i, &mut hid).unwrap();
+    assert_eq!(caps.layout.leds.len(), leds);
+    let start = std::mem::take(&mut hid.writes);
+    module
+        .frame(&vec![Rgb::new(1, 2, 3); leds], &mut hid)
+        .unwrap();
+    assert!(module.frame(&[], &mut hid).is_err());
+    (start, hid.writes)
+}
+
+#[test]
+fn ally_init_brightness_and_colours() {
+    let (start, frame) = run(&at(0x1abe, 2, 0xff31, 0x76), 4);
+    assert_eq!(start.len(), 3);
+    assert_eq!(start[0][..2], [0x5d, 0xb9]);
+    assert_eq!(&start[1][..15], b"]ASUS Tech.Inc.");
+    assert_eq!(start[2][..5], [0x5a, 0xba, 0xc5, 0xc4, 3]);
+    assert_eq!(frame[0].len(), 64);
+    assert_eq!(frame[0][..10], [0x5a, 0xd1, 0x08, 0x0c, 1, 2, 3, 1, 2, 3]);
+}
+
+#[test]
+fn coolers_select_direct_and_send_their_leds() {
+    let (start, frame) = run(&at(0x18ae, 0, 0xff72, 0xa1), 5);
+    assert_eq!(start[0][..6], [0xec, 0x3b, 0, 0x22, 0xff, 0]);
+    assert_eq!(frame[0][..8], [0xec, 0x40, 0x80, 0, 5, 1, 2, 3]);
+    let (start, frame) = run(&at(0x879e, 0, 0x00ff, 1), 4);
+    assert_eq!(start[0][..5], [0xec, 0x3b, 0, 0xff, 0]);
+    assert_eq!(frame[0][..5], [0xec, 0x40, 0, 0xff, 4]);
+    assert_eq!(frame[0][14..21], [1, 2, 3, 0x77, 0x10, 0xf3, 0]);
+}
+
+#[test]
+fn gen1_mice_use_live_writes_only() {
+    let (start, frame) = run(&at(0x1824, 1, 0x0008, 1), 3);
+    assert!(start.is_empty());
+    assert_eq!(frame[0].len(), 33);
+    assert_eq!(frame[0][..7], [0x10, 0, 0xf0, 0, 1, 2, 3]);
+    let (start, frame) = run(&at(0x185b, 1, 0x0008, 1), 1);
+    assert_eq!(start[0], [0x0c, 0xc4, 0x0f, 0, 0x19, 1, 0, 0, 0]);
+    assert_eq!(frame[2], [0x0c, 0xc4, 0x0f, 0, 0x1e, 3, 0, 0, 0]);
+    // never the profile write
+    assert!(start.iter().chain(&frame).all(|w| w[1] != 0xde));
+}
+
+#[test]
+fn lc_iii_without_a_configuration_table_is_refused() {
+    let (mut module, mut hid) = (AsusAuraUsb::default(), Fake::default());
+    // The fake reports no fixed LEDs.
+    assert!(module
+        .initialize(&at(0x1b29, 0, 0xff72, 0xa1), &mut hid)
+        .is_err());
 }

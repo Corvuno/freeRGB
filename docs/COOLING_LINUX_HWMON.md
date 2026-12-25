@@ -24,13 +24,23 @@ What the kernel driver supports, freeRGB supports:
 CPU/GPU/NVMe temperatures (`k10temp`, `coretemp`, `amdgpu`, `nvme`, …) are
 offered as curve inputs.
 
-If no header appears, load the board's driver and make it persistent:
+Linux does not load these drivers by itself. If none of them reports a chip on a
+desktop computer, the Cooling page and the fan step of the first start say so and
+offer "Set up": after the password prompt it tries `nct6775`, `it87`, `f71882fg`
+and `nct6683`, keeps the one that finds the chip, writes it to
+`/etc/modules-load.d/freergb-fans.conf` and grants access to the fans. Laptops and
+computers of unknown type are not offered this. It was tested with stand-ins only,
+not on a real board. By hand:
 
 ```bash
 sudo sensors-detect            # from lm-sensors; suggests the module
 sudo modprobe nct6775          # or it87, nct6683, f71882fg, …
 echo nct6775 | sudo tee /etc/modules-load.d/freergb-fans.conf
 ```
+
+The NCT6701D of ASUS X870 boards is driven as `nct6799`. The kernel reaches it
+there only from version 7.1, which added these boards to the list of
+`nct6775-platform.c`; before, the BIOS keeps the chip to itself.
 
 Some boards reserve the SuperIO range through ACPI; the kernel then logs a
 resource conflict. Options such as `acpi_enforce_resources=lax` or
@@ -44,12 +54,15 @@ group and log in again:
 ```bash
 sudo install -m 0644 packaging/linux/60-freergb.rules /etc/udev/rules.d/
 sudo groupadd -r freergb && sudo usermod -aG freergb "$USER"
-sudo udevadm control --reload-rules && sudo udevadm trigger -s hwmon -s hidraw
+sudo udevadm control --reload-rules && sudo udevadm trigger -c add -s hwmon -s hidraw
 ```
 
 The rule grants group write access only to `pwm*` attributes of SuperIO/EC fan
 drivers. The same file grants access to the motherboard RGB USB controllers.
-Without it, headers are listed read-only.
+Without it, headers are listed read-only. The app offers the same steps with one
+click ("Allow access"): after the system's password prompt it installs the rules,
+creates the group, adds the user to it and, because a group only counts from the next
+login, hands the covered `pwm*` files to the user until the next restart.
 
 ## Behaviour and safeguards
 
@@ -74,7 +87,13 @@ Without it, headers are listed read-only.
   drives 100% immediately.
 * **Readback and takeback.** The duty is written every second and read back.
   When the driver or BIOS switches the header out of manual mode, freeRGB
-  re-asserts it once; the second time the header faults and returns to firmware.
+  re-asserts it once; a second time
+  within a minute the header faults and returns to firmware. After a minute in
+  manual mode the header may be re-asserted again, so every suspend/resume counts
+  on its own. A header that faults or cannot resume keeps its saved assignment for
+  the next start until it is released or assigned anew.
+* The recovery journal names the chip and the boot. After a reboot, when Linux may
+  have numbered the chips differently, an entry is applied to the same chip only.
 * **Stall.** A paired tachometer at 0 RPM for 6 s while commanded ≥ 40% faults
   the header (not when fan stop is allowed).
 * **No foreign takeover.** A header already in manual mode (`pwmN_enable=1`,
@@ -93,6 +112,7 @@ header moves (watch the RPM) before you rely on a curve.
 | `cooling.hwmon.get` | – | `started`, `board`, `paused`, `guard` (`ready`, `starting`, `lost`), `unrestricted`, `floor_percent`, `chips[]` (temps, fans, pwms with `channel_id`, `writable`, `paired_fan`), `assignments[]`, `status[]` |
 | `cooling.hwmon.set` | `{channel_id, mode:"manual", percent}` or `{channel_id, mode:"curve", curve, sensor_id}`, optional `pump`, `allow_stop` | `true`; needs the setup wizard's safety acknowledgement |
 | `cooling.hwmon.release` | `{channel_id}` or `{}` for all | `{released}` |
+| `cooling.hwmon.identify` | `{channel_id}` | `true`; full speed for 8 s so that the user finds the fan, then back to what controlled it before. Needs the safety acknowledgement, is never saved, and never lowers a speed. `cooling.hwmon.get` lists it in `identifying` |
 
 hwmon providers/channels also appear in `cooling.providers.list`
 (`mainboard.hwmon`), `cooling.channels.list` and `monitoring.sensors.list`;

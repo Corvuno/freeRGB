@@ -8,6 +8,8 @@ pub const PACKET: usize = 65;
 pub const TIMEOUT_MS: i32 = 250;
 /// upstream `CM_MP750_MODE_BREATHING`: modes above it are the random colour modes.
 pub const MODE_BREATHING: u8 = 3;
+/// upstream `CM_MP750_MODE_STATIC`: direct colours need it, as the other modes ignore or animate them.
+pub const MODE_STATIC: u8 = 1;
 /// upstream `MP750_SPEED_NORMAL` and `MP750_SPEED_FASTEST`.
 pub const SPEED_NORMAL: usize = 4;
 pub const SPEED_FASTEST: usize = 8;

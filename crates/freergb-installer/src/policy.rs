@@ -26,6 +26,15 @@ pub fn reg_value(output: &str, value: &str) -> Option<String> {
     })
 }
 
+/// Percent and text of a `PROGRESS:<percent>:<text>` line. Windows PowerShell
+/// writes in the console code page, so the line need not be valid UTF-8.
+pub fn progress(line: &[u8]) -> Option<(f32, String)> {
+    let line = String::from_utf8_lossy(line);
+    let (percent, text) = line.trim_end().strip_prefix("PROGRESS:")?.split_once(':')?;
+    let percent: f32 = percent.trim().parse().unwrap_or(0.0);
+    Some((percent.clamp(0.0, 100.0), text.to_owned()))
+}
+
 /// What this setup does with the installation it found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -144,6 +153,39 @@ pub fn split_uninstaller(command: &str, system_dir: &str) -> Option<(String, Str
     Some((file, params))
 }
 
+/// PawnIO's documented switch for "no UI, even on error".
+pub fn silent(params: &str) -> String {
+    if params.split_whitespace().any(|p| p == "-silent") {
+        params.to_string()
+    } else {
+        format!("{params} -silent").trim().to_string()
+    }
+}
+
+/// Motherboard support was chosen earlier but is not finished: a restart came
+/// first or a step failed. Running Setup again should then go on with it.
+pub fn mainboard_unfinished(result: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(result.trim_start_matches('\u{feff}'))
+        .is_ok_and(|v| matches!(v["status"].as_str(), Some("restart_required" | "failed")))
+}
+
+/// Text key and technical message for a failed `mainboard-install-result.json`.
+pub fn mainboard_failure(result: &str) -> (&'static str, String) {
+    let result: serde_json::Value =
+        serde_json::from_str(result.trim_start_matches('\u{feff}')).unwrap_or_default();
+    let key = match result["step"].as_str() {
+        Some("download") => "notice.mainboard_download",
+        Some("dotnet") => "notice.mainboard_dotnet",
+        Some("driver") => "notice.mainboard_driver",
+        Some("runtime") => "notice.mainboard_runtime",
+        Some("service") => "notice.mainboard_service",
+        Some("account") => "notice.mainboard_account",
+        _ => "notice.mainboard_failed",
+    };
+    let message = result["message"].as_str().unwrap_or("no result file");
+    (key, message.to_string())
+}
+
 /// Inno-compatible command line (`/VERYSILENT /DIR="…" /TASKS=a,b /LOG="…"`).
 #[derive(Default, Debug, PartialEq)]
 pub struct Cli {
@@ -153,6 +195,8 @@ pub struct Cli {
     pub tasks: Option<Vec<String>>,
     pub log: Option<String>,
     pub with_mainboard: bool,
+    /// Only set up motherboard support of this installation, without a window.
+    pub only_mainboard: bool,
     pub remove_data: bool,
     pub elevated: bool,
 }
@@ -172,6 +216,7 @@ pub fn parse_cli(args: &[String]) -> Cli {
             "/SILENT" | "/VERYSILENT" | "--SILENT" => cli.silent = true,
             "/SUPPRESSMSGBOXES" | "/NORESTART" | "/SP-" => {}
             "/REMOVEDATA" | "--REMOVE-DATA" => cli.remove_data = true,
+            "/MAINBOARD" => cli.only_mainboard = true,
             "--ELEVATED" => cli.elevated = true,
             "--DIR" => {
                 i += 1;
@@ -203,6 +248,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn progress_survives_text_in_another_code_page() {
+        // "geprüft" as code page 850 writes it, between two steps.
+        let output = b"PROGRESS:5:Checking\r\nwerden gepr\x81ft\r\nPROGRESS:15:Verifying\r\n";
+        let steps: Vec<_> = output.split(|b| *b == b'\n').filter_map(progress).collect();
+        assert_eq!(
+            steps,
+            [(5.0, "Checking".into()), (15.0, "Verifying".into())]
+        );
+    }
+
+    #[test]
     fn chooses_the_action_by_version() {
         assert_eq!(action(None, "0.1.0-beta.9"), Action::Install);
         assert_eq!(
@@ -212,6 +268,47 @@ mod tests {
         assert_eq!(action(Some("0.1.0"), "0.1.0"), Action::Repair);
         assert_eq!(action(Some("0.1.0"), "0.1.0-beta.9"), Action::Downgrade);
         assert_eq!(action(Some(""), "0.1.0"), Action::Update);
+    }
+
+    #[test]
+    fn unfinished_motherboard_support_is_continued() {
+        assert!(mainboard_unfinished(
+            r#"{"version":1,"status":"restart_required"}"#
+        ));
+        assert!(mainboard_unfinished("\u{feff}{\"status\":  \"failed\"}"));
+        assert!(!mainboard_unfinished(r#"{"status":"prepared"}"#));
+        assert!(!mainboard_unfinished("broken"));
+    }
+
+    #[test]
+    fn the_app_can_ask_for_motherboard_support_alone() {
+        let cli = parse_cli(&["/MAINBOARD".into()]);
+        assert!(cli.only_mainboard && !cli.with_mainboard && !cli.uninstall);
+        assert!(!parse_cli(&["/WITHMAINBOARD".into()]).only_mainboard);
+    }
+
+    #[test]
+    fn a_failed_step_has_its_own_message() {
+        let (key, message) =
+            mainboard_failure(r#"{"status":"failed","step":"driver","message":"code 5"}"#);
+        assert_eq!(
+            (key, message.as_str()),
+            ("notice.mainboard_driver", "code 5")
+        );
+        let failed = |step: &str| mainboard_failure(&format!(r#"{{"step":"{step}"}}"#)).0;
+        assert_eq!(failed("download"), "notice.mainboard_download");
+        for step in ["dotnet", "runtime", "service", "account"] {
+            assert_eq!(failed(step), format!("notice.mainboard_{step}"));
+        }
+        assert_eq!(failed("check"), "notice.mainboard_failed");
+        assert_eq!(mainboard_failure("").0, "notice.mainboard_failed");
+    }
+
+    #[test]
+    fn the_driver_is_removed_without_a_window() {
+        assert_eq!(silent("-uninstall"), "-uninstall -silent");
+        assert_eq!(silent("-uninstall -silent"), "-uninstall -silent");
+        assert_eq!(silent(""), "-silent");
     }
 
     #[test]

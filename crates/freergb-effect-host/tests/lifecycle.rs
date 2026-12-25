@@ -197,6 +197,28 @@ fn reload_during_render_rejects_bad_candidates_and_rolls_back_later_trap() {
     assert!(fault.lock().unwrap().is_none());
 }
 #[test]
+fn a_child_that_dies_once_is_restarted_and_a_broken_one_is_given_up() {
+    let _serial = PROCESS_TEST.lock().unwrap_or_else(|e| e.into_inner());
+    let f = Fixture::new();
+    f.replace(&module("local.get 0 f64.const 1 f64.gt if unreachable end i32.const 0 i32.const 128 i32.store8 i32.const 0"));
+    let (mut effect, fault) = f.effect();
+    let mut canvas = Canvas::new(1, 1);
+    let drawn = Some(Rgb::new(128, 0, 0));
+    effect.render(Duration::ZERO, &mut canvas);
+    assert_eq!(canvas.get(0, 0), drawn);
+    // The child ends here. The picture stays and a new child takes over.
+    effect.render(Duration::from_secs(2), &mut canvas);
+    assert!(fault.lock().unwrap().is_none());
+    assert_eq!(canvas.get(0, 0), drawn);
+    canvas.fill(Rgb::BLACK);
+    until(|| {
+        effect.render(Duration::ZERO, &mut canvas);
+        canvas.get(0, 0) == drawn
+    });
+    effect.render(Duration::from_secs(2), &mut canvas);
+    assert!(fault.lock().unwrap().is_some());
+}
+#[test]
 fn shared_inputs_reach_the_guest_and_an_edit_cannot_add_permissions() {
     let _serial = PROCESS_TEST.lock().unwrap_or_else(|e| e.into_inner());
     let f = Fixture::new();

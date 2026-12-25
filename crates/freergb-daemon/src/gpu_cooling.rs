@@ -16,6 +16,8 @@
 //!   new acquisition of that fan until recovery is proven;
 //! * release, pause, daemon shutdown (`Drop`) and every write fault restore
 //!   driver auto;
+//! * assignments are saved and resume at the next start, but only with an accepted
+//!   safety notice; only `release_and_forget` removes them;
 //! * duty never goes below the fan's floor (40% or the driver minimum);
 //! * a missing/stale/fail-safe composite output means 100%.
 use crate::composite_feed::CompositeFeed;
@@ -107,6 +109,13 @@ struct Journal {
     fans: Vec<String>,
 }
 
+/// The user's assignments (`gpu-cooling.json`).
+#[derive(Default, Deserialize, Serialize)]
+struct Config {
+    version: u32,
+    assignments: Vec<GpuAssignment>,
+}
+
 pub(crate) fn journal_file(state_dir: &std::path::Path) -> PathBuf {
     state_dir.join("gpu-control-journal.json")
 }
@@ -134,6 +143,8 @@ pub struct GpuCooling {
     backends: Vec<Box<dyn GpuBackend>>,
     fans: Vec<(usize, GpuFan)>,
     active: BTreeMap<String, Active>,
+    /// What the user assigned, including fans that are missing or faulted now.
+    saved: BTreeMap<String, GpuAssignment>,
     faults: BTreeMap<String, String>,
     /// Fans whose return to driver auto is not proven; kept in the journal.
     unresolved: BTreeSet<String>,
@@ -266,6 +277,61 @@ impl GpuCooling {
         }
     }
 
+    fn config_path(&self) -> Option<PathBuf> {
+        self.state_dir
+            .as_deref()
+            .map(|d| d.join("gpu-cooling.json"))
+    }
+
+    /// Reads the saved assignments and, with `allowed` (safety notice accepted),
+    /// takes those fans again. A fan that cannot be taken keeps its assignment
+    /// for the next start and shows the reason as its fault.
+    pub fn resume(&mut self, allowed: bool) {
+        let Some(bytes) = self.config_path().and_then(|p| std::fs::read(p).ok()) else {
+            return;
+        };
+        // An unreadable file means driver auto, the careful default.
+        let config = match serde_json::from_slice::<Config>(&bytes) {
+            Ok(config) if config.version == 1 => config,
+            _ => {
+                tracing::warn!("saved GPU fan assignments unreadable; fans stay in driver auto");
+                return;
+            }
+        };
+        for assignment in config.assignments.into_iter().take(MAX_ASSIGNMENTS) {
+            let id = assignment.fan_id.clone();
+            self.saved.insert(id.clone(), assignment.clone());
+            if !allowed {
+                continue;
+            }
+            if let Err(error) = self.take(assignment) {
+                tracing::warn!(fan = %id, %error, "saved GPU fan assignment not resumed");
+                self.faults.insert(id, format!("not resumed: {error}"));
+            }
+        }
+    }
+
+    fn save(&self) -> Result<(), String> {
+        let Some(path) = self.config_path() else {
+            return Ok(());
+        };
+        let result = if self.saved.is_empty() {
+            match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            }
+        } else {
+            let config = Config {
+                version: 1,
+                assignments: self.saved.values().cloned().collect(),
+            };
+            serde_json::to_vec_pretty(&config)
+                .map_err(std::io::Error::other)
+                .and_then(|bytes| durable_write(&path, &bytes))
+        };
+        result.map_err(|error| format!("GPU fan assignments not saved: {error}"))
+    }
+
     fn start_temperatures(&mut self) {
         for (index, backend) in self.backends.iter().enumerate() {
             let gpus: BTreeMap<String, String> = self
@@ -318,7 +384,14 @@ impl GpuCooling {
             .map_or(100.0, |(_, f)| f.min_percent.max(FAN_FLOOR))
     }
 
+    /// Takes a fan and remembers the assignment for the next start.
     pub fn assign(&mut self, assignment: GpuAssignment) -> Result<(), String> {
+        self.take(assignment.clone())?;
+        self.saved.insert(assignment.fan_id.clone(), assignment);
+        self.save()
+    }
+
+    fn take(&mut self, assignment: GpuAssignment) -> Result<(), String> {
         let (backend, fan) = self
             .fans
             .iter()
@@ -394,7 +467,15 @@ impl GpuCooling {
         Ok(())
     }
 
-    /// Returns one fan (or all with `None`) to driver auto.
+    /// The user gives one fan (or all with `None`) back for good.
+    pub fn release_and_forget(&mut self, fan_id: Option<&str>) -> Result<usize, String> {
+        self.saved.retain(|id, _| fan_id.is_some_and(|f| f != id));
+        let saved = self.save();
+        let released = self.release(fan_id)?;
+        saved.map(|()| released)
+    }
+
+    /// Returns one fan (or all with `None`) to driver auto until the next start.
     pub fn release(&mut self, fan_id: Option<&str>) -> Result<usize, String> {
         let ids: Vec<String> = match fan_id {
             Some(id) => self.active.keys().filter(|k| *k == id).cloned().collect(),
@@ -550,6 +631,7 @@ impl GpuCooling {
                     "fan": f,
                     "floor_percent": self.floor(&f.id),
                     "assignment": active.map(|a| &a.assignment),
+                    "saved": self.saved.get(&f.id),
                     "temperature_c": self.temps.fresh(gpu_of(&f.id)).interlock_c(),
                     "applied_percent": active.and_then(|a| a.applied),
                     "unguarded": active.is_some_and(|a| a.unguarded),
@@ -1018,6 +1100,55 @@ mod tests {
         );
         assert!(!state.join("gpu-control-journal.json").exists());
         drop(gpu);
+    }
+
+    #[test]
+    fn assignments_survive_a_restart_until_the_user_releases_them() {
+        let id = "sim:gpu0/fan0";
+        let sim = SimulatedGpu::with_fans(&[id]);
+        let state = dir("resume");
+        let mut gpu = controller(&sim, &state);
+        gpu.assign(manual(65.0)).unwrap();
+        gpu.release(None).unwrap(); // As the daemon does at shutdown.
+        drop(gpu);
+        assert!(!sim.fan(id).manual);
+
+        // Consent withdrawn or renewed notice: kept, but nothing is taken.
+        let mut gpu = controller(&sim, &state);
+        gpu.resume(false);
+        assert!(!sim.fan(id).manual);
+        assert_eq!(gpu.view()["fans"][0]["saved"]["percent"], 65.0);
+        drop(gpu);
+
+        let mut gpu = controller(&sim, &state);
+        gpu.resume(true);
+        assert!(sim.fan(id).manual);
+        assert_eq!(duty_after_tick(&mut gpu, &sim, Instant::now()), 65.0);
+        // A write fault ends control, but not the user's choice.
+        sim.0.lock().unwrap().get_mut(id).unwrap().fail_writes = true;
+        gpu.tick(&CompositeFeed::default(), Instant::now());
+        assert!(!sim.fan(id).manual);
+        drop(gpu);
+
+        // The card is gone for one start; another change must not lose it.
+        let other = SimulatedGpu::with_fans(&["sim:gpu1/fan0"]);
+        let mut gpu = controller(&other, &state);
+        gpu.resume(true);
+        let mut assignment = manual(50.0);
+        assignment.fan_id = "sim:gpu1/fan0".into();
+        gpu.assign(assignment).unwrap();
+        drop(gpu);
+
+        sim.0.lock().unwrap().get_mut(id).unwrap().fail_writes = false;
+        let mut gpu = controller(&sim, &state);
+        gpu.resume(true);
+        assert!(sim.fan(id).manual);
+        assert_eq!(gpu.release_and_forget(None).unwrap(), 1);
+        drop(gpu);
+        let mut gpu = controller(&sim, &state);
+        gpu.resume(true);
+        assert!(!sim.fan(id).manual);
+        assert!(!state.join("gpu-cooling.json").exists());
     }
 
     #[test]

@@ -1,0 +1,39 @@
+// The whole report, to read before anything is sent.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Muted, Button, ButtonVariant, Scroll } from "@freergb/kit.slint";
+import { Modal } from "cooling_kit.slint";
+
+export global BugReport {
+    in property <bool> open;
+    in property <string> text;
+    in property <string> url;
+    callback create();
+    callback save();
+    callback close();
+}
+
+export component BugReportDialog inherits Modal {
+    title: Tr.t("settings.report.title");
+    dialog-width: 720px;
+    dismissed => { BugReport.close(); }
+    Muted { text: Tr.t("settings.report.note"); wrap: word-wrap; }
+    Rectangle {
+        height: 360px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.background;
+        clip: true;
+        Scroll {
+            Muted { text: BugReport.text; wrap: word-wrap; font-size: Theme.text-sm; accessible-role: text; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Button { variant: ghost; icon: Icons.save; label: Tr.t("settings.report.save"); clicked => { BugReport.save(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { variant: ghost; text: Tr.t("cooling.liveSession.cancel"); clicked => { BugReport.close(); } }
+        Button { variant: primary; icon: Icons.external-link; text: Tr.t("settings.report.open"); clicked => { Platform.open-url(BugReport.url); BugReport.close(); } }
+    }
+}

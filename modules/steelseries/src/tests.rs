@@ -691,15 +691,23 @@ fn aerox3_save_is_byte_exact() {
     assert_eq!(&p[0..3], &[0x00, 0x11, 0x00]);
 }
 #[test]
-fn unported_steelseries_devices_stay_unsupported() {
-    // DetectSteelSeriesAerox3 / Sensei / Arctis / QCK / Apex handlers are not
-    // ported yet and must never report supported.
-    // Apex rows are inventoried but not ported and must never report
-    // supported. Every other handler is ported, so the ledger is complete.
-    assert!(crate::devices_table::DETECTORS
+fn apex_devices_without_a_licensed_source_stay_unsupported() {
+    // The OpenRGB driver for these keyboards is based on unlicensed code, so
+    // the module must refuse them and send nothing (see PROVENANCE.md).
+    let rows: Vec<_> = crate::devices_table::DETECTORS
         .iter()
-        .find(|d| d.handler == "DetectSteelSeriesApex")
-        .is_some());
+        .filter(|d| d.handler == "DetectSteelSeriesApex")
+        .collect();
+    assert_eq!(rows.len(), 14);
+    for d in rows {
+        let i = iface(d.pid);
+        assert!(!crate::table::identify(&i).supported, "{}", d.name);
+        let mut h = Fake::new();
+        assert!(crate::SteelSeries::default()
+            .initialize(&i, &mut h)
+            .is_err());
+        assert!(h.writes.is_empty() && h.features.is_empty());
+    }
 }
 #[test]
 fn all_rival_layouts_are_valid() {

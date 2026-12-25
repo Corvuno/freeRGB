@@ -1,8 +1,10 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
-import { Txt, Muted, Button, Select, Input, Section, SwitchRow, Separator, Scroll, Toggle, Banner, Tone } from "@freergb/kit.slint";
+import { Icon, Txt, Muted, Button, Select, Input, Section, SwitchRow, Separator, Scroll, Toggle, Banner, Tone, Badge, FocusRing } from "@freergb/kit.slint";
+import { Modal } from "cooling_kit.slint";
 
-export struct AppRuleRow { program: string, profile: int, profile-missing: string, cooling: int, cooling-missing: string, problem: string }
+export struct ProgramRow { name: string, executable: string, running: bool }
+export struct AppRuleRow { program: string, profile: int, profile-missing: string, cooling: int, cooling-missing: string, problem: string, unfinished: bool }
 export struct ShortcutRow { alt: bool, shift: bool, key: int, target: int, target-missing: string, problem: string }
 
 export global Automation {
@@ -14,12 +16,13 @@ export global Automation {
     in property <bool> rules-dirty;
     in property <bool> rules-valid;
     in property <string> rules-error;
-    in property <string> foreground;
     in property <[AppRuleRow]> rules;
     // The first entry of both lists means "leave as it is".
     in property <[string]> profiles;
     in property <[string]> cooling;
 
+    in property <bool> shortcuts-supported;
+    in property <string> shortcuts-reason;
     in-out property <bool> shortcuts-enabled;
     in property <bool> shortcuts-dirty;
     in property <bool> shortcuts-valid;
@@ -28,9 +31,18 @@ export global Automation {
     in property <[string]> targets;
 
     callback enable-rules(bool);
-    callback add-rule();
+    // The dialog that picks a program, for a new rule or an existing one.
+    in-out property <bool> choosing;
+    in property <bool> loading;
+    in property <[ProgramRow]> programs;
+    // The search text as a program that is not in the list.
+    in property <string> typed;
+    // Why the search text cannot be used.
+    in property <string> typed-problem;
+    callback choose-program(int);
+    callback search(string);
+    callback pick-program(string);
     callback remove-rule(int);
-    callback set-program(int, string);
     callback set-profile(int, int);
     callback set-cooling(int, int);
     callback save-rules();
@@ -48,6 +60,108 @@ export global Automation {
 
 component Column inherits Muted { font-size: Theme.text-xs; }
 
+// Looks like a Select, but opens the dialog with the programs.
+component ProgramField inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 36px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.input;
+    background: touch.has-hover ? Theme.accent : Theme.background;
+    accessible-role: button;
+    accessible-label: Tr.t("macros.shortcutsPanel.program") + ": " + text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 9px;
+        spacing: 8px;
+        Txt { text: root.text; horizontal-stretch: 1; overflow: elide; }
+        VerticalLayout { alignment: center; Icon { source: Icons.chevron-down; color: Theme.muted-foreground; } }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+}
+
+component ProgramEntry inherits Rectangle {
+    in property <string> name;
+    in property <bool> running;
+    // Not in the list, only what the user typed.
+    in property <bool> typed;
+    callback clicked();
+    height: 36px;
+    border-radius: Theme.radius-sm;
+    background: touch.has-hover ? Theme.accent : transparent;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        if root.typed: VerticalLayout { alignment: center; Icon { source: Icons.plus; color: Theme.muted-foreground; } }
+        Txt { text: root.name; horizontal-stretch: 1; overflow: elide; }
+        if root.running: VerticalLayout { alignment: center; Badge { text: Tr.t("cooling.pluginModel.running"); } }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; radius: Theme.radius-sm; }
+}
+
+export component ProgramDialog inherits Modal {
+    dialog-width: 440px;
+    take-focus: false;
+    title: Tr.t("macros.shortcutsPanel.program");
+    dismissed => { Automation.choosing = false; }
+    init => { field.focus(); }
+    field := Input {
+        placeholder: Tr.t("nav.search");
+        edited(v) => { Automation.search(v); }
+        cancelled => { Automation.choosing = false; }
+        // Enter takes the first hit.
+        accepted => {
+            if (Automation.programs.length > 0) { Automation.pick-program(Automation.programs[0].executable); }
+            else if (Automation.typed != "") { Automation.pick-program(Automation.typed); }
+        }
+    }
+    // As high as a long list from the start, so that nothing jumps while typing.
+    Rectangle {
+        height: max(120px, min(360px, root.height - 180px));
+        list := Flickable {
+            mouse-drag-pan-enabled: false;
+            content-height: entries.preferred-height;
+            entries := VerticalLayout {
+                alignment: start;
+                for program in Automation.programs: ProgramEntry {
+                    name: program.name;
+                    running: program.running;
+                    clicked => { Automation.pick-program(program.executable); }
+                }
+                if Automation.typed != "": ProgramEntry {
+                    name: Automation.typed;
+                    typed: true;
+                    clicked => { Automation.pick-program(Automation.typed); }
+                }
+                if Automation.typed-problem != "": Muted { text: Automation.typed-problem; height: 36px; wrap: word-wrap; }
+                if Automation.loading: Muted { text: Tr.t("common.loading"); height: 36px; }
+            }
+        }
+    }
+}
+
 component SaveBar inherits HorizontalLayout {
     in property <bool> valid;
     callback save;
@@ -64,15 +178,12 @@ export component AppRules inherits Scroll {
         // Without a rule there is nothing to switch on.
         if Automation.rules-enabled || Automation.rules.length > 0: SwitchRow {
             title: Tr.t("automation.apps.enable");
-            hint: Tr.t("automation.apps.text");
-            description: Automation.foreground;
             enabled: Automation.rules-enabled || (Automation.supported && !Automation.rules-dirty && Automation.rules.length > 0);
             checked <=> Automation.rules-enabled;
             toggled(v) => { Automation.enable-rules(v); }
         }
         if Automation.rules-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.rules-error; }
         if Automation.rules.length > 0: Separator { }
-        if Automation.rules.length == 0: Muted { text: Tr.t("automation.apps.text"); wrap: word-wrap; }
         if Automation.rules.length > 0: HorizontalLayout {
             spacing: 8px;
             Column { text: Tr.t("macros.shortcutsPanel.program"); width: 210px; }
@@ -84,13 +195,11 @@ export component AppRules inherits Scroll {
             spacing: 6px;
             HorizontalLayout {
                 spacing: 8px;
-                Input {
+                ProgramField {
                     width: 210px;
                     horizontal-stretch: 0;
-                    label: Tr.t("macros.shortcutsPanel.program");
-                    placeholder: Tr.t("automation.apps.placeholder");
                     text: rule.program;
-                    edited(v) => { Automation.set-program(i, v); }
+                    clicked => { Automation.choose-program(i); }
                 }
                 Select {
                     preferred-width: 0px;
@@ -110,11 +219,11 @@ export component AppRules inherits Scroll {
                 }
                 Button { width: 36px; variant: ghost; icon: Icons.trash-2; label: Tr.named("automation.apps.remove", rule.program); clicked => { Automation.remove-rule(i); } }
             }
-            if rule.problem != "": Txt { text: rule.problem; color: Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
+            if rule.problem != "": Txt { text: rule.problem; color: rule.unfinished ? Theme.muted-foreground : Theme.danger; font-size: Theme.text-xs; wrap: word-wrap; }
         }
         HorizontalLayout {
             alignment: start;
-            Button { icon: Icons.plus; text: Tr.t("automation.apps.add"); enabled: Automation.rules.length < 64; clicked => { Automation.add-rule(); } }
+            Button { icon: Icons.plus; text: Tr.t("automation.apps.add"); enabled: Automation.rules.length < 64; clicked => { Automation.choose-program(-1); } }
         }
         if Automation.rules-dirty: SaveBar {
             valid: Automation.rules-valid;
@@ -126,17 +235,15 @@ export component AppRules inherits Scroll {
 
 export component Shortcuts inherits Scroll {
     Section {
-        if !Automation.supported && Automation.reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.reason; }
+        if !Automation.shortcuts-supported && Automation.shortcuts-reason != "": Banner { tone: warning; icon: Icons.info; text: Automation.shortcuts-reason; }
         if Automation.shortcuts-enabled || Automation.shortcuts.length > 0: SwitchRow {
             title: Tr.t("automation.shortcuts.enable");
-            hint: Tr.t("automation.shortcuts.text");
-            enabled: Automation.shortcuts-enabled || (Automation.supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
+            enabled: Automation.shortcuts-enabled || (Automation.shortcuts-supported && !Automation.shortcuts-dirty && Automation.shortcuts.length > 0);
             checked <=> Automation.shortcuts-enabled;
             toggled(v) => { Automation.enable-shortcuts(v); }
         }
         if Automation.shortcuts-error != "": Banner { tone: danger; icon: Icons.triangle-alert; text: Automation.shortcuts-error; }
         if Automation.shortcuts.length > 0: Separator { }
-        if Automation.shortcuts.length == 0: Muted { text: Tr.t("automation.shortcuts.text"); wrap: word-wrap; }
         for row[i] in Automation.shortcuts: VerticalLayout {
             spacing: 6px;
             HorizontalLayout {

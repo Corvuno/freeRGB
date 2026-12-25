@@ -71,7 +71,7 @@ component ErrorBox inherits Rectangle {
 
 component Tile inherits Card {
     in property <EffectCard> data;
-    height: 162px;
+    height: 121px;
     border-color: data.active ? Theme.foreground : Theme.border;
     accessible-role: groupbox;
     accessible-label: data.name;
@@ -94,7 +94,7 @@ component Tile inherits Card {
                 Muted { text: root.data.category; font-size: Theme.text-xs; overflow: elide; }
             }
             if root.data.active: VerticalLayout { alignment: center; Badge { text: Tr.t("market.active"); tone: success; } }
-            VerticalLayout { alignment: center; Info { text: root.data.author + "\n" + root.data.version; } }
+            VerticalLayout { alignment: center; Info { text: root.data.description + "\n\n" + root.data.author + "\n" + root.data.version; } }
             if root.data.installed: VerticalLayout {
                 alignment: center;
                 Switch {
@@ -107,7 +107,6 @@ component Tile inherits Card {
                 }
             }
         }
-        Muted { text: root.data.description; wrap: word-wrap; overflow: elide; height: 34px; vertical-alignment: top; }
         // What the effect may read, an update or the progress of an installation.
         Rectangle {
             height: 16px;
@@ -157,11 +156,11 @@ component Tile inherits Card {
 component Grid inherits Rectangle {
     property <int> columns: max(1, Math.floor((self.width + 16px) / 296px));
     property <length> cell: (self.width - (columns - 1) * 16px) / columns;
-    height: Math.ceil(Marketplace.cards.length / columns) * 178px - 16px;
+    height: Math.ceil(Marketplace.cards.length / columns) * 137px - 16px;
     vertical-stretch: 0;
     for card[i] in Marketplace.cards: Tile {
         x: mod(i, root.columns) * (root.cell + 16px);
-        y: Math.floor(i / root.columns) * 178px;
+        y: Math.floor(i / root.columns) * 137px;
         width: root.cell;
         data: card;
     }
@@ -201,11 +200,15 @@ export component MarketplacePage inherits VerticalLayout {
         if Marketplace.connected && !Marketplace.loading && !Marketplace.available: EmptyState { icon: Icons.triangle-alert; title: Tr.t("market.unavailable"); }
         if Marketplace.available && Marketplace.error != "": ErrorBox { text: Marketplace.error; hint: Tr.t("market.err.package"); }
         if Marketplace.available && Marketplace.runtime-error != "": ErrorBox { text: Marketplace.runtime-error; hint: Tr.t("market.err.runtime"); }
-        if Marketplace.available && Marketplace.cards.length == 0: EmptyState { icon: Icons.search; title: Tr.t("market.noMatch"); }
+        if Marketplace.available && Marketplace.cards.length == 0: EmptyState {
+            property <bool> searched: Marketplace.query != "" || Marketplace.filter == 0;
+            icon: searched ? Icons.search : Marketplace.filter == 1 ? Icons.store : Icons.circle-check;
+            title: Tr.t(searched ? "market.noMatch" : Marketplace.filter == 1 ? "market.noneInstalled" : "market.noUpdates");
+        }
         if Marketplace.available && Marketplace.cards.length > 0: Grid { }
         if Marketplace.available: Section {
             title: Tr.t("market.privacy.title");
-            description: Tr.t("market.privacy.body");
+            hint: Tr.t("market.privacy.body");
             SwitchRow {
                 title: Tr.t("market.privacy.online");
                 checked <=> Marketplace.online;

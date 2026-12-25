@@ -17,7 +17,10 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+serde = { workspace = true }
 x11rb = "0.13"
+# Already in the tree through xcap; talks to KWin on Wayland.
+zbus = "5"
 
 [lints.rust]
 # deny, not forbid: RegisterHotKey and its message queue need documented Win32 FFI.

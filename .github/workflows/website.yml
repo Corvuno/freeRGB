@@ -6,10 +6,8 @@ on:
       - 'apps/admin/**'
       - 'website/**'
       - 'assets/**'
-      - 'docs/WEBSITE_CONTENT.md'
       - 'scripts/build-website.mjs'
       - '.github/workflows/website.yml'
-      - '.github/workflows/pages.yml'
   pull_request:
     paths: *website-paths
   workflow_dispatch:
@@ -37,6 +35,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_PATH: ${{ vars.WEBSITE_BASE_PATH || format('/{0}/', github.event.repository.name) }}
+      # The dnf index, built and signed by "Linux package sources".
+      - name: Add the package index for dnf
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view linux-repo --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir -p website/dist/rpm/repodata
+            gh release download linux-repo --repo "$GITHUB_REPOSITORY" --dir website/dist/rpm/repodata \
+              -p 'repomd.xml*' -p 'primary*' -p 'filelists*' -p 'other*'
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website/dist

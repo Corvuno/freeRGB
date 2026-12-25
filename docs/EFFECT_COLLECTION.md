@@ -114,14 +114,6 @@ WASM-Pakete installieren. Für die vollständige Kette die native Tauri-App verw
 ```powershell
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
-cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
-cd apps/desktop
-npm test
-npm run build
-cd ../..
-cargo build -p freergb-daemon --bin freergbd --locked
-./scripts/test-effect-collection.ps1
 ```
 
 Die Sammlungstests laden die echten WASM-Dateien, installieren alle Pakete über den lokalen

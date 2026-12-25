@@ -9,7 +9,10 @@ const out = [
     '    Detector { name: "ASUS ROG Strix XG279Q", vid: 0x0b05, pid: 0x1919, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
     '    Detector { name: "ASUS ROG Strix XG32VC", vid: 0x0b05, pid: 0x1968, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
     '    Detector { name: "ASUS ROG PG32UQ", vid: 0x0b05, pid: 0x19b9, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
+    '    Detector { name: "ASUS ROG Strix XG27AQ", vid: 0x0b05, pid: 0x198c, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
+    '    Detector { name: "ASUS ROG Strix XG27AQM", vid: 0x0b05, pid: 0x19bb, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
+    '    Detector { name: "ASUS ROG Strix XG27W", vid: 0x0b05, pid: 0x1933, interface: 0, usage_page: 0xffa0, usage: 0x0001 },',
     '];',
 ];
 fs.writeFileSync('modules/asus-aura-monitor/src/devices_table.rs', out.join('\n'));
-console.log('generated 3 ASUS Aura monitor detectors');
+console.log('generated 6 ASUS Aura monitor detectors');

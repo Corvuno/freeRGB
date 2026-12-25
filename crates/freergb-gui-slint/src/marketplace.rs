@@ -3,6 +3,7 @@
 //! from the polled `marketplace.status`.
 
 use crate::ctx::Ctx;
+use crate::effect_texts;
 use crate::i18n::{t, tf};
 use crate::lighting::{hex_color, installed_spec};
 use crate::ui::{EffectCard, Marketplace};
@@ -74,10 +75,14 @@ fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
             let id = package["id"].as_str()?;
             let local = installed.iter().find(|i| i["id"] == id);
             let publisher = &package["publisher"];
+            let (name, description) = effect_texts::of(package);
+            let category = effect_texts::category(package);
             let haystack = [
+                name,
+                description,
+                &category,
+                // Also what the publisher wrote, for a name seen elsewhere.
                 text(package, "name"),
-                text(package, "description"),
-                text(package, "category"),
                 text(publisher, "name"),
             ]
             .join(" ")
@@ -100,8 +105,8 @@ fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
             let committing = job["stage"] == "committing";
             Some(EffectCard {
                 id: id.into(),
-                name: package["name"].as_str().unwrap_or(id).into(),
-                description: text(package, "description").into(),
+                name: name.into(),
+                description: description.into(),
                 author: format!(
                     "{} {} · @{}",
                     t("market.by"),
@@ -109,7 +114,7 @@ fn cards(status: &Value, query: &str, filter: Filter) -> Vec<EffectCard> {
                     text(publisher, "id")
                 )
                 .into(),
-                category: text(package, "category").into(),
+                category: category.into(),
                 version: text(package, "version").into(),
                 preview_a: hex_color(package["preview"][0].as_str()),
                 preview_b: hex_color(package["preview"][1].as_str()),

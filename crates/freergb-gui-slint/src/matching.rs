@@ -3,7 +3,7 @@
 //! one correction for every colour.
 
 use crate::ctx::{on_ui, Ctx};
-use crate::file_dialog;
+use crate::dialog::{self, Request};
 use crate::i18n::t;
 use crate::layout_file;
 use crate::ui::Matching;
@@ -36,7 +36,6 @@ const CHECKS: [Rgb; 8] = [
     Rgb::new(68, 0, 185),
     Rgb::new(180, 40, 160),
 ];
-const KIND: &str = "freeRGB";
 
 /// What the user set in one step.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -296,12 +295,12 @@ fn export() {
     let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
     let title = t("mainboardRgb.mainboardRgb.export");
     std::thread::spawn(move || {
-        let saved = match file_dialog::save(&title, KIND, &format!("{name}.json")) {
+        let saved = match dialog::choose(&Request::json(&title, Some(&format!("{name}.json")))) {
             Ok(Some(path)) => {
                 std::fs::write(path, format!("{content:#}")).map_err(|e| e.to_string())
             }
             Ok(None) => return,
-            Err(_) => Err(t("cooling.fancontrol.noDialog")),
+            Err(()) => Err(t("cooling.fancontrol.noDialog")),
         };
         on_ui(move |ctx| match saved {
             Ok(()) => ctx.toast(&t("color.match.exported")),
@@ -313,10 +312,10 @@ fn export() {
 fn import() {
     let title = t("mainboardRgb.mainboardRgb.import");
     std::thread::spawn(move || {
-        let read = match file_dialog::open(&title, KIND, None) {
+        let read = match dialog::choose(&Request::json(&title, None)) {
             Ok(Some(path)) => curves(&path),
             Ok(None) => return,
-            Err(_) => Err(t("cooling.fancontrol.noDialog")),
+            Err(()) => Err(t("cooling.fancontrol.noDialog")),
         };
         on_ui(move |ctx| match read {
             Ok(curves) => {
