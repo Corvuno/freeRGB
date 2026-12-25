@@ -11,20 +11,15 @@ pub const EDGE_BYTES: usize = 3 * 46;
 /// `MOUNTAIN_KEYBOARD_BRIGHTNESS_MAX`; freeRGB scales brightness in the colours.
 pub const BRIGHTNESS: u8 = 100;
 
-/// Keys that exist on ISO boards only. OpenRGB has no name for these two slots;
-/// they follow from the column order of the wire indices: 13 lies between Left
-/// Shift and Z, 111 between the quote key and Enter.
-pub const ISO_KEYS: &[Entry] = &[("Key: \\ (ISO)", 13, 2, 5), ("Key: # (ISO)", 111, 15, 4)];
-
 pub type Report = [u8; REPORT_LEN];
 
 pub fn led_count() -> usize {
-    KEYS.len() + ISO_KEYS.len() + EDGES.len()
+    KEYS.len() + EDGES.len()
 }
 
-/// All LEDs in frame order: keys, ISO-only keys, edge lights.
+/// All LEDs in frame order: keys, then edge lights.
 pub fn leds() -> impl Iterator<Item = &'static Entry> {
-    KEYS.iter().chain(ISO_KEYS).chain(EDGES)
+    KEYS.iter().chain(EDGES)
 }
 
 /// `SelectMode(CUSTOM)`: per-key colours instead of an onboard effect.
@@ -77,8 +72,8 @@ pub fn edges(packet: usize, data: &[u8]) -> Report {
     r
 }
 
-fn place(entries: impl Iterator<Item = &'static Entry>, colors: &[Rgb], out: &mut [u8]) {
-    for (entry, c) in entries.zip(colors) {
+fn place(entries: &[Entry], colors: &[Rgb], out: &mut [u8]) {
+    for (entry, c) in entries.iter().zip(colors) {
         out[3 * entry.1..3 * entry.1 + 3].copy_from_slice(&[c.r, c.g, c.b]);
     }
 }
@@ -86,8 +81,8 @@ fn place(entries: impl Iterator<Item = &'static Entry>, colors: &[Rgb], out: &mu
 /// Colours in wire order for the key and the edge packets.
 pub fn buffers(colors: &[Rgb]) -> ([u8; KEY_BYTES], [u8; EDGE_BYTES]) {
     let (mut key_data, mut edge_data) = ([0; KEY_BYTES], [0; EDGE_BYTES]);
-    let split = KEYS.len() + ISO_KEYS.len();
-    place(KEYS.iter().chain(ISO_KEYS), &colors[..split], &mut key_data);
-    place(EDGES.iter(), &colors[split..], &mut edge_data);
+    let (keys, edges) = colors.split_at(KEYS.len());
+    place(KEYS, keys, &mut key_data);
+    place(EDGES, edges, &mut edge_data);
     (key_data, edge_data)
 }
