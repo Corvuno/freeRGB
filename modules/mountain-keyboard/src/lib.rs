@@ -275,7 +275,6 @@ impl Module for MountainKeyboard {
                 pos: (x, y),
             })
             .collect();
-        let main = layout_table::KEYS.len() + report::ISO_KEYS.len();
         Ok(Capabilities {
             name: id.model.unwrap_or_else(|| "Mountain Everest".into()),
             kind: DeviceKind::Keyboard,
@@ -289,7 +288,7 @@ impl Module for MountainKeyboard {
             zones: vec![
                 Zone {
                     name: "Keys".into(),
-                    leds: main,
+                    leds: layout_table::KEYS.len(),
                 },
                 Zone {
                     name: "Edge lights".into(),

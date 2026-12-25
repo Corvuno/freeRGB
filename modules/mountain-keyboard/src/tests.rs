@@ -113,12 +113,12 @@ fn layout_is_valid_and_every_led_has_its_own_slot_and_place() {
         .unwrap();
     caps.layout.validate().unwrap();
     assert_eq!(caps.layout.leds.len(), report::led_count());
-    assert_eq!(caps.layout.leds.len(), 104 + 2 + 46);
-    assert_eq!(caps.zones.iter().map(|z| z.leds).sum::<usize>(), 152);
+    assert_eq!(caps.layout.leds.len(), 104 + 46);
+    assert_eq!(caps.zones.iter().map(|z| z.leds).sum::<usize>(), 150);
     let places: HashSet<_> = report::leds().map(|e| (e.2, e.3)).collect();
-    assert_eq!(places.len(), 152);
-    let slots: HashSet<_> = KEYS.iter().chain(report::ISO_KEYS).map(|e| e.1).collect();
-    assert_eq!(slots.len(), 106);
+    assert_eq!(places.len(), 150);
+    let slots: HashSet<_> = KEYS.iter().map(|e| e.1).collect();
+    assert_eq!(slots.len(), 104);
     assert!(slots.iter().all(|s| 3 * s + 3 <= report::KEY_BYTES));
     let edge: HashSet<_> = EDGES.iter().map(|e| e.1).collect();
     assert_eq!(edge, (0..46).collect());
