@@ -1,17 +1,68 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+use crate::devices_table::DETECTORS;
+use crate::layout_table::{EDGES, KEYS};
+use crate::{report, table, MountainKeyboard};
+use freergb_core::Rgb;
 use freergb_module_api::sdk::{Hid, Module};
-use freergb_module_api::{InterfaceInfo, ModuleError};
+use freergb_module_api::{ErrorCode, InterfaceInfo, ModuleError};
+use std::collections::{HashSet, VecDeque};
 
-#[test]
-fn inventory_is_complete() {
-    assert_eq!(crate::devices_table::DETECTORS.len(), 3);
-    assert!(crate::devices_table::DETECTORS
-        .iter()
-        .all(|d| d.vid == 0x3282));
+/// Records writes and waiting time; optionally fails the nth write.
+#[derive(Default)]
+struct Fake {
+    writes: Vec<Vec<u8>>,
+    delay: u64,
+    fail_at: Option<usize>,
+    /// Answers colour packets with their own first bytes.
+    answers: bool,
+    /// Lighting mode in the answer to the state question; `None` stays silent.
+    mode: Option<u8>,
+    questions: usize,
+    inbox: VecDeque<Vec<u8>>,
+}
+
+impl Hid for Fake {
+    fn delay_ms(&mut self, ms: u64) -> Result<(), ModuleError> {
+        assert!((1..=freergb_module_api::MAX_DELAY_MS).contains(&ms));
+        self.delay += ms;
+        Ok(())
+    }
+    fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+        if self.fail_at == Some(self.writes.len()) {
+            self.fail_at = None;
+            return Err(ModuleError::new(ErrorCode::Timeout, "simulated"));
+        }
+        if r[1] == 0x11 {
+            assert!(r[2..].iter().all(|b| *b == 0), "only the state question");
+            self.questions += 1;
+            if let Some(mode) = self.mode {
+                let mut a = vec![0; 64];
+                a[..12].copy_from_slice(&[0x11, 0, 0, 0, 0x57, 0, 0, 0, 6, 0, 1, mode]);
+                // A key press may come first.
+                self.inbox.push_back(vec![1; 64]);
+                self.inbox.push_back(a);
+            }
+            return Ok(r.len());
+        }
+        self.writes.push(r.to_vec());
+        if self.answers {
+            self.inbox.push_back(r[1..].to_vec());
+        }
+        Ok(r.len())
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        Ok(self.inbox.pop_front().unwrap_or_default())
+    }
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        panic!("the module sends no feature reports")
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        panic!("the module reads no feature reports")
+    }
 }
 
 fn info_for(row: usize) -> InterfaceInfo {
-    let d = &crate::devices_table::DETECTORS[row];
+    let d = &DETECTORS[row];
     InterfaceInfo {
         vid: d.vid,
         pid: d.pid,
@@ -22,45 +73,271 @@ fn info_for(row: usize) -> InterfaceInfo {
     }
 }
 
+fn ready() -> (MountainKeyboard, Fake) {
+    let (mut m, mut h) = (MountainKeyboard::default(), Fake::default());
+    m.initialize(&info_for(0), &mut h).unwrap();
+    h.writes.clear();
+    h.delay = 0;
+    (m, h)
+}
+
+const RED: Rgb = Rgb { r: 255, g: 0, b: 0 };
+
 #[test]
-fn no_device_is_claimed_as_supported() {
-    for row in 0..crate::devices_table::DETECTORS.len() {
-        let id = crate::table::identify(&info_for(row));
-        assert!(!id.supported, "row {} must not claim support", row);
-        assert!(id.reason.as_deref().unwrap().contains("not ported"));
+fn only_the_everest_control_interface_is_supported() {
+    assert_eq!(DETECTORS.len(), 3);
+    assert!(table::identify(&info_for(0)).supported);
+    for row in [1, 2] {
+        let id = table::identify(&info_for(row));
+        assert!(!id.supported && id.reason.unwrap().contains("not ported"));
+    }
+    for change in [
+        |i: &mut InterfaceInfo| i.interface = 0,
+        |i: &mut InterfaceInfo| i.usage_page = 0x0C,
+        |i: &mut InterfaceInfo| i.usage = 2,
+        |i: &mut InterfaceInfo| i.pid = 2,
+    ] {
+        let mut i = info_for(0);
+        change(&mut i);
+        assert!(!table::identify(&i).supported);
+        let mut h = Fake::default();
+        assert!(MountainKeyboard::default().initialize(&i, &mut h).is_err());
+        assert!(h.writes.is_empty(), "no I/O on unsupported interfaces");
     }
 }
 
 #[test]
-fn wrong_interface_or_usage_page_is_not_supported() {
-    let mut i = info_for(0);
-    i.interface = 0;
-    assert!(!crate::table::identify(&i).supported);
-    let mut i2 = info_for(0);
-    i2.usage_page = 0x0012;
-    assert!(!crate::table::identify(&i2).supported);
+fn layout_is_valid_and_every_led_has_its_own_slot_and_place() {
+    let caps = MountainKeyboard::default()
+        .initialize(&info_for(0), &mut Fake::default())
+        .unwrap();
+    caps.layout.validate().unwrap();
+    assert_eq!(caps.layout.leds.len(), report::led_count());
+    assert_eq!(caps.layout.leds.len(), 104 + 46);
+    assert_eq!(caps.zones.iter().map(|z| z.leds).sum::<usize>(), 150);
+    let places: HashSet<_> = report::leds().map(|e| (e.2, e.3)).collect();
+    assert_eq!(places.len(), 150);
+    let slots: HashSet<_> = KEYS.iter().map(|e| e.1).collect();
+    assert_eq!(slots.len(), 104);
+    assert!(slots.iter().all(|s| 3 * s + 3 <= report::KEY_BYTES));
+    let edge: HashSet<_> = EDGES.iter().map(|e| e.1).collect();
+    assert_eq!(edge, (0..46).collect());
 }
 
 #[test]
-fn unsupported_initialize_fails_without_io() {
-    struct Fake;
-    impl Hid for Fake {
-        fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
+fn initialize_selects_custom_mode_and_waits() {
+    let (mut m, mut h) = (MountainKeyboard::default(), Fake::default());
+    m.initialize(&info_for(0), &mut h).unwrap();
+    assert_eq!(h.writes.len(), 1);
+    assert_eq!(h.writes[0].len(), 65);
+    assert_eq!(h.writes[0][..8], [0, 0x14, 0, 0, 0, 1, 6, 0]);
+    assert!(h.writes[0][8..].iter().all(|b| *b == 0));
+    assert_eq!(h.delay, 200);
+}
+
+#[test]
+fn first_frame_is_a_complete_custom_sequence() {
+    let (mut m, mut h) = ready();
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    let heads: Vec<_> = h.writes.iter().map(|w| w[..7].to_vec()).collect();
+    let mut want = vec![vec![0, 0x14, 0x2C, 0x0A, 0, 0xFF, 100]];
+    want.extend((0..7).map(|n| vec![0, 0x14, 0x2C, 0, 1, n, 100]));
+    want.extend((0..3).map(|n| vec![0, 0x14, 0xA0, n, 0, 0, 0]));
+    want.push(vec![0, 0x14, 0x2C, 0x0A, 0, 0xFF, 100]);
+    want.extend((0..3).map(|n| vec![0, 0x14, 0x2D, 0x0A, 0, n, 0xFF]));
+    want.extend((0..3).map(|n| vec![0, 0x14, 0xA0, n, 0, 0, 0]));
+    assert_eq!(heads, want);
+    assert!(h.writes.iter().all(|w| w.len() == 65));
+    assert!(h.writes[0][7..].iter().all(|b| *b == 0xFF));
+    assert!(h.delay < freergb_module_api::MAX_SEQUENCE_DELAY_MS);
+    // Nothing is ever saved to the keyboard (command 0x13).
+    assert!(h.writes.iter().all(|w| w[1] == 0x14));
+}
+
+#[test]
+fn colours_land_in_the_slot_of_their_key_and_edge_light() {
+    let (mut m, mut h) = ready();
+    let mut colors = vec![Rgb { r: 0, g: 0, b: 0 }; report::led_count()];
+    let at = |name: &str| report::leds().position(|e| e.0 == name).unwrap();
+    colors[at("Key: Space")] = Rgb { r: 1, g: 2, b: 3 };
+    colors[at("Keyboard Edge LED 1")] = Rgb { r: 4, g: 5, b: 6 };
+    m.frame(&colors, &mut h).unwrap();
+    // Space is slot 41: byte 123, packet 2 offset 9. Edge light 1 is slot 16.
+    let nonzero = |head: [u8; 2], packet_at: usize| -> Vec<(usize, u8)> {
+        h.writes
+            .iter()
+            .filter(|w| w[1..3] == head && w[3] != 0x0A || head[1] == 0x2D && w[2] == 0x2D)
+            .flat_map(|w| {
+                let packet = usize::from(w[packet_at]);
+                w[8..]
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, b)| **b != 0)
+                    .map(move |(n, b)| (packet * 57 + n, *b))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    assert_eq!(nonzero([0x14, 0x2C], 5), [(123, 1), (124, 2), (125, 3)]);
+    assert_eq!(nonzero([0x14, 0x2D], 5), [(48, 4), (49, 5), (50, 6)]);
+}
+
+#[test]
+fn later_frames_send_only_changed_packets() {
+    let (mut m, mut h) = ready();
+    let mut colors = vec![RED; report::led_count()];
+    m.frame(&colors, &mut h).unwrap();
+    h.writes.clear();
+    m.frame(&colors, &mut h).unwrap();
+    assert!(h.writes.is_empty());
+    colors[0] = Rgb { r: 0, g: 9, b: 0 }; // Escape, slot 0
+    m.frame(&colors, &mut h).unwrap();
+    assert_eq!(h.writes.len(), 1);
+    assert_eq!(
+        h.writes[0][..12],
+        [0, 0x14, 0x2C, 0, 1, 0, 100, 0, 0, 9, 0, 255]
+    );
+}
+
+#[test]
+fn a_failed_write_is_followed_by_a_full_frame() {
+    let (mut m, mut h) = ready();
+    m.slow = true;
+    let colors = vec![RED; report::led_count()];
+    m.frame(&colors, &mut h).unwrap();
+    let full = h.writes.len();
+    h.fail_at = Some(h.writes.len());
+    let other = vec![Rgb { r: 0, g: 0, b: 7 }; report::led_count()];
+    assert!(m.frame(&other, &mut h).is_err());
+    h.writes.clear();
+    m.frame(&other, &mut h).unwrap();
+    assert_eq!(h.writes.len(), full);
+}
+
+#[test]
+fn wrong_frames_are_refused_and_shutdown_applies_the_final_colour() {
+    let mut h = Fake::default();
+    assert!(MountainKeyboard::default()
+        .frame(&vec![RED; report::led_count()], &mut h)
+        .is_err());
+    let (mut m, mut h) = ready();
+    assert!(m.frame(&[RED], &mut h).is_err());
+    assert!(h.writes.is_empty());
+    m.shutdown(Some(RED), &mut h).unwrap();
+    assert!(!h.writes.is_empty());
+    assert!(m.frame(&vec![RED; report::led_count()], &mut h).is_err());
+    let (mut m, mut h) = ready();
+    m.shutdown(None, &mut h).unwrap();
+    assert!(h.writes.is_empty());
+}
+
+#[test]
+fn a_running_effect_leaves_time_for_thirty_frames_a_second() {
+    let (mut m, mut h) = ready();
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    (h.delay, h.writes) = (0, Vec::new());
+    let blue = Rgb { r: 0, g: 0, b: 9 };
+    m.frame(&vec![blue; report::led_count()], &mut h).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 10));
+}
+
+#[test]
+fn colours_at_rest_are_confirmed_once_at_the_slow_pace() {
+    let (mut m, mut h) = ready();
+    let colors = vec![Rgb { r: 0, g: 0, b: 9 }; report::led_count()];
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    m.frame(&colors, &mut h).unwrap();
+    (h.delay, h.writes) = (0, Vec::new());
+    for _ in 0..100 {
+        m.frame(&colors, &mut h).unwrap();
     }
-    let mut m = crate::MountainKeyboard;
-    let mut h = Fake;
-    assert!(m.initialize(&info_for(0), &mut h).is_err());
-    assert!(m.initialize(&info_for(2), &mut h).is_err());
-    assert!(m.frame(&[], &mut h).is_err());
+    assert_eq!((h.writes.len(), h.delay), (10, 50));
+}
+
+#[test]
+fn a_keyboard_that_cannot_keep_up_gets_the_slow_pace() {
+    let (mut m, mut h) = ready();
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    let blue = Rgb { r: 0, g: 0, b: 9 };
+    h.fail_at = Some(h.writes.len() + 4);
+    m.frame(&vec![blue; report::led_count()], &mut h).unwrap();
+    assert!(h.delay < 2 * freergb_module_api::MAX_SEQUENCE_DELAY_MS);
+    (h.delay, h.writes) = (0, Vec::new());
+    m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 50));
+}
+
+fn frames(m: &mut MountainKeyboard, h: &mut Fake, n: u8) -> Result<(), ModuleError> {
+    (1..=n).try_for_each(|b| m.frame(&vec![Rgb { r: 0, g: 0, b }; report::led_count()], h))
+}
+
+#[test]
+fn a_keyboard_that_stops_answering_is_reported() {
+    let (mut m, mut h) = ready();
+    h.answers = true;
+    frames(&mut m, &mut h, 5).unwrap();
+    h.answers = false;
+    // A few answers only: perhaps not to colours.
+    frames(&mut m, &mut h, 200).unwrap();
+    h.answers = true;
+    frames(&mut m, &mut h, 20).unwrap();
+    h.answers = false;
+    frames(&mut m, &mut h, 25).unwrap();
+    let e = frames(&mut m, &mut h, 10).unwrap_err();
+    assert_eq!(e.code, ErrorCode::Timeout);
+    assert!(e.message.contains("no longer answers"));
+}
+
+#[test]
+fn a_keyboard_that_never_answers_is_not_held_to_it() {
+    let (mut m, mut h) = ready();
+    frames(&mut m, &mut h, 200).unwrap();
+    for mode in [None, Some(0)] {
+        h.mode = mode;
+        (0..50).for_each(|_| m.tick(&mut h).unwrap());
+    }
+}
+
+#[test]
+fn a_keyboard_that_shows_its_own_lighting_is_reported() {
+    for (mode, text) in [
+        (Some(0), "own lighting mode 0"),
+        (None, "no longer answers"),
+    ] {
+        let (mut m, mut h) = ready();
+        h.mode = Some(6);
+        m.tick(&mut h).unwrap();
+        assert_eq!(h.questions, 0, "no question before the first frame");
+        frames(&mut m, &mut h, 1).unwrap();
+        (0..50).for_each(|_| m.tick(&mut h).unwrap());
+        // One missed answer is no fault.
+        h.mode = mode;
+        m.tick(&mut h).unwrap();
+        h.mode = Some(6);
+        m.tick(&mut h).unwrap();
+        h.mode = mode;
+        m.tick(&mut h).unwrap();
+        m.tick(&mut h).unwrap();
+        let e = m.tick(&mut h).unwrap_err();
+        assert!(e.message.contains(text), "{}", e.message);
+        // Connected anew, the keyboard gets our mode and all colours again.
+        h.mode = Some(6);
+        h.writes.clear();
+        m.initialize(&info_for(0), &mut h).unwrap();
+        frames(&mut m, &mut h, 1).unwrap();
+        assert_eq!(h.writes.len(), 1 + 18);
+        m.tick(&mut h).unwrap();
+    }
+}
+
+#[test]
+fn all_colours_are_sent_anew_every_five_minutes() {
+    let (mut m, mut h) = ready();
+    h.mode = Some(6);
+    frames(&mut m, &mut h, 1).unwrap();
+    h.writes.clear();
+    (0..299).for_each(|_| m.tick(&mut h).unwrap());
+    assert!(h.writes.is_empty());
+    m.tick(&mut h).unwrap();
+    assert_eq!(h.writes.len(), 18);
 }

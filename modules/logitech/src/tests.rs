@@ -68,10 +68,7 @@ fn bytes() {
         ])[..17],
         &[0x11, 0xff, 0x12, 0x10, 1, 1, 2, 3, 2, 4, 5, 6, 3, 7, 8, 9, 0xff]
     );
-    assert_eq!(
-        &report::g815_little(0x04, Rgb { r: 1, g: 2, b: 3 })[..8],
-        &[0x11, 0xff, 0x10, 0x1f, 4, 1, 2, 3]
-    );
+    assert_eq!(report::g815_commit()[..4], [0x11, 0xff, 0x10, 0x7f]);
     assert_eq!(
         &report::lightsync(0x3a, 0, Rgb { r: 1, g: 2, b: 3 })[..10],
         &[0x11, 1, 0x0e, 0x3a, 0, 1, 1, 2, 3, 2]
@@ -230,4 +227,105 @@ fn g203_prodigy_is_not_claimed_and_never_gets_g203_lightsync_bytes() {
     let id = crate::table::identify(&i);
     assert!(!id.supported);
     assert!(id.reason.is_some());
+}
+
+fn keyboard(pid: u16, interface: i32, usage_page: u16, usage: u16) -> InterfaceInfo {
+    InterfaceInfo {
+        vid: 0x046d,
+        pid,
+        interface,
+        usage_page,
+        usage,
+        product: None,
+    }
+}
+
+/// Answers every read with the next queued report, then with nothing.
+#[derive(Default)]
+struct Keyboard {
+    w: Vec<Vec<u8>>,
+    reads: Vec<Vec<u8>>,
+}
+impl Hid for Keyboard {
+    fn write(&mut self, p: &[u8]) -> Result<usize, ModuleError> {
+        self.w.push(p.to_vec());
+        Ok(p.len())
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        Ok(if self.reads.is_empty() {
+            Vec::new()
+        } else {
+            self.reads.remove(0)
+        })
+    }
+    fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
+        unreachable!()
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        unreachable!()
+    }
+}
+
+fn name_report(name: &str) -> Vec<u8> {
+    let mut p = vec![0x11, 0x01, 0x03, 0x1e];
+    p.extend_from_slice(name.as_bytes());
+    p.resize(20, 0);
+    p
+}
+
+#[test]
+fn g815_packs_four_keys_and_commits() {
+    let i = keyboard(0xc33f, 1, 0xff43, 0x0602);
+    let mut m = Logitech::default();
+    let mut h = Keyboard::default();
+    let c = m.initialize(&i, &mut h).unwrap();
+    assert_eq!((c.layout.leds.len(), c.layout.width), (117, 27));
+    assert_eq!(h.w.len(), 4);
+    assert_eq!(h.w[0][..4], [0x11, 0xff, 0x08, 0x3e]);
+    h.w.clear();
+    m.frame(&[Rgb { r: 1, g: 2, b: 3 }; 117], &mut h).unwrap();
+    // 29 full packets, one with a single key, one commit.
+    assert_eq!(h.w.len(), 31);
+    assert_eq!(
+        h.w[0],
+        [0x11, 0xff, 0x10, 0x1f, 1, 1, 2, 3, 2, 1, 2, 3, 3, 1, 2, 3, 4, 1, 2, 3]
+    );
+    assert_eq!(
+        h.w[29][..10],
+        [0x11, 0xff, 0x10, 0x1f, 0xb8, 1, 2, 3, 0xff, 0]
+    );
+    assert_eq!(h.w[30][..5], [0x11, 0xff, 0x10, 0x7f, 0]);
+}
+
+#[test]
+fn other_interfaces_of_the_new_keyboards_are_not_claimed() {
+    assert!(!table::identify(&keyboard(0xc33f, 0, 1, 6)).supported);
+    assert!(!table::identify(&keyboard(0xc232, 1, 0xff43, 0x0604)).supported);
+    assert!(!table::identify(&keyboard(0xc547, 2, 0xff00, 1)).supported);
+}
+
+#[test]
+fn receiver_is_used_only_after_it_names_a_g915() {
+    let i = keyboard(0xc547, 2, 0xff00, 2);
+    for (name, leds) in [("G915 TKL LIGHTSP", 95), ("G915 LIGHTSPEED", 117)] {
+        let mut h = Keyboard {
+            reads: vec![name_report(name)],
+            ..Default::default()
+        };
+        let c = Logitech::default().initialize(&i, &mut h).unwrap();
+        assert_eq!(c.layout.leds.len(), leds);
+        assert_eq!(h.w[0][..5], [0x11, 0x01, 0x03, 0x1e, 0]);
+        assert_eq!(h.w[1][..4], [0x11, 0x01, 0x0f, 0x3e]);
+    }
+    for name in ["G915 X LIGHTSPE", "G515 LS TKL", "PRO X 2"] {
+        let mut h = Keyboard {
+            reads: vec![name_report(name)],
+            ..Default::default()
+        };
+        assert!(Logitech::default().initialize(&i, &mut h).is_err());
+        assert_eq!(h.w.len(), 1, "{name}: only the name request");
+    }
+    let mut silent = Keyboard::default();
+    assert!(Logitech::default().initialize(&i, &mut silent).is_err());
+    assert_eq!(silent.w.len(), 1);
 }

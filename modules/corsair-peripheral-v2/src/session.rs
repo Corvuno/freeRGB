@@ -32,6 +32,11 @@ pub const MICE: &[MouseSpec] = &[
         leds: 2,
     }, // logo + scroll
     MouseSpec {
+        name: "M75 Wireless (wired)",
+        pid: 0x1BF1,
+        leds: 2,
+    }, // logo + bottom
+    MouseSpec {
         name: "Dark Core RGB SE",
         pid: 0x1B4B,
         leds: 12,
@@ -101,8 +106,11 @@ fn get_address(h: &mut dyn Hid, write_cmd: u8, address: u8) -> Result<Option<u32
 /// device in the mouse or linear keyboard tables.
 pub fn open(h: &mut dyn Hid) -> Result<u16, ModuleError> {
     let pid = get_address(h, WRITE_WIRED_ID, 0x12)?;
+    let write_cmd = pid
+        .and_then(|p| u16::try_from(p).ok())
+        .map_or(WRITE_WIRED_ID, write_cmd_for);
     // The 0x11 request is sent by the upstream constructor; its reply is not used.
-    let _ = exchange(h, &protocol::get_address(WRITE_WIRED_ID, 0x11))?;
+    let _ = exchange(h, &protocol::get_address(write_cmd, 0x11))?;
     pid.filter(|p| leds_for_pid(*p).is_some())
         .map(|p| p as u16)
         .ok_or_else(|| proto("reported PID is not in the simulated device tables"))
@@ -113,6 +121,10 @@ pub fn leds_for_pid(pid: u32) -> Option<usize> {
     MICE.iter()
         .find(|m| u32::from(m.pid) == pid)
         .map(|m| m.leds)
+        .or_else(|| {
+            let pid = u16::try_from(pid).ok()?;
+            software_device(pid).map(|d| d.leds)
+        })
         .or_else(|| {
             LINEAR_KEYBOARDS
                 .iter()
@@ -169,11 +181,11 @@ pub fn probe_light_ctrl(h: &mut dyn Hid, write_cmd: u8) -> Result<u8, ModuleErro
 
 /// Hardware-controller constructor: software render mode, then lighting control 0x5F.
 pub fn enter_software_mode(h: &mut dyn Hid, write_cmd: u8) -> Result<(), ModuleError> {
-    exchange(
+    command(
         h,
         &protocol::set_render_mode(write_cmd, protocol::RENDER_MODE_SW),
     )?;
-    exchange(h, &protocol::lighting_control(write_cmd, ADDR_LIGHTING_HW))?;
+    command(h, &protocol::lighting_control(write_cmd, ADDR_LIGHTING_HW))?;
     Ok(())
 }
 
@@ -185,7 +197,12 @@ fn send_frame(h: &mut dyn Hid, packets: &[Packet]) -> Result<(), ModuleError> {
     let last = packets.len() - 1;
     for (i, p) in packets.iter().enumerate() {
         h.write(p).map_err(proto)?;
-        if i == 0 || i == 1 || i == last {
+        if p[1] == WRITE_K57_ID {
+            // No reads; upstream paces only the continuation packets.
+            if i > 1 && i < last {
+                let _ = h.delay_ms(2);
+            }
+        } else if i == 0 || i == 1 || i == last {
             let _ = h.read(REPLY_LEN, READ_TIMEOUT_MS);
         } else {
             let _ = h.delay_ms(2);
@@ -196,7 +213,7 @@ fn send_frame(h: &mut dyn Hid, packets: &[Packet]) -> Result<(), ModuleError> {
 
 /// Hardware-mode restore on shutdown (OpenRGB destructor: `SetRenderMode(HW)`).
 pub fn restore_hardware_mode(h: &mut dyn Hid, write_cmd: u8) -> Result<(), ModuleError> {
-    exchange(
+    command(
         h,
         &protocol::set_render_mode(write_cmd, protocol::RENDER_MODE_HW),
     )?;
@@ -342,7 +359,7 @@ mod tests {
     fn open_rejects_another_pid() {
         let mut s = Sim {
             writes: vec![],
-            replies: vec![reply(Some([0x9E, 0x1B, 0, 0]), 0), reply(None, 0)],
+            replies: vec![reply(Some([0x9F, 0x1B, 0, 0]), 0), reply(None, 0)],
         };
         assert!(open(&mut s).is_err());
     }
@@ -472,6 +489,64 @@ pub struct LinearKeyboardSpec {
     pub name: &'static str,
     pub pid: u16,
     pub leds: usize,
+}
+
+/// A wired device without a key matrix that OpenRGB drives through its software
+/// controller. `leds` is the total over the upstream zones, in upstream order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SoftwareSpec {
+    pub name: &'static str,
+    pub pid: u16,
+    pub leds: usize,
+    pub mousemat: bool,
+}
+
+const fn soft(name: &'static str, pid: u16, leds: usize, mousemat: bool) -> SoftwareSpec {
+    SoftwareSpec {
+        name,
+        pid,
+        leds,
+        mousemat,
+    }
+}
+
+/// Wired mice and mousemats of `DetectCorsairV2SoftwareControllers`. Zone sizes
+/// come from `CorsairPeripheralV2Devices.cpp`. Receivers are not listed.
+pub const SOFTWARE_DEVICES: &[SoftwareSpec] = &[
+    soft("M55 RGB PRO", 0x1B70, 2, false), // middle button + logo
+    soft("Harpoon Wireless", 0x1B5E, 2, false), // indicator + logo
+    soft("Ironclaw Wireless", 0x1B4C, 6, false), // logo, scroll, buttons, 3 side
+    soft("Ironclaw Wireless SE", 0x2B32, 6, false), // as above
+    soft("M65 RGB Ultra Wired", 0x1B9E, 3, false), // logo, scroll, indicator
+    soft("MM700", 0x1B9B, 3, true),        // left, right, logo
+    soft("MM700 3XL", 0x1BC9, 3, true),    // left, right, logo
+];
+
+pub fn software_device(pid: u16) -> Option<&'static SoftwareSpec> {
+    SOFTWARE_DEVICES.iter().find(|d| d.pid == pid)
+}
+
+/// Write command of the K57 RGB Wired. The upstream constructor switches to it,
+/// keeps light endpoint 1 and reads no replies to mode and colour writes.
+pub const WRITE_K57_ID: u8 = 0x80;
+
+/// The write command upstream uses after the PID request.
+pub fn write_cmd_for(pid: u16) -> u8 {
+    if pid == K57_WIRED_PID {
+        WRITE_K57_ID
+    } else {
+        WRITE_WIRED_ID
+    }
+}
+
+/// A write whose reply upstream skips for the K57.
+fn command(h: &mut dyn Hid, p: &Packet) -> Result<(), ModuleError> {
+    if p[1] == WRITE_K57_ID {
+        h.write(p).map_err(proto)?;
+    } else {
+        exchange(h, p)?;
+    }
+    Ok(())
 }
 
 pub const LINEAR_KEYBOARDS: &[LinearKeyboardSpec] = &[LinearKeyboardSpec {

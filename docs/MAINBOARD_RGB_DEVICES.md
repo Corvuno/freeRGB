@@ -16,7 +16,7 @@ Only identifiers (facts) are listed here; no OpenRGB code is included.
 | Status | Meaning |
 | --- | --- |
 | **Supported (experimental)** | Implemented in freeRGB, see `MAINBOARD_RGB.md` |
-| **Planned** | Covered by `docs/promts/multi-fan-control-and-mainboard-rgb.md` |
+| **Planned** | Not implemented yet, no fixed date |
 | **Ported (module)** | OpenRGB family ported as GPL module, not yet merged to `main` (branch named) |
 | **Not planned** | SMBus-only controllers (need a driver) |
 

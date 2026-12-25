@@ -16,10 +16,9 @@ every motherboard. A self-written kernel driver would still require installation
 signing, maintenance and hardware-specific validation; it is not a dependency-free
 shortcut. Linux uses the kernel hwmon drivers for reading and control; see `COOLING_LINUX_HWMON.md`.
 
-The current Windows LHM provider is **optional and experimental**, off by default.
-Normal/default/silent installation does not install PawnIO. An unchecked Setup
-page now offers verified official prerequisite downloads and installation after
-explicit opt-in, including .NET 4.8 when absent. It includes our small helper and
+The current Windows LHM provider is **optional and experimental**.
+Setup selects it on new desktop installations, with verified official prerequisite
+downloads including .NET 4.8 when absent; silent installation needs `/WITHMAINBOARD`. It includes our small helper and
 bootstrap scripts, not bundled upstream driver installers. See
 `MAINBOARD_INSTALLATION.md` for consent, hashes, signatures, reboot handling,
 installed-state formats and the protected privilege broker.
@@ -99,6 +98,17 @@ Both GUIs use `cooling.providers.list`, `cooling.channels.list` and
 `monitoring.sensors.list`; see `LOCAL_API.md`. Motherboard temperatures also join
 the daemon's `cooling.sensors.sources` graph inputs. Classic displays provider
 states, channels and readings; it contains no hardware or provider logic.
+
+### When no fans are listed
+
+`scripts/diagnose-fans.ps1`, run without administrator rights while freeRGB is
+open, follows the way from driver and service to `freergbd` and names the link
+that breaks. It only reads and leaves out personal names.
+
+A sensor with an impossible value, such as 255 °C from a graphics card, is shown
+without a value. Up to 0.1.0-beta.11 it made `freergbd` reject the whole answer,
+so that all fans disappeared. This was reproduced with a made-up answer, not on a
+real board.
 
 ## Distribution and evidence
 

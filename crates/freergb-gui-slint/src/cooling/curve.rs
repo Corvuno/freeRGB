@@ -11,10 +11,11 @@ use crate::ui::{Cooling, CurvePointRow, SavedCurve};
 use freergb_control::{CurveInterpolation, FanCurve};
 use serde_json::{json, Value};
 use slint::ComponentHandle;
+use std::cmp::Ordering;
 
 const T_MAX: f32 = 110.0;
 /// Pointer distance (px) at which a point counts as picked.
-const PICK_RADIUS: f32 = 18.0;
+const PICK_RADIUS: f32 = 24.0;
 
 /// Plot area in pixels with its temperature range.
 #[derive(Clone, Copy)]
@@ -53,6 +54,66 @@ pub fn t_min(curve: &FanCurve) -> f32 {
         -20.0
     } else {
         0.0
+    }
+}
+
+/// The axis must not change under the pointer while a point is dragged.
+fn axis(state: &State) -> f32 {
+    state
+        .drag
+        .as_ref()
+        .map_or_else(|| t_min(&state.curve), |drag| drag.t_min)
+}
+
+/// A point held by the pointer.
+pub struct Drag {
+    index: usize,
+    t_min: f32,
+    /// From the pointer to the point (px), so that grabbing never moves it.
+    offset: (f32, f32),
+    /// The curve as it was picked up; points that were pushed return to it.
+    from: FanCurve,
+}
+impl Drag {
+    fn new(curve: &FanCurve, plot: Plot, index: usize, x: f32, y: f32) -> Self {
+        let point = &curve.points[index];
+        Self {
+            index,
+            t_min: plot.t_min,
+            offset: (
+                plot.x(point.temperature_c) - x,
+                plot.y(point.duty_percent) - y,
+            ),
+            from: curve.clone(),
+        }
+    }
+
+    /// The curve with the held point under the pointer. The neighbours limit
+    /// the temperature, but not the duty: it may never fall with rising
+    /// temperature, so points in the way go along instead of blocking.
+    fn curve(&self, plot: Plot, x: f32, y: f32) -> FanCurve {
+        let mut curve = self.from.clone();
+        let (t, duty) = plot.at(x + self.offset.0, y + self.offset.1);
+        let duty = duty.clamp(curve.minimum_percent, 100.0);
+        let points = &mut curve.points;
+        let low = match self.index {
+            0 => -20.0,
+            i => points[i - 1].temperature_c + 1.0,
+        };
+        let high = points
+            .get(self.index + 1)
+            .map_or(curve.critical_c.min(T_MAX), |p| p.temperature_c - 1.0);
+        if low <= high {
+            points[self.index].temperature_c = t.clamp(low, high);
+        }
+        for (i, point) in points.iter_mut().enumerate() {
+            point.duty_percent = match i.cmp(&self.index) {
+                Ordering::Less => point.duty_percent.min(duty),
+                Ordering::Equal => duty,
+                Ordering::Greater => point.duty_percent.max(duty),
+            };
+        }
+        curve
     }
 }
 
@@ -292,7 +353,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     set_model(&g.get_points(), points, |m| g.set_points(m));
     state.revision = state.revision.wrapping_add(1);
     g.set_revision(state.revision);
-    g.set_t_min(t_min(curve));
+    g.set_t_min(axis(state));
     g.set_selected(state.selected.map_or(-1, |i| i as i32));
     g.set_focus_tick(state.focus_tick);
     let last = curve.points.last().map_or(40.0, |p| p.temperature_c);
@@ -309,7 +370,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     let unnamed = state.name.is_none();
     g.set_curve_ok(connected(ctx) && ctx.slice("curves").is_object() && curve.validate().is_ok());
     let problem = curve.validate().err().map(|e| explain(&e)).or_else(|| {
-        unnamed
+        (unnamed && state.fan.is_none())
             .then(|| name_problem(&state.new_name, &curves))
             .flatten()
     });
@@ -355,11 +416,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     g.set_saved_index(state.name.as_ref().map_or(-1, |n| index_of(&names, n)));
     g.set_saved_names(keep_list(Some(g.get_saved_names()), names));
 
-    let temperatures: Vec<_> = state
-        .sensors
-        .iter()
-        .filter(|s| s.is_temperature())
-        .collect();
+    let temperatures = offered(state);
     let names = temperatures
         .iter()
         .map(|s| {
@@ -403,6 +460,26 @@ fn round_off(curve: &mut FanCurve) {
     if curve.interpolation == CurveInterpolation::Linear {
         curve.interpolation = CurveInterpolation::Smooth;
     }
+}
+
+/// Temperatures the curve can follow. For one fan only those its controller
+/// can read, otherwise all, because they just move the marker.
+pub fn offered(state: &State) -> Vec<&Sensor> {
+    state
+        .sensors
+        .iter()
+        .filter(|s| s.is_temperature())
+        .filter(|s| match &state.fan {
+            None => true,
+            Some(fan) if fan.kernel() => s.device_id.starts_with(super::named::KERNEL),
+            Some(_) => {
+                s.device_id.starts_with(super::named::SERVICE)
+                    && ["/lpc/", "/amdcpu/", "/intelcpu/", "/gpu-"]
+                        .iter()
+                        .any(|kind| s.id.starts_with(kind))
+            }
+        })
+        .collect()
 }
 
 /// Loads a saved curve, or the default one as a new curve.
@@ -476,20 +553,20 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     let s = shared.clone();
     g.on_curve_line(move |w, h, _| {
         let s = s.borrow();
-        let t_min = t_min(&s.curve);
+        let t_min = axis(&s);
         path(&s.curve, Plot { t_min, w, h }, false).into()
     });
     let s = shared.clone();
     g.on_curve_area(move |w, h, _| {
         let s = s.borrow();
-        let t_min = t_min(&s.curve);
+        let t_min = axis(&s);
         path(&s.curve, Plot { t_min, w, h }, true).into()
     });
 
     let s = shared.clone();
     g.on_free_spot(move |x, y, w, h, _| {
         let s = s.borrow();
-        let t_min = t_min(&s.curve);
+        let t_min = axis(&s);
         free_spot(&s.curve, Plot { t_min, w, h }, x, y).unwrap_or(-1000.0)
     });
     let s = shared.clone();
@@ -508,13 +585,13 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         let (c, s) = (ctx.clone(), shared.clone());
         move |x, y, w, h| {
             let mut s = s.borrow_mut();
-            let t_min = s.drag_t_min.unwrap_or_else(|| t_min(&s.curve));
+            let t_min = axis(&s);
             change(&mut s, Plot { t_min, w, h }, x, y);
             show(&c, &mut s);
         }
     };
     g.on_pointer_down(pointer(|s, plot, x, y| {
-        s.drag = plot.pick(&s.curve, x, y).or_else(|| {
+        let index = plot.pick(&s.curve, x, y).or_else(|| {
             // On the line: a new point that can be dragged right away.
             let temperature = free_spot(&s.curve, plot, x, y)?;
             let duty = s.curve.duty(Some(temperature), 0).round();
@@ -522,16 +599,16 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
             round_off(&mut s.curve);
             Some(index)
         });
-        s.selected = s.drag;
-        s.drag_t_min = Some(plot.t_min);
+        s.selected = index;
+        s.drag = index.map(|i| Drag::new(&s.curve, plot, i, x, y));
         s.focus_tick += 1;
     }));
     g.on_pointer_move(pointer(|s, plot, x, y| {
-        if let Some(index) = s.drag {
-            let (temperature, duty) = plot.at(x, y);
-            if s.curve.clamp_moved_point(index, temperature, duty) {
-                round_off(&mut s.curve);
-            }
+        let Some(drag) = &s.drag else { return };
+        let next = drag.curve(plot, x, y);
+        if next.points != s.curve.points {
+            s.curve = next;
+            round_off(&mut s.curve);
         }
     }));
     g.on_add_at(pointer(|s, plot, x, y| {
@@ -553,10 +630,17 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         }
         s.drag = None;
     }));
-    g.on_pointer_up(edit(Box::new(|s| {
-        s.drag = None;
-        s.drag_t_min = None;
-    })));
+    g.on_pointer_up(edit(Box::new(|s| s.drag = None)));
+    let s = shared.clone();
+    g.on_point_at(move |x, y, w, h, _| {
+        let s = s.borrow();
+        let plot = Plot {
+            t_min: axis(&s),
+            w,
+            h,
+        };
+        plot.pick(&s.curve, x, y).map_or(-1, |i| i as i32)
+    });
     g.on_remove_point(edit(Box::new(|s| {
         if s.selected.is_some_and(|i| remove(&mut s.curve, i)) {
             s.selected = None;
@@ -601,12 +685,9 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_set_source(move |index| {
         let mut s = s.borrow_mut();
-        s.source = s
-            .sensors
-            .iter()
-            .filter(|x| x.is_temperature())
-            .nth(index.max(0) as usize)
-            .map(Sensor::key)
+        s.source = offered(&s)
+            .get(index.max(0) as usize)
+            .map(|sensor| sensor.key())
             .unwrap_or_default();
         show(&c, &mut s);
     });
@@ -648,7 +729,13 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_new_curve(move || switch(&c, &s, None));
     let (c, s) = (ctx.clone(), shared.clone());
-    g.on_save_curve(move || save(&c, &s));
+    g.on_save_curve(move || {
+        if s.borrow().fan.is_some() {
+            super::simple::save_curve(&c, &s.borrow(), &s);
+        } else {
+            save(&c, &s);
+        }
+    });
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_delete_curve(move || {
         let mut s = s.borrow_mut();
@@ -686,6 +773,37 @@ mod tests {
         curve.clamp_moved_point(2, t, d);
         assert_eq!(curve.points[2].temperature_c, curve.critical_c);
         curve.validate().unwrap();
+    }
+
+    #[test]
+    fn a_dragged_point_follows_the_pointer_and_takes_its_neighbours_along() {
+        let curve = FanCurve::default();
+        let duties =
+            |c: &FanCurve| -> Vec<f32> { c.points.iter().map(|p| p.duty_percent).collect() };
+        // Picked up beside its centre: nothing moves yet.
+        let (x, y) = (PLOT.x(50.0) + 15.0, PLOT.y(55.0) - 9.0);
+        assert_eq!(PLOT.pick(&curve, x, y), Some(1));
+        let drag = Drag::new(&curve, PLOT, 1, x, y);
+        assert_eq!(drag.curve(PLOT, x, y).points, curve.points);
+        // 10 degrees to the right, 10 % up.
+        let moved = drag.curve(PLOT, x + 100.0, y - 20.0);
+        assert_eq!(moved.points[1].temperature_c, 60.0);
+        assert_eq!(duties(&moved), [30.0, 65.0, 100.0]);
+        // Below the point before it and back again.
+        let low = drag.curve(PLOT, x, y + 56.0);
+        low.validate().unwrap();
+        assert_eq!(duties(&low), [27.0, 27.0, 100.0]);
+        assert_eq!(drag.curve(PLOT, x, y).points, curve.points);
+        // The first point lifts the ones it passes; the last one stays put in
+        // temperature and nothing goes below the minimum.
+        let drag = Drag::new(&curve, PLOT, 0, PLOT.x(25.0), PLOT.y(30.0));
+        let high = drag.curve(PLOT, 2000.0, PLOT.y(80.0));
+        high.validate().unwrap();
+        assert_eq!(duties(&high), [80.0, 80.0, 100.0]);
+        assert_eq!(high.points[0].temperature_c, 49.0);
+        let floor = drag.curve(PLOT, 0.0, 900.0);
+        floor.validate().unwrap();
+        assert_eq!(floor.points[0].duty_percent, curve.minimum_percent);
     }
 
     /// Middle of the widest gap, the first place where another point helps.

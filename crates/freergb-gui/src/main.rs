@@ -72,6 +72,7 @@ fn is_setter(method: &str) -> bool {
             | "effects.set"
             | "devices.set_region"
             | "devices.set_brightness"
+            | "devices.set_color_balance"
             | "device_effects.set"
     )
 }

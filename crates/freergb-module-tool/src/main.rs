@@ -67,6 +67,10 @@ enum Cmd {
         #[arg(long, conflicts_with = "cooling_policy")]
         #[serde(default)]
         probe_policy: Option<PathBuf>,
+        /// Permission for further interfaces of the same device (makes an API 5 package).
+        #[arg(long, conflicts_with = "cooling_policy")]
+        #[serde(default)]
+        companion_policy: Option<PathBuf>,
         /// Extra files (license text, PROVENANCE.md, NOTICE...).
         #[arg(long = "file")]
         files: Vec<PathBuf>,
@@ -258,6 +262,7 @@ fn run(command: Cmd) -> Result<()> {
             devices,
             cooling_policy,
             probe_policy,
+            companion_policy,
             files,
             out,
         } => {
@@ -268,6 +273,14 @@ fn run(command: Cmd) -> Result<()> {
             let cooling: Option<freergb_module_api::cooling::Policy> = match &cooling_policy {
                 Some(path) => Some(serde_json::from_slice(&std::fs::read(path)?)?),
                 None => None,
+            };
+            let companions: Option<freergb_module_api::companion::Policy> = companion_policy
+                .map(|p| -> Result<_> { Ok(serde_json::from_slice(&std::fs::read(p)?)?) })
+                .transpose()?;
+            let (schema, api) = match (&cooling, &companions) {
+                (Some(_), _) => (3, freergb_module_api::cooling::API),
+                (_, Some(_)) => (5, freergb_module_api::companion::API),
+                _ => (1, freergb_module_api::MODULE_API),
             };
             let exe_name = executable
                 .file_name()
@@ -282,15 +295,11 @@ fn run(command: Cmd) -> Result<()> {
                 ));
             }
             let manifest = PackageManifest {
-                schema: if cooling.is_some() { 3 } else { 1 },
+                schema,
                 id,
                 version,
                 family,
-                api: vec![if cooling.is_some() {
-                    freergb_module_api::cooling::API
-                } else {
-                    freergb_module_api::MODULE_API
-                }],
+                api: vec![api],
                 target,
                 executable: exe_name,
                 license,
@@ -300,6 +309,7 @@ fn run(command: Cmd) -> Result<()> {
                 probe: probe_policy
                     .map(|p| -> Result<_> { Ok(serde_json::from_slice(&std::fs::read(p)?)?) })
                     .transpose()?,
+                companions,
                 transport: None,
                 files: Default::default(),
             };

@@ -4,6 +4,7 @@
 //!   the default pipe DACL only grants write access to the creating user,
 //!   LocalSystem and administrators.
 //! * Unix: socket `$XDG_RUNTIME_DIR/freergb.sock` (fallback `/tmp`), mode 0600.
+//!   See `freergb_client::socket_path` for Flatpak.
 
 use crate::{api, events, SharedEngine};
 use std::sync::Arc;
@@ -18,10 +19,7 @@ pub const PIPE_NAME: &str = r"\\.\pipe\freergb";
 
 #[cfg(unix)]
 pub fn socket_path() -> std::path::PathBuf {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("freergb.sock")
+    freergb_client::socket_path()
 }
 
 /// Serves one client connection until EOF.
@@ -127,6 +125,9 @@ async fn serve_named(
     }
 }
 
+#[cfg(unix)]
+const ACCEPT_RETRY: std::time::Duration = std::time::Duration::from_millis(200);
+
 /// Exit code of a daemon that found another one running.
 pub const ALREADY_RUNNING: i32 = 4;
 
@@ -211,8 +212,16 @@ pub async fn serve(
     let listener = bind_socket(&path, claim)?;
     tracing::info!(socket = %path.display(), "API listening");
     loop {
-        let (stream, _) = listener.accept().await?;
-        tokio::spawn(serve_conn(stream, engine.clone(), shutdown.clone()));
+        match listener.accept().await {
+            Ok((stream, _)) => {
+                tokio::spawn(serve_conn(stream, engine.clone(), shutdown.clone()));
+            }
+            // Too many open files or an aborted client must not end the service.
+            Err(error) => {
+                tracing::warn!(%error, "client not accepted");
+                tokio::time::sleep(ACCEPT_RETRY).await;
+            }
+        }
     }
 }
 

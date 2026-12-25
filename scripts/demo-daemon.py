@@ -74,6 +74,24 @@ def hwmon():
                                  "paired_fan": i} for i, n, p, _ in pwms]}]}
 
 
+def fan_channels():
+    """The same headers as fan channels, and the names the user gave them."""
+    device_id = "mainboard.hwmon:nct6799"
+    rows, bindings = [], []
+    for header in hwmon()["chips"][0]["pwms"]:
+        number = header["paired_fan"]
+        pwm, fan = f"nct6799/pwm{number}", f"nct6799/fan{number}"
+        speed = hwmon()["chips"][0]["fans"][number - 1]["rpm"]
+        for kind, id, value in (("control", pwm, header["percent"]), ("fan", fan, speed)):
+            rows.append({"provider": "mainboard.hwmon", "device_id": device_id, "id": id, "kind": kind,
+                         "name": header["label"], "control_available": kind == "control", "writable": True,
+                         "reading": {"id": id, "value": value, "age_ms": 100}})
+        bindings.append({"provider": "mainboard.hwmon", "device_id": device_id, "control_id": pwm,
+                         "tachometer_id": fan, "header": header["label"],
+                         "role": "pump" if header["label"] == "Pump" else "fan", "electrical_mode": "pwm"})
+    return rows, {"config": {"version": 1, "bindings": bindings}, "assignments": []}
+
+
 def forward_call(method):
     reply = forward(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method}).encode() + b"\n")
     return json.loads(reply).get("result") or {}
@@ -187,6 +205,10 @@ def handle(conn):
             result = True
         elif method == "device_effects.clear":
             result = {"cleared": sum(d.pop("effects", None) is not None for d in DEVICES)}
+        elif FANS and method == "cooling.channels.list":
+            result = fan_channels()[0]
+        elif FANS and method == "cooling.bindings.get":
+            result = fan_channels()[1]
         elif FANS and method == "cooling.hwmon.get":
             result = hwmon()
         elif (FANS or os.environ.get("DEMO_BOARD") == "1") and method == "onboarding.get":

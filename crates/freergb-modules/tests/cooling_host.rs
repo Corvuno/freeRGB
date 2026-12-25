@@ -121,6 +121,7 @@ fn start_with(mode: &str, transport: Box<dyn HidTransport>) -> Result<CoolingPlu
         bus: None,
         cooling: Some(policy()),
         probe: None,
+        companions: None,
         transport: None,
         files: [
             ("fixture".to_owned(), sha.clone()),

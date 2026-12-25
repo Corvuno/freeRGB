@@ -71,6 +71,9 @@ struct Snapshot {
     hardware: Vec<Hardware>,
     #[serde(default)]
     board: Option<BoardIdentity>,
+    /// Sensors whose impossible value was dropped, for the bug report.
+    #[serde(skip)]
+    ignored: Vec<String>,
 }
 
 impl Snapshot {
@@ -78,7 +81,7 @@ impl Snapshot {
         if bytes.len() > MAX_MESSAGE {
             return Err("mainboard reply too large".into());
         }
-        let snapshot: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let mut snapshot: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         if snapshot.version != 1
             || ![
                 "ready",
@@ -111,7 +114,7 @@ impl Snapshot {
         }
         let mut ids = BTreeSet::new();
         let mut count = 0;
-        for hardware in &snapshot.hardware {
+        for hardware in &mut snapshot.hardware {
             if !valid_text(&hardware.id)
                 || !valid_text(&hardware.name)
                 || !ids.insert(hardware.id.clone())
@@ -119,12 +122,12 @@ impl Snapshot {
                 return Err("invalid/duplicate motherboard identity".into());
             }
             let mut sensors = BTreeSet::new();
-            for sensor in &hardware.sensors {
+            for sensor in &mut hardware.sensors {
                 count += 1;
                 if count > 1024
                     || !valid_text(&sensor.id)
                     || !valid_text(&sensor.name)
-                    || !sensors.insert(&sensor.id)
+                    || !sensors.insert(sensor.id.clone())
                 {
                     return Err("invalid/duplicate motherboard sensor".into());
                 }
@@ -134,11 +137,15 @@ impl Snapshot {
                     "control" => 0.0..=100.0,
                     _ => return Err("unknown motherboard sensor kind".into()),
                 };
-                if sensor
+                if let Some(value) = sensor
                     .value
-                    .is_some_and(|v| !v.is_finite() || !range.contains(&v))
+                    .filter(|v| !v.is_finite() || !range.contains(v))
                 {
-                    return Err("invalid motherboard sensor value".into());
+                    let text = format!("{} {} = {value}", sensor.name, sensor.id);
+                    snapshot.ignored.push(text.replace('/', " "));
+                    // A graphics card without a sensor may report 255 °C. That is
+                    // no reading, and no reason to lose the fans of the board.
+                    sensor.value = None;
                 }
                 if sensor.control_available && sensor.kind != "control" {
                     return Err("control capability on non-control sensor".into());
@@ -163,6 +170,8 @@ pub struct ProviderSummary {
     pub name: &'static str,
     pub status: String,
     pub message: String,
+    /// Why there are no readings, for a program that explains it; empty when ready.
+    pub reason: &'static str,
     pub read_only: bool,
     pub control_enabled: bool,
     pub rgb_supported: bool,
@@ -194,6 +203,27 @@ pub struct Channel {
     pub sensor_id: String,
     pub hardware_name: String,
     pub support: Option<NativeSupport>,
+}
+
+/// The provider reports its state in a few statuses and an English sentence.
+/// The sentences are those of `providers/mainboard`.
+fn reason(status: &str, message: &str) -> &'static str {
+    match status {
+        "ready" => "",
+        "disabled" if cfg!(windows) => "not_set_up",
+        "disabled" => "unavailable",
+        "starting" => "waiting",
+        "missing_library" => "library",
+        "missing_driver" => "driver",
+        "permission_denied" => "service",
+        "no_supported_hardware" if message.contains("switched off on laptops") => "portable",
+        "no_supported_hardware" => "no_channels",
+        _ if message.contains("did not shut down properly") => "blocked",
+        _ if message.contains("reader is starting") || message.contains("starts shortly after") => {
+            "waiting"
+        }
+        _ => "error",
+    }
 }
 
 struct Cache {
@@ -288,6 +318,20 @@ impl MainboardProvider {
         Ok(())
     }
 
+    pub fn started(&self) -> bool {
+        self.worker.is_some()
+    }
+
+    /// Sensors that reported an impossible value.
+    pub fn ignored(&self) -> Vec<String> {
+        let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        cache
+            .snapshot
+            .as_ref()
+            .map(|(snapshot, _)| snapshot.ignored.clone())
+            .unwrap_or_default()
+    }
+
     pub fn summary(&self) -> ProviderSummary {
         let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         let age_ms = cache.snapshot.as_ref().map(|(_, at)| elapsed_ms(*at));
@@ -295,6 +339,11 @@ impl MainboardProvider {
         let board = cache.snapshot.as_ref().and_then(|(s, _)| s.board.clone());
         ProviderSummary {
             board,
+            reason: if stale {
+                "error"
+            } else {
+                reason(&cache.status, &cache.message)
+            },
             id: "mainboard.lhm",
             name: "LibreHardwareMonitor motherboard",
             status: if stale {
@@ -533,11 +582,7 @@ mod tests {
             bad[field] = replacement;
             assert!(Snapshot::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
         }
-        for (field, replacement) in [
-            ("value", json!(-1)),
-            ("kind", json!("rgb")),
-            ("control_available", json!(true)),
-        ] {
+        for (field, replacement) in [("kind", json!("rgb")), ("control_available", json!(true))] {
             let mut bad = value.clone();
             bad["hardware"][0]["sensors"][0][field] = replacement;
             assert!(Snapshot::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
@@ -550,6 +595,45 @@ mod tests {
             .push(duplicate);
         assert!(Snapshot::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
         assert!(Snapshot::parse(&vec![b' '; MAX_MESSAGE + 1]).is_err());
+    }
+
+    #[test]
+    fn an_impossible_value_is_dropped_without_losing_the_fans() {
+        let mut value = fixture();
+        value["hardware"][0]["sensors"][2]["value"] = json!(255.99);
+        let snapshot = Snapshot::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+        let values: Vec<_> = snapshot.hardware[0]
+            .sensors
+            .iter()
+            .map(|sensor| sensor.value)
+            .collect();
+        assert_eq!(values, [Some(900.0), Some(40.0), None]);
+        assert_eq!(snapshot.ignored, ["Temperature #1  temperature 0 = 255.99"]);
+    }
+
+    #[test]
+    fn every_known_sentence_has_a_reason() {
+        let source = concat!(
+            include_str!("../../../providers/mainboard/HardwareStartGuard.cs"),
+            include_str!("../../../providers/mainboard/BrokerCache.cs"),
+            include_str!("../../../providers/mainboard/Mainboard.cs"),
+        );
+        for (status, sentence, expected) in [
+            (
+                "no_supported_hardware",
+                "switched off on laptops",
+                "portable",
+            ),
+            ("faulted", "did not shut down properly", "blocked"),
+            ("faulted", "reader is starting", "waiting"),
+            ("faulted", "starts shortly after", "waiting"),
+        ] {
+            assert!(source.contains(sentence), "{sentence}");
+            assert_eq!(reason(status, sentence), expected);
+        }
+        assert_eq!(reason("no_supported_hardware", "none"), "no_channels");
+        assert_eq!(reason("faulted", "sample expired"), "error");
+        assert_eq!(reason("ready", ""), "");
     }
 
     #[test]

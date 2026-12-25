@@ -47,9 +47,18 @@ members = [
     "modules/asus-legacy-usb",
     "modules/das-keyboard",
     "modules/fnatic-streak",
+    "modules/hyperx-mousemat",
+    "modules/ducky-keyboard",
+    "modules/cougar",
+    "modules/aoc-keyboard",
+    "modules/alienware-keyboard",
+    "modules/valkyrie-keyboard",
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",
+    "modules/logitech-headset",
+    "modules/logitech-hidpp-mouse",
+    "modules/logitech-lightspeed-receiver",
     "modules/corsair-peripheral",
     "modules/coolermaster",
     "modules/corsair-peripheral-v2",
@@ -148,10 +157,12 @@ members = [
     "modules/xpg-summoner-keyboard",
     "modules/intel-arc-a770-le",
     "modules/roccat-kone-xp",
+    "modules/roccat-vulcan",
+    "modules/logitech-lightsync",
 ]
 
 [workspace.package]
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/leotrax3d/freeRGB"

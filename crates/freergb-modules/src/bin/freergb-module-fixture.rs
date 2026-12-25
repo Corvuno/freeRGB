@@ -1,7 +1,7 @@
 //! Test fixture module (MIT). Behaviour comes from `fixture-mode` in its
 //! working directory: ok | crash-frame | hang-frame | bad-layout | refuse.
 use freergb_core::{LedLayout, Rgb};
-use freergb_module_api::sdk::{run, Hid, Module};
+use freergb_module_api::sdk::{run, Companion, Hid, Module};
 use freergb_module_api::*;
 
 struct Fixture {
@@ -86,7 +86,11 @@ impl Module for Fixture {
             id: "fixture".into(),
             version: "0.0.1".into(),
             family: "fixture".into(),
-            api: MODULE_API,
+            api: if self.mode.starts_with("companion") {
+                companion::API
+            } else {
+                MODULE_API
+            },
         }
     }
     fn identify(&self, _: &InterfaceInfo) -> Identification {
@@ -179,6 +183,11 @@ impl Module for Fixture {
         }
         match self.mode.as_str() {
             "crash-frame" => std::process::exit(3),
+            "companion" => {
+                // Colours to the companion, the commit to the main interface.
+                let c = colors[0];
+                Companion::new(hid, 1).write(&[7, c.r, c.g, c.b])?;
+            }
             "hang-frame" => loop {
                 std::thread::sleep(std::time::Duration::from_secs(1))
             },
@@ -215,6 +224,13 @@ fn initialize_inner(
         return Err(ModuleError::new(ErrorCode::Unsupported, "fixture refuses"));
     }
     hid.write(&[0, 0xAB])?;
+    if mode == "companion" {
+        let mut led = Companion::new(hid, 1);
+        led.write(&[0, 0xCD])?;
+        if led.read(8, 100)? != [0xCD] {
+            return Err(ModuleError::new(ErrorCode::Protocol, "no companion echo"));
+        }
+    }
     let echo = hid.read(8, 100)?;
     if echo.first() != Some(&0xAB) {
         return Err(ModuleError::new(ErrorCode::Protocol, "no echo"));
@@ -239,8 +255,39 @@ fn initialize_inner(
     })
 }
 
+/// Speaks the wire format without the SDK: asks for a port nobody announced and
+/// reports the host's answer as the initialization error.
+fn rogue() {
+    let mut lines = std::io::stdin().lines();
+    while let Some(Ok(line)) = lines.next() {
+        let request: Request = serde_json::from_str(&line).unwrap();
+        let body = match request.method {
+            Method::Hello => {
+                serde_json::json!({"result": {"id": "fixture", "version": "0.0.1", "family": "fixture", "api": companion::API}})
+            }
+            _ => {
+                println!(
+                    "{}",
+                    serde_json::json!({"v": 1, "call": 1, "op": "write", "data": encode(&[9, 9]), "port": 2})
+                );
+                let reply = lines.next().unwrap().unwrap();
+                serde_json::json!({"error": {"code": "protocol", "message": reply}})
+            }
+        };
+        let mut answer = serde_json::json!({"v": 1, "id": request.id});
+        answer
+            .as_object_mut()
+            .unwrap()
+            .extend(body.as_object().unwrap().clone());
+        println!("{answer}");
+    }
+}
+
 fn main() {
     let mode = std::fs::read_to_string("fixture-mode").unwrap_or_else(|_| "ok".into());
+    if mode.trim() == "companion-rogue" {
+        return rogue();
+    }
     run(Fixture {
         mode: mode.trim().to_owned(),
         probed: false,

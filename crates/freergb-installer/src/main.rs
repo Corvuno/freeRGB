@@ -3,6 +3,7 @@
 //! Usage (Inno-compatible switches are accepted for scripts, CI and updates):
 //!   freergb-setup                               install, update or repair (payload must be attached)
 //!   freergb-setup /VERYSILENT [/DIR="…"] [/TASKS=startmenu,desktopicon] [/LOG="…"] [/WITHMAINBOARD]
+//!   unins000.exe /MAINBOARD                     set up motherboard fans and sensors only, for the app
 //!   unins000.exe | freergb-setup --uninstall    remove (add /VERYSILENT for no window, /REMOVEDATA for profiles)
 //!   freergb-setup --pack <dir> <out>            attach `<dir>` as payload, write `<out>`
 
@@ -54,6 +55,11 @@ fn main() -> Result<(), slint::PlatformError> {
             platform::relaunch_elevated();
             return Ok(());
         }
+    }
+
+    #[cfg(windows)]
+    if cli.only_mainboard {
+        std::process::exit(platform::setup_mainboard());
     }
 
     if cli.silent {

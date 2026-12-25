@@ -275,7 +275,8 @@ impl CoolingPlugin {
                     return Err(violation("policy violation: I/O outside a device request"));
                 }
                 let data = decode(&call.data)?;
-                if data.len() > MAX_REPORT
+                if call.port != 0
+                    || data.len() > MAX_REPORT
                     || self.policy.authorize(call.op, &data, call.len).is_err()
                 {
                     return Err(violation(format!(

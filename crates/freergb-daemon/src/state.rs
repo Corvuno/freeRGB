@@ -14,6 +14,10 @@ pub struct State {
     /// Per-device brightness (0..=1) by device id; missing = 1.0.
     #[serde(default)]
     pub device_brightness: std::collections::BTreeMap<String, f32>,
+    /// White balance by device id: red, green and blue gain (0..=1); missing =
+    /// unchanged. Describes the hardware, so loading a profile keeps it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_balance: std::collections::BTreeMap<String, [f32; 3]>,
     /// Where each device sits on the effect canvas, by device id; missing = full canvas.
     #[serde(default)]
     pub device_regions: std::collections::BTreeMap<String, freergb_core::Region>,
@@ -38,6 +42,7 @@ impl Default for State {
             },
             brightness: 1.0,
             device_brightness: Default::default(),
+            device_balance: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -56,6 +61,14 @@ impl State {
                 .any(|v| !(0.0..=1.0).contains(v))
         {
             return Err("brightness must be finite and in 0..=1".into());
+        }
+        if self
+            .device_balance
+            .values()
+            .flatten()
+            .any(|v| !(0.0..=1.0).contains(v))
+        {
+            return Err("colour balance must be finite and in 0..=1".into());
         }
         if self.device_regions.values().any(|r| !r.is_valid()) {
             return Err("invalid device region".into());

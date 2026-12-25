@@ -27,4 +27,28 @@ pub const DETECTORS: &[Detector] = &[
         usage_page: 0xffa0,
         usage: 0x0001,
     },
+    Detector {
+        name: "ASUS ROG Strix XG27AQ",
+        vid: 0x0b05,
+        pid: 0x198c,
+        interface: 0,
+        usage_page: 0xffa0,
+        usage: 0x0001,
+    },
+    Detector {
+        name: "ASUS ROG Strix XG27AQM",
+        vid: 0x0b05,
+        pid: 0x19bb,
+        interface: 0,
+        usage_page: 0xffa0,
+        usage: 0x0001,
+    },
+    Detector {
+        name: "ASUS ROG Strix XG27W",
+        vid: 0x0b05,
+        pid: 0x1933,
+        interface: 0,
+        usage_page: 0xffa0,
+        usage: 0x0001,
+    },
 ];
