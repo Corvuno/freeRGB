@@ -210,7 +210,7 @@ function Update-Drivers {
         if (-not $old) { Write-Drivers 'The mouse and keyboard drivers are up to date.'; return }
         $versions = ($known | ForEach-Object { "$($_.id) $($_.version)" }) -join ', '
         $reason = "driver list: $($status.catalog.state) $($status.catalog.message)".Trim()
-        $keys = @($status.cards | Where-Object { ($old -contains $_.module -or @($old | ForEach-Object { $replaced[$_] }) -contains $_.module) -and $_.phase -ne 'not_connected' } | ForEach-Object { $_.key })
+        $keys = @($status.cards | Where-Object { $_.configured -and ($old -contains $_.module -or @($old | ForEach-Object { $replaced[$_] }) -contains $_.module) -and $_.phase -ne 'not_connected' } | ForEach-Object { $_.key })
         if ($status.catalog.state -ne 'ready' -or -not $keys) { continue }
         # Windows PowerShell drops plain quotes when it calls a program.
         $list = ($keys | ForEach-Object { '\"' + $_ + '\"' }) -join ','
