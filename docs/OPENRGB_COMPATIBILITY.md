@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
+hardware-verified: 2, implemented: 1021, blocked: 2, not-implemented: 1117.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 1012 | 1 | 160 |
+| USB HID | 1175 | 2 | 1021 | 1 | 151 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -33,7 +33,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | `AcerNitroHidKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:acer-nitro-hid-keyboard |
 | `AlienwareController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
 | `AlienwareKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:alienware-keyboard |
-| `AlienwareMonitorController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `AlienwareMonitorController` | USB HID | 2 | 0 | 1 | 0 | 1 | module:alienware-monitor |
 | `AMBXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `AMDWraithPrismController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:amd-wraith-prism |
 | `AnnePro2Controller` | USB HID | 5 | 0 | 5 | 0 | 0 | module:annepro2 |
@@ -52,7 +52,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | `AsusTUFLaptopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `BlinkyTapeController` | USB serial | 1 | 0 | 0 | 0 | 1 | — |
 | `CherryKeyboardController` | USB HID | 25 | 0 | 25 | 0 | 0 | module:cherry |
-| `ClevoKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `ClevoKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:clevo-keyboard |
 | `ClevoLightbarController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:clevo-lightbar |
 | `ColorfulGPUController` | I2C/PCI (GPU) | 40 | 0 | 0 | 0 | 40 | — |
 | `ColorfulTuringGPUController` | I2C/PCI (GPU) | 2 | 0 | 0 | 0 | 2 | — |
@@ -92,13 +92,13 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | `EVGAPascalGPUController` | I2C/PCI (GPU) | 5 | 0 | 0 | 0 | 5 | — |
 | `EVGASMBusController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
 | `EVGATuringGPUController` | I2C/PCI (GPU) | 26 | 0 | 0 | 0 | 26 | — |
-| `EVGAUSBController` | USB HID | 7 | 0 | 4 | 0 | 3 | module:evga-usb |
-| `EVisionKeyboardController` | USB HID | 15 | 0 | 13 | 0 | 2 | module:evision-keyboard |
+| `EVGAUSBController` | USB HID | 7 | 0 | 5 | 0 | 2 | module:evga-usb |
+| `EVisionKeyboardController` | USB HID | 15 | 0 | 15 | 0 | 0 | module:evision-keyboard |
 | `FanBusController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `FaustusController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `FnaticStreakController` | USB HID | 3 | 0 | 2 | 0 | 1 | module:fnatic-streak |
+| `FnaticStreakController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:fnatic-streak |
 | `FrameworkDesktopController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `GaiZongGaiKeyboardController` | USB HID | 9 | 0 | 5 | 0 | 4 | module:gaizonggai |
+| `GaiZongGaiKeyboardController` | USB HID | 9 | 0 | 6 | 0 | 3 | module:gaizonggai |
 | `GalaxGPUController` | I2C/PCI (GPU) | 10 | 0 | 0 | 0 | 10 | — |
 | `GameSirController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:gamesir |
 | `GigabyteAorusCPUCoolerController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -125,7 +125,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | `HyperXMicrophoneV2Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyperx-microphone-v2 |
 | `HyperXMouseController` | USB HID | 12 | 0 | 12 | 0 | 0 | module:hyperx-mouse |
 | `HyperXMousematController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:hyperx-mousemat |
-| `HYTEKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `HYTEKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:hyte-keyboard |
 | `HYTEMousematController` | USB serial, other (network/serial/OS) | 3 | 0 | 0 | 0 | 3 | — |
 | `HYTENexusController` | USB serial | 2 | 0 | 0 | 0 | 2 | — |
 | `InstantMouseController` | USB HID | 4 | 0 | 4 | 0 | 0 | module:instant-mouse |
@@ -242,7 +242,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | Dell G Series LED Controller | `AlienwareController` | USB HID | 187c:0551 | — | — | not-implemented |
 | Alienware AW410K | `AlienwareKeyboardController` | USB HID | 04f2:1968 | module:alienware-keyboard | direct colour | implemented |
 | Alienware AW510K | `AlienwareKeyboardController` | USB HID | 04f2:1830 | module:alienware-keyboard | direct colour | implemented |
-| Alienware AW3225QF | `AlienwareMonitorController` | USB HID | 187c:1013 | — | — | not-implemented |
+| Alienware AW3225QF | `AlienwareMonitorController` | USB HID | 187c:1013 | module:alienware-monitor | direct colour | implemented |
 | Alienware AW3423DWF | `AlienwareMonitorController` | USB HID | 187c:100e | — | — | not-implemented |
 | Philips amBX | `AMBXController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | AMD Wraith Prism | `AMDWraithPrismController` | USB HID | 2516:0051 | module:amd-wraith-prism | direct colour | implemented |
@@ -489,8 +489,8 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | Cherry Keyboard MX BOARD 3.0S FL RGB | `CherryKeyboardController` | USB HID | 046a:0079 | module:cherry | direct colour | implemented |
 | Cherry Keyboard MX BOARD 3.0S FL RGB KOREAN | `CherryKeyboardController` | USB HID | 046a:0083 | module:cherry | direct colour | implemented |
 | Cherry Keyboard MX BOARD 8.0 TKL RGB | `CherryKeyboardController` | USB HID | 046a:00b7 | module:cherry | direct colour | implemented |
-| Clevo Keyboard (ITE 8291) | `ClevoKeyboardController` | USB HID | 048d:600b | — | — | not-implemented |
-| Clevo Keyboard (ITE 829x) | `ClevoKeyboardController` | USB HID | 048d:8910 | — | — | not-implemented |
+| Clevo Keyboard (ITE 8291) | `ClevoKeyboardController` | USB HID | 048d:600b | module:clevo-keyboard | direct colour | implemented |
+| Clevo Keyboard (ITE 829x) | `ClevoKeyboardController` | USB HID | 048d:8910 | module:clevo-keyboard | direct colour | implemented |
 | CLEVO Lightbar | `ClevoLightbarController` | USB HID | 048d:7001 | module:clevo-lightbar | direct colour | implemented |
 | iGame GeForce RTX 3060 Advanced OC 12G L-V | `ColorfulGPUController` | I2C/PCI (GPU) | 10de:2504:7377:140a | — | — | not-implemented |
 | iGame GeForce RTX 3060 Ti Advanced OC-V | `ColorfulGPUController` | I2C/PCI (GPU) | 10de:2489:7377:140a | — | — | not-implemented |
@@ -1013,14 +1013,14 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | EVGA GeForce RTX 2080 XC Gaming | `EVGATuringGPUController` | I2C/PCI (GPU) | 10de:1e87:3842:2182 | — | — | not-implemented |
 | EVGA GeForce RTX 2080 XC Hybrid Gaming | `EVGATuringGPUController` | I2C/PCI (GPU) | 10de:1e87:3842:2184 | — | — | not-implemented |
 | EVGA GeForce RTX 2080 XC Ultra Gaming | `EVGATuringGPUController` | I2C/PCI (GPU) | 10de:1e87:3842:2183 | — | — | not-implemented |
-| EVGA X12 Gaming Mouse | `EVGAUSBController` | USB HID | 3842:2422 | — | — | not-implemented |
+| EVGA X12 Gaming Mouse | `EVGAUSBController` | USB HID | 3842:2422 | module:evga-usb | direct colour | implemented |
 | EVGA X20 Gaming Mouse | `EVGAUSBController` | USB HID | 3842:2420 | — | — | not-implemented |
 | EVGA X20 USB Receiver | `EVGAUSBController` | USB HID | 3842:2402 | — | — | not-implemented |
 | EVGA Z15 Keyboard | `EVGAUSBController` | USB HID | 3842:260e | module:evga-usb | direct colour | implemented |
 | EVGA Z15 Keyboard | `EVGAUSBController` | USB HID | 3842:2608 | module:evga-usb | direct colour | implemented |
 | EVGA Z20 Keyboard | `EVGAUSBController` | USB HID | 3842:260a | module:evga-usb | direct colour | implemented |
 | EVGA Z20 Keyboard | `EVGAUSBController` | USB HID | 3842:2610 | module:evga-usb | direct colour | implemented |
-| Endorfy Omnis | `EVisionKeyboardController` | USB HID | 3299:0012 | — | — | not-implemented |
+| Endorfy Omnis | `EVisionKeyboardController` | USB HID | 3299:0012 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 0C45:5004 | `EVisionKeyboardController` | USB HID | 0c45:5004 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 0C45:5104 | `EVisionKeyboardController` | USB HID | 0c45:5104 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 0C45:5204 | `EVisionKeyboardController` | USB HID | 0c45:5204 | module:evision-keyboard | direct colour | implemented |
@@ -1030,7 +1030,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | EVision Keyboard 0C45:8520 | `EVisionKeyboardController` | USB HID | 0c45:8520 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 320F:5000 | `EVisionKeyboardController` | USB HID | 320f:5000 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 320F:502A | `EVisionKeyboardController` | USB HID | 320f:502a | module:evision-keyboard | direct colour | implemented |
-| EVision Keyboard 320F:5041 | `EVisionKeyboardController` | USB HID | 320f:5041 | — | — | not-implemented |
+| EVision Keyboard 320F:5041 | `EVisionKeyboardController` | USB HID | 320f:5041 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 320F:505B | `EVisionKeyboardController` | USB HID | 320f:505b | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 320F:5064 | `EVisionKeyboardController` | USB HID | 320f:5064 | module:evision-keyboard | direct colour | implemented |
 | EVision Keyboard 320F:5078 | `EVisionKeyboardController` | USB HID | 320f:5078 | module:evision-keyboard | direct colour | implemented |
@@ -1039,14 +1039,14 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | Faustus | `FaustusController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Fnatic miniStreak | `FnaticStreakController` | USB HID | 2f0e:0102 | module:fnatic-streak | direct colour | implemented |
 | Fnatic Streak | `FnaticStreakController` | USB HID | 2f0e:0101 | module:fnatic-streak | direct colour | implemented |
-| Fnatic Streak65 | `FnaticStreakController` | USB HID | 2f0e:0105 | — | — | not-implemented |
+| Fnatic Streak65 | `FnaticStreakController` | USB HID | 2f0e:0105 | module:fnatic-streak | direct colour | implemented |
 | Framework Desktop | `FrameworkDesktopController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | GaiZhongGai 17 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4771 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai 17+4+Touch PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4770 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai 20 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4772 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai 42 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4701 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai 68+4 PRO | `GaiZongGaiKeyboardController` | USB HID | 3061:4700 | module:gaizonggai | direct colour | implemented |
-| GaiZhongGai Dial | `GaiZongGaiKeyboardController` | USB HID | 3061:4720 | — | — | not-implemented |
+| GaiZhongGai Dial | `GaiZongGaiKeyboardController` | USB HID | 3061:4720 | module:gaizonggai | direct colour | implemented |
 | GaiZhongGai LightBoard | `GaiZongGaiKeyboardController` | USB HID | 3061:4710 | — | — | not-implemented |
 | GaiZhongGai RGB HUB Blue | `GaiZongGaiKeyboardController` | USB HID | 3061:4712 | — | — | not-implemented |
 | GaiZhongGai RGB HUB Green | `GaiZongGaiKeyboardController` | USB HID | 3061:4711 | — | — | not-implemented |
@@ -1344,7 +1344,7 @@ hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 | HyperX Fury Ultra | `HyperXMousematController` | USB HID | 0951:1705 | module:hyperx-mousemat | direct colour | implemented |
 | HyperX Pulsefire Mat | `HyperXMousematController` | USB HID | 03f0:0f8d | module:hyperx-mousemat | direct colour | implemented |
 | HyperX Pulsefire Mat RGB Mouse Pad XL | `HyperXMousematController` | USB HID | 0951:1741 | module:hyperx-mousemat | direct colour | implemented |
-| HYTE Keeb TKL | `HYTEKeyboardController` | USB HID | 3402:0300 | — | — | not-implemented |
+| HYTE Keeb TKL | `HYTEKeyboardController` | USB HID | 3402:0300 | module:hyte-keyboard | direct colour | implemented |
 | HYTE CNVS | `HYTEMousematController` | USB serial | 3402:0b00 | — | — | not-implemented |
 | HYTE CNVS | `HYTEMousematController` | USB serial | 3402:0b01 | — | — | not-implemented |
 | HYTE Mousemat | `HYTEMousematController` | other (network/serial/OS) | dynamic | — | — | not-implemented |

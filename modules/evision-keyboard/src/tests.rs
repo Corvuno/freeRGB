@@ -39,6 +39,8 @@ fn info_for(pid: u16) -> InterfaceInfo {
 #[derive(Default)]
 struct Fake {
     writes: Vec<Vec<u8>>,
+    /// Answer reads with an echo of the last write (V2 keyboards).
+    echo: bool,
 }
 impl Hid for Fake {
     fn write(&mut self, b: &[u8]) -> Result<usize, ModuleError> {
@@ -46,7 +48,14 @@ impl Hid for Fake {
         Ok(b.len())
     }
     fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
-        unreachable!()
+        assert!(self.echo, "V1 keyboards are never read");
+        let request = self.writes.last().unwrap();
+        let mut reply = request.clone();
+        reply[7] = 0;
+        if request[3] == 0x03 {
+            reply[8..15].copy_from_slice(&[0xAA, 0x55, 0, 0, 0, 126, 0]);
+        }
+        Ok(reply)
     }
     fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
         unreachable!()
@@ -57,12 +66,36 @@ impl Hid for Fake {
 }
 
 #[test]
-fn v2_rows_are_not_supported() {
-    // V2 keyboards need the keyvalue_map protocol (BEGIN/END CONFIGURE + read-back).
-    for pid in [0x5041u16, 0x0012] {
-        let id = crate::table::identify(&info_for(pid));
-        assert!(!id.supported, "pid {pid}");
-        assert!(id.reason.as_deref().unwrap().contains("not ported"));
+fn v2_direct_colours_follow_upstream_and_never_configure() {
+    for (pid, keys) in [(0x5041u16, 106), (0x0012, 104)] {
+        let mut m = crate::EVision::default();
+        let mut h = Fake {
+            echo: true,
+            ..Fake::default()
+        };
+        let caps = m.initialize(&info_for(pid), &mut h).unwrap();
+        assert_eq!(caps.layout.leds.len(), keys);
+        assert_eq!(&h.writes[0][..8], &[4, 10, 0, 3, 7, 0, 0, 0]);
+        h.writes.clear();
+        m.frame(&vec![Rgb { r: 1, g: 2, b: 3 }; keys], &mut h)
+            .unwrap();
+        // 126 map slots are 378 bytes: six full reports and one of 42 bytes.
+        assert_eq!(h.writes.len(), 7);
+        assert_eq!((h.writes[0][3], h.writes[0][4]), (0x12, 56));
+        assert_eq!(&h.writes[0][8..11], &[1, 2, 3]);
+        assert_eq!(
+            (h.writes[6][4], h.writes[6][5], h.writes[6][6]),
+            (42, 80, 1)
+        );
+        h.writes.clear();
+        m.tick(&mut h).unwrap();
+        assert!(h.writes.is_empty(), "no refresh right after a frame");
+        m.tick(&mut h).unwrap();
+        assert_eq!(&h.writes[0][3..8], &[0x12, 1, 18, 0, 0]);
+        m.shutdown(None, &mut h).unwrap();
+        assert_eq!(h.writes[1][3], 0x13);
+        // Never BEGIN_CONFIGURE, WRITE_CONFIG or WRITE_CUSTOM_COLORS.
+        assert!(h.writes.iter().all(|p| !matches!(p[3], 1 | 2 | 6 | 0x0B)));
     }
 }
 
@@ -130,8 +163,6 @@ fn unsupported_initialize_fails_without_io() {
     };
     assert!(!crate::table::identify(&i).supported);
     assert!(m.initialize(&i, &mut h).is_err());
-    // V2: unsupported and no writes
-    assert!(m.initialize(&info_for(0x0012), &mut h).is_err());
     assert!(h.writes.is_empty());
     assert!(m.frame(&[], &mut h).is_err());
 }

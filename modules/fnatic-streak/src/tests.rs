@@ -42,14 +42,20 @@ impl Hid for Rec {
 }
 
 #[test]
-fn full_streak_claims_124_leds_and_65_is_refused() {
+fn full_streak_claims_124_leds_and_65_one() {
     let mut m = crate::A::default();
     let mut h = Rec::default();
     let caps = m.initialize(&info(0x0101), &mut h).unwrap();
     assert_eq!(caps.layout.leds.len(), 124);
-    assert!(crate::A::default()
-        .initialize(&info(0x0105), &mut h)
-        .is_err());
+    let mut m = crate::A::default();
+    let caps = m.initialize(&info(0x0105), &mut h).unwrap();
+    assert_eq!(caps.layout.leds.len(), 1);
+    m.frame(&[Rgb { r: 9, g: 8, b: 7 }], &mut h).unwrap();
+    assert_eq!(h.0.len(), 1);
+    let p = &h.0[0];
+    assert_eq!(p.len(), 64);
+    assert_eq!(&p[..10], &[0x0F, 0x15, 0, 0, 0, 0, 0, 0x0F, 0x03, 0xFF]);
+    assert_eq!(&p[24..29], &[0xFF, 9, 8, 7, 0]);
 }
 
 #[test]

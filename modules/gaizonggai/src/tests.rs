@@ -70,7 +70,7 @@ fn identifies_only_the_direct_pids_on_interface_3() {
     for pid in [0x4700, 0x4701, 0x4770, 0x4771, 0x4772] {
         assert!(crate::table::identify(&info(pid)).supported, "{pid:x}");
     }
-    for pid in [0x4720, 0x4710, 0x4711, 0x4712] {
+    for pid in [0x4710, 0x4711, 0x4712] {
         let id = crate::table::identify(&info(pid));
         assert!(!id.supported, "{pid:x} must stay unsupported");
     }
@@ -78,6 +78,20 @@ fn identifies_only_the_direct_pids_on_interface_3() {
     wrong_if.interface = 1;
     assert!(!crate::table::identify(&wrong_if).supported);
     assert!(!crate::table::identify(&info(0x9999)).supported);
+}
+
+#[test]
+fn dial_sends_four_leds_and_zeros_the_rest() {
+    let mut m = crate::GaiZhongGai::default();
+    let mut h = Rec::default();
+    let c = m.initialize(&info(0x4720), &mut h).unwrap();
+    assert_eq!(c.layout.leds.len(), 4);
+    let colors = colours(4);
+    m.frame(&colors, &mut h).unwrap();
+    assert_eq!(h.writes.len(), 1);
+    let mut wanted = expected(0x10, &grb_bytes(&colors), 0, 12);
+    wanted.resize(65, 0);
+    assert_eq!(h.writes[0], wanted);
 }
 
 #[test]

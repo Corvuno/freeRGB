@@ -44,6 +44,19 @@ pub fn direct(colour_buf: &[u8]) -> Vec<Vec<u8>> {
     request(&[0x0f, 0x03], colour_buf)
 }
 
+/// The Streak65 direct packet of `SendRGBToDevice`: one colour for the whole
+/// keyboard. The first byte, 0x0F, is the report ID.
+pub fn direct_65(rgb: [u8; 3]) -> [u8; 64] {
+    let mut p = [0u8; 64];
+    p[0] = 0x0F;
+    p[1] = 0x15;
+    p[7] = 0x0F;
+    p[8] = 0x03;
+    p[9..25].fill(0xFF);
+    p[25..28].copy_from_slice(&rgb);
+    p
+}
+
 fn le24(v: usize) -> [u8; 3] {
     [
         (v & 0xFF) as u8,

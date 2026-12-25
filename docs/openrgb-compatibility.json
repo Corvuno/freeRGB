@@ -128,10 +128,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "187c:1013",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:alienware-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Alienware AW3423DWF",
@@ -2845,10 +2845,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:600b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:clevo-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Clevo Keyboard (ITE 829x)",
@@ -2856,10 +2856,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:8910",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:clevo-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "CLEVO Lightbar",
@@ -8609,10 +8609,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3842:2422",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
+   "implementation": "module:evga-usb",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVGA X20 Gaming Mouse",
@@ -8623,7 +8623,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
+   "evidence": "module:evga-usb: the EVGA X20 saves every change to the mouse"
   },
   {
    "name": "EVGA X20 USB Receiver",
@@ -8634,7 +8634,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:evga-usb: the EVGA mouse protocols are not ported"
+   "evidence": "module:evga-usb: the EVGA X20 saves every change to the mouse"
   },
   {
    "name": "EVGA Z15 Keyboard",
@@ -8686,10 +8686,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "3299:0012",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evision-keyboard: EVision V2 detector is inventoried but its keyvalue-map protocol is not ported"
+   "implementation": "module:evision-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVision Keyboard 0C45:5004",
@@ -8796,10 +8796,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IP",
    "ids": "320f:5041",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:evision-keyboard: EVision V2 detector is inventoried but its keyvalue-map protocol is not ported"
+   "implementation": "module:evision-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "EVision Keyboard 320F:505B",
@@ -8895,10 +8895,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "2f0e:0105",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:fnatic-streak: Fnatic Streak65 direct packet is not ported (upstream sets one colour only)"
+   "implementation": "module:fnatic-streak",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Framework Desktop",
@@ -8972,10 +8972,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "3061:4720",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gaizonggai: GaiZhongGai detector is inventoried but its controller-specific protocol is not ported"
+   "implementation": "module:gaizonggai",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "GaiZhongGai LightBoard",
@@ -12250,10 +12250,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "3402:0300",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:hyte-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "HYTE CNVS",
