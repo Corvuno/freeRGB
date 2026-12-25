@@ -15,6 +15,26 @@ pub fn init() -> [u8; PACKET] {
     b
 }
 
+/// upstream `CM_MM_MODE_CUSTOM`, the mode behind OpenRGB's "Direct".
+const MODE_CUSTOM: u8 = 0xB0;
+
+/// upstream `SendUpdate(CM_MM_MODE_CUSTOM, ..)`: zones packet `51 30`, the mode packet and the apply
+/// packet `51 28`. Without it the direct colour packets may be ignored. Nothing is saved.
+pub fn custom_mode(model: Model) -> [[u8; PACKET]; 3] {
+    let command = if model == Model::Mm530 { 0x2C } else { 0x2B };
+    let mut zones = [0u8; PACKET];
+    zones[1..3].copy_from_slice(&[0x51, 0x30]);
+    let mut mode = [0u8; PACKET];
+    mode[1..3].copy_from_slice(&[0x51, command]);
+    // mode, speed 0, 0x20, FF FF, full brightness; both colours stay black
+    mode[5..11].copy_from_slice(&[MODE_CUSTOM, 0, 0x20, 0xFF, 0xFF, 0xFF]);
+    mode[17..].fill(0xFF);
+    let mut apply = [0u8; PACKET];
+    apply[1..3].copy_from_slice(&[0x51, 0x28]);
+    apply[5] = MODE_CUSTOM;
+    [zones, mode, apply]
+}
+
 /// Byte positions (buffer indices) of the wheel, buttons and logo colours, as upstream
 /// `CMMMController` sets `wheel_bytes`, `buttons_bytes` and `logo_bytes`.
 pub struct Positions {

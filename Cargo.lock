@@ -738,6 +738,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "block-buffer"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88"
+dependencies = [
+ "hybrid-array",
+]
+
+[[package]]
 name = "block2"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1148,6 +1157,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
 
 [[package]]
+name = "const-oid"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+
+[[package]]
 name = "convert_case"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1370,6 +1385,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crypto-common"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
+dependencies = [
+ "hybrid-array",
+]
+
+[[package]]
 name = "ctor"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1393,7 +1417,7 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
  "curve25519-dalek-derive",
- "digest",
+ "digest 0.10.7",
  "fiat-crypto",
  "rustc_version",
  "subtle",
@@ -1475,7 +1499,7 @@ version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
 dependencies = [
- "const-oid",
+ "const-oid 0.9.6",
  "zeroize",
 ]
 
@@ -1539,8 +1563,19 @@ version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
- "block-buffer",
- "crypto-common",
+ "block-buffer 0.10.4",
+ "crypto-common 0.1.7",
+]
+
+[[package]]
+name = "digest"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
+dependencies = [
+ "block-buffer 0.12.3",
+ "const-oid 0.10.3",
+ "crypto-common 0.2.2",
 ]
 
 [[package]]
@@ -1720,7 +1755,7 @@ dependencies = [
  "ed25519",
  "rand_core 0.6.4",
  "serde",
- "sha2",
+ "sha2 0.10.9",
  "subtle",
  "zeroize",
 ]
@@ -2163,7 +2198,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-audio"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "cpal",
  "freergb-core",
@@ -2175,7 +2210,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-cli"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "anyhow",
  "clap",
@@ -2195,8 +2230,9 @@ dependencies = [
 
 [[package]]
 name = "freergb-client"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
+ "freergb-core",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
@@ -2205,7 +2241,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-control"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "freergb-effects",
@@ -2232,7 +2268,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-core"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "serde",
  "serde_json",
@@ -2241,13 +2277,14 @@ dependencies = [
 
 [[package]]
 name = "freergb-daemon"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "anyhow",
  "clap",
  "ed25519-dalek",
  "enigo",
  "freergb-audio",
+ "freergb-client",
  "freergb-control",
  "freergb-core",
  "freergb-desktop",
@@ -2277,16 +2314,18 @@ dependencies = [
 
 [[package]]
 name = "freergb-desktop"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "active-win-pos-rs",
+ "serde",
  "windows-sys 0.61.2",
  "x11rb",
+ "zbus",
 ]
 
 [[package]]
 name = "freergb-device-api"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "serde",
@@ -2297,7 +2336,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-effect-host"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2308,7 +2347,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "tokio",
  "wasmi",
  "wat",
@@ -2316,7 +2355,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-effects"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "serde",
@@ -2325,21 +2364,21 @@ dependencies = [
 
 [[package]]
 name = "freergb-gpu-adlx"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "libloading 0.8.9",
 ]
 
 [[package]]
 name = "freergb-gpu-nvml"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "libloading 0.8.9",
 ]
 
 [[package]]
 name = "freergb-gui"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "eframe",
  "freergb-client",
@@ -2355,7 +2394,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-gui-slint"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-client",
  "freergb-control",
@@ -2364,6 +2403,7 @@ dependencies = [
  "freergb-net",
  "freergb-session",
  "freergb-update",
+ "rustix 1.1.5",
  "serde",
  "serde_json",
  "slint",
@@ -2374,7 +2414,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-gui-win32"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-client",
  "freergb-control",
@@ -2389,7 +2429,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-hid"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-device-api",
  "hidapi",
@@ -2400,9 +2440,10 @@ dependencies = [
 
 [[package]]
 name = "freergb-installer"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-update",
+ "lzma-rust2",
  "semver",
  "serde_json",
  "slint",
@@ -2413,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-a4tech"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2439,7 +2480,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "freergb-module-amd-wraith-prism"
+name = "freergb-module-alienware-keyboard"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -2448,7 +2489,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-amd-wraith-prism"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-annepro2"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-aoc-keyboard"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -2458,7 +2517,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-aoc-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2467,7 +2526,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-aoc-mousemat"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2476,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-api"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "base64 0.22.1",
  "freergb-core",
@@ -2486,7 +2545,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-areson"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2504,7 +2563,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-aura-headset-stand"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2513,7 +2572,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-aura-monitor"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2522,7 +2581,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-aura-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2531,7 +2590,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-aura-mousemat"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2540,7 +2599,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-aura-usb"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2558,7 +2617,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-asus-monitor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2567,7 +2626,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-cherry"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2576,7 +2635,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-clevo-lightbar"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2594,7 +2653,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-coolermaster-argb"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2639,7 +2698,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-coolermaster-keyboard-v2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2648,7 +2707,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-coolermaster-mm712"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2684,7 +2743,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-hydro-platinum"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2693,7 +2752,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-k55-pro-xt"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2702,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-k65-mini"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2711,7 +2770,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-lighting-node"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2729,6 +2788,15 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-corsair-peripheral-v2"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-cougar"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -2738,7 +2806,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-creative-soundblaster-xg6"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2747,7 +2815,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-cryorig-h7-quad-lumi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2756,7 +2824,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-dark-project"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2774,7 +2842,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-dream-cheeky"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2784,6 +2852,15 @@ dependencies = [
 [[package]]
 name = "freergb-module-drgb"
 version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-ducky-keyboard"
+version = "0.1.0"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2801,7 +2878,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-evision-keyboard"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2819,7 +2896,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-gaizonggai"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2828,7 +2905,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-gamesir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2837,7 +2914,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-gigabyte-aorus-laptop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2846,7 +2923,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-gigabyte-aorus-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2864,7 +2941,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hp-omen-30l"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2873,7 +2950,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-alloy-elite-2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2882,7 +2959,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-alloy-origins"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2891,7 +2968,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-alloy-origins-60-65"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2900,7 +2977,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-alloy-origins-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2909,7 +2986,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-eve-1800"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2918,7 +2995,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-keyboard"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2927,7 +3004,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-microphone"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2936,7 +3013,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-microphone-v2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2945,6 +3022,15 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-hyperx-mouse"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-hyperx-mousemat"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -2963,7 +3049,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-instant-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2972,7 +3058,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-intel-arc-a770-le"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2981,7 +3067,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-ionico"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -2990,7 +3076,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-lego-dimensions-toypad"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3008,7 +3094,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-lenovo-motherboard-led"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3017,7 +3103,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-lexip-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3035,6 +3121,43 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-logitech"
+version = "0.1.2"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-logitech-headset"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-logitech-hidpp-mouse"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-logitech-lightspeed-receiver"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "freergb-module-logitech-hidpp-mouse",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-logitech-lightsync"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -3044,7 +3167,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-luxafor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3053,7 +3176,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-madcatz-cyborg"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3071,7 +3194,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-msi-3-zone"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3098,7 +3221,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-msi-monitor72"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3116,7 +3239,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-msi-optix"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3125,7 +3248,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-n5312a"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3143,7 +3266,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-nvidia-esa"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3152,7 +3275,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-nzxt-hue1"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3161,7 +3284,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-nzxt-hue2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3170,7 +3293,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-nzxt-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3179,7 +3302,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-patriot-viper-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3198,7 +3321,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-razer-keyboard"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3208,7 +3331,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-redragon-mouse"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3226,7 +3349,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-burst-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3235,7 +3358,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-burst-pro-air"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3244,7 +3367,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-elo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3253,7 +3376,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-horde-aimo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3262,7 +3385,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-kone-aimo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3271,7 +3394,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-kone-pro"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3280,7 +3403,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-kone-pro-air"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3289,7 +3412,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-kone-xp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3298,6 +3421,15 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-roccat-sense-aimo"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-roccat-vulcan"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -3316,7 +3448,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-sayo-device"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3334,7 +3466,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-skydimo-hid"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3361,7 +3493,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-tecknet"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3370,7 +3502,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-thermaltake-poseidon-z-rgb"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3379,7 +3511,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-thermaltake-riing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3388,7 +3520,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-thingm-blink"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3397,7 +3529,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-tool"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "anyhow",
  "clap",
@@ -3408,12 +3540,21 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "zip",
 ]
 
 [[package]]
 name = "freergb-module-turtle-beach-kp7"
+version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-valkyrie-keyboard"
 version = "0.1.0"
 dependencies = [
  "freergb-core",
@@ -3450,7 +3591,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-xpg-summoner-keyboard"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3459,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-zalman-z-sync"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3468,7 +3609,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-modules"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "ed25519-dalek",
  "freergb-control",
@@ -3480,7 +3621,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "tracing",
  "winreg",
  "zip",
@@ -3488,7 +3629,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-net"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "freergb-device-api",
@@ -3499,7 +3640,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-openrgb"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "freergb-device-api",
@@ -3509,7 +3650,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-plugins"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "freergb-device-api",
@@ -3520,7 +3661,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-protocols"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "freergb-device-api",
@@ -3533,7 +3674,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-screen"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-core",
  "glib",
@@ -3547,7 +3688,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-session"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-client",
  "serde",
@@ -3556,11 +3697,11 @@ dependencies = [
 
 [[package]]
 name = "freergb-storage-temp"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 
 [[package]]
 name = "freergb-tray"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "freergb-client",
  "png 0.18.1",
@@ -3572,7 +3713,7 @@ dependencies = [
 
 [[package]]
 name = "freergb-update"
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 dependencies = [
  "dunce",
  "ed25519-dalek",
@@ -3580,7 +3721,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "windows-sys 0.61.2",
 ]
 
@@ -4339,6 +4480,15 @@ name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+
+[[package]]
+name = "hybrid-array"
+version = "0.4.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
+dependencies = [
+ "typenum",
+]
 
 [[package]]
 name = "hyper"
@@ -5531,6 +5681,15 @@ checksum = "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e"
 dependencies = [
  "lyon_geom",
  "num-traits",
+]
+
+[[package]]
+name = "lzma-rust2"
+version = "0.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20067898f0c218545f6e00c366a15d9e266ef4214de13dd68923f4d57a62ce9f"
+dependencies = [
+ "sha2 0.11.3",
 ]
 
 [[package]]
@@ -7729,7 +7888,18 @@ checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
- "digest",
+ "digest 0.10.7",
+]
+
+[[package]]
+name = "sha2"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "digest 0.11.3",
 ]
 
 [[package]]

@@ -1,14 +1,17 @@
 //! Self-extracting payload: files appended to the installer executable.
 //!
 //! Layout: `<exe bytes><entries...><u64 payload offset LE><MAGIC>`.
-//! Entry: `u32 path len, path (UTF-8, '/' separated), u32 mode, u64 len, data`.
-//! No compression and no third-party archive crate on purpose.
+//! Entry: `u32 path len, path (UTF-8, '/' separated), u32 mode, u64 len, data`,
+//! where `data` is one XZ stream of `len` bytes. Every file is compressed on its
+//! own, so single files can be extracted. XZ checks a CRC, so damaged data is an
+//! error and never written out as a finished file. No archive crate on purpose.
 
+use lzma_rust2::{filter::FilterType, XzOptions, XzReader, XzWriter};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-const MAGIC: &[u8; 8] = b"FRGBPAY1";
+const MAGIC: &[u8; 8] = b"FRGBPAY2";
 
 pub struct Entry {
     pub path: String,
@@ -32,8 +35,9 @@ pub fn pack(stub: &Path, dir: &Path, out: &Path) -> io::Result<usize> {
         writer.write_all(&(name.len() as u32).to_le_bytes())?;
         writer.write_all(name.as_bytes())?;
         writer.write_all(&mode_of(&meta).to_le_bytes())?;
-        writer.write_all(&meta.len().to_le_bytes())?;
-        io::copy(&mut File::open(&full)?, &mut writer)?;
+        let data = compress(&full)?;
+        writer.write_all(&(data.len() as u64).to_le_bytes())?;
+        writer.write_all(&data)?;
     }
     writer.write_all(&offset.to_le_bytes())?;
     writer.write_all(MAGIC)?;
@@ -41,6 +45,18 @@ pub fn pack(stub: &Path, dir: &Path, out: &Path) -> io::Result<usize> {
     drop(writer);
     set_executable(out)?;
     Ok(files.len())
+}
+
+fn compress(file: &Path) -> io::Result<Vec<u8>> {
+    let mut options = XzOptions::with_preset(9);
+    // Programs (`.exe`, or no extension on Linux) shrink further when the x86
+    // jump targets are rewritten first. The decoder undoes it on any CPU.
+    if file.extension().is_none_or(|e| e == "exe") {
+        options.prepend_pre_filter(FilterType::BcjX86, 0);
+    }
+    let mut encoder = XzWriter::new(Vec::new(), options)?;
+    io::copy(&mut File::open(file)?, &mut encoder)?;
+    encoder.finish()
 }
 
 fn collect(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
@@ -137,7 +153,8 @@ pub fn extract(exe: &Path, entry: &Entry, dest: &Path) -> io::Result<()> {
     let mut file = File::open(exe)?;
     file.seek(SeekFrom::Start(entry.offset))?;
     let mut out = File::create(dest)?;
-    io::copy(&mut (&mut file).take(entry.len), &mut out)?;
+    let data = io::BufReader::new(file.take(entry.len));
+    io::copy(&mut XzReader::new(data, false), &mut out)?;
     out.sync_all()?;
     #[cfg(unix)]
     {
@@ -258,6 +275,29 @@ mod tests {
         assert_eq!(fs::read_to_string(app.join("a.exe")).unwrap(), "old a");
         assert!(!app.join("a.json").exists());
         assert_eq!(fs::read_dir(&app).unwrap().count(), 2); // a.exe and sub/
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn packs_compressed_and_extracts_the_same_bytes() {
+        let root = std::env::temp_dir().join(format!("frgb-xz-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("in")).unwrap();
+        let program: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        fs::write(root.join("stub"), "stub").unwrap();
+        fs::write(root.join("in/a.exe"), &program).unwrap();
+        let setup = root.join("setup");
+        pack(&root.join("stub"), &root.join("in"), &setup).unwrap();
+        let entries = read_index(&setup).unwrap().unwrap();
+        assert!(entries[0].len < program.len() as u64 / 10);
+        extract(&setup, &entries[0], &root.join("out")).unwrap();
+        assert_eq!(fs::read(root.join("out")).unwrap(), program);
+
+        // One flipped byte in the compressed data must not pass as a good file.
+        let mut bytes = fs::read(&setup).unwrap();
+        bytes[(entries[0].offset + entries[0].len / 2) as usize] ^= 0xff;
+        fs::write(&setup, bytes).unwrap();
+        assert!(extract(&setup, &entries[0], &root.join("out")).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

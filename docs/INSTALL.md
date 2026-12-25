@@ -77,10 +77,67 @@ State and profiles: `%APPDATA%\freeRGB\` (`state.json`, `profiles\`).
 
 ## Linux
 
-Use stable Rust (the locked dependency graph requires Rust 1.90 or newer;
-CI uses Rust 1.99.1).
+One command, also in fish. It installs the Arch package, the .deb or the AppImage,
+whichever fits, checks the download against the release checksum, and updates
+when run again:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leotrax3d/freeRGB/main/scripts/install-linux.sh | sh
+```
+
+Add `-s -- uninstall` after `sh` to remove it.
+
+### Package sources (apt, pacman, dnf)
+
+The script adds a signed source once; after that freeRGB updates with the system
+(`apt upgrade`, `pacman -Syu`, `dnf upgrade`). The sources live in the release
+`linux-repo`, the dnf index on the website. They are filled after each release by
+the workflow "Linux package sources".
+
+The owner creates the signing key once. It stays in a GitHub secret:
+
+```sh
+gpg --batch --passphrase '' --quick-generate-key 'freeRGB packages' rsa4096 sign never
+gpg --armor --export-secret-keys 'freeRGB packages' | gh secret set FREERGB_REPO_GPG_KEY -R leotrax3d/freeRGB
+gh workflow run linux-repo.yml -R leotrax3d/freeRGB
+```
+
+Keep a backup of the key: with a new one, every user has to run the script again.
 
 Status: Linux hardware is untested. CI builds and tests the workspace on Ubuntu.
+
+### AppImage and packages
+
+1. Get the AppImage or the `.deb` from the [releases](https://github.com/leotrax3d/freeRGB/releases).
+2. AppImage: allow the file to be executed (file manager → Properties, or
+   `chmod +x freeRGB-*.AppImage`) and open it. `.deb`: install it and open
+   freeRGB from the application menu.
+
+Nothing else is needed. The packages need glibc 2.39 or newer (Ubuntu 24.04,
+Debian 13, current Arch, CachyOS or Fedora).
+
+- **Service.** The app starts the background service if none runs. It is a
+  separate process: it stays when you close the window, and a second start only
+  opens another window. If an older version of the service is still running, the
+  app replaces it. If it cannot start, the window shows why and offers another
+  try. The output of the last start is in `~/.cache/freergb/service.log`.
+- **Stop.** Settings → Service → Stop service. Devices return to their own
+  lighting and fans to the firmware. Signing out does the same.
+- **Start at login** is off. The switch in the settings writes
+  `~/.config/autostart/freergb.desktop`, which starts only the service, 45 seconds
+  after you sign in (see "Never freeze the computer on every start" in
+  `COOLING_SAFETY.md`). If you move the AppImage, open it once to update the entry.
+- **Device access.** Linux keeps USB HID devices closed to normal programs. The
+  packages install a udev rule for that. From an AppImage, the app names the
+  supported devices it cannot open and offers to install the same rule as
+  `/etc/udev/rules.d/60-freergb.rules`, after the password prompt of your desktop
+  (`pkexec`). Without it the app works, but these devices stay dark. To undo it:
+  `sudo rm /etc/udev/rules.d/60-freergb.rules`.
+
+### Build from source
+
+Use stable Rust (the locked dependency graph requires Rust 1.90 or newer;
+CI uses Rust 1.99.1).
 
 Build dependencies (Debian/Ubuntu names):
 
@@ -102,11 +159,64 @@ cargo install --path crates/freergb-gui-slint
 cargo install --path crates/freergb-gui
 ```
 
-### Device permissions (udev)
+Run `freergb-gui`. The rest is as above; the app starts the `freergbd` next to it.
+A debug build (`cargo run`) never starts the service by itself, so that it cannot
+open real devices by accident.
+
+### AUR (Arch Linux)
+
+`packaging/aur/freergb-bin` installs the binaries of the published release,
+including the udev rules and the user unit. It is not on the AUR yet. Build it
+yourself:
+
+```bash
+git clone https://github.com/leotrax3d/freeRGB.git
+cd freeRGB/packaging/aur/freergb-bin
+makepkg -si
+freergb-gui
+```
+
+To publish it (needs an AUR account with your SSH key; registration was closed
+on 2026-12-22): `git clone ssh://aur@aur.archlinux.org/freergb-bin.git`, copy
+`PKGBUILD`, `.SRCINFO` and `freergb-bin.install` into it, commit and push. After
+each release run `scripts/update-aur.sh <version>`.
+
+### Flatpak
+
+Releases made after this file was added carry `freeRGB-<version>-x86_64.flatpak`:
+
+```bash
+flatpak install --user ./freeRGB-*-x86_64.flatpak
+flatpak run io.github.leotrax3d.freeRGB
+```
+
+The sandbox cannot install udev rules. Do it once on the host (the Devices page
+copies this command):
+
+```bash
+flatpak run --command=cat io.github.leotrax3d.freeRGB /app/share/freergb/60-freergb.rules | sudo tee /etc/udev/rules.d/60-freergb.rules >/dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+What the Flatpak cannot do, unlike the .deb and AUR packages:
+
+- Control fans. `/sys` is read-only in the sandbox.
+- Detect other RGB programs, or switch profiles by the program in the foreground.
+  Close OpenRGB and similar yourself.
+- Start by itself at login.
+
+Do not run the Flatpak and a natively installed freeRGB at the same time: both
+services would write to the same devices. The service keeps running after the
+window closes; stop it with `flatpak kill io.github.leotrax3d.freeRGB`.
+
+The Flatpak is not on Flathub. Flathub does not accept manifests written with AI
+help, and this one was.
+
+### Device permissions (udev) by hand
 
 The daemon runs as your user and needs read/write access to the devices' `hidraw` nodes.
 [`packaging/linux/60-freergb.rules`](../packaging/linux/60-freergb.rules) grants that to the
-logged-in user for supported devices only:
+logged-in user for supported devices only: those with a built-in driver and those of
+the released hardware modules (list generated by `scripts/udev-rules.py`):
 
 ```bash
 sudo install -m 0644 packaging/linux/60-freergb.rules /etc/udev/rules.d/
@@ -120,7 +230,10 @@ freergb discover        # supported devices listed with their adapter
 freergb bragi probe     # read-only; prints firmware and mode of a K70 CORE
 ```
 
-### Run as a user service (systemd)
+### Run as a user service (systemd), optional
+
+Use this instead of "Start at login" if you want systemd to supervise the service. The
+`.deb` contains the unit already: `systemctl --user enable --now freergbd`. From source:
 
 ```bash
 install -Dm0644 packaging/linux/freergbd.service ~/.config/systemd/user/freergbd.service
@@ -141,7 +254,8 @@ API socket: `$XDG_RUNTIME_DIR/freergb.sock`.
 cargo uninstall freergb-daemon freergb-cli freergb-gui-slint freergb-gui
 ```
 
-Linux: remove `/etc/udev/rules.d/60-freergb.rules` and the user unit. Windows source
+Linux: switch off "Start at login" and stop the service in the settings first, then
+remove the package or the AppImage, `/etc/udev/rules.d/60-freergb.rules` and the user unit. Windows source
 installations: remove your startup shortcut. Installer installations: use Windows
 Settings → Apps → freeRGB → Uninstall. Delete the state directory separately only
 if you want to drop profiles and settings.
@@ -159,10 +273,10 @@ ADLX (`amdadlx64.dll`, installed with AMD Software; no extra install). See `COOL
 
 ## Optional motherboard backend
 
-Normal installation/startup requires no PawnIO, LHM or additional .NET runtime.
-The experimental Windows motherboard reader is opt-in and currently read-only.
-Setup includes our helper and an unchecked optional page for verified LHM/PawnIO
-and missing .NET 4.8 downloads/installation. It does not bundle upstream installers.
+Lighting requires no PawnIO, LHM or additional .NET runtime. Setup selects
+motherboard fans and sensors on new desktop installations and then installs the
+verified PawnIO driver, LHM runtime and, if missing, .NET 4.8; this can be switched
+off, and set up later on the Cooling page. It does not bundle upstream installers.
 See `MAINBOARD_INSTALLATION.md`; preparing dependencies does not yet solve the
 normal-user privilege broker or enable real fan control. Advanced users with a trusted
 LHM 0.9.6 runtime, an already-running PawnIO driver and the required rights can use

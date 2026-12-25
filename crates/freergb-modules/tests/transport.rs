@@ -300,6 +300,7 @@ fn manifest(p: Policy) -> PackageManifest {
         cooling: None,
         transport: Some(p),
         probe: None,
+        companions: None,
         files: Default::default(),
     }
 }

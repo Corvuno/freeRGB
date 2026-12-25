@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Cooler Master CK552, SK620, SK622, SK652 and SK653 keyboards (upstream `CMKeyboardV2Controller`).
+//! Cooler Master MK750, CK552, SK620, SK622, SK652 and SK653 keyboards (upstream `CMKeyboardV2Controller`).
 //! Construction reads the firmware string to choose the ANSI, ISO or JIS layout. Every frame repeats the
 //! per-model init packets, as upstream `SetLeds` does, then sends the colour map and an apply packet.
 //! No save or profile command is sent.

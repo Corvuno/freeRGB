@@ -9,7 +9,11 @@ on:
       - .github/workflows/modules.yml
       - packaging/modules/**
       - scripts/release-modules.sh
+      - scripts/publish-modules.sh
+      - scripts/test-publish-modules.py
       - scripts/freeze-module-source.py
+      - scripts/check-windows-imports.py
+      - .cargo/config.toml
       - modules/razer-chroma/**
       - crates/freergb-module-tool/**
   push:
@@ -17,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: Module id, or "all" for every module on the release allowlist
+        description: Module ids separated by spaces, or "all" for every module on the release allowlist
         default: all
         required: true
       publish:
@@ -58,7 +62,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -80,6 +84,13 @@ jobs:
       - name: Pack
         shell: bash
         run: scripts/release-modules.sh pack ${{ matrix.target }} dist $MODULES
+      - name: Packed programs start on a Windows without the Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in dist/*.zip; do python -m zipfile -e "$p" "$RUNNER_TEMP/packed/$(basename "$p" .zip)"; done
+          python scripts/check-windows-imports.py "$RUNNER_TEMP/packed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: module-${{ matrix.target }}
@@ -97,7 +108,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -137,7 +148,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -149,6 +160,8 @@ jobs:
           merge-multiple: true
       - name: Build tool
         run: cargo build --release --locked -p freergb-module-tool
+      - name: Publishing never breaks the public catalog (simulated release)
+        run: python3 scripts/test-publish-modules.py
       - name: Sign and verify with a throwaway key, then continue that catalog
         run: |
           set -euo pipefail
@@ -157,6 +170,9 @@ jobs:
           scripts/release-modules.sh catalog dist "$RUNNER_TEMP/throwaway.key" "$pub" - $MODULES
           scripts/release-modules.sh catalog next "$RUNNER_TEMP/throwaway.key" "$pub" dist $MODULES
           test "$(jq .sequence next/catalog.json)" = "$((2 * $(wc -w <<< "$MODULES")))"
+          # The same versions again: nothing is new, no package is left to upload.
+          test -z "$(scripts/release-modules.sh unpublished next dist $MODULES)"
+          test -z "$(ls next/*.zip 2> /dev/null)"
 
   catalog:
     if: github.event_name != 'pull_request'
@@ -173,7 +189,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             MODULE=${GITHUB_REF_NAME#module-}; MODULE=${MODULE%-v*}
           fi
-          ids=$(scripts/release-modules.sh select "$MODULE")
+          ids=$(scripts/release-modules.sh select $MODULE)
           echo "MODULES=$(echo $ids)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -205,21 +221,12 @@ jobs:
             done < <(jq -r '.modules[] | (.artifacts[], .source) | .url' "$RUNNER_TEMP/previous/catalog.json")
             if [ "$state" = false ]; then
               # Published packages are immutable: users may be downloading them.
-              new=()
-              for id in $MODULES; do
-                published=no
-                for p in dist/freergb-module-$id-[0-9]*.zip; do
-                  if [ -e "$RUNNER_TEMP/previous/${p##*/}" ]; then published=yes; fi
-                done
-                if [ "$published" = no ]; then new+=("$id"); continue; fi
-                if [ "$MODULE" != all ]; then
-                  echo "::error::This version of $id is already published; raise it in modules/$id/Cargo.toml"; exit 1
-                fi
-                echo "::notice::$id is already published in this version and stays unchanged"
-                rm dist/freergb-module-$id-[0-9]*.zip
-              done
-              if [ "${#new[@]}" = 0 ]; then echo "::error::No module has a new version"; exit 1; fi
-              MODULES=${new[*]}
+              new=$(scripts/release-modules.sh unpublished dist "$RUNNER_TEMP/previous" $MODULES)
+              if [ "$MODULE" != all ] && [ "$(wc -w <<< "$new")" != "$(wc -w <<< "$MODULES")" ]; then
+                echo "::error::Raise the version in modules/<id>/Cargo.toml of the modules that are already published"; exit 1
+              fi
+              if [ -z "$new" ]; then echo "::error::No module has a new version"; exit 1; fi
+              MODULES=$(echo $new)
             fi
             previous=$RUNNER_TEMP/previous
           elif grep -qi 'release not found' "$RUNNER_TEMP/view.err"; then
@@ -249,15 +256,4 @@ jobs:
           gh release view modules >/dev/null 2>&1 || gh release create modules --draft --prerelease --target "$GITHUB_SHA" \
             --title "Hardware modules" \
             --notes "Signed hardware module catalog and packages, downloaded by freeRGB itself. Licenses and sources: see each module's source archive."
-          # Old packages are kept. freeRGB up to 0.1.0-beta.9 reads at most 1 MiB of
-          # release metadata (about 570 files) when it looks for app updates and
-          # finds none beyond that. Stop early enough to leave room for app releases.
-          count=$({ gh release view modules --json assets --jq '.assets[].name'
-            ls dist | grep -E '^(freergb-module-.*\.zip|catalog\.json(\.sig)?)$'; } | sort -u | wc -l)
-          if [ "$count" -gt 450 ]; then
-            echo "::error::The modules release would hold $count files (limit 450); remove outdated packages first"; exit 1
-          fi
-          if [ "$count" -gt 350 ]; then echo "::warning::The modules release holds $count files; remove outdated packages"; fi
-          # Packages first; the catalog is the commit point.
-          gh release upload modules dist/freergb-module-*.zip --clobber
-          gh release upload modules dist/catalog.json.sig dist/catalog.json --clobber
+          scripts/publish-modules.sh dist

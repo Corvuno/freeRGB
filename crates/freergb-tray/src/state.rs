@@ -154,6 +154,8 @@ impl TrayState {
     }
 
     pub fn fan_line(&self) -> String {
+        // Interactive sessions drive a fan just like a background curve.
+        let running = self.fans_running + self.live_sessions;
         if !self.connected || !self.fans_available {
             "Fan control unavailable".into()
         } else if self.fans_locked {
@@ -161,15 +163,12 @@ impl TrayState {
         } else if self.fans_paused {
             "Fans: paused — BIOS controls all fans".into()
         } else if self.fan_faults > 0 {
-            format!(
-                "Fans: {} running, {} faulted",
-                self.fans_running, self.fan_faults
-            )
-        } else if self.fans_running > 0 {
+            format!("Fans: {} running, {} faulted", running, self.fan_faults)
+        } else if running > 0 {
             format!(
                 "Fans: {} curve{} running",
-                self.fans_running,
-                if self.fans_running == 1 { "" } else { "s" }
+                running,
+                if running == 1 { "" } else { "s" }
             )
         } else {
             "Fans: BIOS control".into()
@@ -191,7 +190,9 @@ impl TrayState {
 
     /// Dimmed icon when nothing is actively controlled.
     pub fn dimmed(&self) -> bool {
-        !self.connected || (self.lighting_paused && (self.fans_paused || self.fans_running == 0))
+        !self.connected
+            || (self.lighting_paused
+                && (self.fans_paused || self.fans_running + self.live_sessions == 0))
     }
 }
 
@@ -215,6 +216,19 @@ mod tests {
         let sessions = json!({"jobs":[{"state":"executing"},{"state":"authorizing"},{"state":"faulted","control_id":"x","job_id":1},{"state":"idle"}]});
         assert_eq!(live(Some(&sessions)), 2);
         assert_eq!(live(None), 0);
+    }
+
+    #[test]
+    fn a_live_session_is_not_reported_as_bios_control() {
+        let state = TrayState {
+            connected: true,
+            lighting_paused: true,
+            fans_available: true,
+            live_sessions: 1,
+            ..Default::default()
+        };
+        assert_eq!(state.fan_line(), "Fans: 1 curve running");
+        assert!(!state.dimmed());
     }
 
     #[test]

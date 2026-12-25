@@ -19,6 +19,10 @@ use std::process::Command;
 pub const APP_NAME: &str = "freeRGB";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MANIFEST: &str = "install-manifest.txt";
+const SETUP_LOG: &str = "setup.log";
+/// Written by `install-mainboard.ps1`; stays until motherboard support is off.
+#[cfg(windows)]
+const MAINBOARD_RESULT: &str = "mainboard-install-result.json";
 #[cfg(windows)]
 pub const UNINSTALLER: &str = "unins000.exe";
 #[cfg(not(windows))]
@@ -145,7 +149,7 @@ pub fn relaunch_elevated() -> bool {
         exe.display().to_string().replace('\'', "''"),
         args.join(",")
     );
-    quiet(Command::new(powershell()).args(["-NoProfile", "-Command", &script])) == Some(0)
+    quiet(powershell().args(["-NoProfile", "-Command", &script])) == Some(0)
 }
 
 /// Windows started in safe mode (the key exists only then).
@@ -180,9 +184,14 @@ fn quiet(cmd: &mut Command) -> Option<i32> {
 }
 
 #[cfg(windows)]
-fn powershell() -> PathBuf {
+fn powershell() -> Command {
     let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-    PathBuf::from(root).join("System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+    let mut command =
+        Command::new(PathBuf::from(root).join("System32\\WindowsPowerShell\\v1.0\\powershell.exe"));
+    // Started from PowerShell 7, Setup inherits its module folders, and then
+    // Windows PowerShell lacks basic commands such as Get-FileHash.
+    command.env_remove("PSModulePath");
+    command
 }
 
 #[cfg(windows)]
@@ -199,7 +208,7 @@ fn system_dir() -> String {
 /// Runs a bundled PowerShell script hidden; returns its exit code.
 #[cfg(windows)]
 fn run_script(script: &Path, args: &[&std::ffi::OsStr]) -> Option<i32> {
-    let mut cmd = Command::new(powershell());
+    let mut cmd = powershell();
     cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(script)
         .args(args);
@@ -222,7 +231,36 @@ fn reg_read(key: &str, value: &str) -> Option<String> {
     let out = hidden(Command::new(system_tool("reg.exe")).args(["query", key, "/v", value]))
         .output()
         .ok()?;
-    policy::reg_value(&String::from_utf8_lossy(&out.stdout), value)
+    let text = policy::reg_value(&String::from_utf8_lossy(&out.stdout), value)?;
+    // reg.exe writes in the console code page: "Müller" is not readable as UTF-8.
+    if text.contains(char::REPLACEMENT_CHARACTER) {
+        reg_read_unicode(key, value)
+    } else {
+        Some(text)
+    }
+}
+
+#[cfg(windows)]
+fn reg_read_unicode(key: &str, value: &str) -> Option<String> {
+    let (hive, path) = key.split_once('\\')?;
+    let hive = match hive {
+        "HKLM" => "HKEY_LOCAL_MACHINE",
+        "HKCU" => "HKEY_CURRENT_USER",
+        other => other,
+    };
+    let quoted = |s: &str| s.replace('\'', "''");
+    let script = format!(
+        "[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;\
+         [Console]::Out.Write([Microsoft.Win32.Registry]::GetValue('{hive}\\{}','{}',''))",
+        quoted(path),
+        quoted(value)
+    );
+    let out = hidden(powershell().args(["-NoProfile", "-Command", &script]))
+        .output()
+        .ok()?;
+    let text = String::from_utf8(out.stdout).ok()?;
+    let text = text.trim_start_matches('\u{feff}').trim();
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 #[cfg(windows)]
@@ -249,7 +287,10 @@ pub fn existing() -> Option<Existing> {
         version: reg_read(UNINSTALL_KEY, "DisplayVersion").unwrap_or_default(),
         start_menu: start_menu_group().is_some_and(|g| g.join("freeRGB.lnk").exists()),
         desktop: desktop_link().is_some_and(|d| d.exists()),
-        mainboard: mainboard_service_installed(),
+        // Chosen before, but Windows had to restart first or it failed.
+        mainboard: mainboard_service_installed()
+            || fs::read_to_string(dir.join(MAINBOARD_RESULT))
+                .is_ok_and(|text| policy::mainboard_unfinished(&text)),
         dir,
     })
 }
@@ -309,9 +350,8 @@ pub fn is_portable() -> bool {
         foreach($t in $c){if($t -in 8,9,10,11,14,30,31,32){exit 1}};\
         if($r -eq 0 -and @($c|Where-Object{$_ -gt 2}).Count -eq 0){exit 1};exit 0";
     static PORTABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *PORTABLE.get_or_init(|| {
-        quiet(Command::new(powershell()).args(["-NoProfile", "-Command", SCRIPT])) != Some(0)
-    })
+    *PORTABLE
+        .get_or_init(|| quiet(powershell().args(["-NoProfile", "-Command", SCRIPT])) != Some(0))
 }
 #[cfg(not(windows))]
 pub fn is_portable() -> bool {
@@ -322,7 +362,9 @@ pub fn is_portable() -> bool {
 /// switched it off. If that fails it is at least kept from starting.
 #[cfg(windows)]
 fn retire_mainboard(opts: &Options) -> Notices {
-    let _ = fs::remove_file(opts.dir.join("mainboard-provider.json"));
+    for state in ["mainboard-provider.json", MAINBOARD_RESULT] {
+        let _ = fs::remove_file(opts.dir.join(state));
+    }
     let disabled =
         quiet(Command::new(system_tool("sc.exe")).args(["config", SERVICE, "start=", "disabled"]))
             == Some(0);
@@ -363,12 +405,59 @@ fn extract_named(
     Ok(dest)
 }
 
+/// `setup.log` in the program folder: the steps of the last run, to send along
+/// when something went wrong. Writing it never fails the installation.
+struct SetupLog(Option<fs::File>);
+
+impl SetupLog {
+    fn create(dir: &Path) -> Self {
+        // Emptied first, then written like every later addition: at its end.
+        let _ = fs::write(dir.join(SETUP_LOG), "");
+        let log = Self::append(dir);
+        log.line(&format!(
+            "freeRGB Setup {VERSION}, {}",
+            std::env::consts::OS
+        ));
+        log
+    }
+
+    fn append(dir: &Path) -> Self {
+        Self(
+            fs::OpenOptions::new()
+                .append(true)
+                .open(dir.join(SETUP_LOG))
+                .ok(),
+        )
+    }
+
+    fn line(&self, text: &str) {
+        use std::io::Write;
+        if let Some(mut file) = self.0.as_ref() {
+            let _ = writeln!(file, "{text}");
+        }
+    }
+}
+
 pub fn install(opts: &Options, report: &dyn Fn(f32, String)) -> io::Result<Notices> {
     let exe = std::env::current_exe()?;
     let entries = payload::read_index(&exe)?
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, t("error.no_payload")))?;
     let tmp = temp_dir()?;
-    let result = install_inner(opts, report, &exe, &entries, &tmp);
+    fs::create_dir_all(&opts.dir)?;
+    let log = SetupLog::create(&opts.dir);
+    let report = |value: f32, text: String| {
+        // Unpacking names every single file; nobody needs that later.
+        if value >= 0.6 {
+            log.line(&text);
+        }
+        report(value, text);
+    };
+    log.line(&format!("motherboard selected: {}", opts.mainboard));
+    let result = install_inner(opts, &report, &exe, &entries, &tmp);
+    match &result {
+        Ok(notices) => notices.iter().for_each(|notice| log.line(notice)),
+        Err(error) => log.line(&format!("error: {error}")),
+    }
     let _ = fs::remove_dir_all(&tmp);
     result
 }
@@ -382,7 +471,6 @@ fn install_inner(
 ) -> io::Result<Notices> {
     // Everything is unpacked next to its target first. A full disk or a damaged
     // download is noticed while the installed version is still untouched.
-    fs::create_dir_all(&opts.dir)?;
     let mut swap = payload::Swap::default();
     let total: u64 = entries.iter().map(|e| e.len).sum::<u64>().max(1);
     let mut done = 0u64;
@@ -436,6 +524,10 @@ fn install_inner(
     } else if (opts.mainboard || installed) && !is_portable() {
         mainboard(opts, tmp, report)
     } else {
+        #[cfg(windows)]
+        if !opts.silent {
+            let _ = fs::remove_file(opts.dir.join(MAINBOARD_RESULT));
+        }
         Vec::new()
     };
     if needs_udev_hint(opts) {
@@ -538,13 +630,59 @@ fn prepare(
 /// not fail the install: lighting works without them.
 #[cfg(windows)]
 fn mainboard(opts: &Options, tmp: &Path, report: &dyn Fn(f32, String)) -> Notices {
-    use std::io::BufRead;
     report(0.78, t("step.mainboard"));
-    let Some(owner) = original_user_sid(tmp) else {
-        return vec![t("notice.mainboard_failed")];
+    let log = SetupLog::append(&opts.dir);
+    // A result of an earlier run must not pass for the one of this run.
+    let result = opts.dir.join(MAINBOARD_RESULT);
+    let _ = fs::remove_file(&result);
+    let failed = |step: &str, message: &str| {
+        let text = serde_json::json!({
+            "version": 1, "status": "failed", "step": step,
+            "restart_required": false, "message": message,
+        });
+        let _ = fs::write(&result, text.to_string());
     };
+    let code = match original_user_sid(tmp) {
+        Some(owner) => run_mainboard_script(opts, tmp, &owner, &log, report),
+        None => {
+            failed("account", "the account of the signed-in user is unknown");
+            None
+        }
+    };
+    log.line(&format!("motherboard support: exit code {code:?}"));
+    match code {
+        Some(0) => Vec::new(),
+        Some(3010) | Some(1641) => vec![t("notice.restart")],
+        _ => {
+            if !result.exists() {
+                failed("check", "install-mainboard.ps1 did not run");
+            }
+            let (step, message) =
+                policy::mainboard_failure(&fs::read_to_string(&result).unwrap_or_default());
+            log.line(&message);
+            if step == "notice.mainboard_service" {
+                let detail = opts.dir.join("mainboard-maintenance-result.json");
+                log.line(&fs::read_to_string(detail).unwrap_or_default());
+            }
+            let path = opts.dir.join(SETUP_LOG).display().to_string();
+            vec![t(step), tf("notice.send_log", &path)]
+        }
+    }
+}
+
+/// Runs `install-mainboard.ps1`; everything it says goes to the log.
+#[cfg(windows)]
+fn run_mainboard_script(
+    opts: &Options,
+    tmp: &Path,
+    owner: &str,
+    log: &SetupLog,
+    report: &dyn Fn(f32, String),
+) -> Option<i32> {
+    use std::io::BufRead;
     let had_driver = reg_exists(DRIVER_KEY, None);
-    let mut cmd = Command::new(powershell());
+    let errors = tmp.join("mainboard-errors.txt");
+    let mut cmd = powershell();
     cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(opts.dir.join("install-mainboard.ps1"))
         .arg("-InstallRoot")
@@ -553,33 +691,70 @@ fn mainboard(opts: &Options, tmp: &Path, report: &dyn Fn(f32, String)) -> Notice
         .arg("-CacheDirectory")
         .arg(tmp.join("prerequisites"))
         .arg("-OwnerSid")
-        .arg(&owner)
+        .arg(owner)
         .current_dir(&opts.dir)
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null());
-    let Ok(mut child) = hidden(&mut cmd).spawn() else {
-        return vec![t("notice.mainboard_failed")];
+        .stderr(fs::File::create(&errors).map_or(std::process::Stdio::null(), Into::into));
+    let mut child = match hidden(&mut cmd).spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            log.line(&format!("powershell: {error}"));
+            return None;
+        }
     };
+    let mut last_step = String::new();
     if let Some(out) = child.stdout.take() {
         // Lines "PROGRESS:<percent>:<text>" drive the progress bar.
-        for line in io::BufReader::new(out).lines().map_while(Result::ok) {
-            if let Some((pct, text)) = line
-                .strip_prefix("PROGRESS:")
-                .and_then(|r| r.split_once(':'))
-            {
-                let pct: f32 = pct.trim().parse().unwrap_or(0.0);
-                report(0.78 + 0.2 * pct.clamp(0.0, 100.0) / 100.0, text.to_string());
+        for line in io::BufReader::new(out).split(b'\n').map_while(Result::ok) {
+            if let Some((percent, text)) = policy::progress(&line) {
+                last_step.clone_from(&text);
+                report(0.78 + 0.2 * percent / 100.0, text);
+            } else {
+                log.line(String::from_utf8_lossy(&line).trim_end());
             }
         }
     }
     let code = child.wait().ok().and_then(|s| s.code());
+    if let Ok(text) = fs::read(&errors) {
+        log.line(String::from_utf8_lossy(&text).trim_end());
+    }
+    log.line(&format!(
+        "motherboard script: last step \"{last_step}\", PawnIO installed: {}",
+        reg_exists(DRIVER_KEY, None)
+    ));
     if !had_driver && reg_exists(DRIVER_KEY, None) {
         let _ = fs::write(opts.dir.join(DRIVER_MARKER), VERSION);
     }
-    match code {
-        Some(0) => Vec::new(),
-        Some(3010) | Some(1641) => vec![t("notice.restart")],
-        _ => vec![t("notice.mainboard_failed")],
+    code
+}
+
+/// Sets up motherboard support of the installation this program belongs to, for
+/// the app's Cooling page. The exit code is that of the script: 0 finished,
+/// 3010 after a restart; anything else is explained in its result file.
+#[cfg(windows)]
+pub fn setup_mainboard() -> i32 {
+    let Some(dir) = installed_dir() else { return 2 };
+    let Ok(tmp) = temp_dir() else { return 1 };
+    let log = SetupLog::append(&dir);
+    log.line(&format!("--- motherboard support, freeRGB Setup {VERSION}"));
+    let opts = Options {
+        dir: dir.clone(),
+        start_menu: false,
+        desktop: false,
+        autostart: false,
+        mainboard: true,
+        silent: true,
+    };
+    mainboard(&opts, &tmp, &|_, text| log.line(&text));
+    let _ = fs::remove_dir_all(&tmp);
+    let result = fs::read_to_string(dir.join(MAINBOARD_RESULT)).unwrap_or_default();
+    match serde_json::from_str::<serde_json::Value>(result.trim_start_matches('\u{feff}'))
+        .unwrap_or_default()["status"]
+        .as_str()
+    {
+        Some("prepared") => 0,
+        Some("restart_required") => 3010,
+        _ => 1,
     }
 }
 
@@ -599,7 +774,7 @@ fn original_user_sid(tmp: &Path) -> Option<String> {
          if ($o.Count -ne 1) {{ exit 1 }}; [IO.File]::WriteAllText('{}',$o[0])",
         target.display().to_string().replace('\'', "''")
     );
-    if quiet(Command::new(powershell()).args(["-NoProfile", "-Command", &script])) != Some(0) {
+    if quiet(powershell().args(["-NoProfile", "-Command", &script])) != Some(0) {
         return None;
     }
     let sid = fs::read_to_string(target).ok()?.trim().to_string();
@@ -707,7 +882,7 @@ fn shortcut(link: &Path, target: &Path, args: &str, workdir: &Path) {
         args.replace('\'', "''"),
         q(workdir)
     );
-    quiet(Command::new(powershell()).args(["-NoProfile", "-Command", &script]));
+    quiet(powershell().args(["-NoProfile", "-Command", &script]));
 }
 
 #[cfg(not(windows))]
@@ -902,6 +1077,7 @@ pub fn uninstall(
         notices.push(tf("notice.leftover", &left.join(", ")));
     }
     let _ = fs::remove_file(dir.join(MANIFEST));
+    let _ = fs::remove_file(dir.join(SETUP_LOG));
     let _ = fs::remove_file(dir.join(UNINSTALLER).with_extension("frgb-old"));
     remove_empty_dirs(dir, &lines);
     #[cfg(windows)]
@@ -909,7 +1085,7 @@ pub fn uninstall(
         // Files written later by the service, its installer and this setup.
         for name in [
             "mainboard-provider.json",
-            "mainboard-install-result.json",
+            MAINBOARD_RESULT,
             "mainboard-maintenance-result.json",
             "mainboard-maintenance.lock",
             "mainboard-start-pending.json",
@@ -975,7 +1151,7 @@ fn data_dirs() -> Vec<PathBuf> {
             )
         })
         .map(PathBuf::from)
-        .filter(|p| p.is_absolute());
+        .filter(|p| p.is_absolute() && p.is_dir());
     match profile {
         Some(p) => vec![
             p.join("AppData\\Roaming\\freeRGB"),
@@ -1090,23 +1266,24 @@ fn remove_service(dir: &Path, silent: bool) -> io::Result<()> {
 #[cfg(windows)]
 fn boot_time() -> Option<String> {
     let script = "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('yyyyMMddHHmm')";
-    let out = hidden(Command::new(powershell()).args(["-NoProfile", "-Command", script]))
+    let out = hidden(powershell().args(["-NoProfile", "-Command", script]))
         .output()
         .ok()?;
     let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (!text.is_empty()).then_some(text)
 }
 
-/// Runs PawnIO's own registered uninstaller; true when the driver is gone.
+/// Runs PawnIO's own registered uninstaller without its window; true when it is
+/// gone. The service key can stay until the last handle to the driver closes.
 #[cfg(windows)]
 fn remove_driver() -> bool {
     use std::os::windows::process::CommandExt;
     let command = reg_read(DRIVER_UNINSTALL_KEY, "UninstallString");
     if let Some((file, params)) = command.and_then(|c| policy::split_uninstaller(&c, &system_dir()))
     {
-        let _ = Command::new(file).raw_arg(&params).status();
+        quiet(Command::new(file).raw_arg(policy::silent(&params)));
     }
-    !reg_exists(DRIVER_KEY, None)
+    !reg_exists(DRIVER_UNINSTALL_KEY, None)
 }
 
 #[cfg(not(windows))]
@@ -1137,19 +1314,69 @@ fn remove_empty_dirs(dir: &Path, installed: &[&str]) {
     }
 }
 
-/// Opens the app as the signed-in user. Setup runs as administrator, and a
-/// child process would inherit that; Explorer starts it with normal rights.
-pub fn launch_app(dir: &Path) {
-    #[cfg(windows)]
-    let mut command = {
-        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-        let mut explorer = Command::new(PathBuf::from(root).join("explorer.exe"));
-        explorer.arg(dir.join("freergb-launcher.exe"));
-        explorer
+/// Opens the app as the signed-in user and waits for its window, which takes a
+/// few seconds. Otherwise the message that Setup shows instead.
+#[cfg(windows)]
+pub fn launch_app(dir: &Path) -> Result<(), String> {
+    const SCRIPT: &str = include_str!("../../../packaging/windows/open-app.ps1");
+    let log = SetupLog::append(dir);
+    let open = || -> io::Result<std::process::Output> {
+        let tmp = temp_dir()?;
+        let script = tmp.join("open-app.ps1");
+        fs::write(&script, SCRIPT)?;
+        let output = hidden(
+            powershell()
+                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+                .arg(&script)
+                .arg("-InstallRoot")
+                .arg(dir),
+        )
+        .output();
+        let _ = fs::remove_dir_all(&tmp);
+        output
     };
-    #[cfg(not(windows))]
-    let mut command = Command::new(dir.join("bin/freergb-gui"));
-    let _ = command.current_dir(dir).spawn();
+    let failed = match open() {
+        Ok(output) => {
+            for line in String::from_utf8_lossy(&output.stdout).lines() {
+                log.line(line.trim_start_matches("LOG:"));
+            }
+            log.line(&format!("open the app: {}", output.status));
+            !output.status.success()
+        }
+        Err(error) => {
+            log.line(&format!("open the app: {error}"));
+            true
+        }
+    };
+    if !failed {
+        return Ok(());
+    }
+    // One file to send: what the app itself wrote belongs to it.
+    if let Some(text) = data_dirs()
+        .first()
+        .and_then(|folder| fs::read(folder.join("start.log")).ok())
+    {
+        log.line("--- start.log");
+        for line in String::from_utf8_lossy(&text[text.len().saturating_sub(8192)..]).lines() {
+            log.line(line);
+        }
+    }
+    let path = dir.join(SETUP_LOG).display().to_string();
+    Err(tf("notice.not_opened", &path))
+}
+
+/// Opens the app, unless Setup runs as root: there is no way back from there to
+/// the signed-in user.
+#[cfg(not(windows))]
+pub fn launch_app(dir: &Path) -> Result<(), String> {
+    if is_root() {
+        return Err(String::new());
+    }
+    Command::new(dir.join("bin/freergb-gui"))
+        .current_dir(dir)
+        .spawn()
+        .map(drop)
+        .map_err(|error| error.to_string())
 }
 
 /// Another RGB product found in Windows' app list.
@@ -1169,19 +1396,19 @@ pub struct Competitor {
 /// Scans the uninstall entries of HKLM/HKCU (64 and 32 bit) for known products.
 #[cfg(windows)]
 pub fn scan_competitors() -> Vec<Competitor> {
-    let script = "foreach($h in 'HKLM','HKCU'){foreach($p in 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',\
+    let script = "[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false;\
+        foreach($h in 'HKLM','HKCU'){foreach($p in 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',\
         'Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall'){\
         Get-ChildItem -LiteralPath \"${h}:\\$p\" -ErrorAction SilentlyContinue | ForEach-Object {\
         $v=Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue;\
         if($v.DisplayName -and $v.UninstallString){\
         [Console]::Out.WriteLine(($h,(\"$p\\\"+$_.PSChildName),$v.DisplayName,$v.Publisher,$v.UninstallString) -join \"`t\")}}}}";
-    let Ok(out) =
-        hidden(Command::new(powershell()).args(["-NoProfile", "-Command", script])).output()
-    else {
+    let Ok(out) = hidden(powershell().args(["-NoProfile", "-Command", script])).output() else {
         return Vec::new();
     };
     let mut found: Vec<Competitor> = Vec::new();
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in text.trim_start_matches('\u{feff}').lines() {
         let parts: Vec<&str> = line.split('\t').collect();
         let [hive, key, name, publisher, command] = parts[..] else {
             continue;

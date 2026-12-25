@@ -192,7 +192,8 @@ unsupported until the AeroxWireless controller port.
 | QCK (`SteelSeriesQCKMatController`) | 9 | portiert |
 | Apex 3 / Apex 3 TKL (`SteelSeriesApexTZoneController` / `SteelSeriesApex8ZoneController`) | 3 (2 rows) | portiert |
 | Old Apex (`SteelSeriesOldApexController`, 0x1202/0x1206) | 2 | portiert |
-| Apex / Apex M (`SteelSeriesApex*Controller`, `SteelSeriesApexMController`) | 15 | nicht portiert (643/513-byte feature report needs the 112-key scancode table + SKU/region matrix data; see steelseries PROVENANCE below) |
+| Apex M750 (`SteelSeriesApexMController.cpp`, 0x0616) | 1 | ported, no packet test yet; the direct packet differs from upstream (see below) |
+| Apex 5/7/9/Pro (`DetectSteelSeriesApex`) | 14 | not ported on purpose, see "Apex 5, 7, 9 and Pro" |
 
 ### Old Apex (SteelSeriesOldApexController) - 2 detector rows, ported
 
@@ -209,7 +210,7 @@ Rows: DetectSteelSeriesApexOld, PIDs 0x1202 (Apex OG/Fnatic) and 0x1206
 - Only Direct mode is exposed; upstream Pulsate/hardware effect modes and
   Manual-Save are omitted by the module API.
 - No firmware-version query or serial-number read.
-- `identify()` reports `supported=true` only for the five Rival protocols above;
+- `identify()` reports `supported=true` only for the ported protocols above;
   all other inventoried rows fail closed with a reason string.
 
 ## Test status
@@ -219,14 +220,25 @@ every Rival packet type plus full initialize -> frame -> shutdown fake-device
 sequences for all five protocols (writes and feature reports checked
 byte-for-byte).
 
-## Open origin question: Apex Direct path
+## Apex 5, 7, 9 and Pro: removed because of their origin
 
-The hand-written table above lists "Apex / Apex M" as not ported. That is out of
-date: `src/report.rs` implements `apex_init`/`apex_direct`/`apex_m_direct` and
-the 112-key table `APEX_KEYS`. The header of the upstream
-`SteelSeriesApexController.cpp/.h` says "New driver based on SignalRGB Plugins".
-No licence was found for that plugin repository. See
-`docs/legal/MODULE_PROVENANCE_REVIEW.md`.
+The header of the OpenRGB driver class `SteelSeriesApexController` says "New driver
+based on SignalRGB Plugins". No licence was found for that plugin repository, so the
+packets, the 112-key table and the packet-id rules ported from it were removed on
+2026-12-23. The 14 detector rows (`DetectSteelSeriesApex`) stay in the inventory, but
+`identify()` refuses them, `--list-devices` omits them and nothing is sent. Do not port
+that class again; support needs an independently documented source, such as own
+captures. The Git history still contains the removed code.
+
+The Apex 3, old Apex and Apex M750 paths come from other OpenRGB classes whose headers
+do not name SignalRGB.
+
+## Open before a release
+
+- Apex M750: upstream `SetLEDsDirect()` sets byte 3 to 0x01 and maps the keys through
+  `keys_m`; the module does neither and has no packet test.
+- The old Apex path refers to ApexCtl and other parts to rivalcfg; their licences were
+  not checked.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
@@ -269,10 +281,9 @@ Scope: files named in the hand-written record.
 | `Controllers/SteelSeriesController/SteelSeriesRival3Controller/SteelSeriesRival3Controller.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesRival3Controller/SteelSeriesRival3Controller.cpp) | GPL-2.0-or-later | B Horn (bahorn) 29 Aug 2021 |
 | `Controllers/SteelSeriesController/SteelSeriesMouseController/SteelSeriesMouseController.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesMouseController/SteelSeriesMouseController.h) | GPL-2.0-or-later | Chris M (Dr_No) 09 Jun 2022 |
 | `Controllers/SteelSeriesController/SteelSeriesRival3Controller/RGBController_SteelSeriesRival3.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesRival3Controller/RGBController_SteelSeriesRival3.cpp) | GPL-2.0-or-later | B Horn (bahorn) 29 Aug 2021 |
+| `Controllers/SteelSeriesController/SteelSeriesApexMController/SteelSeriesApexMController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesApexMController/SteelSeriesApexMController.cpp) | GPL-2.0-or-later | Florian Heilmann (FHeilmann) 12 Oct 2020 |
 | `Controllers/SteelSeriesController/SteelSeriesOldApexController/RGBController_SteelSeriesOldApex.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesOldApexController/RGBController_SteelSeriesOldApex.cpp) | GPL-2.0-or-later | Based on findings in ApexCtl by Audrius/tuxmark5, et.; David Lee (RAMChYLD) 15 Nov 2020; Based on work by B Horn (bahorn) 13 May 2020 |
 | `Controllers/SteelSeriesController/SteelSeriesOldApexController/SteelSeriesOldApexController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesOldApexController/SteelSeriesOldApexController.cpp) | GPL-2.0-or-later | Based on findings in ApexCtl by Audrius/tuxmark5, et.; David Lee (RAMChYLD) 15 Nov 2020; Based on work by B Horn (bahorn) 13 May 2020 |
-| `Controllers/SteelSeriesController/SteelSeriesApexController/SteelSeriesApexController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesApexController/SteelSeriesApexController.cpp) | GPL-2.0-or-later | Eric Samuelson (edbgon) 05 Jul 2020; Filipe S. (filipesn) 5 Jan 2026 |
-| `Controllers/SteelSeriesController/SteelSeriesApexController/SteelSeriesApexController.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/SteelSeriesController/SteelSeriesApexController/SteelSeriesApexController.h) | GPL-2.0-or-later | Eric Samuelson (edbgon) 05 Jul 2020; Filipe S. (filipesn) 5 Jan 2026 |
 
 Changes: ported to a Rust freeRGB module (process module under `modules/steelseries/`); device/detector tables generated by `scripts/openrgb/port-steelseries-devices.mjs`; behaviour changes are listed in the hand-written sections above.
 

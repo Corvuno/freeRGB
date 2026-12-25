@@ -41,6 +41,20 @@ payload structure.
 
 Simuliert geprüft, nicht auf Hardware bestätigt.
 
+## Update: wired mice, mousemats and the K57 RGB (2026-12-24)
+
+Added on the software controller: M55 RGB PRO (1B70), Harpoon Wireless (1B5E),
+Ironclaw Wireless (1B4C), Ironclaw Wireless SE wired (2B32), M65 RGB Ultra Wired (1B9E),
+MM700 (1B9B) and MM700 3XL (1BC9). Added on the hardware controller: M75 Wireless wired
+(1BF1). Zone sizes and order are those of `CorsairPeripheralV2Devices.cpp`.
+The K57 RGB Wired (1B6E) is now claimed, replacing the note above: write command 0x80,
+light endpoint 1, no endpoint probe, and no reads after mode and colour writes, as in the
+upstream constructor and `SetLEDs`. The PID and 0x11 requests and the layout query are read.
+
+Left out: the Slipstream receivers (wireless write command, not ported) and the K70 CORE TKL
+(2B01). The K70 CORE needs each packet acknowledged, or its interface hangs (see
+`docs/PROTOCOLS.md`), and this module does not do that. Status: simulated only.
+
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
 ## Upstream attribution (generated)

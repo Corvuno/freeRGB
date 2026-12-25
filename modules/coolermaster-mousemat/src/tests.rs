@@ -132,8 +132,8 @@ fn failed_status_falls_back_to_colour_cycle_white_normal() {
         .unwrap();
     m.frame(&[Rgb { r: 5, g: 5, b: 5 }], &mut rec).unwrap();
     let last = rec.writes.last().unwrap();
-    assert_eq!(last[1], 0x04, "mode Colour Cycle");
-    assert_eq!(last[3], 0x80);
+    assert_eq!(last[1], 0x01, "direct colour forces Static");
+    assert_eq!(&last[3..6], &[5, 5, 5]);
 }
 
 #[test]

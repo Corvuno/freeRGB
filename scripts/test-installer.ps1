@@ -134,7 +134,13 @@ try {
     Assert-True (-not (Get-Process freergb-keyboard-input -ErrorAction SilentlyContinue)) 'Default setup unexpectedly started keyboard input capture.'
     Assert-True (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\freeRGBMainboard')) 'Default/silent setup must not create a privileged service.'
     Assert-True (Test-Path -LiteralPath $uninstallKey) 'Per-machine uninstall registration missing.'
+    Assert-True (Test-Path -LiteralPath "$app/setup.log") 'Setup left no log.'
+    # The virtual service answers first, so the launcher never opens hardware.
     $daemon = Start-Virtual $app
+    & "$PSScriptRoot/test-open-app.ps1" -InstallRoot $app
+    $startLog = Get-Content -LiteralPath "$config/start.log" -Raw
+    $startLog | Out-File "$logs/start.log"
+    Assert-True ($startLog -match 'freergb-launcher: freergb-gui started' -and $startLog -match 'freergb-gui: window is open') "The app left no start log: $startLog"
     Install-Test 'upgrade-options-off' 'desktopicon'
     Assert-True ($daemon.WaitForExit(10000)) 'Upgrade did not gracefully stop its installed daemon.'
     Assert-True ($daemon.ExitCode -eq 0) 'Installed daemon did not exit cleanly.'

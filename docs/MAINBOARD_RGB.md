@@ -420,8 +420,9 @@ skipped. No protocol logic or extra dependencies are added to either GUI.
 
 ## Evidence and acceptance
 
-Independent Rust implementation from documented wire facts; no upstream C++ code
-is incorporated. Source reference pinned to OpenRGB commit
+Own Rust implementation of wire facts read in the upstream source; no upstream C++
+code is incorporated. This is not a clean-room process
+([legal/CORE_PROVENANCE.md](legal/CORE_PROVENANCE.md)). Source reference pinned to OpenRGB commit
 `7182807a288a9e8107a84fbebc44239677f1ea24`:
 [base protocol](https://github.com/CalcProgrammer1/OpenRGB/blob/7182807a288a9e8107a84fbebc44239677f1ea24/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp),
 [mainboard protocol](https://github.com/CalcProgrammer1/OpenRGB/blob/7182807a288a9e8107a84fbebc44239677f1ea24/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraMainboardController.cpp),

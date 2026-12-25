@@ -217,3 +217,13 @@ fn frame_sends_control_init_colours_and_apply_in_order() {
     assert_eq!(rec.writes[11][1..4], [0x56, 0x83, 0x09]);
     assert_eq!(rec.writes[12], report::apply().to_vec());
 }
+
+#[test]
+fn mk750_uses_the_default_init_with_three_bb_bytes() {
+    let init = report::per_frame_init(0x0067).unwrap();
+    assert_eq!(init.len(), 1);
+    assert_eq!(
+        &init[0][..17],
+        &[0, 0x56, 0x81, 0, 0, 1, 0, 0, 0, 0x0A, 0, 0, 0, 0xBB, 0xBB, 0xBB, 0]
+    );
+}

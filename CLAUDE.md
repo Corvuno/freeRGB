@@ -64,7 +64,7 @@ for the website.
 - `modules/<id>`: one separate process per controller family, mostly ported from OpenRGB.
 - `providers/`: C# helpers for Windows motherboard and keyboard access.
 - `effects/`: WASM effect packages, run by `crates/freergb-effect-host`.
-- `website/`, `apps/admin/`, `appwrite/`, `supabase/`: website and optional online services.
+- `website/`, `apps/admin/`, `appwrite/`: website and optional online services.
 - `vendor/glib`: patched dependency. Do not edit it; CI checks it against upstream.
 
 The former Tauri/React app (`apps/desktop`) has been removed. Docs or scripts that
@@ -109,7 +109,9 @@ still mention it describe an old state, so check the code before following them.
   `scripts/openrgb/compat-matrix.mjs`. It asks the built modules what they accept, so build
   every package under `modules/` first (command in `.github/workflows/openrgb-drift.yml`).
   CI fails if the files are out of date after a module change.
-- Progress block in `README.md`: `python3 scripts/update-readme-progress.py`, computed
+- Module devices in `packaging/linux/60-freergb.rules`: `python3 scripts/udev-rules.py`,
+  after a change to the compatibility matrix or the module release list
+- Progress block in `README.md`, if it has one: `python3 scripts/update-readme-progress.py`, computed
   from the checkboxes in `docs/STATUS.md`. Only tick a box with evidence.
 - `assets/badges/code-lines.svg`: updated by a bot on `main`.
 

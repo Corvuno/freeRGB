@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Generate THIRD_PARTY_NOTICES.md from the locked dependency graphs.
+"""Generate the third-party notices from the locked dependency graph.
 
-Rust: `cargo metadata --locked` for the root workspace and the desktop (Tauri)
-workspace, filtered to the shipped target platforms, following normal
-dependency edges only (no dev or build dependencies). Crates that live in this
-repository (except vendor/) are the project itself and are not listed.
+THIRD_PARTY_NOTICES.md covers the application, packaging/modules/
+THIRD_PARTY_NOTICES.md the downloadable hardware modules (it is packed into
+every module package).
 
-npm: apps/desktop/package-lock.json, production entries only (no `dev`). License
-texts are read from apps/desktop/node_modules when installed
-(`npm ci --omit=dev --ignore-scripts --prefix apps/desktop`).
+Rust: `cargo metadata --locked` for the root workspace, filtered to the shipped
+target platforms, following normal dependency edges only (no dev or build
+dependencies). Crates that live in this repository (except vendor/) are the
+project itself and are not listed. Crates that ship no license file take the
+upstream text from packaging/licenses/crates/<crate>.txt, where one is needed.
 
 This is an engineering inventory, not legal advice or a compliance statement.
 
 Usage:
-  python scripts/gen-notices.py            # rewrite THIRD_PARTY_NOTICES.md
-  python scripts/gen-notices.py --check    # exit 1 if the file is out of date
+  python scripts/gen-notices.py            # rewrite both files
+  python scripts/gen-notices.py --check    # exit 1 if a file is out of date
   python scripts/gen-notices.py --sbom     # also refresh docs/legal/SBOM.cdx.json
 """
 import argparse
@@ -28,12 +29,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "THIRD_PARTY_NOTICES.md"
 SBOM = ROOT / "docs/legal/SBOM.cdx.json"
 PLATFORMS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
-WORKSPACES = [
-    ("root workspace", ROOT / "Cargo.toml", "crates/"),
-]
+MODULES_OUT = ROOT / "packaging/modules/THIRD_PARTY_NOTICES.md"
 LICENSE_NAMES = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "UNLICENSE", "AUTHORS", "OFL", "UFL")
 LICENSE_DIRS = {"license", "licenses", "licence", "licences", "fonts", "third_party", "third-party"}
-FALLBACK_TEXTS = {"@fontsource-variable/inter": ROOT / "packaging/licenses/Inter-OFL-1.1.txt"}
+CRATE_TEXTS = ROOT / "packaging/licenses/crates"
+# Files compiled into the GUI and the setup program (crates/freergb-ui).
+ASSETS = [
+    ("Inter typeface", "OFL-1.1", "https://github.com/rsms/inter", ROOT / "crates/freergb-ui/fonts/Inter-OFL.txt"),
+    ("Lucide icons", "ISC", "https://lucide.dev", ROOT / "crates/freergb-ui/ui/icons/LICENSE"),
+]
 
 
 def run_metadata(manifest, platform):
@@ -55,49 +59,45 @@ def read_text(path):
     return path.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n").strip("\n")
 
 
-def rust_packages():
+def rust_packages(member_prefix):
     """Return {(name, version, source): info} for the shipped normal-dependency closure."""
     found = {}
-    for label, manifest, member_prefix in WORKSPACES:
-        for platform in PLATFORMS:
-            meta = run_metadata(manifest, platform)
-            pkgs = {p["id"]: p for p in meta["packages"]}
-            nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-            roots = []
-            for pid in meta["workspace_members"]:
-                rel = Path(pkgs[pid]["manifest_path"]).resolve().relative_to(ROOT).as_posix()
-                if rel.startswith("modules/"):
-                    continue  # downloadable GPL modules ship separately (SOURCE_OFFER.md)
-                if member_prefix and not rel.startswith(member_prefix):
-                    continue
+    for platform in PLATFORMS:
+        meta = run_metadata(ROOT / "Cargo.toml", platform)
+        pkgs = {p["id"]: p for p in meta["packages"]}
+        nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+        roots = []
+        for pid in meta["workspace_members"]:
+            rel = Path(pkgs[pid]["manifest_path"]).resolve().relative_to(ROOT).as_posix()
+            if rel.startswith(member_prefix):
                 roots.append(pid)
-            seen, stack = set(), list(roots)
-            while stack:
-                pid = stack.pop()
-                if pid in seen:
-                    continue
-                seen.add(pid)
-                for dep in nodes[pid]["deps"]:
-                    if any(k["kind"] is None for k in dep["dep_kinds"]):
-                        stack.append(dep["pkg"])
-            for pid in seen:
-                pkg = pkgs[pid]
-                manifest_dir = Path(pkg["manifest_path"]).resolve().parent
-                try:
-                    rel = manifest_dir.relative_to(ROOT).as_posix()
-                except ValueError:
-                    rel = None
-                if rel is not None and not rel.startswith("vendor/") and pkg["source"] is None:
-                    continue  # this project's own crate
-                key = (pkg["name"], pkg["version"], pkg["source"] or "path:" + str(rel))
-                info = found.setdefault(key, {
-                    "name": pkg["name"], "version": pkg["version"],
-                    "license": pkg["license"] or "",
-                    "license_file": pkg.get("license_file"),
-                    "authors": pkg["authors"], "repository": pkg["repository"] or pkg["homepage"] or "",
-                    "dir": manifest_dir, "source": pkg["source"] or "path", "platforms": set(),
-                })
-                info["platforms"].add(platform)
+        seen, stack = set(), list(roots)
+        while stack:
+            pid = stack.pop()
+            if pid in seen:
+                continue
+            seen.add(pid)
+            for dep in nodes[pid]["deps"]:
+                if any(k["kind"] is None for k in dep["dep_kinds"]):
+                    stack.append(dep["pkg"])
+        for pid in seen:
+            pkg = pkgs[pid]
+            manifest_dir = Path(pkg["manifest_path"]).resolve().parent
+            try:
+                rel = manifest_dir.relative_to(ROOT).as_posix()
+            except ValueError:
+                rel = None
+            if rel is not None and not rel.startswith("vendor/") and pkg["source"] is None:
+                continue  # this project's own crate
+            key = (pkg["name"], pkg["version"], pkg["source"] or "path:" + str(rel))
+            info = found.setdefault(key, {
+                "name": pkg["name"], "version": pkg["version"],
+                "license": pkg["license"] or "",
+                "license_file": pkg.get("license_file"),
+                "authors": pkg["authors"], "repository": pkg["repository"] or pkg["homepage"] or "",
+                "dir": manifest_dir, "source": pkg["source"] or "path", "platforms": set(),
+            })
+            info["platforms"].add(platform)
     return sorted(found.values(), key=lambda p: (p["name"].lower(), p["version"]))
 
 
@@ -115,33 +115,9 @@ def crate_texts(info):
         lf = info.get("license_file")
         if lf and (d / lf).is_file() and (d / lf) not in files:
             files.append(d / lf)
+    if not files and (CRATE_TEXTS / (info["name"] + ".txt")).is_file():
+        return [("upstream", read_text(CRATE_TEXTS / (info["name"] + ".txt")))]
     return [(f.relative_to(d).as_posix(), read_text(f)) for f in files]
-
-
-def npm_packages():
-    # The npm-based desktop frontend was removed; nothing npm ships in the app.
-    lock_path = ROOT / "apps/desktop/package-lock.json"
-    if not lock_path.is_file():
-        return []
-    lock = json.loads(lock_path.read_text(encoding="utf-8"))
-    out = []
-    for path, entry in lock["packages"].items():
-        if not path or entry.get("dev") or entry.get("link"):
-            continue
-        name = path.split("node_modules/")[-1]
-        texts = []
-        pdir = ROOT / "apps/desktop" / path
-        if pdir.is_dir():
-            texts = [(f.name, read_text(f)) for f in sorted(pdir.iterdir())
-                     if f.is_file() and is_license_file(f.name)]
-        if not texts and name in FALLBACK_TEXTS:
-            texts = [(FALLBACK_TEXTS[name].name, read_text(FALLBACK_TEXTS[name]))]
-        out.append({
-            "name": name, "version": entry["version"], "license": entry.get("license", ""),
-            "resolved": entry.get("resolved", ""), "optional": bool(entry.get("optional")),
-            "texts": texts,
-        })
-    return sorted(out, key=lambda p: (p["name"].lower(), p["version"]))
 
 
 def anchor(h):
@@ -152,7 +128,38 @@ def cell(s):
     return (s or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
-def render(rust, npm):
+APP_INTRO = [
+    "This file lists third-party components that are linked into or bundled with",
+    "freeRGB binaries and installers, with their declared licenses and the license",
+    "texts shipped in each package. It is generated from `Cargo.lock`",
+    "(`cargo metadata --locked`, normal dependencies only, targets",
+    "`x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`,",
+    "`aarch64-unknown-linux-gnu`).",
+]
+MODULES_INTRO = [
+    "This file lists the third-party Rust crates that freeRGB's downloadable",
+    "hardware modules are built with. One list covers all modules, so a single",
+    "module may use fewer of them. The module itself is licensed as stated in",
+    "`COPYING` and `PROVENANCE.md`. It also contains freeRGB's own",
+    "`freergb-module-api` and `freergb-core` (MIT OR Apache-2.0,",
+    "https://github.com/leotrax3d/freeRGB).",
+]
+APP_NOT_COVERED = [
+    "## Not covered", "",
+    "- Libraries linked from the host system on Linux (for example udev, X11, Wayland",
+    "  and PulseAudio client libraries). They are separate packages supplied by the",
+    "  distribution; the Debian package declares them as dependencies.",
+    "- The LibreHardwareMonitor runtime and its NuGet dependencies, bundled by the",
+    "  Windows installer build with its own notices (see `packaging/windows/`).",
+    "- Downloadable hardware modules (GPL-2.0-or-later). They are not part of the",
+    "  installer; see `SOURCE_OFFER.md` and each module's `PROVENANCE.md`.",
+    "- Build tools and dev dependencies.",
+    "- The vendored `glib` backport under `vendor/glib` is listed with the Rust",
+    "  crates above and also installed as `licenses/glib-LICENSE.txt` on Windows.",
+]
+
+
+def render(rust, intro, assets=(), not_covered=()):
     texts = {}  # sha -> (text, [users])
 
     def register(user, name_text):
@@ -168,20 +175,16 @@ def render(rust, npm):
         "",
         "<!-- Generated by scripts/gen-notices.py. Do not edit by hand. -->",
         "",
-        "This file lists third-party components that are linked into or bundled with",
-        "freeRGB binaries and installers, with their declared licenses and the license",
-        "texts shipped in each package. It is generated from `Cargo.lock`",
-        "(`cargo metadata --locked`, normal dependencies only, targets",
-        "`x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`,",
-        "`aarch64-unknown-linux-gnu`) and `apps/desktop/package-lock.json`",
-        "(production entries only).",
+        *intro,
         "",
         "Status: engineering inventory for review. It is not legal advice and makes no",
         "statement that every obligation is met. Declared license strings come from",
-        "package metadata and were not independently verified. Components not covered by",
-        "this generator are listed under [Not covered](#not-covered).",
-        "",
-        "freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.",
+        "package metadata and were not independently verified.",
+    ]
+    if not_covered:
+        lines += ["Components not covered by this generator are listed under", "[Not covered](#not-covered).", "",
+                  "freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`."]
+    lines += [
         "",
         f"## Rust crates ({len(rust)})",
         "",
@@ -197,42 +200,23 @@ def render(rust, npm):
         authors = "; ".join(a.split("<")[0].strip() for a in p["authors"]) or "(not declared)"
         lines.append(f"| {cell(p['name'])} | {p['version']} | {cell(p['license']) or 'NOT DECLARED'} | "
                      f"{cell(authors)} | {cell(p['repository'])} | {links} |")
-    lines += ["", f"## npm packages, desktop frontend ({len(npm)})", "",
-              "| Package | Version | License | Resolved from | License texts |", "|---|---|---|---|---|"]
-    npm_missing = []
-    for p in npm:
-        refs = register(f"{p['name']} {p['version']} (npm)", p["texts"])
-        if not refs:
-            npm_missing.append(p)
-        links = ", ".join(f"[{cell(f)}](#{anchor(h)})" for f, h in refs) or "not captured"
-        lines.append(f"| {cell(p['name'])} | {p['version']} | {cell(p['license']) or 'NOT DECLARED'} | "
-                     f"{cell(p['resolved'])} | {links} |")
-
-    lines += ["", "### Fonts", "",
-              "The desktop GUI bundles the Inter variable font through the npm package",
-              "`@fontsource-variable/inter`, declared **OFL-1.1**. The font license text is",
-              "reproduced below (copy kept in `packaging/licenses/Inter-OFL-1.1.txt`).",
-              "", "## Not covered", "",
-              "- Libraries linked from the host system on Linux (for example GLib, udev,",
-              "  GTK/WebKitGTK, X11, PulseAudio client libraries). They are separate packages",
-              "  supplied by the distribution; the Debian package declares them as dependencies.",
-              "- The LibreHardwareMonitor runtime and its NuGet dependencies, bundled by the",
-              "  Windows installer build with its own notices (see `packaging/windows/`).",
-              "- Downloadable hardware modules (GPL-2.0-or-later). They are not part of the",
-              "  installer; see `SOURCE_OFFER.md` and each module's `PROVENANCE.md`.",
-              "- Build tools, dev dependencies and the Inno Setup compiler.",
-              "- The vendored `glib` backport under `vendor/glib` is listed with the Rust",
-              "  crates above and also installed as `licenses/glib-LICENSE.txt` on Windows."]
+    if assets:
+        lines += ["", "## Fonts and icons", "", "| Component | License | Source | License text |", "|---|---|---|---|"]
+        for name, lic, url, path in assets:
+            (fname, h), = register(name, [(path.name, read_text(path))])
+            lines.append(f"| {name} | {lic} | {url} | [{fname}](#{anchor(h)}) |")
+    if not_covered:
+        lines += ["", *not_covered]
     if rust_missing:
+        apache = next((h for h, (text, _) in texts.items() if "Apache License" in text[:200]), None)
         lines += ["", "### Crates without a license file in the package", "",
-                  "These crates ship no license-like file at the package root; only the declared",
-                  "license expression above is available. A reviewer should fetch the upstream",
-                  "repository text.", ""]
-        lines += [f"- {p['name']} {p['version']} ({p['license'] or 'NOT DECLARED'})" for p in rust_missing]
-    if npm_missing:
-        lines += ["", "### npm packages without captured license text", "",
-                  "Run `npm ci --omit=dev --ignore-scripts --prefix apps/desktop` and regenerate to capture texts.", ""]
-        lines += [f"- {p['name']} {p['version']} ({p['license'] or 'NOT DECLARED'})" for p in npm_missing]
+                  "These crates ship no license file. All of them offer the Apache License 2.0;",
+                  f"freeRGB uses them under it ([text](#{anchor(apache)})).", ""]
+        for p in rust_missing:
+            if "Apache-2.0" not in p["license"]:
+                sys.exit(f"{p['name']} {p['version']} ({p['license']}) ships no license text; "
+                         f"add packaging/licenses/crates/{p['name']}.txt")
+            lines.append(f"- {p['name']} {p['version']} ({p['license']})")
 
     lines += ["", "## License texts", "",
               "Identical texts are printed once, followed by the packages that carry them.", ""]
@@ -241,17 +225,16 @@ def render(rust, npm):
         users = sorted(set(users), key=str.lower)
         lines += [f'<a id="{anchor(h)}"></a>', "", f"### {users[0]}" + (f" and {len(users) - 1} more" if len(users) > 1 else ""),
                   "", "Applies to: " + ", ".join(users), "", "~~~text", text, "~~~", ""]
-    return "\n".join(lines).rstrip("\n") + "\n", rust, npm
+    return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def sbom_update(rust, npm):
+def sbom_update(rust):
     sbom = json.loads(SBOM.read_text(encoding="utf-8"))
     rust_lic = {(p["name"], p["version"]): p["license"] for p in rust if p["license"]}
-    npm_lic = {(p["name"], p["version"]): p["license"] for p in npm if p["license"]}
     filled = 0
     for comp in sbom["components"]:
         eco = next((x["value"] for x in comp.get("properties", []) if x["name"] == "freergb:ecosystem"), "")
-        lic = {"cargo": rust_lic, "npm": npm_lic}.get(eco, {}).get((comp["name"], comp.get("version")))
+        lic = {"cargo": rust_lic}.get(eco, {}).get((comp["name"], comp.get("version")))
         if not lic:
             continue
         names = [x["name"] for x in comp["properties"]]
@@ -282,18 +265,21 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--sbom", action="store_true", help="fill NOASSERTION cargo licenses in docs/legal/SBOM.cdx.json")
     args = ap.parse_args()
-    content, rust, npm = render(rust_packages(), npm_packages())
-    if args.check:
-        current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
-        if current != content:
-            print("THIRD_PARTY_NOTICES.md is out of date; run scripts/gen-notices.py", file=sys.stderr)
+    rust, modules = rust_packages("crates/"), rust_packages("modules/")
+    outputs = [(OUT, render(rust, APP_INTRO, ASSETS, APP_NOT_COVERED), len(rust)),
+               (MODULES_OUT, render(modules, MODULES_INTRO), len(modules))]
+    for path, content, count in outputs:
+        name = path.relative_to(ROOT).as_posix()
+        if not args.check:
+            path.write_text(content, encoding="utf-8", newline="\n")
+            print(f"wrote {name}: {count} crates")
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
+            print(f"{name} is out of date; run scripts/gen-notices.py", file=sys.stderr)
             return 1
-        print("THIRD_PARTY_NOTICES.md is up to date")
-        return 0
-    OUT.write_text(content, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.name}: {len(rust)} crates, {len(npm)} npm packages")
-    if args.sbom:
-        print(f"SBOM: filled {sbom_update(rust, npm)} license fields")
+        else:
+            print(f"{name} is up to date")
+    if args.sbom and not args.check:
+        print(f"SBOM: filled {sbom_update(rust)} license fields")
     return 0
 
 

@@ -35,7 +35,12 @@ export global Setup {
     in-out property <bool> start-menu: true;
     in-out property <bool> desktop;
     in-out property <bool> autostart: true;
+    // The app was started and appears in a moment.
+    in property <bool> opened;
+    in property <bool> opening;
     in-out property <bool> mainboard;
+    // An existing installation without it: offered on the first page.
+    in property <bool> offer-mainboard;
     // Empty: may be chosen. Otherwise the reason why it is not offered.
     in property <string> mainboard-blocked;
 
@@ -284,6 +289,19 @@ component StartPage inherits VerticalLayout {
     }
     VerticalLayout {
         spacing: 8px;
+        // A driver is never installed without saying so on the first page.
+        if Setup.mainboard && Setup.mainboard-blocked != Tr.t("setup.mainboard.laptop"): Notice {
+            icon: Icons.info;
+            text: Tr.t("setup.mainboard.included");
+            action: Tr.t("setup.mainboard.change");
+            clicked => { Setup.page = Page.options; }
+        }
+        if Setup.offer-mainboard && !Setup.mainboard && Setup.mainboard-blocked == "": Notice {
+            icon: Icons.info;
+            text: Tr.t("setup.mainboard.missing");
+            action: Tr.t("setup.mainboard.add");
+            clicked => { Setup.mainboard = true; }
+        }
         if !Setup.has-payload: Notice { icon: Icons.triangle-alert; ink: Theme.danger; text: Tr.t("setup.no_payload"); }
         if Setup.newer-state != "": Notice {
             icon: Setup.newer-state == "failed" ? Icons.triangle-alert : Icons.download;
@@ -492,14 +510,14 @@ component DonePage inherits VerticalLayout {
     VerticalLayout {
         spacing: 6px;
         Title { text: root.removed ? Tr.t("setup.done.removed") : Tr.t("setup.done.title"); }
-        Lead { text: root.removed ? (Setup.remove-data ? Tr.t("setup.done.removed_all") : Tr.t("setup.done.removed_text")) : Tr.t("setup.done.text"); }
+        Lead { text: root.removed ? (Setup.remove-data ? Tr.t("setup.done.removed_all") : Tr.t("setup.done.removed_text")) : Setup.opened ? Tr.t("setup.done.opening") : Tr.t("setup.done.text"); }
     }
     for notice in Setup.notices: Notice { icon: Icons.triangle-alert; ink: Theme.warning; text: notice; }
     HorizontalLayout {
         alignment: center;
         spacing: 8px;
         Button { text: Tr.t("setup.close"); clicked => { Setup.close(); } }
-        if !root.removed: Button { variant: ButtonVariant.primary; text: Tr.t("setup.done.open"); clicked => { Setup.open-app(); } }
+        if !root.removed && !Setup.opened: Button { variant: ButtonVariant.primary; enabled: !Setup.opening; text: Setup.opening ? Tr.t("setup.done.wait") : Tr.t("setup.done.open"); clicked => { Setup.open-app(); } }
     }
 }
 

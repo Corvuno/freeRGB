@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "interfaces": [
+    {"port": 1, "vid": 1133, "pid": 49284, "interface": 1, "usage_page": 65280, "usage": 1},
+    {"port": 1, "vid": 1133, "pid": 49280, "interface": 1, "usage_page": 65280, "usage": 1},
+    {"port": 1, "vid": 1133, "pid": 49295, "interface": 1, "usage_page": 65280, "usage": 1},
+    {"port": 1, "vid": 1133, "pid": 49285, "interface": 1, "usage_page": 65280, "usage": 1},
+    {"port": 1, "vid": 1133, "pid": 49292, "interface": 1, "usage_page": 65280, "usage": 1}
+  ]
+}

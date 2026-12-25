@@ -1,10 +1,10 @@
 # Optional motherboard components in Windows Setup
 
-The installer has a dedicated, **unchecked** opt-in page. It describes downloads,
-administrator prompts, possible reboot, experimental discovery/readings and the
-fact that real fan control is not yet released. It explicitly includes our protected
-LocalSystem sensor service with automatic service startup. Silent/default installation never
-downloads or installs prerequisites. Selecting the option runs the preparation
+Motherboard fans and sensors are **selected** on new desktop installations; the
+first page of Setup says so and lets the user switch them off, and the terms name
+PawnIO, our protected LocalSystem sensor service and .NET. They are never offered on
+laptops. Silent installation never downloads or installs prerequisites without
+`/WITHMAINBOARD`. The option runs the preparation
 after the core application is installed and its old daemon is stopped.
 
 The embedded PowerShell bootstrap requires explicit `-ConsentToInstall`. It runs
@@ -26,8 +26,8 @@ by `NativeControl.cs`/`NativeNctEvidence.cs` and a rerun of the native tests:
 | Component | Source | Behavior |
 |---|---|---|
 | LibreHardwareMonitor (pinned: 0.9.6) | Official GitHub release | Download unmodified archive; deploy flat runtime DLLs, excluding reference GUI/dependencies specific to it |
-| PawnIO 2.2.0 | Official GitHub release | If the driver is missing, launch verified official installer with its own interactive/license dialogs; use signed standard edition |
-| .NET Framework 4.8 | Official Microsoft installer | Only if registry Release < 528040; passive installation without forced restart |
+| PawnIO 2.2.0 | Official GitHub release | If the driver is missing, run the verified official installer with its documented `-install -silent`; use signed standard edition |
+| .NET Framework 4.8 | Official Microsoft installer | Only if registry Release < 528040; silent installation without forced restart |
 
 Downloads have fixed SHA-256 and byte size; executable installers additionally
 require valid Authenticode and the pinned expected publisher. Hash/signature are
@@ -35,7 +35,7 @@ checked again before execution. Redirects must finish over HTTPS; downloads are
 size-limited, have network timeouts and a 10-minute streaming limit. Unexpected
 new upstream bytes fail closed, requiring a reviewed manifest update. The official
 PawnIO/NET installers are downloaded at installation time, not redistributed inside
-our Setup. No unofficial/unsigned driver or undocumented silent PawnIO flags are used.
+our Setup. No unofficial/unsigned driver or undocumented PawnIO flags are used.
 
 Existing .NET/driver installations are reused. A .NET reboot result stops further
 preparation and asks the user to reboot/rerun Setup. Failed downloads, cancelled

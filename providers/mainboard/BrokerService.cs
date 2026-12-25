@@ -199,6 +199,7 @@ internal sealed class BrokerService : ServiceBase
         if (!AdmitHardware()) return;
         var running = Stopwatch.StartNew();
         int failures = 0;
+        var memory = new MemoryUse();
         while (!stop.WaitOne(0))
         {
             try
@@ -232,6 +233,7 @@ internal sealed class BrokerService : ServiceBase
                                 }
                             }
 #endif
+                            memory.Snapshot();
                             first = false;
                             readerAnswered = true;
                             failures = 0;

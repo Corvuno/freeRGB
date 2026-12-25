@@ -47,9 +47,18 @@ members = [
     "modules/asus-legacy-usb",
     "modules/das-keyboard",
     "modules/fnatic-streak",
+    "modules/hyperx-mousemat",
+    "modules/ducky-keyboard",
+    "modules/cougar",
+    "modules/aoc-keyboard",
+    "modules/alienware-keyboard",
+    "modules/valkyrie-keyboard",
     "modules/steelseries",
     "modules/thermaltake-riing",
     "modules/logitech",
+    "modules/logitech-headset",
+    "modules/logitech-hidpp-mouse",
+    "modules/logitech-lightspeed-receiver",
     "modules/corsair-peripheral",
     "modules/coolermaster",
     "modules/corsair-peripheral-v2",
@@ -148,10 +157,12 @@ members = [
     "modules/xpg-summoner-keyboard",
     "modules/intel-arc-a770-le",
     "modules/roccat-kone-xp",
+    "modules/roccat-vulcan",
+    "modules/logitech-lightsync",
 ]
 
 [workspace.package]
-version = "0.1.0-beta.9"
+version = "0.1.0-beta.11"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/leotrax3d/freeRGB"
@@ -196,6 +207,14 @@ glib = { path = "vendor/glib" }
 # interpreter is far slower than in release builds, so heavy effects miss the
 # 250 ms per-frame deadline in debug test runs (Windows package job). Optimise
 # only the interpreter crates; everything else keeps fast debug builds.
+# Releases are downloaded by everyone, so they are built for size: symbols are
+# dropped and the linker may inline and discard across crates. Thin LTO keeps
+# the memory and time of a release build close to what they were.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
 [profile.dev.package.wasmi]
 opt-level = 3
 [profile.dev.package.wasmi_core]

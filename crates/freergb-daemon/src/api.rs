@@ -2,9 +2,13 @@
 //! tested without sockets. Method reference: `docs/LOCAL_API.md`.
 
 use crate::{lock, SharedEngine};
+use freergb_control::channels::ChannelRole;
 use freergb_core::Rgb;
 use freergb_effects::EffectSpec;
 use serde_json::{json, Value};
+
+/// Longest wait for confirmed fan returns; clients give up after 3 s.
+const REVOKE_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 pub const API_VERSION: u32 = 1;
 
@@ -15,6 +19,13 @@ pub struct Reply {
     pub shutdown: bool,
     /// Set after `events.subscribe`: the connection now only carries events.
     pub subscription: Option<crate::events::Subscription>,
+}
+
+/// Motherboard channels of both systems, the ones the user can name.
+fn board_channels(engine: &crate::engine::Engine) -> Vec<crate::mainboard::Channel> {
+    let mut channels = engine.mainboard.channels();
+    channels.extend(engine.hwmon.channels());
+    channels
 }
 
 fn error(id: Value, code: i64, msg: impl Into<String>) -> Value {
@@ -555,12 +566,24 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         "monitoring.sensors.list" => Ok(json!(lock(engine).monitoring_sensors())),
         "cooling.providers.list" => {
             let engine = lock(engine);
-            let mut providers = vec![engine.mainboard.summary()];
+            let mut board = engine.mainboard.summary();
+            if !engine.hardware_allowed {
+                board.reason = "unavailable";
+            }
+            let mut providers = vec![board];
             if engine.hwmon.started() {
                 providers.push(engine.hwmon.summary());
             }
             Ok(json!(providers))
         }
+        // No path comes from the caller: only what Setup installed beside this program.
+        "cooling.mainboard.enable" => std::env::current_exe()
+            .ok()
+            .and_then(|exe| freergb_client::mainboard::installed_library(exe.parent()?))
+            .ok_or_else(|| "motherboard support is not set up".to_owned())
+            .and_then(|library| lock(engine).enable_mainboard(library.into()))
+            .map(|()| json!(true))
+            .map_err(|e| (-32006, e)),
         "cooling.channels.list" => {
             let engine = lock(engine);
             let mut channels = engine.mainboard.channels();
@@ -571,15 +594,30 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         "cooling.hwmon.get" => Ok(lock(engine).hwmon.view()),
         "cooling.hwmon.set" => serde_json::from_value::<crate::hwmon::Assignment>(params.clone())
             .map_err(invalid_params)
-            .and_then(|assignment| {
+            .and_then(|mut assignment| {
                 let engine = lock(engine);
                 engine
                     .onboarding
                     .require_safety()
                     .map_err(|e| (-32006, e))?;
+                // What the user named a pump is one, whatever the request says.
+                assignment.pump |= engine.channel_bindings.role(&assignment.channel_id)
+                    == Some(ChannelRole::Pump);
                 engine
                     .hwmon
                     .assign(assignment)
+                    .map(|()| json!(true))
+                    .map_err(|e| (-32006, e))
+            }),
+        "cooling.hwmon.identify" => params["channel_id"]
+            .as_str()
+            .ok_or_else(|| invalid_params("channel_id required"))
+            .and_then(|channel| {
+                let engine = lock(engine);
+                engine
+                    .onboarding
+                    .require_safety()
+                    .and_then(|()| engine.hwmon.identify(channel))
                     .map(|()| json!(true))
                     .map_err(|e| (-32006, e))
             }),
@@ -665,7 +703,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             let fan = params["fan_id"].as_str();
             lock(engine)
                 .gpu
-                .release(fan)
+                .release_and_forget(fan)
                 .map(|released| json!({"released": released}))
                 .map_err(|e| (-32006, e))
         }
@@ -800,18 +838,26 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 .map_err(invalid_params)
         }
         "safety.revoke" => {
-            let mut engine = lock(engine);
             // Lock new starts first, but attempt every release even if persistence fails.
+            let mut engine = lock(engine);
             let mut errors = Vec::new();
             if let Err(error) = engine.onboarding.revoke_safety() {
                 errors.push(format!("consent persistence: {error}"));
             }
             engine.cooling_assignments.forget_all();
+            let sessions = engine.cooling_sessions.begin_drain();
+            let plugins = engine.cooling_plugins.begin_drain();
+            let hwmon = engine.hwmon.release(None).map(|_| ());
+            let gpu = engine.gpu.release_and_forget(None).map(|_| ());
+            // The confirmations may take long. Lighting, sensors and fan curves
+            // need the engine meanwhile, and the caller an answer within 3 s.
+            drop(engine);
+            let deadline = std::time::Instant::now() + REVOKE_WAIT;
             for (backend, result) in [
-                ("sessions", engine.cooling_sessions.stop_all_and_drain()),
-                ("hwmon", engine.hwmon.release(None).map(|_| ())),
-                ("gpu", engine.gpu.release(None).map(|_| ())),
-                ("plugins", engine.cooling_plugins.release_all_and_drain()),
+                ("sessions", sessions.wait(deadline)),
+                ("hwmon", hwmon),
+                ("gpu", gpu),
+                ("plugins", plugins.wait(deadline)),
             ] {
                 if let Err(error) = result {
                     errors.push(format!("{backend}: {error}"));
@@ -1011,16 +1057,23 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             }),
         "cooling.bindings.get" => {
             let engine = lock(engine);
-            Ok(engine.channel_bindings.view(&engine.mainboard.channels()))
+            Ok(engine.channel_bindings.view(&board_channels(&engine)))
         }
         "cooling.bindings.save" => serde_json::from_value(params["config"].clone())
             .map_err(invalid_params)
             .and_then(|config| {
                 let mut engine = lock(engine);
-                let channels = engine.mainboard.channels();
+                let channels = board_channels(&engine);
                 engine
                     .channel_bindings
                     .save(config, &channels)
+                    .and_then(|()| {
+                        let bindings = &engine.channel_bindings;
+                        engine
+                            .hwmon
+                            .protect_pumps(|id| bindings.role(id) == Some(ChannelRole::Pump))
+                            .map_err(crate::channel_bindings::SaveError::Io)
+                    })
                     .map(|()| json!(true))
                     .map_err(|e| match e {
                         crate::channel_bindings::SaveError::Invalid(message) => {
@@ -1054,7 +1107,8 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         | "macros.delete"
         | "macros.run"
         | "macros.cancel"
-        | "macros.status" => lock(engine)
+        | "macros.status"
+        | "macros.input.enable" => lock(engine)
             .controls
             .call(method, &params)
             .map_err(invalid_params),
@@ -1071,6 +1125,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             })
             .map(|()| json!(true)),
         "diagnostics.get" => Ok(json!(lock(engine).diagnostics())),
+        "diagnostics.bug_report" => Ok(crate::bug_report::create(engine)),
         "diagnostics.export" => {
             let engine = lock(engine);
             let mut report = crate::report::create(&engine);
@@ -1186,20 +1241,41 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 )),
             }
         }
+        "devices.set_color_balance" => {
+            let id = params.get("id").and_then(Value::as_str);
+            let gain = params
+                .get("gain")
+                .and_then(|g| serde_json::from_value::<[f32; 3]>(g.clone()).ok())
+                .filter(|g| g.iter().all(|v| (0.0..=1.0).contains(v)));
+            match (id, gain) {
+                (Some(id), Some(gain)) => {
+                    if lock(engine).set_device_balance(id, gain) {
+                        Ok(json!(true))
+                    } else {
+                        Err((-32004, format!("no device with id {id:?}")))
+                    }
+                }
+                _ => Err(invalid_params(
+                    "expected {\"id\": \"…\", \"gain\": [r, g, b]} with 0.0..=1.0",
+                )),
+            }
+        }
+        "devices.show_white" => match params["seconds"].as_u64().filter(|s| *s <= 30) {
+            Some(seconds) => {
+                lock(engine).show_white(std::time::Duration::from_secs(seconds));
+                Ok(json!(true))
+            }
+            None => Err(invalid_params("expected {\"seconds\": 0..=30}")),
+        },
         "cooling.fans.pause" => params["paused"]
             .as_bool()
             .ok_or_else(|| invalid_params("paused:boolean required"))
             .and_then(|paused| {
-                // Interactive session first (explicit firmware return), then the
+                // Live sessions first (explicit firmware return), then the
                 // background channels in the protected service.
                 let helper = {
                     let mut engine = lock(engine);
-                    if paused {
-                        let status = engine.cooling_sessions.status();
-                        if let Some(job) = status.job_id {
-                            let _ = engine.cooling_sessions.stop(job);
-                        }
-                    }
+                    engine.set_cooling_paused(paused);
                     // GPU fans return to driver auto (or resume) alongside.
                     if let Err(error) = engine.gpu.set_paused(paused) {
                         tracing::warn!(%error, "GPU fan pause incomplete");
@@ -1219,9 +1295,10 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                         return Ok(json!({"paused": state}));
                     }
                 }
-                let helper = helper.ok_or_else(|| {
-                    (-32006, "Fan control requires the optional mainboard service".to_owned())
-                })?;
+                // Without the service, the fans above were all there are.
+                let Some(helper) = helper else {
+                    return Ok(json!({"paused": paused}));
+                };
                 crate::background::set_paused(&helper, paused)
                     .map(|state| json!({"paused": state}))
                     .map_err(|e| (-32006, e))
@@ -1244,6 +1321,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 json!(true)
             }),
         m if m.starts_with("automation.") => crate::automation::call(engine, m, &params),
+        m if m.starts_with("backup.") => crate::backup::call(engine, m, &params),
         "profiles.list" | "profiles.save" | "profiles.load" | "profiles.delete" => {
             profile_call(engine, method, &params)
         }
@@ -1372,6 +1450,34 @@ mod tests {
         assert!(!lock(&engine).onboarding.safety_acknowledged());
         std::fs::remove_file(path).unwrap();
         std::fs::remove_dir(gpu_state).unwrap();
+    }
+
+    #[test]
+    fn safety_revoke_leaves_the_engine_free_while_a_session_returns_its_fan() {
+        use std::time::{Duration, Instant};
+        let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+        engine.cooling_sessions = crate::cooling_sessions::CoolingSessions::stuck_for_test();
+        let engine = Arc::new(Mutex::new(engine));
+        let begun = Instant::now();
+        let revoke = std::thread::spawn({
+            let engine = engine.clone();
+            move || call(&engine, r#"{"id":1,"method":"safety.revoke"}"#)
+        });
+        let mut longest = Duration::ZERO;
+        while !revoke.is_finished() {
+            let asked = Instant::now();
+            drop(lock(&engine));
+            longest = longest.max(asked.elapsed());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let reply = revoke.join().unwrap();
+        assert!(begun.elapsed() < Duration::from_secs(3), "client deadline");
+        assert!(longest < Duration::from_secs(1), "blocked for {longest:?}");
+        // Not confirmed, so not reported as done.
+        assert!(reply["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("still being returned"));
     }
 
     #[test]

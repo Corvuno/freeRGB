@@ -13,8 +13,6 @@ env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
   CARGO_PROFILE_TEST_DEBUG: line-tables-only
   CARGO_NET_RETRY: 10
-  FREERGB_SUPABASE_URL: ${{ vars.FREERGB_SUPABASE_URL }}
-  FREERGB_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FREERGB_SUPABASE_PUBLISHABLE_KEY }}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -100,6 +98,11 @@ jobs:
           shared-key: workspace
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # After a dependency change: python3 scripts/gen-notices.py
+      - name: Third-party notices match Cargo.lock
+        if: runner.os == 'Linux'
+        run: python3 scripts/gen-notices.py --check
+
       - name: fmt
         run: cargo fmt --all -- --check
 
@@ -177,6 +180,11 @@ jobs:
 
   windows-release:
     name: windows release smoke
+    # A smoke test does not need the size optimisations of a published build
+    # (Cargo.toml, profile.release); without them this job stays quick.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
@@ -201,7 +209,7 @@ jobs:
       - name: Windows daemon and process plugin smoke test
         shell: pwsh
         run: ./scripts/smoke-daemon.ps1 -WithPlugin
-      - name: GUI smoke test (no graphics driver, so the software renderer)
+      - name: GUI smoke test and memory of the window (software renderer, as shipped)
         shell: pwsh
         run: ./scripts/smoke-gui.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -216,6 +224,11 @@ jobs:
 
   linux-release:
     name: linux release smoke
+    # A smoke test does not need the size optimisations of a published build
+    # (Cargo.toml, profile.release); without them this job stays quick.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -244,6 +257,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get install -y dpkg-dev
+          python3 scripts/udev-rules.py --check
           bash packaging/linux/test-stage.sh
           bash packaging/linux/build.sh deb
           dpkg-deb --info target/linux-packages/*.deb
@@ -253,9 +267,6 @@ jobs:
 
       - name: Performance limits with 1, 10 and 50 simulated devices
         run: python3 scripts/bench-daemon.py target/release/freergbd --check
-
-      - name: Supabase rating row-level security
-        run: bash scripts/test-ratings-rls.sh
 
       - name: Linux effect marketplace process smoke
         run: python3 scripts/test-effect-marketplace.py target/release/freergbd

@@ -73,6 +73,7 @@ fn manifest(version: &str) -> PackageManifest {
         bus: None,
         cooling: None,
         probe: None,
+        companions: None,
         transport: None,
         files: Default::default(),
     }
@@ -593,4 +594,39 @@ fn probe_manifest_is_optional_versioned_and_cannot_escape_hid_policy() {
     m.schema = 1;
     m.api = vec![1, 2];
     assert!(m.validate().is_err());
+}
+
+#[test]
+fn companion_manifest_is_schema_five_and_only_covers_its_own_devices() {
+    use freergb_module_api::companion::{Interface, Policy, API, VERSION};
+    let mut ok = manifest("1.0.0");
+    for file in ["module.exe", "LICENSE", "PROVENANCE.md"] {
+        ok.files.insert(file.into(), "0".repeat(64));
+    }
+    ok.validate().unwrap();
+    ok.schema = 5;
+    ok.api = vec![API];
+    ok.companions = Some(Policy {
+        version: VERSION,
+        interfaces: vec![Interface {
+            port: 1,
+            vid: 0x1532,
+            pid: 0x00A3,
+            interface: 3,
+            usage_page: 0xFF00,
+            usage: None,
+        }],
+    });
+    ok.validate().unwrap();
+    let refused = |change: &dyn Fn(&mut PackageManifest)| {
+        let mut bad = ok.clone();
+        change(&mut bad);
+        assert!(bad.validate().is_err());
+    };
+    refused(&|m| m.schema = 1);
+    refused(&|m| m.api = vec![1]);
+    refused(&|m| m.api = vec![1, API]);
+    refused(&|m| m.companions = None);
+    refused(&|m| m.companions.as_mut().unwrap().interfaces[0].pid = 0x00FF);
+    refused(&|m| m.companions.as_mut().unwrap().interfaces[0].port = 0);
 }

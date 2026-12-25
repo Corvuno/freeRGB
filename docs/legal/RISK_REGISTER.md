@@ -1,5 +1,8 @@
 # Risikoregister
 
+> Stand der Prüfung vom 2026-11-05. Was davon inzwischen behoben ist, steht in
+> [STATUS_2026-12-23.md](STATUS_2026-12-23.md).
+
 Stand 2026-11-05. Keine numerischen Schadenwahrscheinlichkeiten ohne Daten. **HOCH** bedeutet vor Veröffentlichung beheben oder fachlich klären; **UNGEKLÄRT** ist eine Evidenzkategorie und kein Nachweis geringer Risiken. Kein Brand, Personenschaden oder konkreter Rechtsverstoß wurde experimentell bestätigt. Alle Befunde offen.
 
 

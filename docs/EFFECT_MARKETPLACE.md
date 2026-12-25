@@ -64,7 +64,7 @@ Limits: 512 KiB per program, 8 MiB guest linear memory, one memory/table, 1,024
 table entries, 16 finite numeric parameters, 256 KiB/128 entries per catalog and
 2,000,000 interpreter fuel units per frame. Start functions and imports are
 rejected; initialization shares a bounded fuel allowance. Traps, exhausted fuel
-or invalid output buffers fault that child. A healthy previous child is restored
+or invalid output buffers fault that child, which is restarted once per minute at most. A healthy previous child is restored
 after a reload fault; otherwise the previous daemon effect is restored (black
 when no previous selection exists). The fault is shown in Marketplace. Reapplying settings
 or choosing another effect resets the fault. A malformed installed package at

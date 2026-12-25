@@ -10,6 +10,10 @@ This product includes third-party software. Their names, declared licenses
 and license texts are listed in THIRD_PARTY_NOTICES.md. That file is generated
 from the locked dependency graphs by scripts/gen-notices.py.
 
+The Windows installer also contains the unmodified LibreHardwareMonitor library
+(MPL-2.0). Its source is available at
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+
 Downloadable hardware modules are separate programs under their own licenses
 (for example GPL-2.0-or-later for modules ported from OpenRGB). They are not
 part of this package. See SOURCE_OFFER.md and each module's PROVENANCE.md.

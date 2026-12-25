@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pub mod devices_table;
+pub mod keyboards;
+mod keyboards_table;
 pub mod report;
 pub mod table;
 use freergb_core::{Led, LedLayout, Rgb};
@@ -110,6 +112,11 @@ impl Module for Logitech {
         if !id.supported {
             return Err(err("unsupported Logitech HID device"));
         }
+        let receiver_tkl = if handler.ends_with("G915Receiver2") {
+            Some(keyboards::probe_receiver(h)?)
+        } else {
+            None
+        };
         let default_leds = if handler.contains("G933") {
             2
         } else if handler.contains("X56") {
@@ -124,11 +131,11 @@ impl Module for Logitech {
         } else if handler.contains("KeyboardG815") {
             117
         } else if handler.contains("KeyboardG915") {
-            if id
-                .model
-                .as_deref()
-                .is_some_and(|model| model.contains("TKL"))
-            {
+            if receiver_tkl.unwrap_or_else(|| {
+                id.model
+                    .as_deref()
+                    .is_some_and(|model| model.contains("TKL"))
+            }) {
                 95
             } else {
                 117
@@ -194,7 +201,10 @@ impl Module for Logitech {
         } else {
             default_leds
         };
+        // Keyboards with a key table have a fixed size.
+        let keys = keyboards::layout(handler, default_leds);
         self.leds = z
+            .filter(|_| keys.is_none())
             .map(|x| x.iter().map(|q| q.leds).sum())
             .unwrap_or(default_leds)
             .clamp(1, 240);
@@ -224,8 +234,12 @@ impl Module for Logitech {
         }
         Ok(Capabilities {
             name: id.model.unwrap_or_else(|| "Logitech".into()),
-            kind: DeviceKind::Accessory,
-            layout: LedLayout {
+            kind: if keys.is_some() {
+                DeviceKind::Keyboard
+            } else {
+                DeviceKind::Accessory
+            },
+            layout: keys.unwrap_or_else(|| LedLayout {
                 width: self.leds as u16,
                 height: 1,
                 leds: (0..self.leds)
@@ -234,7 +248,7 @@ impl Module for Logitech {
                         pos: (n as u16, 0),
                     })
                     .collect(),
-            },
+            }),
             firmware: None,
             restore: Restore::LastFrame,
             zones: vec![Zone {
@@ -341,10 +355,7 @@ impl Module for Logitech {
                     .map_err(err)?;
             }
         } else if self.handler.contains("KeyboardG815") {
-            for (n, color) in c.iter().enumerate() {
-                h.write(&report::g815_little(report::g815_key(n), *color))
-                    .map_err(err)?;
-            }
+            keyboards::g815_frame(c, h)?;
         } else if self.handler.contains("KeyboardG915") {
             let wired = self.handler.contains("Wired");
             for (n, color) in c.iter().enumerate() {

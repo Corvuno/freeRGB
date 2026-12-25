@@ -37,6 +37,9 @@ freergb-daemon ──┼─ freergb-protocols ── freergb-device-api ── f
   and briefly locks the engine.
 * State: effect and brightness are saved to `%APPDATA%\freeRGB\state.json` (Linux:
   `$XDG_CONFIG_HOME/freergb/state.json`) on every change and restored on start (`--no-state` disables).
+  At start every intact settings file is copied to `<file>.bak`; a damaged one is
+  kept as `<file>.damaged` and replaced by that copy (`settings_files.rs`). Safety
+  consent, unlocks and assigned fans are never restored this way.
 * Exit (Ctrl+C or `daemon.shutdown`): stop render thread, `Engine::shutdown` returns
   every device to hardware mode.
 * Process plugins reuse device workers/latest-frame slots/backoff. Each proxy owns a
@@ -58,9 +61,11 @@ sends queued commands (bursts from slider drags are coalesced per method). The w
 only repaints when new state arrives, keeping idle CPU low. Translations are embedded
 JSON catalogs ([I18N.md](I18N.md)).
 
-The window is drawn by the graphics card. If it cannot be opened, or if the previous
-start ended before the window was up, the software renderer is used until the next
-version (`FREERGB_SOFTWARE_RENDERER=1` forces it). If that fails too, a system message
+On Windows the software renderer draws the window, because the graphics driver would
+take most of its memory ([PERFORMANCE.md](PERFORMANCE.md)); `FREERGB_SOFTWARE_RENDERER=0`
+uses the graphics card. Elsewhere the graphics card draws. If that window cannot be
+opened, or if the previous start ended before the window was up, the software renderer is
+used until the next version (`FREERGB_SOFTWARE_RENDERER=1` forces it). If that fails too, a system message
 offers the previous egui GUI, which is also started by `freergb-gui --legacy` or
 `freergb-launcher --legacy`.
 

@@ -6,9 +6,9 @@ Heuristic scan of `modules/*/PROVENANCE.md` (line count and required fields).
 It is not a review of upstream attribution and not a legal conclusion. The
 files were not edited; filling the gaps is manual work per module (FR-010, D3).
 
-- Modules scanned: 97
+- Modules scanned: 116
 - Records shorter than 15 lines: 2
-- Records with at least one missing field: 2
+- Records with at least one missing field: 21
 
 Fields checked: upstream file(s) named, authors or copyright holders named, changes
 described, upstream project plus URL or commit, license stated.
@@ -17,6 +17,16 @@ described, upstream project plus URL or commit, license stated.
 |---|---:|---|
 | cooling-virtual | 5 | upstream file, authors, changes, upstream project/commit, license |
 | corsair-link-cooling | 12 | upstream file, authors, changes, upstream project/commit, license |
+| hyperx-eve-1800 | 17 | authors, changes |
+| hyperx-origins-2-65 | 18 | authors, changes |
+| hyperx-alloy-elite-2 | 19 | authors, changes |
+| hyperx-alloy-origins | 19 | authors, changes |
+| hyperx-microphone | 19 | authors, changes |
+| coolermaster-argb | 21 | authors, changes |
+| hyperx-alloy-origins-60-65 | 22 | authors, changes |
+| hyperx-alloy-origins-core | 22 | authors, changes |
+| wooting-v2 | 22 | authors, changes |
+| coolermaster-argb-gen2 | 23 | authors, changes |
 | asus-aura-monitor | 25 | - |
 | intel-arc-a770-le | 25 | - |
 | roccat-kone-xp | 25 | - |
@@ -24,19 +34,20 @@ described, upstream project plus URL or commit, license stated.
 | roccat-kone-aimo | 27 | - |
 | roccat-kone-pro | 27 | - |
 | roccat-sense-aimo | 27 | - |
+| wooting-v3 | 27 | authors, changes |
+| wooting-v1 | 29 | authors, changes |
 | aoc-mousemat | 30 | - |
-| roccat-burst-core | 30 | - |
 | sayo-device | 30 | - |
 | aoc-mouse | 31 | - |
 | gamesir | 31 | - |
 | gigabyte-aorus-mouse | 31 | - |
 | ionico | 31 | - |
-| lexip-mouse | 31 | - |
 | madcatz-cyborg | 31 | - |
 | n5312a | 31 | - |
 | nzxt-mouse | 31 | - |
 | patriot-viper-mouse | 31 | - |
 | coolermaster-mm712 | 32 | - |
+| coolermaster-mousemat | 33 | authors, changes |
 | tecknet | 33 | - |
 | corsair-k55-pro-xt | 34 | - |
 | dark-project | 34 | - |
@@ -47,68 +58,76 @@ described, upstream project plus URL or commit, license stated.
 | skydimo-hid | 34 | - |
 | clevo-lightbar | 35 | - |
 | thermaltake-poseidon-z-rgb | 35 | - |
+| a4tech | 36 | - |
 | hp-omen-30l | 36 | - |
 | lenovo-motherboard-led | 36 | - |
+| lexip-mouse | 36 | - |
 | msi-optix | 36 | - |
-| acer-nitro-hid-keyboard | 37 | - |
+| razer-keyboard | 36 | authors |
 | cryorig-h7-quad-lumi | 37 | - |
 | hyperx-microphone-v2 | 37 | - |
 | nvidia-esa | 37 | - |
 | xpg-summoner-keyboard | 37 | - |
 | acer-nitro-hid-led | 38 | - |
+| coolermaster-argb-monitor | 38 | authors, changes, license |
 | amd-wraith-prism | 39 | - |
+| coolermaster-keyboard-v1 | 39 | authors, changes |
 | msi-laptop | 39 | - |
-| asus-aura-headset-stand | 41 | - |
-| asus-aura-mousemat | 41 | - |
+| acer-nitro-hid-keyboard | 41 | - |
+| roccat-burst-core | 41 | - |
 | thingm-blink | 41 | - |
+| asus-aura-mousemat | 42 | - |
+| coolermaster-gd160-desk | 42 | authors, changes, license |
+| coolermaster-mouse | 42 | authors, changes |
 | creative-soundblaster-xg6 | 42 | - |
 | luxafor | 42 | - |
+| asus-aura-headset-stand | 43 | - |
 | instant-mouse | 44 | - |
 | asus-legacy-usb | 45 | - |
 | corsair-k65-mini | 46 | - |
 | msi-keyboard | 47 | - |
-| sony-gamepad | 47 | - |
+| sony-gamepad | 48 | - |
+| evga-usb | 49 | - |
 | asus-aura-core | 51 | - |
 | mountain-keyboard | 51 | - |
 | redragon-mouse | 52 | - |
+| gaizonggai | 53 | - |
 | corsair-commander-core | 55 | - |
+| drgb | 55 | - |
+| lenovo | 55 | - |
 | fnatic-streak | 56 | - |
 | roccat-elo | 56 | - |
-| a4tech | 58 | - |
+| nollie | 57 | - |
 | areson | 58 | - |
-| gigabyte-rgbfusion2 | 58 | - |
 | roccat | 58 | - |
 | roccat-horde-aimo | 58 | - |
-| corsair-peripheral-v2 | 59 | - |
 | evision-keyboard | 59 | - |
 | gigabyte-aorus-laptop | 59 | - |
-| royuan-keyboard | 59 | - |
+| sinowealth | 59 | - |
 | annepro2 | 60 | - |
 | asus-monitor | 60 | - |
-| drgb | 60 | - |
-| gaizonggai | 60 | - |
 | cherry | 61 | - |
-| evga-usb | 62 | - |
 | nzxt-hue2 | 62 | - |
-| corsair-peripheral | 63 | - |
-| nollie | 64 | - |
 | corsair-lighting-node | 65 | - |
+| royuan-keyboard | 65 | - |
 | thermaltake-riing | 65 | - |
 | turtle-beach-kp7 | 65 | - |
-| sinowealth | 66 | - |
+| gigabyte-rgbfusion2 | 66 | - |
 | corsair-hydro-platinum | 67 | - |
 | nzxt-hue1 | 67 | - |
 | zalman-z-sync | 68 | - |
-| asus-aura-mouse | 70 | - |
-| lenovo | 72 | - |
+| asus-aura-mouse | 69 | - |
 | msi-monitor72 | 73 | - |
 | hyperx-keyboard | 74 | - |
+| coolermaster-keyboard-v2 | 75 | authors, changes, license |
 | logitech | 76 | - |
 | roccat-burst-pro-air | 78 | - |
 | hyperx-mouse | 82 | - |
-| msi-motherboard | 86 | - |
-| asus-aura-usb | 95 | - |
-| lianli | 97 | - |
-| razer-chroma | 107 | - |
+| corsair-peripheral | 85 | - |
+| msi-motherboard | 92 | - |
+| lianli | 99 | - |
+| asus-aura-usb | 105 | - |
 | coolermaster | 112 | - |
-| steelseries | 282 | - |
+| corsair-peripheral-v2 | 117 | - |
+| razer-chroma | 118 | - |
+| steelseries | 293 | - |

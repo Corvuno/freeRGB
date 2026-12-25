@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Corsair peripheral V2 module.
 //!
-//! Supports eight wired mice (hardware-controller transport) and the K55 RGB PRO
-//! keyboard (software colour path, with the keepalive driven by the module tick),
-//! ported from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac. Everything is
-//! simulated only. Matrix keyboards, headsets, receivers and the rest of the
-//! family are not claimed.
+//! Supports wired mice on both controller paths, two mousemats, and the matrix
+//! and linear keyboards in the tables (software devices get a keepalive from the
+//! module tick), ported from OpenRGB bbc77470a7cba56af60989e54ba910d5ac66a3ac. Everything is
+//! simulated only. Headsets, receivers and the rest of the family are not
+//! claimed.
 pub mod devices_table;
 pub mod matrix_layouts;
 pub mod protocol;
@@ -34,7 +34,8 @@ fn err(e: impl std::fmt::Display) -> ModuleError {
 struct Active {
     pid: u16,
     leds: usize,
-    is_keyboard: bool,
+    /// Driven through the software colour path (colour blocks and keepalive).
+    software: bool,
     /// Key layout reported by the keyboard: "ANSI", "ISO" or "JIS".
     layout: &'static str,
     write_cmd: u8,
@@ -80,8 +81,11 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         let pid = session::open(h)?;
         let leds = session::leds_for_pid(u32::from(pid)).ok_or_else(|| err("unknown PID"))?;
         let is_keyboard = session::is_keyboard_pid(pid);
-        let write_cmd = protocol::WRITE_WIRED_ID;
-        let light_ctrl = if session::NO_PROBE_PIDS.contains(&pid) {
+        let write_cmd = session::write_cmd_for(pid);
+        let software = session::software_device(pid);
+        let light_ctrl = if pid == session::K57_WIRED_PID {
+            protocol::LIGHT_CTRL1
+        } else if session::NO_PROBE_PIDS.contains(&pid) {
             protocol::LIGHT_CTRL2
         } else {
             session::probe_light_ctrl(h, write_cmd)?
@@ -100,7 +104,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         self.active = Some(Active {
             pid,
             leds,
-            is_keyboard,
+            software: is_keyboard || software.is_some(),
             layout,
             write_cmd,
             light_ctrl,
@@ -108,13 +112,14 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
             ticks_since_frame: 0,
         });
 
-        let kind = if is_keyboard {
-            DeviceKind::Keyboard
+        let (kind, zone_name) = if is_keyboard {
+            (DeviceKind::Keyboard, "Keyboard")
+        } else if software.is_some_and(|d| d.mousemat) {
+            (DeviceKind::Mousemat, "Mousemat")
         } else {
-            DeviceKind::Mouse
+            (DeviceKind::Mouse, "Mouse")
         };
         let name = id.model.unwrap_or_else(|| "Corsair V2 device".into());
-        let zone_name = if is_keyboard { "Keyboard" } else { "Mouse" };
         let zone_leds: Vec<Led> = (0..leds)
             .map(|n| Led {
                 name: format!("LED {}", n + 1),
@@ -154,7 +159,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         let rgb: Vec<[u8; 3]> = colors.iter().map(|c| [c.r, c.g, c.b]).collect();
         if let Some(layout) = session::matrix_layout_named(a.pid, a.layout) {
             session::frame_matrix(h, layout, a.write_cmd, a.light_ctrl, &rgb)?;
-        } else if a.is_keyboard {
+        } else if a.software {
             session::frame_software(h, a.leds, a.write_cmd, a.light_ctrl, &rgb)?;
         } else {
             let spec = session::MICE
@@ -172,7 +177,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
     /// (its check is `> 30 s`; this repeat happens at 30 s, never later).
     fn tick_interval_ms(&self) -> Option<u64> {
         match &self.active {
-            Some(a) if a.is_keyboard => Some(TICK_MS),
+            Some(a) if a.software => Some(TICK_MS),
             _ => None,
         }
     }
@@ -181,7 +186,7 @@ impl freergb_module_api::sdk::Module for CorsairPeripheralV2 {
         let Some(a) = self.active.as_mut() else {
             return Ok(());
         };
-        if !a.is_keyboard {
+        if !a.software {
             return Ok(());
         }
         a.ticks_since_frame += 1;

@@ -1,0 +1,73 @@
+// Motherboard fans on Windows: the readings, or why there are none.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, Tone, FocusRing } from "@freergb/kit.slint";
+import { Notice } from "cooling_kit.slint";
+
+export struct BoardFan { name: string, detail: string, still: bool, selected: bool, control: string, rpm: string }
+
+export global Board {
+    in property <[BoardFan]> fans;
+    // Empty while there is nothing to explain.
+    in property <string> reason;
+    in property <string> message;
+    in property <bool> bad;
+    in property <bool> busy;
+    in property <bool> can-set-up;
+    callback pick(int);
+    callback set-up();
+    // Restart needed, text of a failure.
+    callback finished(bool, string);
+}
+
+component FanLine inherits Rectangle {
+    in property <BoardFan> data;
+    callback clicked();
+    property <bool> usable: data.control != "";
+    height: 40px;
+    border-radius: Theme.radius;
+    background: data.selected ? Theme.muted : touch.has-hover ? Theme.muted.with-alpha(0.5) : transparent;
+    accessible-role: button;
+    accessible-enabled: usable;
+    accessible-label: data.name + ", " + data.detail;
+    accessible-action-default => { if (root.usable) { root.clicked(); } }
+    touch := TouchArea { enabled: root.usable; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        enabled: root.usable;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { size: 18px; source: Icons.fan; color: Theme.muted-foreground; } }
+        Txt { text: root.data.name; color: root.data.still ? Theme.muted-foreground : Theme.foreground; font-weight: Theme.medium; overflow: elide; horizontal-stretch: 1; }
+        Muted { text: root.data.detail; }
+        VerticalLayout { alignment: center; Icon { source: Icons.chevron-right; color: root.usable ? Theme.muted-foreground : transparent; } }
+    }
+}
+
+export component BoardFans inherits VerticalLayout {
+    // A fan was chosen; its controls should be visible.
+    callback picked();
+    spacing: 4px;
+    for fan[i] in Board.fans: FanLine { data: fan; clicked => { Board.pick(i); root.picked(); } }
+}
+
+export component BoardNotice inherits VerticalLayout {
+    spacing: 6px;
+    Notice {
+        tone: Board.bad ? Tone.warning : Tone.neutral;
+        text: Board.reason;
+        if Board.can-set-up: VerticalLayout {
+            alignment: center;
+            Button { small: true; enabled: !Board.busy; text: Board.busy ? Tr.t("cooling.board.settingUp") : Tr.t("setup.panel.setUp"); clicked => { Board.set-up(); } }
+        }
+    }
+    if Board.message != "": Muted { text: Board.message; wrap: word-wrap; }
+}

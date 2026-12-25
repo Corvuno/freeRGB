@@ -106,12 +106,15 @@ pub fn init(ctx: &Ctx) {
         let ui = ctx.ui();
         let g = ui.global::<Settings>();
         match slice {
-            "connection" => g.set_service(
-                value["daemon_version"]
-                    .as_str()
-                    .map_or_else(|| t("settings.about.notConnected"), str::to_owned)
-                    .into(),
-            ),
+            "connection" => {
+                g.set_connected(value["connected"] == true);
+                g.set_service(
+                    value["daemon_version"]
+                        .as_str()
+                        .map_or_else(|| t("settings.about.notConnected"), str::to_owned)
+                        .into(),
+                );
+            }
             "openrgb" => show_openrgb(&g, value),
             "openrgb_server" => {
                 g.set_server_available(value["available"] == true);

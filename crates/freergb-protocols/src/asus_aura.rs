@@ -1,5 +1,8 @@
-//! Independently implemented ASUS Aura motherboard USB protocol (all mainboard
-//! PIDs listed in docs/MAINBOARD_RGB.md).
+//! ASUS Aura motherboard USB protocol (all mainboard PIDs listed in
+//! docs/MAINBOARD_RGB.md).
+//! Written for freeRGB, not translated from OpenRGB. The wire facts were read in
+//! OpenRGB's GPL-2.0-or-later source; this is not a clean-room implementation
+//! (docs/legal/CORE_PROVENANCE.md).
 //! Wire facts and limits: docs/MAINBOARD_RGB.md. No fan-power commands or flash commit.
 use crate::mainboard_headers::{
     publish, ColorOrder, DetectedHeader, Fallback, HeaderReport, ReportCell,
