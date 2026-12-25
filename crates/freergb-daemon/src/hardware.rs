@@ -205,8 +205,8 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         }
         match HidapiTransport::open(info) {
             Ok(t) => {
-                lock(engine).add_device(make(t, info.serial.clone()));
-                added += 1;
+                let device = make(t, info.serial.clone());
+                added += usize::from(lock(engine).add_scanned(device));
             }
             Err(e) => tracing::warn!(path = %info.path, error = %e, "open failed"),
         }

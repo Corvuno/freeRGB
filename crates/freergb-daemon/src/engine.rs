@@ -793,6 +793,16 @@ impl Engine {
             .map(|w| w.modes.clone())
     }
 
+    /// Adds a device that a scan has opened, unless lighting was paused while it
+    /// was being opened: nothing would let go of it again. Returns whether it did.
+    pub fn add_scanned(&mut self, dev: Box<dyn RgbDevice>) -> bool {
+        if self.lighting_paused {
+            return false;
+        }
+        self.add_device(dev);
+        true
+    }
+
     /// Hands the device to its own worker thread, which connects and retries.
     pub fn add_device(&mut self, dev: Box<dyn RgbDevice>) {
         let (mode_tx, mode_rx) = std::sync::mpsc::sync_channel(1);
@@ -2942,6 +2952,18 @@ mod tests {
         assert!(wait_until(
             || e.devices()[0].status == DeviceStatus::Connected
         ));
+    }
+
+    #[test]
+    fn a_device_opened_while_lighting_is_paused_is_not_added() {
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::RED }, 30);
+        let device = || Box::new(VirtualDevice::new("late", LedLayout::strip(1)));
+        e.set_lighting_paused(true);
+        assert!(!e.add_scanned(device()));
+        assert!(e.devices().is_empty());
+        e.set_lighting_paused(false);
+        assert!(e.add_scanned(device()));
+        assert_eq!(e.devices().len(), 1);
     }
 
     #[test]
