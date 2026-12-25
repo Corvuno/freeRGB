@@ -49,10 +49,10 @@ pub fn device(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 
 /// The G915 uses the same receiver, so before setup it is not known which one it is.
-pub fn shares_receiver(vid: u16, pid: u16) -> bool {
+pub fn shared_receiver(vid: u16, pid: u16) -> Option<&'static Detector> {
     DETECTORS
         .iter()
-        .any(|d| d.receiver && (d.vid, d.pid) == (vid, pid))
+        .find(|d| d.receiver && (d.vid, d.pid) == (vid, pid))
 }
 
 pub fn identify(i: &InterfaceInfo) -> Identification {
