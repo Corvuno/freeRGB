@@ -266,10 +266,19 @@ pub fn init(ctx: &Ctx) {
             );
         }
     }));
-    g.on_apply_set(handler!(|ctx, state, name| {
-        let saved = state.borrow().library.get(name.as_str()).cloned();
-        if let Some(saved) = saved {
-            edit(ctx, state, |spec| take_settings(spec, &saved));
+    g.on_apply_set(handler!(|ctx, state, name, built_in| {
+        let status = ctx.slice("marketplace");
+        let saved = if built_in {
+            let presets = presets(&state.borrow().spec, &status);
+            presets.into_iter().find(|(n, _)| n == name.as_str())
+        } else {
+            let library = &state.borrow().library;
+            library
+                .get_key_value(name.as_str())
+                .map(|(n, s)| (n.clone(), s.clone()))
+        };
+        if let Some((_, saved)) = saved {
+            edit(ctx, state, |spec| take_settings(spec, &saved, &status));
         }
     }));
 
@@ -433,6 +442,29 @@ fn show_sets(ctx: &Ctx, s: &State) {
     g.set_sets(ModelRc::new(VecModel::from(sets)));
 }
 
+/// The presets an installed effect brings along, on top of the settings shown.
+fn presets(shown: &EffectSpec, status: &Value) -> Vec<(String, EffectSpec)> {
+    let EffectSpec::Marketplace { id, .. } = shown else {
+        return Vec::new();
+    };
+    let installed = status["packages"]["installed"].as_array();
+    let package = installed.and_then(|list| list.iter().find(|p| p["id"].as_str() == Some(id)));
+    package
+        .and_then(|p| p["presets"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|preset| {
+            let mut spec = shown.clone();
+            if let EffectSpec::Marketplace { parameters, .. } = &mut spec {
+                for (key, value) in preset["values"].as_object()? {
+                    parameters.insert(key.clone(), value.as_f64()?);
+                }
+            }
+            Some((preset["name"].as_str()?.to_owned(), spec))
+        })
+        .collect()
+}
+
 fn saved_sets(
     shown: &EffectSpec,
     library: &BTreeMap<String, EffectSpec>,
@@ -442,29 +474,33 @@ fn saved_sets(
         return Vec::new();
     };
     let current = package_fields(shown, status);
-    library
+    let set = |name: &str, spec: &EffectSpec, built_in| {
+        let fields = package_fields(spec, status);
+        let colors: Vec<slint::Color> = fields
+            .iter()
+            .filter(|f| f.is_color)
+            .map(|f| f.color)
+            .take(5)
+            .collect();
+        SavedSet {
+            name: name.into(),
+            active: !fields.is_empty() && fields == current,
+            built_in,
+            colors: ModelRc::new(VecModel::from(colors)),
+        }
+    };
+    let presets = presets(shown, status);
+    let presets = presets.iter().map(|(name, spec)| set(name, spec, true));
+    let saved = library
         .iter()
         .filter(|(_, spec)| matches!(spec, EffectSpec::Marketplace { id: of, .. } if of == id))
-        .map(|(name, spec)| {
-            let fields = package_fields(spec, status);
-            let colors: Vec<slint::Color> = fields
-                .iter()
-                .filter(|f| f.is_color)
-                .map(|f| f.color)
-                .take(5)
-                .collect();
-            SavedSet {
-                name: name.into(),
-                active: !fields.is_empty() && fields == current,
-                colors: ModelRc::new(VecModel::from(colors)),
-            }
-        })
-        .collect()
+        .map(|(name, spec)| set(name, spec, false));
+    presets.chain(saved).collect()
 }
 
-/// Takes over saved settings. The version stays the installed one, and settings
-/// it does not have are left out.
-fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec) {
+/// Takes over saved settings. The version stays the installed one, settings it
+/// does not have are left out and those that were not saved get their default.
+fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec, status: &Value) {
     if let (
         EffectSpec::Marketplace { id, parameters, .. },
         EffectSpec::Marketplace {
@@ -474,10 +510,18 @@ fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec) {
         },
     ) = (spec, saved)
     {
-        if id == of {
-            for (key, value) in parameters {
+        if id != of {
+            return;
+        }
+        if let Some(EffectSpec::Marketplace {
+            parameters: mut next,
+            ..
+        }) = installed_spec(status, id)
+        {
+            for (key, value) in &mut next {
                 *value = from.get(key).copied().unwrap_or(*value);
             }
+            *parameters = next;
         }
     }
 }
@@ -1575,10 +1619,34 @@ mod tests {
         };
         assert_eq!(active(&shown), sets(false, true));
         let mut next = shown.clone();
-        take_settings(&mut next, &mine);
+        take_settings(&mut next, &mine, &status);
         assert_eq!(active(&next), sets(true, false));
         assert_eq!(next, with_field(&shown, "param:speed", json!(2.5)).unwrap());
         assert!(active(&library["Party"]).is_empty());
+    }
+
+    #[test]
+    fn presets_of_an_effect_come_first_and_only_change_what_they_name() {
+        let mut status = tests_status::status();
+        status["packages"]["installed"][0]["presets"] =
+            json!([{"name": "Calm", "values": {"speed": 0.5}}]);
+        let shown = installed_spec(&status, "aurora").unwrap();
+        let mine = with_field(&shown, "param:intensity", json!(0.3)).unwrap();
+        let library = BTreeMap::from([("Calm".to_owned(), shown.clone())]);
+        let sets = |spec: &EffectSpec| -> Vec<(bool, bool)> {
+            let sets = saved_sets(spec, &library, &status);
+            sets.iter().map(|s| (s.built_in, s.active)).collect()
+        };
+        assert_eq!(sets(&mine), [(true, false), (false, false)]);
+        let mut next = mine.clone();
+        // Settings an update added are not in the settings kept from before.
+        if let EffectSpec::Marketplace { parameters, .. } = &mut next {
+            parameters.remove("speed");
+        }
+        let (_, preset) = presets(&next, &status).remove(0);
+        take_settings(&mut next, &preset, &status);
+        assert_eq!(next, with_field(&mine, "param:speed", json!(0.5)).unwrap());
+        assert_eq!(sets(&next), [(true, true), (false, false)]);
     }
 
     #[test]

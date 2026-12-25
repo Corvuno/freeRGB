@@ -27,7 +27,8 @@ export struct Field {
     value: float, minimum: float, maximum: float, step: float, text: string, color: color,
 }
 // Saved settings of an installed effect; `colors` are the first few of them.
-export struct SavedSet { name: string, active: bool, colors: [color] }
+// `built-in` ones come with the effect and stay.
+export struct SavedSet { name: string, active: bool, built-in: bool, colors: [color] }
 export struct LayerRow { label: string, blend: string }
 
 export global Lighting {
@@ -78,7 +79,7 @@ export global Lighting {
     callback apply-saved(string);
     callback delete-saved(string);
     callback save-as(string);
-    callback apply-set(string);
+    callback apply-set(string, bool);
     callback select-device(string);
     callback select-target(int);
     callback select-zone(int);
@@ -378,12 +379,12 @@ component SavedSets inherits VerticalLayout {
         accessible-label: set.name;
         accessible-checkable: true;
         accessible-checked: set.active;
-        accessible-action-default => { Lighting.apply-set(set.name); }
-        row := TouchArea { mouse-cursor: pointer; clicked => { Lighting.apply-set(set.name); } }
+        accessible-action-default => { Lighting.apply-set(set.name, set.built-in); }
+        row := TouchArea { mouse-cursor: pointer; clicked => { Lighting.apply-set(set.name, set.built-in); } }
         keys := FocusScope {
             focus-on-click: false;
             key-pressed(event) => {
-                if (event.text == " " || event.text == Key.Return) { Lighting.apply-set(set.name); return accept; }
+                if (event.text == " " || event.text == Key.Return) { Lighting.apply-set(set.name, set.built-in); return accept; }
                 reject
             }
         }
@@ -400,7 +401,7 @@ component SavedSets inherits VerticalLayout {
                     Rectangle { width: 12px; height: 12px; border-radius: 6px; border-width: 1px; border-color: Theme.input; background: c; }
                 }
             }
-            VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("lighting.custom.delete", set.name); clicked => { Lighting.delete-saved(set.name); } } }
+            if !set.built-in: VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("lighting.custom.delete", set.name); clicked => { Lighting.delete-saved(set.name); } } }
         }
     }
     HorizontalLayout {

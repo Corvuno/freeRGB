@@ -32,7 +32,7 @@ mod bundled_tests {
         for entry in embedded
             .effects
             .iter()
-            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.3.0"))
+            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.4.0"))
         {
             let bytes = bundled(&entry.id).expect("every bundled entry has its package");
             verified(entry, bytes).unwrap();
@@ -45,6 +45,23 @@ mod bundled_tests {
         let mut newer = embedded.clone();
         newer.effects[0].version = "2.0.0".into();
         assert_eq!(with_bundled(newer.clone()).unwrap(), newer);
+    }
+    #[test]
+    fn presets_only_name_settings_the_effect_has() {
+        let catalog = Catalog::parse(include_bytes!("../../../effects/catalog.json")).unwrap();
+        let entry = catalog.effects.iter().find(|e| !e.presets.is_empty());
+        let entry = entry.expect("Poison has presets");
+        let with = |change: fn(&mut Vec<Preset>)| {
+            let mut entry = entry.clone();
+            change(&mut entry.presets);
+            entry.validate()
+        };
+        assert!(with(|_| {}).is_ok());
+        assert!(with(|p| p[0].name.clear()).is_err());
+        assert!(with(|p| p[1].name = p[0].name.clone()).is_err());
+        assert!(with(|p| p[0].values.clear()).is_err());
+        assert!(with(|p| p[0].values.extend([("other".into(), 0.0)])).is_err());
+        assert!(with(|p| p[0].values.extend([("extra".into(), 2.0)])).is_err());
     }
 }
 #[cfg(test)]
@@ -97,6 +114,13 @@ pub struct Parameter {
     pub default: f64,
     pub step: f64,
 }
+/// Settings that belong together. Those it does not name stay as they are.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preset {
+    pub name: String,
+    pub values: BTreeMap<String, f64>,
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Publisher {
@@ -125,6 +149,8 @@ pub struct Entry {
     /// Two RGB hex colours for a static preview, never executable UI content.
     pub preview: [String; 2],
     pub parameters: Vec<Parameter>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
     /// Inputs the effect reads (API 2 only); unknown permissions fail closed.
     pub permissions: Vec<String>,
     pub artifact: Artifact,
@@ -194,6 +220,18 @@ impl Entry {
             {
                 return Err("Invalid effect parameter schema".into());
             }
+        }
+        let mut names = BTreeSet::new();
+        if self.presets.len() > 16
+            || self.presets.iter().any(|p| {
+                p.name.is_empty()
+                    || p.name.len() > 80
+                    || !names.insert(&p.name)
+                    || p.values.is_empty()
+                    || self.values(&p.values).is_err()
+            })
+        {
+            return Err("Invalid effect presets".into());
         }
         Ok(())
     }
@@ -403,7 +441,7 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
         "poison" => Some(include_bytes!(
-            "../../../effects/packages/poison-1.3.0.wasm"
+            "../../../effects/packages/poison-1.4.0.wasm"
         )),
         _ => None,
     }

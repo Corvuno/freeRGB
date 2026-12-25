@@ -1962,6 +1962,22 @@
           "step": 0.01
         },
         {
+          "key": "extra",
+          "label": "Extra colours",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "step": 0.01
+        },
+        {
+          "key": "calm_parts",
+          "label": "Calmer fans and strips",
+          "min": 0,
+          "max": 1,
+          "default": 1,
+          "step": 0.01
+        },
+        {
           "key": "deep",
           "label": "Deep purple",
           "min": 0,
@@ -2026,7 +2042,35 @@
           "step": 1
         }
       ],
-      "version": "1.3.0",
+      "presets": [
+        {
+          "name": "Purple, gold and teal",
+          "values": {
+            "balance": 0.5,
+            "extra": 0.5,
+            "deep": 1179949,
+            "middle": 3868312,
+            "bright": 5573774,
+            "extra1": 15574061,
+            "extra2": 6604194,
+            "light": 15723518
+          }
+        },
+        {
+          "name": "iCUE purples",
+          "values": {
+            "balance": 0,
+            "extra": 0,
+            "deep": 3735647,
+            "middle": 8978687,
+            "bright": 12124415,
+            "extra1": 15574061,
+            "extra2": 6604194,
+            "light": 14729471
+          }
+        }
+      ],
+      "version": "1.4.0",
       "permissions": [],
       "api": 1,
       "publisher": {
@@ -2035,9 +2079,9 @@
       },
       "artifact": {
         "target": "wasm32-unknown-unknown",
-        "url": "poison-1.3.0.wasm",
-        "size": 13169,
-        "sha256": "c20e7109f9eb935611de9b400d2175caaae8cbd9c5dc015b6312720752302d89"
+        "url": "poison-1.4.0.wasm",
+        "size": 28354,
+        "sha256": "167bff1ea2b55f55b9231b62db94be17028edaa1e67426c53cdf09667a7f0a50"
       }
     }
   ]

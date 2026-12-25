@@ -269,7 +269,9 @@ pub struct Engine {
     device_orientations: std::collections::BTreeMap<String, Orientation>,
     /// Devices and zones with an effect of their own (persisted).
     device_effects: Assignments,
-    /// The distinct effects of `device_effects` that present devices need.
+    /// What `device_effects` comes down to on the present devices.
+    shown: Shown,
+    /// The distinct effects of `shown` that present devices need.
     running: Vec<Running>,
     /// Captures of the main effect.
     effect_needs: Needs,
@@ -307,6 +309,28 @@ pub struct PluginSummary {
     pub status: Option<DeviceStatus>,
     pub last_error: Option<String>,
     pub frames: u64,
+}
+
+/// Setting for how calm an effect is on parts with few lights.
+const CALM_PARTS: &str = "calm_parts";
+
+/// The effects devices show, and what they were worked out from.
+#[derive(Default)]
+struct Shown {
+    main: Option<EffectSpec>,
+    own: Assignments,
+    /// Devices that never show an effect calmer.
+    lively: Vec<String>,
+    effects: Assignments,
+}
+
+/// Keyboards and the devices beside them show an effect at its liveliest.
+fn is_lively(kind: freergb_device_api::DeviceKind) -> bool {
+    use freergb_device_api::DeviceKind;
+    matches!(
+        kind,
+        DeviceKind::Keyboard | DeviceKind::Mouse | DeviceKind::Headset
+    )
 }
 
 /// Ripple colour when an effect's settings switch key ripples on. The effect
@@ -550,6 +574,7 @@ impl Engine {
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
+            shown: Shown::default(),
             running: Vec::new(),
             effect_needs: Needs::default(),
             temperatures: Default::default(),
@@ -1130,7 +1155,8 @@ impl Engine {
     /// Colour of the key ripples of the effect that covers a device.
     fn ripple_on(&self, device: &str) -> Option<freergb_core::Rgb> {
         let own = self
-            .device_effects
+            .shown
+            .effects
             .get(device)
             .and_then(|d| d.effect.as_ref())
             .and_then(|spec| self.running.iter().find(|r| r.spec == *spec))
@@ -1409,7 +1435,12 @@ impl Engine {
         };
         // Start a package before acknowledging it: it may be missing or broken.
         let mut started = None;
+        let lively = is_lively(guard(&w.view).info.kind);
         if let Some(spec) = spec {
+            let spec = lively
+                .then(|| self.without_calm(&spec))
+                .flatten()
+                .unwrap_or(spec);
             if !self
                 .running
                 .iter()
@@ -1473,22 +1504,94 @@ impl Engine {
         Ok(())
     }
 
+    /// The effect as lively devices show it, if its settings make it calmer.
+    fn without_calm(&self, spec: &EffectSpec) -> Option<EffectSpec> {
+        let EffectSpec::Marketplace {
+            id,
+            version,
+            parameters,
+        } = spec
+        else {
+            return None;
+        };
+        let manager = self.marketplace.as_ref()?;
+        let values = manager.values(id, version, parameters).ok()?;
+        values.get(CALM_PARTS).filter(|calm| **calm > 0.0)?;
+        let mut parameters = parameters.clone();
+        parameters.insert(CALM_PARTS.into(), 0.0);
+        Some(EffectSpec::Marketplace {
+            id: id.clone(),
+            version: version.clone(),
+            parameters,
+        })
+    }
+
+    /// Works out what the devices show, when anything about it changed.
+    fn update_shown(&mut self) {
+        let lively: Vec<String> = self
+            .workers
+            .iter()
+            .filter(|w| is_lively(guard(&w.view).info.kind))
+            .map(|w| w.id.0.clone())
+            .collect();
+        if self.shown.main.as_ref() == Some(&self.spec)
+            && self.shown.own == self.device_effects
+            && self.shown.lively == lively
+        {
+            return;
+        }
+        let mut effects = self.device_effects.clone();
+        let main = self.without_calm(&self.spec);
+        for id in &lively {
+            if let Some(own) = effects.get_mut(id) {
+                let zones = own.zones.iter_mut().map(|z| &mut z.effect);
+                for spec in own.effect.iter_mut().chain(zones) {
+                    if let Some(next) = self.without_calm(spec) {
+                        *spec = next;
+                    }
+                }
+            }
+            if let Some(main) = &main {
+                let own = effects.entry(id.clone()).or_default();
+                if own.effect.is_none() {
+                    own.effect = Some(main.clone());
+                    own.span = device_effects::Span::Canvas;
+                }
+            }
+        }
+        self.shown = Shown {
+            main: Some(self.spec.clone()),
+            own: self.device_effects.clone(),
+            lively,
+            effects,
+        };
+    }
+
     /// Matches `running` to what the present devices need.
     fn sync_device_effects(&mut self) {
-        if self.device_effects.is_empty() && self.running.is_empty() {
+        self.update_shown();
+        if self.shown.effects.is_empty() && self.running.is_empty() {
             return;
         }
         let wanted = device_effects::distinct(
             self.workers
                 .iter()
-                .filter_map(|w| self.device_effects.get(&w.id.0)),
+                .filter_map(|w| self.shown.effects.get(&w.id.0)),
         );
         let missing: Vec<EffectSpec> = wanted
             .iter()
             .filter(|spec| !self.running.iter().any(|r| r.spec == ***spec))
             .map(|spec| (*spec).clone())
             .collect();
-        let starts: Vec<_> = missing.iter().map(|s| self.carried_running(s)).collect();
+        let main = self.without_calm(&self.spec);
+        let starts: Vec<_> = missing
+            .iter()
+            .map(|spec| {
+                // In step with the main effect it is a version of.
+                let start = (main.as_ref() == Some(spec)).then_some(self.effect_start);
+                start.or_else(|| self.carried_running(spec))
+            })
+            .collect();
         let before = self.running.len();
         self.running.retain(|r| wanted.contains(&&r.spec));
         if missing.is_empty()
@@ -1528,7 +1631,7 @@ impl Engine {
             .workers
             .iter()
             .map(|w| {
-                let assigned = self.device_effects.get(&w.id.0)?;
+                let assigned = self.shown.effects.get(&w.id.0)?;
                 let view = guard(&w.view);
                 (view.status == DeviceStatus::Connected).then(|| {
                     device_effects::Plan::new(
@@ -2039,7 +2142,8 @@ impl Engine {
                     orientation: w.orientation,
                     effects: self.device_effects.get(&w.id.0).cloned(),
                     effect_error: self
-                        .device_effects
+                        .shown
+                        .effects
                         .get(&w.id.0)
                         .and_then(|d| device_effects::first_error(d, &self.running)),
                     hardware_verified: hardware_verified(&v.info),
@@ -2936,7 +3040,7 @@ mod tests {
         e.marketplace = Some(manager);
         let poison = |parameters: &[(&str, f64)]| EffectSpec::Marketplace {
             id: "poison".into(),
-            version: "1.3.0".into(),
+            version: "1.4.0".into(),
             parameters: parameters
                 .iter()
                 .map(|(k, v)| ((*k).to_owned(), *v))
@@ -2959,6 +3063,62 @@ mod tests {
     }
 
     #[test]
+    fn calm_parts_leave_the_keyboard_lively() {
+        use freergb_effect_host::marketplace::Manager;
+        let root = std::env::temp_dir().join(format!("freergb-calm-{}", std::process::id()));
+        let manager = Manager::new(root.clone()).unwrap();
+        manager.install("poison").unwrap();
+        assert!(wait_until(|| !manager.busy()));
+        let poison = |calm: Option<f64>, deep: f64| EffectSpec::Marketplace {
+            id: "poison".into(),
+            version: "1.4.0".into(),
+            parameters: calm
+                .map(|v| (CALM_PARTS.to_owned(), v))
+                .into_iter()
+                .chain([("deep".to_owned(), deep)])
+                .collect(),
+        };
+        let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
+        e.marketplace = Some(manager);
+        for id in ["keyboard", "fan"] {
+            e.add_device(Box::new(VirtualDevice::new(id, LedLayout::strip(2))));
+        }
+        assert!(wait_until(|| e
+            .devices()
+            .iter()
+            .all(|d| d.status == DeviceStatus::Connected)));
+        guard(&e.workers[0].view).info.kind = freergb_device_api::DeviceKind::Keyboard;
+
+        // The setting is on unless it is switched off.
+        e.try_set_effect(poison(None, 1.0)).unwrap();
+        e.tick(Instant::now());
+        assert_eq!(e.running.len(), 1);
+        assert_eq!(e.running[0].spec, poison(Some(0.0), 1.0));
+        assert!(e.running[0].error().is_none());
+        assert_eq!(e.running[0].start(), Some(e.effect_start));
+        let keyboard = e.workers[0].id.0.clone();
+        assert_eq!(e.shown.effects.keys().collect::<Vec<_>>(), [&keyboard]);
+        assert!(e.device_effects().is_empty(), "nothing the user chose");
+        assert!(e.devices().iter().all(|d| d.effects.is_none()));
+
+        // An effect of its own follows the same rule.
+        e.set_device_effect(change("keyboard", None, Some(poison(Some(0.7), 2.0))))
+            .unwrap();
+        e.tick(Instant::now());
+        assert_eq!(e.running.len(), 1);
+        assert_eq!(e.running[0].spec, poison(Some(0.0), 2.0));
+        assert_eq!(e.ripple_on(&keyboard), Some(Rgb::new(0xef, 0xeb, 0xfe)));
+        e.clear_device_effects(None).unwrap();
+
+        // As lively everywhere: one picture is enough.
+        e.try_set_effect(poison(Some(0.0), 1.0)).unwrap();
+        e.tick(Instant::now());
+        assert!(e.running.is_empty());
+        drop(e);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn a_build_with_a_newer_package_keeps_the_saved_settings() {
         use freergb_effect_host::marketplace::Manager;
         let root = std::env::temp_dir().join(format!("freergb-moved-{}", std::process::id()));
@@ -2970,18 +3130,18 @@ mod tests {
         // What an earlier build left behind: its own version, vouched for by nobody.
         let packages = store.join("packages/poison");
         for file in [
-            packages.join("1.3.0.json"),
-            packages.join("1.3.0.wasm"),
+            packages.join("1.4.0.json"),
+            packages.join("1.4.0.wasm"),
             store.join("installed.json"),
         ] {
             let mut bytes = std::fs::read(&file).unwrap();
             if file.extension().is_some_and(|e| e == "json") {
                 let text = String::from_utf8(bytes).unwrap();
-                bytes = text.replace("1.3.0", "1.1.0").into_bytes();
+                bytes = text.replace("1.4.0", "1.1.0").into_bytes();
             }
             std::fs::remove_file(&file).unwrap();
             let name = file.file_name().unwrap().to_str().unwrap();
-            std::fs::write(file.with_file_name(name.replace("1.3.0", "1.1.0")), bytes).unwrap();
+            std::fs::write(file.with_file_name(name.replace("1.4.0", "1.1.0")), bytes).unwrap();
         }
         let poison = |version: &str| EffectSpec::Marketplace {
             id: "poison".into(),
@@ -3003,8 +3163,8 @@ mod tests {
         let mut e = Engine::new(EffectSpec::Solid { color: Rgb::BLUE }, 30);
         e.marketplace = Some(Manager::new(store).unwrap());
         let e = e.with_state_file(path);
-        assert_eq!(e.effect(), &poison("1.3.0"));
-        assert_eq!(e.device_effects["board"].effect, Some(poison("1.3.0")));
+        assert_eq!(e.effect(), &poison("1.4.0"));
+        assert_eq!(e.device_effects["board"].effect, Some(poison("1.4.0")));
         // A version nobody has, with settings the installed one does not know.
         let mut unknown = poison("0.1.0");
         if let EffectSpec::Marketplace { parameters, .. } = &mut unknown {

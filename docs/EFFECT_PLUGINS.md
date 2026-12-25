@@ -19,6 +19,13 @@ that show the effect, in the colour of the optional parameter `key_ripple_color`
 The service draws it on the keyboard only. The effect never receives key presses,
 and nothing listens to the keyboard while the switch is off.
 
+A slider with the key `calm_parts` and `min` 0 says how calm the effect is on parts
+with few lights. Fans, strips, coolers and memory get the chosen value; keyboards,
+mice and headsets always get 0.
+
+`presets` is an optional list of up to 16 `{"name", "values"}` objects. The app offers
+them above the settings the user saved. A preset changes only the settings it names.
+
 ## Inputs (API 2)
 
 An effect with `"api": 2` can declare `permissions`. For each one it exports a
