@@ -227,6 +227,8 @@ pub struct Engine {
     /// GPU fans (NVML); started only with hardware access.
     pub gpu: crate::gpu_cooling::GpuCooling,
     pub cooling_plugins: crate::cooling_plugins::CoolingPlugins,
+    /// Fans behind an iCUE LINK hub, for display only.
+    pub link_fans: crate::link_fans::LinkFans,
     sensor_refresh_at: Option<Instant>,
     plugins: std::collections::BTreeMap<String, PluginEntry>,
     /// Hardware module setup service (absent with --no-modules).
@@ -465,6 +467,7 @@ impl Engine {
             storage_temps: Default::default(),
             gpu: Default::default(),
             cooling_plugins: Default::default(),
+            link_fans: Default::default(),
             cooling_sessions: Default::default(),
             background: Default::default(),
             fan_support: Default::default(),
@@ -2582,6 +2585,7 @@ impl Engine {
         // Not left to `Drop`: other threads still hold the engine when the
         // process ends.
         self.cooling_plugins.shutdown();
+        self.link_fans.shutdown();
         self.cooling_sessions.shutdown(SESSION_RETURN);
         for w in &self.workers {
             w.stop.store(true, Ordering::SeqCst);

@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Nessuna ventola ha ancora un nome.",
   "cooling.simple.searching": "Ricerca delle ventole …",
   "cooling.simple.testing": "Test della ventola in corso. Conferma la richiesta di Windows.",
-  "cooling.simple.testFailed": "{name} non ha risposto al test e resta gestita dal BIOS."
+  "cooling.simple.testFailed": "{name} non ha risposto al test e resta gestita dal BIOS.",
+  "cooling.simple.hubShown": "Sola visualizzazione",
+  "cooling.simple.hubSnapshot": "Velocità all'apertura di questa pagina.",
+  "cooling.simple.hubInUse": "Un altro programma controlla l'iCUE LINK Hub. Chiudilo per vedere le sue ventole."
 }

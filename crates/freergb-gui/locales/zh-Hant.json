@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "還沒有命名的風扇。",
   "cooling.simple.searching": "正在尋找風扇 …",
   "cooling.simple.testing": "正在測試風扇。請確認 Windows 提示。",
-  "cooling.simple.testFailed": "{name} 對測試沒有反應，仍由 BIOS 控制。"
+  "cooling.simple.testFailed": "{name} 對測試沒有反應，仍由 BIOS 控制。",
+  "cooling.simple.hubShown": "僅顯示",
+  "cooling.simple.hubSnapshot": "開啟此頁面時的轉速。",
+  "cooling.simple.hubInUse": "其他程式正在控制 iCUE LINK Hub。關閉該程式即可顯示其風扇。"
 }

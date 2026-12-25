@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Henüz adı olan fan yok.",
   "cooling.simple.searching": "Fanlar aranıyor …",
   "cooling.simple.testing": "Fan test ediliyor. Windows istemini onayla.",
-  "cooling.simple.testFailed": "{name} teste yanıt vermedi ve BIOS kontrolünde kalıyor."
+  "cooling.simple.testFailed": "{name} teste yanıt vermedi ve BIOS kontrolünde kalıyor.",
+  "cooling.simple.hubShown": "Yalnızca gösterim",
+  "cooling.simple.hubSnapshot": "Bu sayfa açıldığındaki hızlar.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub'ı başka bir program kontrol ediyor. Fanlarını görmek için o programı kapat."
 }

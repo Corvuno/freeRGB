@@ -37,6 +37,7 @@ pub mod hwmon;
 pub mod ipc;
 pub mod keyboard;
 pub mod layouts;
+pub mod link_fans;
 pub mod logbuf;
 pub mod macro_recorder;
 pub mod mainboard;

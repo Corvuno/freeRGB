@@ -1507,5 +1507,8 @@
   "cooling.simple.none": "لم تتم تسمية أي مروحة بعد.",
   "cooling.simple.searching": "جارٍ البحث عن المراوح …",
   "cooling.simple.testing": "يجري اختبار المروحة. أكّد طلب Windows.",
-  "cooling.simple.testFailed": "لم تستجب {name} للاختبار وتبقى تحت تحكم BIOS."
+  "cooling.simple.testFailed": "لم تستجب {name} للاختبار وتبقى تحت تحكم BIOS.",
+  "cooling.simple.hubShown": "عرض فقط",
+  "cooling.simple.hubSnapshot": "السرعات مقروءة عند فتح هذه الصفحة.",
+  "cooling.simple.hubInUse": "برنامج آخر يتحكم في iCUE LINK Hub. أغلقه لعرض مراوحه."
 }

@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Belum ada kipas yang diberi nama.",
   "cooling.simple.searching": "Mencari kipas …",
   "cooling.simple.testing": "Kipas sedang diuji. Konfirmasikan permintaan Windows.",
-  "cooling.simple.testFailed": "{name} tidak merespons pengujian dan tetap dikendalikan BIOS."
+  "cooling.simple.testFailed": "{name} tidak merespons pengujian dan tetap dikendalikan BIOS.",
+  "cooling.simple.hubShown": "Hanya tampilan",
+  "cooling.simple.hubSnapshot": "Kecepatan saat halaman ini dibuka.",
+  "cooling.simple.hubInUse": "Program lain mengendalikan iCUE LINK Hub. Tutup program itu untuk melihat kipasnya."
 }

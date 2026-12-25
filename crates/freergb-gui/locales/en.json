@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "No fans named yet.",
   "cooling.simple.searching": "Looking for fans …",
   "cooling.simple.testing": "Testing the fan. Confirm the Windows prompt.",
-  "cooling.simple.testFailed": "{name} did not respond to the test and stays with the BIOS."
+  "cooling.simple.testFailed": "{name} did not respond to the test and stays with the BIOS.",
+  "cooling.simple.hubShown": "Display only",
+  "cooling.simple.hubSnapshot": "Speeds from when this page was opened.",
+  "cooling.simple.hubInUse": "Another program controls the iCUE LINK Hub. Close it to see its fans."
 }

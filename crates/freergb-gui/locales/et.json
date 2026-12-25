@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Ühelgi ventilaatoril pole veel nime.",
   "cooling.simple.searching": "Ventilaatorite otsimine …",
   "cooling.simple.testing": "Ventilaatorit testitakse. Kinnita Windowsi küsimus.",
-  "cooling.simple.testFailed": "{name} ei reageerinud testile ja jääb BIOS-i juhtida."
+  "cooling.simple.testFailed": "{name} ei reageerinud testile ja jääb BIOS-i juhtida.",
+  "cooling.simple.hubShown": "Ainult kuva",
+  "cooling.simple.hubSnapshot": "Kiirused selle lehe avamise hetkest.",
+  "cooling.simple.hubInUse": "iCUE LINK Hubi juhib teine programm. Sulge see, et näha selle ventilaatoreid."
 }

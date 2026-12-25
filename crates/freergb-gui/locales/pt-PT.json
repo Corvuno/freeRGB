@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Ainda nenhuma ventoinha tem nome.",
   "cooling.simple.searching": "A procurar ventoinhas …",
   "cooling.simple.testing": "A testar a ventoinha. Confirma o pedido do Windows.",
-  "cooling.simple.testFailed": "{name} não respondeu ao teste e continua sob controlo da BIOS."
+  "cooling.simple.testFailed": "{name} não respondeu ao teste e continua sob controlo da BIOS.",
+  "cooling.simple.hubShown": "Só visualização",
+  "cooling.simple.hubSnapshot": "Velocidades de quando esta página foi aberta.",
+  "cooling.simple.hubInUse": "Outro programa controla o iCUE LINK Hub. Fecha-o para veres as ventoinhas."
 }

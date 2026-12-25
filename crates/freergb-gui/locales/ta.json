@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "இன்னும் எந்த விசிறிக்கும் பெயரில்லை.",
   "cooling.simple.searching": "விசிறிகள் தேடப்படுகின்றன …",
   "cooling.simple.testing": "விசிறி சோதிக்கப்படுகிறது. Windows கோரிக்கையை உறுதிப்படுத்தவும்.",
-  "cooling.simple.testFailed": "{name} சோதனைக்குப் பதிலளிக்கவில்லை; BIOS கட்டுப்பாட்டிலேயே இருக்கும்."
+  "cooling.simple.testFailed": "{name} சோதனைக்குப் பதிலளிக்கவில்லை; BIOS கட்டுப்பாட்டிலேயே இருக்கும்.",
+  "cooling.simple.hubShown": "காட்சி மட்டும்",
+  "cooling.simple.hubSnapshot": "இந்தப் பக்கம் திறக்கப்பட்டபோது இருந்த வேகங்கள்.",
+  "cooling.simple.hubInUse": "வேறொரு நிரல் iCUE LINK Hub-ஐக் கட்டுப்படுத்துகிறது. அதன் விசிறிகளைப் பார்க்க அதை மூடவும்."
 }

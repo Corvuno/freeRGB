@@ -78,6 +78,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     };
     if !conflicts.is_empty() || lock(engine).has_hardware_plugins() {
         // Setup still shows what is attached; nothing is opened.
+        let others = conflicts
+            .iter()
+            .any(|c| *c != crate::engine::PAUSED_BY_USER);
+        lock(engine).link_fans.release(&list, others);
         crate::modules::scan(engine, &list, &Default::default(), false);
         return 0;
     }
@@ -212,15 +216,22 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         .unwrap_or_default();
     if share.active() {
         // As with any other running RGB software: cooling plugins keep the
-        // device they have and take no new one.
+        // device they have and take no new one. The LINK hub is left alone.
+        lock(engine).link_fans.release(&list, true);
         return added;
     }
-    lock(engine).cooling_plugins.scan(&list, &|info| {
+    let claimed = |info: &freergb_hid::HidInterfaceInfo| {
         builtin.contains_key(&info.path)
             || configured.contains_key(&freergb_modules::setup::device_key(
                 &crate::modules::interface(info),
             ))
-    });
+    };
+    let mut engine = lock(engine);
+    engine.cooling_plugins.scan(&list, &claimed);
+    let plugins = engine.cooling_plugins.devices();
+    engine
+        .link_fans
+        .scan(&list, &|info| claimed(info) || plugins.contains(&info.path));
     added
 }
 

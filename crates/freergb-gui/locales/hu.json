@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Még egyik ventilátornak sincs neve.",
   "cooling.simple.searching": "Ventilátorok keresése …",
   "cooling.simple.testing": "A ventilátor tesztelése folyik. Erősítsd meg a Windows kérését.",
-  "cooling.simple.testFailed": "{name} nem reagált a tesztre, és a BIOS vezérli tovább."
+  "cooling.simple.testFailed": "{name} nem reagált a tesztre, és a BIOS vezérli tovább.",
+  "cooling.simple.hubShown": "Csak megjelenítés",
+  "cooling.simple.hubSnapshot": "Fordulatszámok az oldal megnyitásakor.",
+  "cooling.simple.hubInUse": "Az iCUE LINK Hubot egy másik program vezérli. Zárd be, hogy megjelenjenek a ventilátorai."
 }

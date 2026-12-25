@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "अभी किसी पंखे का नाम नहीं है।",
   "cooling.simple.searching": "पंखे खोजे जा रहे हैं …",
   "cooling.simple.testing": "पंखे की जाँच हो रही है। Windows के अनुरोध की पुष्टि करें।",
-  "cooling.simple.testFailed": "{name} ने जाँच पर प्रतिक्रिया नहीं दी और BIOS के नियंत्रण में रहेगा।"
+  "cooling.simple.testFailed": "{name} ने जाँच पर प्रतिक्रिया नहीं दी और BIOS के नियंत्रण में रहेगा।",
+  "cooling.simple.hubShown": "केवल प्रदर्शन",
+  "cooling.simple.hubSnapshot": "यह पेज खोलते समय की गति।",
+  "cooling.simple.hubInUse": "कोई दूसरा प्रोग्राम iCUE LINK Hub को नियंत्रित कर रहा है। इसके पंखे देखने के लिए उसे बंद करें।"
 }

@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Κανένας ανεμιστήρας δεν έχει όνομα ακόμη.",
   "cooling.simple.searching": "Αναζήτηση ανεμιστήρων …",
   "cooling.simple.testing": "Ο ανεμιστήρας δοκιμάζεται. Επιβεβαίωσε το μήνυμα των Windows.",
-  "cooling.simple.testFailed": "Ο ανεμιστήρας {name} δεν ανταποκρίθηκε στη δοκιμή και μένει στο BIOS."
+  "cooling.simple.testFailed": "Ο ανεμιστήρας {name} δεν ανταποκρίθηκε στη δοκιμή και μένει στο BIOS.",
+  "cooling.simple.hubShown": "Μόνο προβολή",
+  "cooling.simple.hubSnapshot": "Στροφές κατά το άνοιγμα αυτής της σελίδας.",
+  "cooling.simple.hubInUse": "Ένα άλλο πρόγραμμα ελέγχει το iCUE LINK Hub. Κλείσε το για να εμφανιστούν οι ανεμιστήρες του."
 }

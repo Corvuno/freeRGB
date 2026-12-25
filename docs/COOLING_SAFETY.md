@@ -58,6 +58,13 @@ guard is needed in every mode, not only with `--cooling-service`.
 Not covered: Windows motherboard channels (own worker leases), cooling plugins
 and the iCUE LINK hub. Real drivers have not been tested with the guard.
 
+freeRGB sends no speed to an iCUE LINK hub. Reading it takes a software window of a fraction
+of a second, in which the hub's own curves may pause. The window is only opened from hardware
+mode, its end is read back and repeated until the hub confirms it, and the file
+`link-hub-window` in the state directory lets the next start end a window that a killed
+service left open. Without a next start the hub stays in software mode until
+`freergb link-restore` runs or the computer loses power.
+
 `cargo test -p freergb-daemon --features cooling-fixture --test fan_guard_process --locked`
 
 ## Never freeze the computer on every start

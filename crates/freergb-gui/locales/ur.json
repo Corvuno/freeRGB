@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "ابھی کسی پنکھے کا نام نہیں ہے۔",
   "cooling.simple.searching": "پنکھے تلاش کیے جا رہے ہیں …",
   "cooling.simple.testing": "پنکھے کی جانچ ہو رہی ہے۔ Windows کی درخواست کی تصدیق کریں۔",
-  "cooling.simple.testFailed": "{name} نے جانچ کا جواب نہیں دیا اور BIOS کے کنٹرول میں رہے گا۔"
+  "cooling.simple.testFailed": "{name} نے جانچ کا جواب نہیں دیا اور BIOS کے کنٹرول میں رہے گا۔",
+  "cooling.simple.hubShown": "صرف نمائش",
+  "cooling.simple.hubSnapshot": "یہ صفحہ کھولتے وقت کی رفتار۔",
+  "cooling.simple.hubInUse": "کوئی دوسرا پروگرام iCUE LINK Hub کو کنٹرول کر رہا ہے۔ اس کے پنکھے دیکھنے کے لیے اسے بند کریں۔"
 }

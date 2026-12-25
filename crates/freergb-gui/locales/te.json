@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "ఇంకా ఏ ఫ్యాన్‌కూ పేరు లేదు.",
   "cooling.simple.searching": "ఫ్యాన్ల కోసం వెతుకుతోంది …",
   "cooling.simple.testing": "ఫ్యాన్‌ను పరీక్షిస్తోంది. Windows అభ్యర్థనను నిర్ధారించండి.",
-  "cooling.simple.testFailed": "{name} పరీక్షకు స్పందించలేదు, BIOS నియంత్రణలోనే ఉంటుంది."
+  "cooling.simple.testFailed": "{name} పరీక్షకు స్పందించలేదు, BIOS నియంత్రణలోనే ఉంటుంది.",
+  "cooling.simple.hubShown": "ప్రదర్శన మాత్రమే",
+  "cooling.simple.hubSnapshot": "ఈ పేజీ తెరిచినప్పటి వేగాలు.",
+  "cooling.simple.hubInUse": "మరో ప్రోగ్రామ్ iCUE LINK Hub‌ను నియంత్రిస్తోంది. దాని ఫ్యాన్‌లను చూడటానికి దాన్ని మూసివేయండి."
 }

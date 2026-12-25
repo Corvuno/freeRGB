@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "هنوز هیچ فنی نام ندارد.",
   "cooling.simple.searching": "در حال جستجوی فن‌ها …",
   "cooling.simple.testing": "فن در حال آزمایش است. درخواست Windows را تأیید کنید.",
-  "cooling.simple.testFailed": "{name} به آزمایش پاسخ نداد و تحت کنترل BIOS می‌ماند."
+  "cooling.simple.testFailed": "{name} به آزمایش پاسخ نداد و تحت کنترل BIOS می‌ماند.",
+  "cooling.simple.hubShown": "فقط نمایش",
+  "cooling.simple.hubSnapshot": "سرعت‌ها هنگام باز شدن این صفحه.",
+  "cooling.simple.hubInUse": "برنامهٔ دیگری iCUE LINK Hub را کنترل می‌کند. آن را ببندید تا فن‌هایش نمایش داده شوند."
 }

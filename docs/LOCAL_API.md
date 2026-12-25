@@ -288,7 +288,9 @@ install/start a driver or issue hardware writes:
   `waiting` (Windows has just started), `library`, `driver`, `service`, `portable`,
   `no_channels`, `blocked` (Windows did not survive the last start), `error`, `unavailable`
   (other system or no hardware access), or empty when it is ready.
-  `mainboard.hwmon` uses `not_set_up` when a desktop computer has no fan chip driver loaded. `age_ms` is elapsed time since the cached request began.
+  `mainboard.hwmon` uses `not_set_up` when a desktop computer has no fan chip driver loaded.
+  `corsair.link` is listed only while an iCUE LINK hub is attached; `in_use` (status `busy`)
+  means that another program controls it. `age_ms` is elapsed time since the cached request began.
 * `cooling.channels.list` returns cached mainboard fan-RPM and control-percentage
   channels. Each item: `provider`, `id`, `device_id`, `name`, `kind` (`fan` or
   `control`), `reading` (unchanged `SensorReading` shape), `control_available:bool`,
@@ -304,6 +306,11 @@ install/start a driver or issue hardware writes:
   `id` is a JSON-encoded `[native_hardware_id,native_sensor_id]` string. A control
   object does not establish safe writes or pairing with an RPM sensor. No setter
   is exposed. Missing/unavailable providers return an empty array.
+  Fans behind an iCUE LINK hub have `provider:"corsair.link"`, `kind:"monitor"` and
+  `control_available:false`: they can be named (`control_id` is the channel's `id`, without
+  a tachometer), but not controlled. The first requests make the service read the hub
+  once; while they continue it is not read again, so `reading.age_ms` grows. After a
+  pause of the requests the next ones read it again, at most once a minute.
 * `monitoring.sensors.list` returns cached readings across existing RGB devices and
   the optional provider. Each item: `provider` (`device` or `mainboard.lhm`),
   `device_id`, `device_name`, `sensor` (unchanged `SensorReading`). Native mainboard

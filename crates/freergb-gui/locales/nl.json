@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Nog geen ventilatoren met een naam.",
   "cooling.simple.searching": "Ventilatoren zoeken …",
   "cooling.simple.testing": "De ventilator wordt getest. Bevestig de vraag van Windows.",
-  "cooling.simple.testFailed": "{name} reageerde niet op de test en blijft bij het BIOS."
+  "cooling.simple.testFailed": "{name} reageerde niet op de test en blijft bij het BIOS.",
+  "cooling.simple.hubShown": "Alleen weergave",
+  "cooling.simple.hubSnapshot": "Snelheden van toen deze pagina werd geopend.",
+  "cooling.simple.hubInUse": "Een ander programma bestuurt de iCUE LINK Hub. Sluit het om de ventilatoren te zien."
 }

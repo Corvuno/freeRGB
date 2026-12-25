@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "ยังไม่มีพัดลมที่ตั้งชื่อ",
   "cooling.simple.searching": "กำลังค้นหาพัดลม …",
   "cooling.simple.testing": "กำลังทดสอบพัดลม โปรดยืนยันข้อความของ Windows",
-  "cooling.simple.testFailed": "{name} ไม่ตอบสนองต่อการทดสอบและยังคงให้ BIOS ควบคุม"
+  "cooling.simple.testFailed": "{name} ไม่ตอบสนองต่อการทดสอบและยังคงให้ BIOS ควบคุม",
+  "cooling.simple.hubShown": "แสดงเท่านั้น",
+  "cooling.simple.hubSnapshot": "ความเร็วขณะเปิดหน้านี้",
+  "cooling.simple.hubInUse": "โปรแกรมอื่นกำลังควบคุม iCUE LINK Hub ปิดโปรแกรมนั้นเพื่อดูพัดลม"
 }

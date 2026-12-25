@@ -342,6 +342,18 @@ impl CoolingPlugins {
         }
     }
 
+    /// Paths of the interfaces that belong to enabled plugins.
+    pub fn devices(&self) -> Vec<String> {
+        let inner = lock(&self.inner);
+        let enabled = inner
+            .slots
+            .iter()
+            .filter(|(id, _)| inner.enabled.contains(*id));
+        enabled
+            .filter_map(|(_, slot)| Some(slot.device.as_ref()?.path.clone()))
+            .collect()
+    }
+
     pub fn sensors(&self) -> Vec<SensorEntry> {
         let inner = lock(&self.inner);
         let mut out = Vec::new();

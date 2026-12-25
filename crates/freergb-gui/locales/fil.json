@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Wala pang fan na may pangalan.",
   "cooling.simple.searching": "Naghahanap ng mga fan …",
   "cooling.simple.testing": "Sinusubukan ang fan. Kumpirmahin ang tanong ng Windows.",
-  "cooling.simple.testFailed": "Hindi tumugon ang {name} sa pagsubok at mananatili sa BIOS."
+  "cooling.simple.testFailed": "Hindi tumugon ang {name} sa pagsubok at mananatili sa BIOS.",
+  "cooling.simple.hubShown": "Ipinapakita lang",
+  "cooling.simple.hubSnapshot": "Mga bilis noong binuksan ang pahinang ito.",
+  "cooling.simple.hubInUse": "Ibang program ang kumokontrol sa iCUE LINK Hub. Isara ito para makita ang mga fan nito."
 }

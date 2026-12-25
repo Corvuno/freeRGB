@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "まだ名前の付いたファンはありません。",
   "cooling.simple.searching": "ファンを検索中 …",
   "cooling.simple.testing": "ファンをテストしています。Windows の確認画面で許可してください。",
-  "cooling.simple.testFailed": "{name} はテストに反応しなかったため、BIOS の制御のままです。"
+  "cooling.simple.testFailed": "{name} はテストに反応しなかったため、BIOS の制御のままです。",
+  "cooling.simple.hubShown": "表示のみ",
+  "cooling.simple.hubSnapshot": "このページを開いたときの回転数です。",
+  "cooling.simple.hubInUse": "別のプログラムが iCUE LINK Hub を制御しています。ファンを表示するには、そのプログラムを終了してください。"
 }

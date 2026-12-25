@@ -1497,5 +1497,8 @@
   "cooling.simple.none": "Zatím není pojmenovaný žádný ventilátor.",
   "cooling.simple.searching": "Hledání ventilátorů …",
   "cooling.simple.testing": "Ventilátor se testuje. Potvrď výzvu Windows.",
-  "cooling.simple.testFailed": "{name} na test nereaguje a zůstává pod kontrolou BIOSu."
+  "cooling.simple.testFailed": "{name} na test nereaguje a zůstává pod kontrolou BIOSu.",
+  "cooling.simple.hubShown": "Jen zobrazení",
+  "cooling.simple.hubSnapshot": "Otáčky při otevření této stránky.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub ovládá jiný program. Zavři ho, aby se zobrazily jeho ventilátory."
 }

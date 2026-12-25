@@ -1502,5 +1502,8 @@
   "cooling.simple.none": "Níl ainm ar aon ghaothrán fós.",
   "cooling.simple.searching": "Gaothráin á lorg …",
   "cooling.simple.testing": "Tá an gaothrán á thástáil. Deimhnigh leid Windows.",
-  "cooling.simple.testFailed": "Níor fhreagair {name} don tástáil agus fanann sé faoin BIOS."
+  "cooling.simple.testFailed": "Níor fhreagair {name} don tástáil agus fanann sé faoin BIOS.",
+  "cooling.simple.hubShown": "Taispeáint amháin",
+  "cooling.simple.hubSnapshot": "Luasanna ó osclaíodh an leathanach seo.",
+  "cooling.simple.hubInUse": "Tá clár eile ag rialú an iCUE LINK Hub. Dún é chun a ghaothráin a fheiceáil."
 }

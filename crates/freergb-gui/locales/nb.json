@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Ingen vifter har fått navn ennå.",
   "cooling.simple.searching": "Leter etter vifter …",
   "cooling.simple.testing": "Viften testes. Bekreft forespørselen fra Windows.",
-  "cooling.simple.testFailed": "{name} reagerte ikke på testen og styres fortsatt av BIOS."
+  "cooling.simple.testFailed": "{name} reagerte ikke på testen og styres fortsatt av BIOS.",
+  "cooling.simple.hubShown": "Kun visning",
+  "cooling.simple.hubSnapshot": "Hastigheter fra da siden ble åpnet.",
+  "cooling.simple.hubInUse": "Et annet program styrer iCUE LINK Hub. Lukk det for å se viftene."
 }

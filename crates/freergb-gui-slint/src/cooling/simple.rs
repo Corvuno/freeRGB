@@ -9,7 +9,7 @@ use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::models::{keep_list, set_model};
 use crate::ui::{Access, Cooling, FanList, FanRow};
-use freergb_control::channels::ChannelBindings;
+use freergb_control::channels::{ChannelBindings, LINK_HUB};
 use freergb_control::FanCurve;
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
@@ -120,6 +120,9 @@ fn processor(ctx: &Ctx, kernel: bool) -> Option<String> {
 
 /// The choice for one fan: texts, and which one describes it now.
 fn options(fan: &Fan, curves: &[(String, FanCurve)]) -> (Vec<String>, i32) {
+    if fan.read_only() {
+        return (Vec::new(), -1);
+    }
     let mut texts = vec![t("cooling.simple.auto")];
     let mut now = named::choice(&fan.run, curves);
     if fan.pump {
@@ -198,6 +201,7 @@ fn row(
         name: fan.name.clone().unwrap_or_default().into(),
         speed: speed.into(),
         pump: is_pump(state, fan),
+        read_only: fan.read_only(),
         skipped: fan.name.is_none() && state.simple.skipped.contains(&fan.id),
         open: state.simple.open.as_ref() == Some(&fan.id),
         identifying: fan.identifying || state.simple.asked.contains(&fan.id),
@@ -291,7 +295,10 @@ pub fn show(ctx: &Ctx, state: &mut State) {
         }
     }
     let listed: Vec<&Fan> = wished.iter().collect();
-    let steerable: Vec<_> = listed.iter().filter(|fan| !fan.pump).collect();
+    let steerable: Vec<_> = listed
+        .iter()
+        .filter(|fan| !fan.pump && !fan.read_only())
+        .collect();
     let mut common = steerable
         .iter()
         .map(|fan| named::choice(&fan.run, &curves).filter(|i| *i <= named::PRESETS.len()));
@@ -313,6 +320,14 @@ pub fn show(ctx: &Ctx, state: &mut State) {
         .flatten()
         .any(|p| p["status"] == "starting");
     g.set_searching(fans.is_empty() && connected(ctx) && (!known || starting));
+    let hub_in_use = ctx
+        .slice("providers")
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|p| p["id"] == LINK_HUB && p["reason"] == "in_use");
+    g.set_hub_in_use(hub_in_use);
+    g.set_hub_shown(!hub_in_use && listed.iter().any(|fan| fan.read_only()));
     g.set_kernel(ctx.slice("hwmon")["started"] == true);
     g.set_naming(state.simple.naming == Some(true));
     g.set_progress(
@@ -328,7 +343,7 @@ pub fn show(ctx: &Ctx, state: &mut State) {
     // Linux keeps the fans closed until the user allows it.
     let closed: Vec<_> = moving
         .iter()
-        .filter(|fan| !fan.writable && crate::access::covers_fans(fan.chip()))
+        .filter(|fan| !fan.writable && !fan.read_only() && crate::access::covers_fans(fan.chip()))
         .map(|fan| fan.title())
         .collect();
     ui.global::<Access>().set_fans(closed.join(", ").into());
@@ -534,7 +549,10 @@ pub fn choose(ctx: &Ctx, state: &mut State, shared: &Shared, ids: Vec<String>, w
         return;
     }
     let fans = all(ctx, state);
-    let fans: Vec<&Fan> = fans.iter().filter(|fan| ids.contains(&fan.id)).collect();
+    let fans: Vec<&Fan> = fans
+        .iter()
+        .filter(|fan| ids.contains(&fan.id) && !fan.read_only())
+        .collect();
     let cpu = processor(ctx, true);
     let (kernel, service): (Vec<&Fan>, Vec<&Fan>) = fans.into_iter().partition(|fan| fan.kernel());
     for fan in kernel {
@@ -951,7 +969,7 @@ pub fn init(ctx: &Ctx, shared: &Shared) {
         let mut state = s.borrow_mut();
         let ids = all(&c, &state)
             .into_iter()
-            .filter(|fan| fan.listed() && !fan.pump)
+            .filter(|fan| fan.listed() && !fan.pump && !fan.read_only())
             .map(|fan| fan.id)
             .collect();
         if let Some(want) = named::chosen(index as usize, &[]) {

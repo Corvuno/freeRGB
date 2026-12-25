@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Niciun ventilator nu are încă un nume.",
   "cooling.simple.searching": "Se caută ventilatoare …",
   "cooling.simple.testing": "Ventilatorul este testat. Confirmă solicitarea Windows.",
-  "cooling.simple.testFailed": "{name} nu a răspuns la test și rămâne controlat de BIOS."
+  "cooling.simple.testFailed": "{name} nu a răspuns la test și rămâne controlat de BIOS.",
+  "cooling.simple.hubShown": "Doar afișare",
+  "cooling.simple.hubSnapshot": "Turațiile de la deschiderea acestei pagini.",
+  "cooling.simple.hubInUse": "Alt program controlează iCUE LINK Hub. Închide-l pentru a-i vedea ventilatoarele."
 }

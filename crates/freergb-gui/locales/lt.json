@@ -1497,5 +1497,8 @@
   "cooling.simple.none": "Dar nė vienas ventiliatorius neturi pavadinimo.",
   "cooling.simple.searching": "Ieškoma ventiliatorių …",
   "cooling.simple.testing": "Ventiliatorius tikrinamas. Patvirtink „Windows“ užklausą.",
-  "cooling.simple.testFailed": "{name} nesureagavo į bandymą ir lieka valdomas BIOS."
+  "cooling.simple.testFailed": "{name} nesureagavo į bandymą ir lieka valdomas BIOS.",
+  "cooling.simple.hubShown": "Tik rodoma",
+  "cooling.simple.hubSnapshot": "Greičiai atidarius šį puslapį.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub valdo kita programa. Užverk ją, kad matytum jo ventiliatorius."
 }

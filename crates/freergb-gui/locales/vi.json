@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Chưa có quạt nào được đặt tên.",
   "cooling.simple.searching": "Đang tìm quạt …",
   "cooling.simple.testing": "Đang kiểm tra quạt. Hãy xác nhận yêu cầu của Windows.",
-  "cooling.simple.testFailed": "{name} không phản hồi khi kiểm tra và vẫn do BIOS điều khiển."
+  "cooling.simple.testFailed": "{name} không phản hồi khi kiểm tra và vẫn do BIOS điều khiển.",
+  "cooling.simple.hubShown": "Chỉ hiển thị",
+  "cooling.simple.hubSnapshot": "Tốc độ khi mở trang này.",
+  "cooling.simple.hubInUse": "Một chương trình khác đang điều khiển iCUE LINK Hub. Hãy đóng nó để xem các quạt."
 }

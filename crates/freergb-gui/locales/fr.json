@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Aucun ventilateur n'a encore de nom.",
   "cooling.simple.searching": "Recherche de ventilateurs …",
   "cooling.simple.testing": "Test du ventilateur en cours. Confirme la demande de Windows.",
-  "cooling.simple.testFailed": "{name} n'a pas réagi au test et reste géré par le BIOS."
+  "cooling.simple.testFailed": "{name} n'a pas réagi au test et reste géré par le BIOS.",
+  "cooling.simple.hubShown": "Affichage seul",
+  "cooling.simple.hubSnapshot": "Vitesses à l'ouverture de cette page.",
+  "cooling.simple.hubInUse": "Un autre programme contrôle l'iCUE LINK Hub. Ferme-le pour voir ses ventilateurs."
 }

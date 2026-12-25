@@ -5,7 +5,9 @@
 use super::curve::saved;
 use super::fans::temperatures;
 use crate::i18n::t;
-use freergb_control::channels::{ChannelBinding, ChannelBindings, ChannelRole, ElectricalMode};
+use freergb_control::channels::{
+    ChannelBinding, ChannelBindings, ChannelRole, ElectricalMode, LINK_HUB,
+};
 use freergb_control::{CurveInterpolation, CurvePoint, FanCurve};
 use serde_json::{json, Value};
 
@@ -116,6 +118,10 @@ impl Fan {
     pub fn kernel(&self) -> bool {
         self.provider == KERNEL
     }
+    /// Sits on a hub that controls it; freeRGB only shows it.
+    pub fn read_only(&self) -> bool {
+        self.provider == LINK_HUB
+    }
 }
 
 /// The daemon's state the list is made of.
@@ -205,8 +211,45 @@ fn service_run(facts: &Facts, id: &str) -> (Run, String) {
     (run, fault)
 }
 
-/// Every fan output of the motherboard, in the order of the chip.
+/// Every fan output of the motherboard, in the order of the chip, then the fans
+/// behind a hub.
 pub fn fans(facts: &Facts) -> Vec<Fan> {
+    let mut fans = board(facts);
+    fans.extend(hub(facts));
+    fans
+}
+
+fn hub<'a>(facts: &'a Facts) -> impl Iterator<Item = Fan> + 'a {
+    items(facts.channels)
+        .filter(|c| c["provider"] == LINK_HUB && c["kind"] == "monitor")
+        .map(|c| {
+            let id = text(&c["id"]);
+            let mut bindings = facts.bindings.bindings.iter();
+            let bound = bindings.find(|b| b.control_id == id);
+            Fan {
+                id: id.to_owned(),
+                native: id.to_owned(),
+                provider: LINK_HUB.to_owned(),
+                device: text(&c["device_id"]).to_owned(),
+                label: text(&c["name"]).to_owned(),
+                tach: None,
+                right_tach: None,
+                speed: c["reading"]["value"].as_f64(),
+                duty: None,
+                name: bound
+                    .map(|b| b.header.trim().to_owned())
+                    .filter(|name| !name.is_empty()),
+                pump: bound.is_some_and(|b| b.role == ChannelRole::Pump),
+                run: Run::Board,
+                writable: false,
+                identifying: false,
+                needs_test: false,
+                fault: String::new(),
+            }
+        })
+}
+
+fn board(facts: &Facts) -> Vec<Fan> {
     let foreign = |channel: &Value| {
         // Graphics cards and the like are no motherboard fans.
         items(&facts.hwmon["chips"]).any(|chip| {
@@ -624,6 +667,27 @@ mod tests {
             assert!(fans.iter().all(|fan| !fan.listed()), "nothing is named yet");
         }
         assert!(!Rig::linux().fans()[1].spinning());
+    }
+
+    #[test]
+    fn fans_behind_a_hub_can_be_named_but_not_controlled() {
+        let mut rig = Rig::windows();
+        let list = rig.channels.as_array_mut().unwrap();
+        for (id, name, rpm) in [("h/a", "RX fan 1", 1045.0), ("h/b", "AIO pump", 1972.0)] {
+            let mut fan = channel(LINK_HUB, "monitor", id, name, rpm);
+            fan["writable"] = json!(false);
+            list.push(fan);
+        }
+        let fans = rig.fans();
+        assert_eq!(fans.len(), 4, "after those of the motherboard");
+        assert!(fans[2].read_only() && fans[2].spinning() && !fans[2].listed());
+        assert!(!fans[2].writable && !fans[1].read_only());
+        rename(&mut rig.bindings, &fans[2], Some("Vorne"), false);
+        rename(&mut rig.bindings, &fans[3], Some("Pumpe"), true);
+        rig.bindings.validate().unwrap();
+        let fans = rig.fans();
+        assert_eq!(fans[2].title(), "Vorne");
+        assert!(fans[3].pump && fans[3].listed());
     }
 
     #[test]

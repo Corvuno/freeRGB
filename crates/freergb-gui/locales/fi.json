@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Yhtään tuuletinta ei ole vielä nimetty.",
   "cooling.simple.searching": "Etsitään tuulettimia …",
   "cooling.simple.testing": "Tuuletinta testataan. Vahvista Windowsin kehote.",
-  "cooling.simple.testFailed": "{name} ei reagoinut testiin ja jää BIOSin ohjaukseen."
+  "cooling.simple.testFailed": "{name} ei reagoinut testiin ja jää BIOSin ohjaukseen.",
+  "cooling.simple.hubShown": "Vain näyttö",
+  "cooling.simple.hubSnapshot": "Nopeudet tämän sivun avaushetkeltä.",
+  "cooling.simple.hubInUse": "Toinen ohjelma ohjaa iCUE LINK Hubia. Sulje se, niin sen tuulettimet näkyvät."
 }

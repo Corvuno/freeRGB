@@ -25,6 +25,7 @@ pub struct Reply {
 fn board_channels(engine: &crate::engine::Engine) -> Vec<crate::mainboard::Channel> {
     let mut channels = engine.mainboard.channels();
     channels.extend(engine.hwmon.channels());
+    channels.extend(engine.link_fans.channels());
     channels
 }
 
@@ -574,6 +575,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             if engine.hwmon.started() {
                 providers.push(engine.hwmon.summary());
             }
+            providers.extend(engine.link_fans.summary());
             Ok(json!(providers))
         }
         // No path comes from the caller: only what Setup installed beside this program.
@@ -589,6 +591,8 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             let mut channels = engine.mainboard.channels();
             channels.extend(engine.hwmon.channels());
             channels.extend(engine.cooling_plugins.channels());
+            engine.link_fans.ask();
+            channels.extend(engine.link_fans.channels());
             Ok(json!(channels))
         }
         "cooling.hwmon.get" => Ok(lock(engine).hwmon.view()),

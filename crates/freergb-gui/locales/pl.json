@@ -1497,5 +1497,8 @@
   "cooling.simple.none": "Żaden wentylator nie ma jeszcze nazwy.",
   "cooling.simple.searching": "Szukanie wentylatorów …",
   "cooling.simple.testing": "Trwa test wentylatora. Potwierdź monit systemu Windows.",
-  "cooling.simple.testFailed": "{name} nie zareagował na test i pozostaje pod kontrolą BIOS-u."
+  "cooling.simple.testFailed": "{name} nie zareagował na test i pozostaje pod kontrolą BIOS-u.",
+  "cooling.simple.hubShown": "Tylko podgląd",
+  "cooling.simple.hubSnapshot": "Prędkości z chwili otwarcia tej strony.",
+  "cooling.simple.hubInUse": "Inny program steruje iCUE LINK Hub. Zamknij go, aby zobaczyć jego wentylatory."
 }

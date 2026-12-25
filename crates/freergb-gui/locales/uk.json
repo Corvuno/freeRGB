@@ -1497,5 +1497,8 @@
   "cooling.simple.none": "Ще жоден вентилятор не має назви.",
   "cooling.simple.searching": "Пошук вентиляторів …",
   "cooling.simple.testing": "Вентилятор перевіряється. Підтверди запит Windows.",
-  "cooling.simple.testFailed": "{name} не відреагував на перевірку й лишається під керуванням BIOS."
+  "cooling.simple.testFailed": "{name} не відреагував на перевірку й лишається під керуванням BIOS.",
+  "cooling.simple.hubShown": "Лише показ",
+  "cooling.simple.hubSnapshot": "Оберти на момент відкриття сторінки.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub керує інша програма. Закрийте її, щоб побачити його вентилятори."
 }

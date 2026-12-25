@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Bado hakuna feni yenye jina.",
   "cooling.simple.searching": "Inatafuta feni …",
   "cooling.simple.testing": "Feni inajaribiwa. Thibitisha ombi la Windows.",
-  "cooling.simple.testFailed": "{name} haikuitikia jaribio na inabaki chini ya BIOS."
+  "cooling.simple.testFailed": "{name} haikuitikia jaribio na inabaki chini ya BIOS.",
+  "cooling.simple.hubShown": "Onyesho tu",
+  "cooling.simple.hubSnapshot": "Kasi wakati ukurasa huu ulipofunguliwa.",
+  "cooling.simple.hubInUse": "Programu nyingine inadhibiti iCUE LINK Hub. Ifunge ili uone feni zake."
 }

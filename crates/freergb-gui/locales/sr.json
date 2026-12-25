@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Још ниједан вентилатор нема име.",
   "cooling.simple.searching": "Тражење вентилатора …",
   "cooling.simple.testing": "Вентилатор се тестира. Потврди Windows упит.",
-  "cooling.simple.testFailed": "{name} није реаговао на тест и остаје под контролом BIOS-а."
+  "cooling.simple.testFailed": "{name} није реаговао на тест и остаје под контролом BIOS-а.",
+  "cooling.simple.hubShown": "Само приказ",
+  "cooling.simple.hubSnapshot": "Брзине при отварању ове странице.",
+  "cooling.simple.hubInUse": "Други програм управља уређајем iCUE LINK Hub. Затвори га да се прикажу његови вентилатори."
 }

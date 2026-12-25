@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Encara no hi ha cap ventilador amb nom.",
   "cooling.simple.searching": "S'estan cercant ventiladors …",
   "cooling.simple.testing": "S'està provant el ventilador. Confirma la sol·licitud de Windows.",
-  "cooling.simple.testFailed": "{name} no ha respost a la prova i continua sota el control de la BIOS."
+  "cooling.simple.testFailed": "{name} no ha respost a la prova i continua sota el control de la BIOS.",
+  "cooling.simple.hubShown": "Només visualització",
+  "cooling.simple.hubSnapshot": "Velocitats en obrir aquesta pàgina.",
+  "cooling.simple.hubInUse": "Un altre programa controla l'iCUE LINK Hub. Tanca'l per veure'n els ventiladors."
 }

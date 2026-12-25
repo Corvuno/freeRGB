@@ -60,3 +60,33 @@ pub trait HidTransport: Send {
         Ok(())
     }
 }
+
+impl<T: HidTransport + ?Sized> HidTransport for Box<T> {
+    fn write(&mut self, report: &[u8]) -> Result<usize, TransportError> {
+        (**self).write(report)
+    }
+    fn read_timeout(&mut self, buf: &mut [u8], timeout_ms: i32) -> Result<usize, TransportError> {
+        (**self).read_timeout(buf, timeout_ms)
+    }
+    fn output_report_len(&self) -> usize {
+        (**self).output_report_len()
+    }
+    fn input_report_len(&self) -> usize {
+        (**self).input_report_len()
+    }
+    fn send_feature(&mut self, report: &[u8]) -> Result<usize, TransportError> {
+        (**self).send_feature(report)
+    }
+    fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize, TransportError> {
+        (**self).get_feature(buf)
+    }
+    fn serial_string(&mut self) -> Result<Option<String>, TransportError> {
+        (**self).serial_string()
+    }
+    fn product_string(&mut self) -> Result<Option<String>, TransportError> {
+        (**self).product_string()
+    }
+    fn drain(&mut self) -> Result<(), TransportError> {
+        (**self).drain()
+    }
+}

@@ -1502,5 +1502,8 @@
   "cooling.simple.none": "L-ebda fann għad m'għandu isem.",
   "cooling.simple.searching": "Qed infittxu l-fannijiet …",
   "cooling.simple.testing": "Il-fann qed jiġi ttestjat. Ikkonferma t-talba tal-Windows.",
-  "cooling.simple.testFailed": "{name} ma rrispondiex għat-test u jibqa' taħt il-BIOS."
+  "cooling.simple.testFailed": "{name} ma rrispondiex għat-test u jibqa' taħt il-BIOS.",
+  "cooling.simple.hubShown": "Wiri biss",
+  "cooling.simple.hubSnapshot": "Veloċitajiet minn meta nfetħet din il-paġna.",
+  "cooling.simple.hubInUse": "Programm ieħor qed jikkontrolla l-iCUE LINK Hub. Agħlqu biex tara l-fannijiet tiegħu."
 }

@@ -1497,5 +1497,8 @@
   "cooling.simple.none": "Noben ventilator še nima imena.",
   "cooling.simple.searching": "Iskanje ventilatorjev …",
   "cooling.simple.testing": "Ventilator se preizkuša. Potrdi poziv sistema Windows.",
-  "cooling.simple.testFailed": "{name} se na preizkus ni odzval in ostaja pod nadzorom BIOS-a."
+  "cooling.simple.testFailed": "{name} se na preizkus ni odzval in ostaja pod nadzorom BIOS-a.",
+  "cooling.simple.hubShown": "Samo prikaz",
+  "cooling.simple.hubSnapshot": "Hitrosti ob odprtju te strani.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub upravlja drug program. Zapri ga, da se prikažejo njegovi ventilatorji."
 }

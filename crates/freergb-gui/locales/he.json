@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "עדיין אין מאווררים עם שם.",
   "cooling.simple.searching": "מחפש מאווררים …",
   "cooling.simple.testing": "המאוורר בבדיקה. יש לאשר את הבקשה של Windows.",
-  "cooling.simple.testFailed": "{name} לא הגיב לבדיקה ונשאר בשליטת ה-BIOS."
+  "cooling.simple.testFailed": "{name} לא הגיב לבדיקה ונשאר בשליטת ה-BIOS.",
+  "cooling.simple.hubShown": "תצוגה בלבד",
+  "cooling.simple.hubSnapshot": "מהירויות מרגע פתיחת הדף.",
+  "cooling.simple.hubInUse": "תוכנה אחרת שולטת ב-iCUE LINK Hub. יש לסגור אותה כדי לראות את המאווררים שלו."
 }

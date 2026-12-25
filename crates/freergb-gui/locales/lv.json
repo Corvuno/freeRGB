@@ -1492,5 +1492,8 @@
   "cooling.simple.none": "Vēl nevienam ventilatoram nav nosaukuma.",
   "cooling.simple.searching": "Meklē ventilatorus …",
   "cooling.simple.testing": "Ventilators tiek pārbaudīts. Apstiprini Windows uzvedni.",
-  "cooling.simple.testFailed": "{name} nereaģēja uz pārbaudi un paliek BIOS pārziņā."
+  "cooling.simple.testFailed": "{name} nereaģēja uz pārbaudi un paliek BIOS pārziņā.",
+  "cooling.simple.hubShown": "Tikai rādīšana",
+  "cooling.simple.hubSnapshot": "Ātrumi šīs lapas atvēršanas brīdī.",
+  "cooling.simple.hubInUse": "iCUE LINK Hub vada cita programma. Aizver to, lai redzētu tā ventilatorus."
 }

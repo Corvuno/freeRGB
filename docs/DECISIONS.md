@@ -162,3 +162,11 @@
     button where the light is missing, not as a warning on every page. A profile can be
     saved next to the effect. Speed runs from 0 to 100 % with a separate switch for the
     direction; the stored values and the API are unchanged.
+31. **Fans on the iCUE LINK hub are shown, not controlled (2026-12-25).** The hub gives its
+    speeds only in software mode. Every switch makes the lights flicker for a moment, which
+    the owner saw on the real hub, and holding software mode would leave fans and pump
+    without the hub's own curves. So the service reads the hub once when the Cooling page
+    or the setup is opened, at most once a minute, and the page calls the speeds a
+    snapshot. Built into the service instead of a cooling plugin, because nobody should
+    have to install something to see the fans. Live speeds, control and lighting come
+    together, as they need a session that freeRGB holds and guards. See PROTOCOLS.md.

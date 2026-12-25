@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "아직 이름을 붙인 팬이 없습니다.",
   "cooling.simple.searching": "팬을 찾는 중 …",
   "cooling.simple.testing": "팬을 테스트하는 중입니다. Windows 확인 창을 승인하세요.",
-  "cooling.simple.testFailed": "{name}이(가) 테스트에 반응하지 않아 BIOS가 계속 제어합니다."
+  "cooling.simple.testFailed": "{name}이(가) 테스트에 반응하지 않아 BIOS가 계속 제어합니다.",
+  "cooling.simple.hubShown": "표시 전용",
+  "cooling.simple.hubSnapshot": "이 페이지를 열었을 때의 속도입니다.",
+  "cooling.simple.hubInUse": "다른 프로그램이 iCUE LINK Hub를 제어하고 있습니다. 팬을 보려면 그 프로그램을 닫으세요."
 }

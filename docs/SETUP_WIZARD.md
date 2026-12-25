@@ -95,6 +95,10 @@ The Cooling page then lists only the named fans, one line each, with four choice
 always listed, even without a name. All headers with every setting are on the expert
 page. Pumps have no curve.
 
+Fans behind an iCUE LINK hub are named in the same step. They show "display only" instead of
+a choice, because the hub controls them, and have no "Spin faster". Their speeds are those
+from when the page was opened (DECISIONS.md no. 31).
+
 Tested with a simulated service only, not on a real PC.
 
 > The previous GUI has its own wizard (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. Its fan identification is step 4 above in the current GUI.

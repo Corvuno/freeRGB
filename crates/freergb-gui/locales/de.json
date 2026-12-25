@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Noch kein Lüfter benannt.",
   "cooling.simple.searching": "Lüfter werden gesucht …",
   "cooling.simple.testing": "Der Lüfter wird getestet. Bestätige die Windows-Abfrage.",
-  "cooling.simple.testFailed": "{name} hat auf den Test nicht reagiert und bleibt beim BIOS."
+  "cooling.simple.testFailed": "{name} hat auf den Test nicht reagiert und bleibt beim BIOS.",
+  "cooling.simple.hubShown": "Nur Anzeige",
+  "cooling.simple.hubSnapshot": "Drehzahlen vom Öffnen dieser Seite.",
+  "cooling.simple.hubInUse": "Ein anderes Programm steuert den iCUE LINK Hub. Schließe es, damit seine Lüfter erscheinen."
 }

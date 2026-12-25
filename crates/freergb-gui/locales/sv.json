@@ -1487,5 +1487,8 @@
   "cooling.simple.none": "Inga fläktar har fått namn ännu.",
   "cooling.simple.searching": "Söker efter fläktar …",
   "cooling.simple.testing": "Fläkten testas. Bekräfta frågan från Windows.",
-  "cooling.simple.testFailed": "{name} reagerade inte på testet och styrs fortsatt av BIOS."
+  "cooling.simple.testFailed": "{name} reagerade inte på testet och styrs fortsatt av BIOS.",
+  "cooling.simple.hubShown": "Endast visning",
+  "cooling.simple.hubSnapshot": "Varvtal från när sidan öppnades.",
+  "cooling.simple.hubInUse": "Ett annat program styr iCUE LINK Hub. Stäng det för att se dess fläktar."
 }
