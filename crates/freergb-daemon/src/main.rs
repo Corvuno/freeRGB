@@ -539,6 +539,7 @@ fn render_loop(
                 .as_ref()
                 .is_some_and(|m| m.rescan.swap(false, Ordering::SeqCst));
             let requested = lock(&engine).openrgb.take_rescan() || requested;
+            let requested = lock(&engine).mainboard_rgb.take_rescan() || requested;
             if requested || last_scan.elapsed() >= every {
                 last_scan = Instant::now();
                 let n = hardware::scan(&engine, &scan_opts);

@@ -306,6 +306,8 @@ struct State {
     open: Vec<(String, usize)>,
     fans: u64,
     saving: bool,
+    /// The switch as just set, until the daemon reports it back.
+    switching: Option<bool>,
 }
 
 struct Page {
@@ -326,7 +328,7 @@ pub fn init(ctx: &Ctx) {
     g.set_controllers(page.rows.clone().into());
 
     let (c, p) = (ctx.clone(), page.clone());
-    g.on_set_enabled(move |on| edit(&c, &p, |draft, _| draft["enabled"] = json!(on)));
+    g.on_set_enabled(move |on| switch(&c, &p, on));
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_name(move |key, i, name| {
         edit(&c, &p, |draft, _| set_name(draft, &key, i as usize, &name))
@@ -487,6 +489,38 @@ fn edit(ctx: &Ctx, page: &Page, change: impl FnOnce(&mut Value, &mut State)) {
     show(ctx, page);
 }
 
+/// Turns management on or off at once. Other unsaved changes stay unsaved.
+fn switch(ctx: &Ctx, page: &Rc<Page>, on: bool) {
+    let mut settings = ctx.slice("mainboard_rgb")["settings"].clone();
+    if !settings.is_object() {
+        return;
+    }
+    settings["enabled"] = json!(on);
+    page.state.borrow_mut().switching = Some(on);
+    show(ctx, page);
+    let page = page.clone();
+    ctx.call(
+        "mainboard_rgb.save",
+        json!({ "settings": settings }),
+        move |ctx, reply| {
+            let mut state = page.state.borrow_mut();
+            match reply {
+                Ok(_) => {
+                    if let Some(draft) = &mut state.draft {
+                        draft["enabled"] = json!(on);
+                    }
+                }
+                Err(error) => {
+                    state.switching = None;
+                    ctx.fail(&error);
+                }
+            }
+            drop(state);
+            show(ctx, &page);
+        },
+    );
+}
+
 fn show(ctx: &Ctx, page: &Page) {
     let ui = ctx.ui();
     let g = ui.global::<Headers>();
@@ -515,8 +549,20 @@ fn show(ctx: &Ctx, page: &Page) {
         .flatten()
         .filter_map(Value::as_str)
         .collect();
-    let enabled = current["enabled"].as_bool().unwrap_or(true);
+    let stored = saved["enabled"].as_bool().unwrap_or(true);
+    if state.switching == Some(stored) {
+        state.switching = None;
+    }
+    let enabled = state.switching.unwrap_or(stored);
     g.set_enabled(enabled);
+    // An older daemon does not say whether it searched.
+    let searched = state.switching.is_none() && view["searched"].as_bool().unwrap_or(true);
+    let blocked = !vendors.is_empty()
+        || ctx.slice("diagnostics")["conflicts"]
+            .as_array()
+            .is_some_and(|c| !c.is_empty());
+    g.set_searched(enabled && searched && !blocked);
+    g.set_searching(enabled && !searched && !blocked);
     g.set_dirty(dirty);
     g.set_saving(state.saving);
     g.set_warning(if vendors.is_empty() {

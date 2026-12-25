@@ -746,16 +746,6 @@ fn show_target(ctx: &Ctx, state: &Shared) {
         .find(|d| d["info"]["id"] == device)
         .and_then(|d| d["effect_error"].as_str());
     g.set_target_error(error.unwrap_or_default().into());
-    let rows = g.get_devices();
-    for i in 0..rows.row_count() {
-        if let Some(mut row) = rows.row_data(i) {
-            let own = s.owns.contains_key(row.id.as_str());
-            if row.own != own {
-                row.own = own;
-                rows.set_row_data(i, row);
-            }
-        }
-    }
 }
 
 /// Replaces a list only when it differs, so an open menu stays as it is.
@@ -802,7 +792,6 @@ fn show_devices(ctx: &Ctx, state: &Shared, devices: &Value) {
             h: d.h,
             online: d.online,
             label: d.label,
-            own: s.owns.contains_key(&d.id),
         })
         .collect();
     let ui = ctx.ui();

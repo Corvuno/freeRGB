@@ -12,8 +12,6 @@ export struct StageDevice {
     online: bool,
     // Room for the name.
     label: float,
-    // Has an effect of its own.
-    own: bool,
 }
 export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
 export struct Field {
@@ -173,7 +171,7 @@ export component Stage inherits Rectangle {
             y: parent.height + 11px;
             width: device.label * root.unit;
             x: (parent.width - self.width) / 2;
-            text: device.own ? "●  " + device.name : device.name;
+            text: device.name;
             color: chosen ? #fafafa : #a1a1aa;
             font-size: Theme.text-xs;
             font-weight: chosen ? Theme.medium : 400;

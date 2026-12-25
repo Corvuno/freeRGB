@@ -279,6 +279,8 @@ Supported controllers are detected and opened at startup like any other device.
   protocol does not report attached strip lengths, so the LED count stays a user
   setting). The modern GUI can export/import the settings as JSON (validated; the
   test pattern uses `mainboard_rgb.test {key,index}` after saving).
+- `mainboard_rgb.get.searched` is true once a device scan ran with the current settings
+  and management on. Only then does the GUI say that no controller was found.
 - `mainboard_rgb.get.fixed_headers` exposes fixed MSI zone names, types and
   counts from the connected module layout. Unsupported/offline controllers
   remain configurable from saved settings; no probing is initiated by the GUI.

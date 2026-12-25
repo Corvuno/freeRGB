@@ -202,6 +202,9 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         }
     }
     crate::modules::scan(engine, &list, &builtin, true);
+    if vendors.is_empty() {
+        lock(engine).mainboard_rgb.set_searched(&mainboard);
+    }
     let configured = lock(engine)
         .modules
         .as_ref()

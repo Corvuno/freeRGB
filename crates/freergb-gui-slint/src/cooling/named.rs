@@ -291,6 +291,33 @@ pub fn fans(facts: &Facts) -> Vec<Fan> {
         .collect()
 }
 
+/// Names the user gave to fans, for their speed and their control sensor:
+/// device and sensor identity as in `monitoring.sensors.list`, then the name.
+pub fn sensor_names(channels: &Value, bindings: &Value) -> Vec<(String, String, String)> {
+    let bindings = serde_json::from_value(bindings["config"].clone()).unwrap_or_default();
+    let facts = Facts {
+        channels,
+        bindings: &bindings,
+        hwmon: &Value::Null,
+        background: &Value::Null,
+        sessions: &Value::Null,
+        support: &Value::Null,
+    };
+    let mut out = Vec::new();
+    for fan in fans(&facts) {
+        let Some(name) = fan.name else { continue };
+        if let Some((id, sensor)) = fan.tach {
+            // Usually on the same chip, but the user may choose another one.
+            let device = items(channels)
+                .find(|c| c["id"] == id.as_str())
+                .map_or(fan.device.as_str(), |c| text(&c["device_id"]));
+            out.push((device.to_owned(), sensor, name.clone()));
+        }
+        out.push((fan.device, fan.native, name));
+    }
+    out
+}
+
 /// The processor's temperature. A guess at any other sensor would be worse
 /// than none, because the fans follow it.
 pub fn processor(hwmon: &Value, sensors: &Value, kernel: bool) -> Option<String> {
@@ -615,6 +642,19 @@ mod tests {
         let fans = rig.fans();
         assert_eq!(fans[0].run, Run::Other);
         assert!(fans[1].identifying && !fans[1].listed(), "ends by itself");
+    }
+
+    #[test]
+    fn a_name_belongs_to_both_sensors_of_a_fan() {
+        for mut rig in [Rig::linux(), Rig::windows()] {
+            assert!(sensor_names(&rig.channels, &Value::Null).is_empty());
+            let fan = rig.fans()[0].clone();
+            rename(&mut rig.bindings, &fan, Some("Vorne"), false);
+            let names = sensor_names(&rig.channels, &json!({ "config": rig.bindings }));
+            let ids: Vec<&str> = names.iter().map(|(_, id, _)| id.as_str()).collect();
+            assert_eq!(ids, [fan.tach.unwrap().1, fan.native]);
+            assert!(names.iter().all(|(d, _, n)| d == "board" && n == "Vorne"));
+        }
     }
 
     #[test]

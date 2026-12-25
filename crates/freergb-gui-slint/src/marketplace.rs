@@ -165,6 +165,14 @@ fn activation(status: &Value, id: &str) -> Option<Value> {
     Some(spec)
 }
 
+/// Code of a failure worth telling. Stopping an installation is not one, and
+/// the cause stays in the service log.
+fn failure(packages: &Value) -> Option<&str> {
+    let error = packages["error"].as_str()?;
+    let code = packages["failure"]["code"].as_str().unwrap_or(error);
+    (code != "FX_INSTALL_CANCELLED").then_some(code)
+}
+
 fn show(ctx: &Ctx, model: &Rc<VecModel<EffectCard>>) {
     let status = ctx.slice("marketplace");
     let ui = ctx.ui();
@@ -195,17 +203,9 @@ fn show(ctx: &Ctx, model: &Rc<VecModel<EffectCard>>) {
     let job = &packages["job"];
     g.set_busy(!job.is_null());
     g.set_checking(job["action"] == "refresh");
-    g.set_error(
-        match (
-            packages["failure"]["code"].as_str(),
-            packages["error"].as_str(),
-        ) {
-            (Some(code), Some(error)) => format!("{code}: {error}"),
-            (None, Some(error)) => error.to_owned(),
-            _ => String::new(),
-        }
-        .into(),
-    );
+    let failure = failure(packages);
+    g.set_failed(failure.is_some());
+    g.set_can_retry(failure == Some("FX_CATALOG_FAILED"));
     g.set_runtime_error(text(&status, "runtime_error").into());
     g.set_online(packages["community"]["online"] == true);
     g.set_count_downloads(packages["community"]["count_downloads"] == true);
@@ -303,6 +303,17 @@ mod tests {
 
     fn ids(cards: &[EffectCard]) -> Vec<&str> {
         cards.iter().map(|c| c.id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_cancelled_installation_is_not_a_failure() {
+        let packages =
+            |error: Value, code: &str| json!({"error": error, "failure": {"code": code}});
+        assert_eq!(failure(&json!({"error": null, "failure": null})), None);
+        let cancelled = packages(json!("Installation cancelled"), "FX_INSTALL_CANCELLED");
+        assert_eq!(failure(&cancelled), None);
+        let offline = packages(json!("no route to host"), "FX_CATALOG_FAILED");
+        assert_eq!(failure(&offline), Some("FX_CATALOG_FAILED"));
     }
 
     #[test]

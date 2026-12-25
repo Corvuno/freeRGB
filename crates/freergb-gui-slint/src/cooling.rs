@@ -12,6 +12,8 @@ mod named;
 mod safety;
 mod simple;
 
+pub use named::sensor_names;
+
 use crate::ctx::Ctx;
 use crate::i18n::t;
 use crate::models::strings;

@@ -16,6 +16,9 @@ export global Headers {
     in property <bool> enabled;
     in property <bool> dirty;
     in property <bool> saving;
+    // A device scan ran with management switched on.
+    in property <bool> searched;
+    in property <bool> searching;
     in property <string> warning;
     in property <string> error;
     in property <[ControllerRow]> controllers;
@@ -218,7 +221,11 @@ export component HeadersTab inherits VerticalLayout {
             }
             if Headers.error != "": Txt { text: Headers.error; wrap: word-wrap; color: Theme.danger; font-size: Theme.text-sm; }
         }
-        if Headers.enabled && Headers.controllers.length == 0: EmptyState {
+        if Headers.searching && Headers.controllers.length == 0: EmptyState {
+            icon: Icons.search;
+            title: Tr.t("setup.wizard.searching");
+        }
+        if Headers.searched && Headers.controllers.length == 0: EmptyState {
             icon: Icons.plug;
             title: Tr.t("mainboardRgb.mainboardRgb.motherboardRgb");
             text: Tr.t("mainboardRgb.mainboardRgb.noSupportedMotherboardRgbControllerWasFound");
