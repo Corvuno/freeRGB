@@ -5,10 +5,10 @@ use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::layout_file;
 use crate::lighting::{part_sources, sources, STAGE_ASPECT};
+use crate::matching;
 use crate::scene;
-use crate::tone;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
-use freergb_core::{Canvas, Mark, Orientation, Region, Rgb};
+use freergb_core::{Balance, Canvas, Mark, Orientation, Region, Rgb};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
@@ -67,21 +67,17 @@ pub fn init(ctx: &Ctx) {
         );
     });
 
-    let (c, model, at) = (ctx.clone(), rows.clone(), edited.clone());
-    g.on_set_tone(move |id, warmth, tint| {
-        at.set(Some(Instant::now()));
-        if let Some(i) = model.iter().position(|row| row.id == id) {
-            if let Some(mut row) = model.row_data(i) {
-                (row.warmth, row.tint) = (warmth, tint);
-                model.set_row_data(i, row);
-            }
-        }
-        c.act(
-            "devices.set_balance",
-            json!({ "id": id.as_str(), "balance": tone::write(&tone::balance(warmth, tint)) }),
-            "",
-        );
+    let set = |c: &Ctx, id: &str, balance: Balance| {
+        let params = json!({ "id": id, "balance": balance });
+        c.act("devices.set_balance", params, "");
+    };
+    let c = ctx.clone();
+    g.on_match_colors(move |id, name| {
+        let target = json!({ "id": id.as_str() });
+        matching::start(&c, &name, target, move |c, balance| set(c, &id, balance));
     });
+    let c = ctx.clone();
+    g.on_reset_colors(move |id| set(&c, &id, Balance::default()));
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_set_region(move |index, x, y, w, h, commit| {
@@ -807,7 +803,6 @@ fn row(device: &Value) -> DeviceRow {
         })
         .collect();
     let leds = device["leds"].as_u64().unwrap_or(0).to_string();
-    let (warmth, tint) = tone::sliders(&tone::read(&device["balance"]));
     let id = info["id"].as_str().unwrap_or_default();
     DeviceRow {
         id: id.into(),
@@ -837,8 +832,7 @@ fn row(device: &Value) -> DeviceRow {
             .into(),
         brightness: device["brightness"].as_f64().unwrap_or(1.0) as f32,
         depth: device["gamma"].as_f64().unwrap_or(1.0) as f32,
-        warmth,
-        tint,
+        matched: matching::changes_colors(&matching::read(&device["balance"])),
         sensors: ModelRc::new(VecModel::from(sensors)),
         x: region.x,
         y: region.y,
@@ -899,6 +893,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
         ) || (new.rotation, new.flip_x, new.flip_y) != (old.rotation, old.flip_x, old.flip_y)
             || new.ring != old.ring
             || new.depth != old.depth
+            || new.matched != old.matched
             || new.setup != old.setup
             || !new.sensors.iter().eq(old.sensors.iter())
         {

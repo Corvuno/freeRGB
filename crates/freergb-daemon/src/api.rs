@@ -788,7 +788,9 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .and_then(|p| {
                 let mut engine = lock(engine);
                 engine.mainboard_rgb.set_balance(&p.key, p.header, p.balance).map_err(invalid_params)?;
-                engine.compare_colors();
+                if p.compare {
+                    engine.compare_colors();
+                }
                 Ok(json!(true))
             }),
         "mainboard_rgb.place" => serde_json::from_value::<PartPlace>(params.clone())
@@ -1214,6 +1216,19 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
         | "layouts.import" => {
             layout_call(engine, method, &params)
         }
+        "colors.match" => (|| {
+            let view = match &params {
+                Value::Null => None,
+                Value::Object(p) if p.is_empty() => None,
+                _ => {
+                    let p: MatchParams =
+                        serde_json::from_value(params.clone()).map_err(invalid_params)?;
+                    Some(p.view().map_err(invalid_params)?)
+                }
+            };
+            lock(engine).match_colors(view).map_err(invalid_params)?;
+            Ok(json!(true))
+        })(),
         "devices.set_balance" => {
             let balance = serde_json::from_value::<freergb_core::Balance>(params["balance"].clone())
                 .ok()
@@ -2299,6 +2314,48 @@ struct HeaderBalance {
     key: String,
     header: usize,
     balance: freergb_core::Balance,
+    /// Shows one colour everywhere for a moment.
+    #[serde(default)]
+    compare: bool,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MatchParams {
+    /// A device, or else `key` and `header`.
+    id: Option<String>,
+    key: Option<String>,
+    header: Option<usize>,
+    #[serde(default)]
+    balance: freergb_core::Balance,
+    color: [u8; 3],
+    #[serde(default = "all")]
+    others: f32,
+}
+
+fn all() -> f32 {
+    1.0
+}
+
+impl MatchParams {
+    fn view(self) -> Result<crate::engine::MatchView, String> {
+        use crate::engine::{MatchTarget, MatchView};
+        let target = match (self.id, self.key, self.header) {
+            (Some(id), None, None) => MatchTarget::Device(id),
+            (None, Some(key), Some(header)) => MatchTarget::Header { key, header },
+            _ => return Err("expected \"id\", or \"key\" and \"header\"".into()),
+        };
+        if !self.balance.is_valid() || !(0.0..=1.0).contains(&self.others) {
+            return Err("balance or others out of range".into());
+        }
+        let [r, g, b] = self.color;
+        Ok(MatchView {
+            target,
+            balance: self.balance,
+            color: freergb_core::Rgb::new(r, g, b),
+            others: self.others,
+        })
+    }
 }
 
 #[derive(serde::Deserialize)]

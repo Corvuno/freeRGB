@@ -98,7 +98,8 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `layouts.save` / `layouts.load` / `layouts.delete` | `{"name": "…"}` | `true`; a layout is the region and orientation of every device and everything wired to the motherboard headers, without effect or brightness. Loading replaces all placements |
 | `layouts.export` | `{"name": "…"}` | the layout as JSON without serial numbers, to give to someone else |
 | `layouts.import` | `{"name": "…", "layout": {…}}` | `true`; stores it under that name without using it |
-| `devices.set_balance` | `{"id", "balance": {"red", "green", "blue"}}` in percent | `true`; matches the colours of one device to the others. Every device shows the same purple for 6 s |
+| `devices.set_balance` | `{"id", "balance": {"red", "green", "blue"}}` in percent | `true`; changes the mixture of one device. With `"curves": {"gain": [r, g, b], "power": [r, g, b]}` each channel is sent as `gain * value ^ power` instead (`gain` 0..=1, `power` 0.2..=6) |
+| `colors.match` | `{"id"` or `"key", "header", "balance", "color": [r, g, b], "others": 0.0..=1.0}` or `{}` | `true`; every light shows `color` (the others at the share `others`), the named device or header with `balance`, which is not saved. Ends with `{}`, or 3 s after the last call |
 | `devices.set_brightness` | `{"id": "hid:1b1c:1bfd:…", "value": 0.0..=1.0}` | `true`; per-device brightness, multiplied with the global one, persisted |
 | `automation.get` | – | `{app_rules:{supported,reason,enabled,active,rules,foreground,error}, hotkeys:{supported,reason,enabled,active,bindings,error}, profile_revision}`; `profile_revision` rises when the service loads a lighting profile |
 | `automation.app_rules.save` | `{rules:[{executable,profile,cooling_profile?}]}` | `true`; see `APPLICATION_PROFILES.md` |

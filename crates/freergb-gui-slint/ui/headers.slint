@@ -2,14 +2,14 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, Input, Select, SwitchRow, ColorField, Slider, SliderField, Separator, Scroll, EmptyState, Switch } from "@freergb/kit.slint";
-import { NamedSlider, ToneSliders } from "tone.slint";
+import { NamedSlider, MatchRow } from "matching.slint";
 
 export struct HeaderPart { name: string, ring: bool, leds: string, can-light: bool }
 export struct RgbHeaderRow {
     // LEDs in use, empty for none, and what they belong to in wiring order.
     used: string, parts: [HeaderPart],
     title: string, placeholder: string, name: string, kind: int, locked: bool, leds: string,
-    order: int, warmth: float, tint: float, brightness: float, has-fallback: bool, fallback: int, color: color,
+    order: int, matched: bool, brightness: float, has-fallback: bool, fallback: int, color: color,
     x: string, y: string, w: string, h: string,
     report: string, open: bool, can-test: bool,
 }
@@ -29,7 +29,8 @@ export global Headers {
     callback set-leds(string, int, string);
     callback set-order(string, int, int);
     // Warm to cool and green to pink, then percent; both work without Save.
-    callback set-tone(string, int, float, float);
+    callback match-colors(string, int, string);
+    callback reset-colors(string, int);
     callback set-brightness(string, int, float);
     callback set-fallback(string, int, int);
     callback set-color(string, int, color);
@@ -120,11 +121,11 @@ component HeaderBlock inherits VerticalLayout {
         spacing: 4px;
         for part[p] in root.data.parts: PartLine { data: part; key: root.key; header: root.index; index: p; last: p + 1 == root.data.parts.length; }
     }
-    if root.data.used != "": ToneSliders {
+    if root.data.used != "": MatchRow {
         owner: root.data.title;
-        warmth: root.data.warmth;
-        tint: root.data.tint;
-        set(warmth, tint) => { Headers.set-tone(root.key, root.index, warmth, tint); }
+        matched: root.data.matched;
+        start => { Headers.match-colors(root.key, root.index, root.data.name != "" ? root.data.title + " · " + root.data.name : root.data.title); }
+        reset => { Headers.reset-colors(root.key, root.index); }
     }
     // Dims one header, to match a part that is brighter than the others.
     if root.data.used != "": NamedSlider {
@@ -132,7 +133,6 @@ component HeaderBlock inherits VerticalLayout {
         name: Tr.t("macros.stepEditor.brightness");
         at: root.data.brightness;
         moved(v) => { Headers.set-brightness(root.key, root.index, v); }
-        Muted { width: 48px; text: Math.round(root.data.brightness) + " %"; horizontal-alignment: right; vertical-alignment: center; }
     }
     if root.data.kind == 0 && !root.data.locked: HorizontalLayout {
         spacing: 8px;

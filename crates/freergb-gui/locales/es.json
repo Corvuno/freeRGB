@@ -1443,8 +1443,12 @@
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
   "devices.depth": "Colour depth",
-  "color.warmth": "Cálido a frío",
-  "color.tint": "Verde a rosa",
+  "color.match": "Igualar colores",
+  "color.match.white": "Todas las luces están en blanco. Mira una que se vea bien, arrastra el punto y ajusta el brillo hasta que esta parte se vea igual. El centro no cambia nada.",
+  "color.match.dark": "Ahora un blanco oscuro. Haz lo mismo otra vez.",
+  "color.match.check": "Haz clic en los colores. Esta parte debería verse como las demás en cada color. Si no, vuelve atrás.",
+  "color.match.exported": "Colores guardados en un archivo",
+  "color.match.unreadable": "Este archivo no contiene colores igualados.",
   "color.neutral": "Volver a neutro",
   "layout.unreadable": "Este archivo no es un diseño guardado."
 }

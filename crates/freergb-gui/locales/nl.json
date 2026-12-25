@@ -1438,8 +1438,12 @@
   "mainboardRgb.parts.down": "Later op de kabel",
   "mainboardRgb.parts.remove": "Verwijderen",
   "devices.depth": "Kleurdiepte",
-  "color.warmth": "Warm naar koel",
-  "color.tint": "Groen naar roze",
+  "color.match": "Kleuren gelijk maken",
+  "color.match.white": "Alle lampjes zijn nu wit. Kijk naar een die goed is, sleep de stip en stel de helderheid in tot dit onderdeel er hetzelfde uitziet. Het midden verandert niets.",
+  "color.match.dark": "Nu donker wit. Doe hetzelfde nog een keer.",
+  "color.match.check": "Klik op de kleuren. Dit onderdeel moet er nu in elke kleur hetzelfde uitzien als de rest. Zo niet, ga dan terug.",
+  "color.match.exported": "Kleuren als bestand opgeslagen",
+  "color.match.unreadable": "In dit bestand staan geen kleuren.",
   "color.neutral": "Terug naar neutraal",
   "layout.unreadable": "Dit is geen opgeslagen indeling."
 }

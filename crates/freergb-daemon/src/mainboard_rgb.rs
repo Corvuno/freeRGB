@@ -442,6 +442,16 @@ pub struct MainboardRgb {
     reports: BTreeMap<String, ReportCell>,
     test: Option<(String, usize, std::time::Instant)>,
     light: Option<Light>,
+    /// The header that is being matched to the other parts.
+    matching: Option<Matching>,
+}
+
+/// One header shows a colour with a correction that is not saved yet.
+pub struct Matching {
+    pub key: String,
+    pub header: usize,
+    pub balance: Balance,
+    pub color: freergb_core::Rgb,
 }
 
 impl MainboardRgb {
@@ -703,6 +713,11 @@ impl MainboardRgb {
                         *color = c;
                     }
                 }
+                if let Some(m) = &self.matching {
+                    if m.key == key && m.header == i {
+                        *color = m.color;
+                    }
+                }
                 if self
                     .test
                     .as_ref()
@@ -738,6 +753,18 @@ impl MainboardRgb {
         }
     }
 
+    /// Shows a header that is being matched, or ends that.
+    pub fn set_matching(&mut self, matching: Option<Matching>) -> Result<(), String> {
+        if let Some(m) = &matching {
+            let header = (self.settings.controllers.get(&m.key)).and_then(|h| h.get(m.header));
+            if header.is_none_or(|h| h.leds == 0) {
+                return Err("Save the header before matching its colours".into());
+            }
+        }
+        self.matching = matching;
+        Ok(())
+    }
+
     /// Stores the balance of one header.
     pub fn set_balance(
         &mut self,
@@ -769,11 +796,18 @@ impl MainboardRgb {
     ) {
         let headers = self.settings.controllers.get(key);
         let headers = headers.map(Vec::as_slice).unwrap_or_default();
-        if is_default(&board) && headers.iter().all(|h| is_default(&h.balance)) {
+        if is_default(&board)
+            && self.matching.is_none()
+            && headers.iter().all(|h| is_default(&h.balance))
+        {
             return;
         }
         let mut onboard = vec![true; frame.len()];
-        for (header, range) in headers.iter().zip(self.ranges(key, layout, headers)) {
+        for (index, (header, range)) in headers
+            .iter()
+            .zip(self.ranges(key, layout, headers))
+            .enumerate()
+        {
             let Some((start, count)) = range else {
                 continue;
             };
@@ -782,17 +816,13 @@ impl MainboardRgb {
                 if key.starts_with("0b05:") {
                     return balance;
                 }
-                let shares = [balance.red, balance.green, balance.blue];
-                let places = header.order.bytes(freergb_core::Rgb::new(0, 1, 2));
-                let [red, green, blue] = places.map(|i| shares[usize::from(i)]);
-                Balance {
-                    red,
-                    green,
-                    blue,
-                    ..balance
-                }
+                balance.reordered(header.order.bytes(freergb_core::Rgb::new(0, 1, 2)))
             };
-            let (own, board) = (wired(header.balance), wired(board));
+            let own = match &self.matching {
+                Some(m) if m.key == key && m.header == index => m.balance,
+                _ => header.balance,
+            };
+            let (own, board) = (wired(own), wired(board));
             if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
                 for color in colors {
                     *color = board.apply(own.apply(*color));

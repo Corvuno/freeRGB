@@ -16,6 +16,7 @@ mod lighting;
 mod live;
 mod macros;
 mod marketplace;
+mod matching;
 mod models;
 mod monitoring;
 mod onboarding;
@@ -29,7 +30,6 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
-mod tone;
 
 #[allow(unsafe_code, clippy::all)]
 mod ui {
@@ -65,6 +65,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     strips::init(&ctx);
     profiles::init(&ctx);
     headers::init(&ctx);
+    matching::init(&ctx);
     keyboard::init(&ctx);
     onboarding::init(&ctx);
     screen::init(&ctx);

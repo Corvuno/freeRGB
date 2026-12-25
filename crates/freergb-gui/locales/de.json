@@ -1438,8 +1438,12 @@
   "mainboardRgb.parts.down": "Später am Kabel",
   "mainboardRgb.parts.remove": "Entfernen",
   "devices.depth": "Farbtiefe",
-  "color.warmth": "Warm bis kühl",
-  "color.tint": "Grün bis Rosa",
+  "color.match": "Farben angleichen",
+  "color.match.white": "Alle Lichter zeigen jetzt Weiß. Orientiere dich an einem, das stimmt, ziehe den Punkt und stelle die Helligkeit ein, bis dieses Teil genauso aussieht. Die Mitte ändert nichts.",
+  "color.match.dark": "Jetzt ein dunkles Weiß. Mach dasselbe noch einmal.",
+  "color.match.check": "Klicke die Farben an. Dieses Teil sollte nun in jeder Farbe wie die anderen aussehen. Wenn nicht, geh zurück.",
+  "color.match.exported": "Farben als Datei gespeichert",
+  "color.match.unreadable": "Diese Datei enthält keine angeglichenen Farben.",
   "color.neutral": "Zurück auf neutral",
   "layout.unreadable": "Das ist kein gespeichertes Layout."
 }

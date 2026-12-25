@@ -5,7 +5,7 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
-use crate::tone;
+use crate::matching;
 use crate::ui::{ControllerRow, HeaderPart, Headers, RgbHeaderRow};
 use freergb_core::{Balance, Region};
 use serde_json::{json, Map, Value};
@@ -543,17 +543,25 @@ pub fn init(ctx: &Ctx) {
         }
     });
     let (c, p) = (ctx.clone(), page.clone());
-    g.on_set_tone(move |key, i, warmth, tint| {
-        set_balance(&c, &p, &key, i as usize, |balance| {
+    g.on_match_colors(move |key, i, name| {
+        let target = json!({ "key": key.as_str(), "header": i });
+        let p = p.clone();
+        matching::start(&c, &name, target, move |c, matched| {
+            set_balance(c, &p, &key, i as usize, false, |balance| *balance = matched);
+        });
+    });
+    let (c, p) = (ctx.clone(), page.clone());
+    g.on_reset_colors(move |key, i| {
+        set_balance(&c, &p, &key, i as usize, false, |balance| {
             *balance = Balance {
                 brightness: balance.brightness,
-                ..tone::balance(warmth, tint)
+                ..Balance::default()
             };
         });
     });
     let (c, p) = (ctx.clone(), page.clone());
     g.on_set_brightness(move |key, i, percent| {
-        set_balance(&c, &p, &key, i as usize, |balance| {
+        set_balance(&c, &p, &key, i as usize, true, |balance| {
             balance.brightness = percent
         });
     });
@@ -688,25 +696,32 @@ const SETTLE: Duration = Duration::from_secs(3);
 
 /// Goes to the lights at once: the right value is found by looking at them.
 /// Other changes that wait for Save stay as they are.
-fn set_balance(ctx: &Ctx, page: &Page, key: &str, index: usize, change: impl FnOnce(&mut Balance)) {
+fn set_balance(
+    ctx: &Ctx,
+    page: &Page,
+    key: &str,
+    index: usize,
+    compare: bool,
+    change: impl FnOnce(&mut Balance),
+) {
     let mut state = page.state.borrow_mut();
     // The daemon's answer may not show the slider that was moved just before.
     let mut values = match &state.balanced {
         Some((at, k, i, values)) if at.elapsed() < SETTLE && k == key && *i == index => *values,
-        _ => tone::read(
+        _ => matching::read(
             &ctx.slice("mainboard_rgb")["settings"]["controllers"][key][index]["balance"],
         ),
     };
     change(&mut values);
     state.balanced = Some((Instant::now(), key.to_owned(), index, values));
-    let balance = tone::write(&values);
+    let balance = json!(values);
     if let Some(draft) = &mut state.draft {
         header_mut(draft, key, index).insert("balance".into(), balance.clone());
     }
     drop(state);
     ctx.act(
         "mainboard_rgb.balance",
-        json!({ "key": key, "header": index, "balance": balance }),
+        json!({ "key": key, "header": index, "balance": balance, "compare": compare }),
         "",
     );
 }
@@ -816,8 +831,7 @@ fn show(ctx: &Ctx, page: &Page) {
                             }
                         })
                         .collect();
-                    let balance = tone::read(&header["balance"]);
-                    let (warmth, tint) = tone::sliders(&balance);
+                    let balance = matching::read(&header["balance"]);
                     RgbHeaderRow {
                         used: if leds == 0 {
                             SharedString::new()
@@ -840,8 +854,7 @@ fn show(ctx: &Ctx, page: &Page) {
                             .iter()
                             .position(|o| header["order"] == *o)
                             .unwrap_or(0) as i32,
-                        warmth,
-                        tint,
+                        matched: matching::changes_colors(&balance),
                         brightness: balance.brightness,
                         has_fallback: c.key.starts_with("0b05:"),
                         fallback: match header["fallback"]["mode"].as_str() {

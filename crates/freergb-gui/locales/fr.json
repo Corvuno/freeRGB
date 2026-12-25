@@ -1443,8 +1443,12 @@
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
   "devices.depth": "Colour depth",
-  "color.warmth": "Chaud à froid",
-  "color.tint": "Vert à rose",
+  "color.match": "Accorder les couleurs",
+  "color.match.white": "Toutes les lumières sont blanches. Regardez-en une qui est juste, déplacez le point et réglez la luminosité jusqu'à ce que cet élément lui ressemble. Le centre ne change rien.",
+  "color.match.dark": "Maintenant un blanc sombre. Recommencez de la même façon.",
+  "color.match.check": "Cliquez sur les couleurs. Cet élément doit ressembler aux autres dans chaque couleur. Sinon, revenez en arrière.",
+  "color.match.exported": "Couleurs enregistrées dans un fichier",
+  "color.match.unreadable": "Ce fichier ne contient pas de couleurs accordées.",
   "color.neutral": "Revenir au neutre",
   "layout.unreadable": "Ce fichier n'est pas une disposition enregistrée."
 }

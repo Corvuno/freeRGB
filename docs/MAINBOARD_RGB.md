@@ -279,8 +279,10 @@ Supported controllers are detected and opened at startup like any other device.
   in the mixed colours of a header whose LEDs show one of them too strongly. The
   strongest channel keeps its value, so pure colours do not change. `brightness`
   (percent, default 100) dims the header. It applies while freeRGB runs and does
-  not reopen the controller. The app shows it as two sliders, warm to cool and
-  green to pink; every device has the same pair (`devices.set_balance`).
+  not reopen the controller. `curves` replaces the three percentages with a gain
+  and a power per channel. The app finds them by matching the part to one that
+  looks right, on white and on a dark grey; every device can be matched in the
+  same way (`devices.set_balance`, `colors.match`).
 - A named layout (`layouts.save`) contains the headers with their parts, places
   and balance, so a complete fan setup can be saved, loaded and given to others.
 - An ARGB header can list its `parts` in the order of the data line: `kind`

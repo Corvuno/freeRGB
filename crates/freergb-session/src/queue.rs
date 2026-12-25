@@ -64,6 +64,7 @@ pub const ALLOWED: &[&str] = &[
     "devices.set_brightness",
     "devices.set_gamma",
     "devices.set_balance",
+    "colors.match",
     "devices.set_orientation",
     "devices.layout",
     "cooling.fancontrol.preview",
@@ -177,6 +178,7 @@ fn is_setter(method: &str) -> bool {
             | "devices.set_gamma"
             | "device_effects.set"
             | "mainboard_rgb.balance"
+            | "colors.match"
     )
 }
 

@@ -1443,8 +1443,12 @@
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
   "devices.depth": "Colour depth",
-  "color.warmth": "Caldo a freddo",
-  "color.tint": "Verde a rosa",
+  "color.match": "Uniforma i colori",
+  "color.match.white": "Tutte le luci sono bianche. Guardane una giusta, trascina il punto e regola la luminosità finché questa parte appare uguale. Il centro non cambia nulla.",
+  "color.match.dark": "Ora un bianco scuro. Ripeti la stessa cosa.",
+  "color.match.check": "Fai clic sui colori. Questa parte dovrebbe apparire come le altre in ogni colore. Altrimenti torna indietro.",
+  "color.match.exported": "Colori salvati in un file",
+  "color.match.unreadable": "Questo file non contiene colori uniformati.",
   "color.neutral": "Torna a neutro",
   "layout.unreadable": "Questo file non è un layout salvato."
 }

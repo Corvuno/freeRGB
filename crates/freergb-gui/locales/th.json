@@ -1438,8 +1438,12 @@
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
   "devices.depth": "Colour depth",
-  "color.warmth": "อุ่นไปเย็น",
-  "color.tint": "เขียวไปชมพู",
+  "color.match": "Match colours",
+  "color.match.white": "Every light now shows white. Look at one that is right, then drag the dot and set the brightness until this part looks the same. The middle changes nothing.",
+  "color.match.dark": "Now a dark white. Do the same again.",
+  "color.match.check": "Click the colours. This part should now look like the others in every colour. If not, go back.",
+  "color.match.exported": "Colours saved as a file",
+  "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "กลับเป็นกลาง",
   "layout.unreadable": "นี่ไม่ใช่เลย์เอาต์ที่บันทึกไว้"
 }

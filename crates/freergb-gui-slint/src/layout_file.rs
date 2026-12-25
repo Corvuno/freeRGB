@@ -53,7 +53,7 @@ pub fn import(ctx: &Ctx) {
     });
 }
 
-fn read(path: &Path) -> Result<Value, String> {
+pub fn read(path: &Path) -> Result<Value, String> {
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if size > LIMIT {
         return Err(t("layout.unreadable"));

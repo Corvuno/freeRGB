@@ -28,10 +28,40 @@ pub const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 pub const LIGHT_TEST: Duration = Duration::from_millis(2400);
 /// Upper bound for the exponential reconnect back-off.
 pub const MAX_RETRY: Duration = Duration::from_secs(60);
-/// How long every device shows `COMPARE` after a change of a colour balance.
+/// How long every device shows `COMPARE` while the brightness of a header changes.
 const COMPARE_TIME: Duration = Duration::from_secs(6);
-/// Blue with some red: a wrong mixture shows at once.
-const COMPARE: freergb_core::Rgb = freergb_core::Rgb::new(68, 0, 185);
+/// Contains all three channels.
+const COMPARE: freergb_core::Rgb = freergb_core::Rgb::new(115, 63, 249);
+/// Matching ends when the app has not asked for it for this long.
+const MATCH_TIME: Duration = Duration::from_secs(3);
+
+/// What is matched to the other lights.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MatchTarget {
+    Device(String),
+    /// A motherboard header.
+    Header {
+        key: String,
+        header: usize,
+    },
+}
+
+impl MatchTarget {
+    fn is_device(&self, id: &str) -> bool {
+        matches!(self, Self::Device(own) if own == id)
+    }
+}
+
+/// One colour on all lights, to match one of them to the others by eye.
+#[derive(Clone, Debug)]
+pub struct MatchView {
+    pub target: MatchTarget,
+    pub balance: Balance,
+    pub color: freergb_core::Rgb,
+    /// Share of `color` that the others show.
+    pub others: f32,
+}
+
 const CANVAS_W: usize = 320;
 const CANVAS_H: usize = 200;
 /// How long an idle worker sleeps before re-checking retries / stop.
@@ -263,6 +293,7 @@ pub struct Engine {
     device_balance: std::collections::BTreeMap<String, Balance>,
     /// When a colour balance last changed.
     compare: Option<Instant>,
+    matching: Option<(MatchView, Instant)>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
@@ -571,6 +602,7 @@ impl Engine {
             device_gamma: Default::default(),
             device_balance: Default::default(),
             compare: None,
+            matching: None,
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -1762,12 +1794,42 @@ impl Engine {
             self.device_balance.insert(id.to_owned(), balance);
         }
         self.persist();
-        self.compare_colors();
         true
     }
 
-    /// Shows the same steady purple on every device for a moment, so that one
-    /// can be matched to the others.
+    /// Shows one steady colour everywhere, on one device or header with a balance
+    /// that is not saved. `None` returns to the effect.
+    pub fn match_colors(&mut self, view: Option<MatchView>) -> Result<(), String> {
+        let header = match &view {
+            Some(MatchView {
+                target: MatchTarget::Device(id),
+                ..
+            }) => {
+                if !self.workers.iter().any(|w| w.id.0 == *id) {
+                    return Err(format!("no device with id {id:?}"));
+                }
+                None
+            }
+            Some(MatchView {
+                target: MatchTarget::Header { key, header },
+                balance,
+                color,
+                ..
+            }) => Some(crate::mainboard_rgb::Matching {
+                key: key.clone(),
+                header: *header,
+                balance: *balance,
+                color: *color,
+            }),
+            None => None,
+        };
+        self.mainboard_rgb.set_matching(header)?;
+        self.matching = view.map(|v| (v, Instant::now()));
+        Ok(())
+    }
+
+    /// Shows the same steady purple on every device for a moment, so that the
+    /// brightness of one can be matched to the others.
     pub fn compare_colors(&mut self) {
         self.compare = Some(Instant::now());
     }
@@ -1934,6 +1996,9 @@ impl Engine {
         {
             self.light_test = None;
         }
+        if (self.matching.as_ref()).is_some_and(|(_, at)| at.elapsed() > MATCH_TIME) {
+            let _ = self.match_colors(None);
+        }
         let test_color = self.light_test.as_ref().map(|(ids, at)| {
             let t = now.saturating_duration_since(*at).as_secs_f32() / LIGHT_TEST.as_secs_f32();
             let level = (std::f32::consts::PI * t).sin().powi(2);
@@ -1942,6 +2007,7 @@ impl Engine {
         });
 
         let comparing = self.compare.is_some_and(|t| t.elapsed() < COMPARE_TIME);
+        let matching = self.matching.as_ref().map(|(view, _)| view);
         self.external.expire(now);
         let watched = self.subscribers.load(Ordering::Relaxed) > 0;
         for (index, w) in self.workers.iter().enumerate() {
@@ -2004,6 +2070,16 @@ impl Engine {
                 frame = Frame::solid(layout.len(), COMPARE);
                 foreign = true;
             }
+            let matched = matching.is_some_and(|m| m.target.is_device(&w.id.0));
+            if let Some(m) = matching {
+                let color = if matched {
+                    m.color
+                } else {
+                    m.color.scaled(m.others)
+                };
+                frame = Frame::solid(layout.len(), color);
+                foreign = true;
+            }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb.apply(
                     &key,
@@ -2016,11 +2092,19 @@ impl Engine {
                     &mut frame,
                 );
             }
-            let mut frame = frame.corrected(&corr);
+            // Matching compares what the lights do, not how bright they are set.
+            let mut frame = if matching.is_some() {
+                frame
+            } else {
+                frame.corrected(&corr)
+            };
             if watched {
                 guard(&w.view).shown = Some(frame.clone());
             }
-            let balance = self.balance_of(&w.id.0);
+            let balance = match matching {
+                Some(m) if matched => m.balance,
+                _ => self.balance_of(&w.id.0),
+            };
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb
                     .balance(&key, &layout, balance, &mut frame);
@@ -2887,7 +2971,7 @@ mod tests {
     }
 
     #[test]
-    fn matching_one_device_shows_the_same_purple_on_all_of_them() {
+    fn matching_shows_one_colour_and_saves_nothing() {
         let mut e = Engine::new(EffectSpec::default_for("solid").unwrap(), 30);
         let devices = ["a", "b"].map(|n| VirtualDevice::new(n, LedLayout::strip(1)));
         let logs = devices.each_ref().map(VirtualDevice::frame_log);
@@ -2905,13 +2989,30 @@ mod tests {
             red: 50.0,
             ..Balance::default()
         };
+        let view = |id: &str| MatchView {
+            target: MatchTarget::Device(id.into()),
+            balance: less_red,
+            color: freergb_core::Rgb::new(200, 100, 200),
+            others: 0.5,
+        };
+        assert!(e.match_colors(Some(view("virtual:c"))).is_err());
+        e.set_device_brightness("virtual:a", 0.1);
+        e.match_colors(Some(view("virtual:b"))).unwrap();
+        let [a, b] = shown(&mut e);
+        assert_eq!(a, freergb_core::Rgb::new(100, 50, 100));
+        assert_eq!(b, freergb_core::Rgb::new(100, 100, 200));
+        assert!(e.current_state().device_balance.is_empty());
+
+        // It ends by itself when the app goes away.
+        e.matching.as_mut().unwrap().1 = Instant::now() - MATCH_TIME;
+        e.set_device_brightness("virtual:a", 1.0);
+        let [a, b] = shown(&mut e);
+        assert!(e.matching.is_none());
+        assert_eq!(a, b);
+
         assert!(e.set_device_balance("virtual:b", less_red));
         assert!(!e.set_device_balance("virtual:c", less_red));
-        let half = freergb_core::Rgb::new(34, 0, 185);
-        assert_eq!(shown(&mut e), [COMPARE, half]);
-        e.compare = Some(Instant::now() - COMPARE_TIME);
         let [a, b] = shown(&mut e);
-        assert_ne!(a, COMPARE);
         assert_eq!(b, less_red.apply(a));
         assert!(e.set_device_balance("virtual:b", Balance::default()));
         assert!(e.current_state().device_balance.is_empty());
