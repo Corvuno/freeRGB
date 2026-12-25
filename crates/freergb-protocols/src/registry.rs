@@ -282,4 +282,24 @@ mod tests {
         }
         assert!(!is_mainboard_rgb("corsair-bragi"));
     }
+
+    /// Without a rule the daemon may not open the device on Linux.
+    #[test]
+    fn driven_devices_have_a_udev_rule() {
+        let rules = include_str!("../../../packaging/linux/60-freergb.rules");
+        for entry in ENTRIES
+            .iter()
+            .filter(|e| e.level != SupportLevel::Identified)
+        {
+            let vendor = format!("ATTRS{{idVendor}}==\"{:04x}\"", entry.vid);
+            let product = format!("{:04x}", entry.pid);
+            assert!(
+                rules
+                    .lines()
+                    .any(|line| line.contains(&vendor) && line.contains(&product)),
+                "no udev rule for {:04x}:{product}",
+                entry.vid
+            );
+        }
+    }
 }

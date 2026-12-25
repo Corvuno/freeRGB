@@ -9,7 +9,12 @@
     "0b05:1aa6": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
     "0b05:1bed": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "registry.rs, same protocol as 19af, mock tests" },
     "26ce:01a2": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
-    "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" }
+    "26ce:01a6": { "implementation": "native:asrock-polychrome", "status": "implemented", "functions": "direct colour", "evidence": "mock tests" },
+    "048d:5702": { "implementation": "native:gigabyte-fusion2", "status": "implemented", "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones", "evidence": "MAINBOARD_RGB.md, mock tests" },
+    "048d:8297": { "implementation": "native:gigabyte-fusion2", "status": "implemented", "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones", "evidence": "MAINBOARD_RGB.md, mock tests" },
+    "048d:5711": { "implementation": "native:gigabyte-fusion2", "status": "implemented", "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones", "evidence": "MAINBOARD_RGB.md, mock tests" },
+    "048d:8950": { "implementation": "native:gigabyte-fusion2", "status": "implemented", "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones", "evidence": "MAINBOARD_RGB.md, mock tests" },
+    "0414:a100": { "implementation": "native:gigabyte-fusion2", "status": "implemented", "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones", "evidence": "MAINBOARD_RGB.md, mock tests" }
   },
   "families": {
     "LuxaforController": { "implementation": "module:luxafor", "status": "implemented", "functions": "direct colour", "evidence": "simulated tests" },

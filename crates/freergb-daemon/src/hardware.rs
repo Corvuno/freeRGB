@@ -13,7 +13,7 @@ use freergb_protocols::corsair_bragi::{BragiDevice, BragiModel};
 use freergb_protocols::descriptions::{self, DeviceDescription};
 use freergb_protocols::registry::{self, SupportLevel};
 
-use freergb_protocols::gigabyte_fusion2::Fusion2Device;
+use freergb_protocols::gigabyte_fusion2::{header_count, Fusion2Device};
 
 /// Builds a device for an opened interface (transport, serial).
 type DeviceFactory = Box<dyn FnOnce(HidapiTransport, Option<String>) -> Box<dyn RgbDevice>>;
@@ -164,6 +164,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
             }
             "gigabyte-fusion2-usb" => {
                 let (counts, names) = mainboard.headers::<6>(vid, pid);
+                // Older GUIs offered a second header on 0414:a100, which has one.
+                // A saved count for it must not block the whole controller.
+                let mut counts = counts.to_vec();
+                counts.truncate(header_count(vid, pid).unwrap_or(0));
                 (
                     DeviceId(format!("hid:{vid:04x}:{pid:04x}:{serial}")),
                     Box::new(move |transport, serial| {

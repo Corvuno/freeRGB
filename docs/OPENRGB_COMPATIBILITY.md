@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 1040, blocked: 1, not-implemented: 1099.
+hardware-verified: 2, implemented: 1045, blocked: 1, not-implemented: 1094.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 1040, blocked: 1, not-implemented: 1099.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 1040 | 0 | 133 |
+| USB HID | 1175 | 2 | 1045 | 0 | 128 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -110,7 +110,7 @@ hardware-verified: 2, implemented: 1040, blocked: 1, not-implemented: 1099.
 | `GigabyteRGBFusion2DRAMController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
 | `GigabyteRGBFusion2GPUController` | I2C/PCI (GPU) | 103 | 0 | 0 | 0 | 103 | — |
 | `GigabyteRGBFusion2SMBusController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
-| `GigabyteRGBFusion2USBController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
+| `GigabyteRGBFusion2USBController` | USB HID | 5 | 0 | 5 | 0 | 0 | native:gigabyte-fusion2 |
 | `GigabyteRGBFusionController` | SMBus/I2C | 1 | 0 | 0 | 0 | 1 | — |
 | `GigabyteRGBFusionGPUController` | I2C/PCI (GPU) | 86 | 0 | 0 | 0 | 86 | — |
 | `GigabyteSuperIORGBController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -1207,11 +1207,11 @@ hardware-verified: 2, implemented: 1040, blocked: 1, not-implemented: 1099.
 | Gigabyte Radeon RX 9070 XT GAMING OC | `GigabyteRGBFusion2GPUController` | I2C/PCI (GPU) | 1002:7550:1458:2424 | — | — | not-implemented |
 | Gigabyte Radeon RX 9070 XT GAMING OC ICE | `GigabyteRGBFusion2GPUController` | I2C/PCI (GPU) | 1002:7550:1458:2437 | — | — | not-implemented |
 | DETECTOR_NAME | `GigabyteRGBFusion2SMBusController` | SMBus/I2C | dynamic | — | — | not-implemented |
-| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:8297 | — | — | not-implemented |
-| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:8950 | — | — | not-implemented |
-| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:5702 | — | — | not-implemented |
-| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:5711 | — | — | not-implemented |
-| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 0414:a100 | — | — | not-implemented |
+| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:8297 | native:gigabyte-fusion2 | direct colour on ARGB headers, header configuration; no onboard or 12 V zones | implemented |
+| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:8950 | native:gigabyte-fusion2 | direct colour on ARGB headers, header configuration; no onboard or 12 V zones | implemented |
+| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:5702 | native:gigabyte-fusion2 | direct colour on ARGB headers, header configuration; no onboard or 12 V zones | implemented |
+| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 048d:5711 | native:gigabyte-fusion2 | direct colour on ARGB headers, header configuration; no onboard or 12 V zones | implemented |
+| DETECTOR_NAME | `GigabyteRGBFusion2USBController` | USB HID | 0414:a100 | native:gigabyte-fusion2 | direct colour on ARGB headers, header configuration; no onboard or 12 V zones | implemented |
 | Gigabyte RGB Fusion | `GigabyteRGBFusionController` | SMBus/I2C | dynamic | — | — | not-implemented |
 | Gigabyte GeForce GTX 1050 Ti G1 Gaming | `GigabyteRGBFusionGPUController` | I2C/PCI (GPU) | 10de:1c82:1458:372a | — | — | not-implemented |
 | Gigabyte GeForce GTX 1050 Ti G1 Gaming Rev A1 | `GigabyteRGBFusionGPUController` | I2C/PCI (GPU) | 10de:1c82:1458:372a | — | — | not-implemented |

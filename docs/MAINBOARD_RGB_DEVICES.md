@@ -71,16 +71,16 @@ Older MSI boards without a USB Mystic Light controller are not covered.
 
 | VID:PID | freeRGB |
 | --- | --- |
-| `048d:8297` | Ported (module, `module/gigabyte-rgbfusion2`) |
-| `048d:5702` | Ported (module, `module/gigabyte-rgbfusion2`) |
-| `048d:5711` | Ported (module, `module/gigabyte-rgbfusion2`) |
-| `048d:8950` | Ported (module, `module/gigabyte-rgbfusion2`) |
-| `0414:a100` | Ported (module, `module/gigabyte-rgbfusion2`) |
+| `048d:8297` | Built in: ARGB headers |
+| `048d:5702` | Built in: ARGB headers |
+| `048d:5711` | Built in: ARGB headers |
+| `048d:8950` | Built in: ARGB headers |
+| `0414:a100` | Built in: ARGB headers |
 
 Detected by chip, not by board name: any Gigabyte board with one of these chips
-(roughly X470/Z390 and newer) is covered. Header names such as `D_LED1`,
-`ARGB_V2_1` come from the controller's own table. Older boards using RGB Fusion
-over SMBus are not covered.
+(roughly X470/Z390 and newer) is covered. Onboard LEDs and 12 V headers are not
+driven (reasons in `modules/gigabyte-rgbfusion2/PROVENANCE.md`). Older boards
+using RGB Fusion over SMBus are not covered.
 
 ## ASRock Polychrome USB (VID `26ce`)
 

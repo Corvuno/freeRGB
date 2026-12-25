@@ -10743,10 +10743,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:8297",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gigabyte-rgbfusion2: Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+   "implementation": "native:gigabyte-fusion2",
+   "status": "implemented",
+   "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones",
+   "evidence": "MAINBOARD_RGB.md, mock tests"
   },
   {
    "name": "DETECTOR_NAME",
@@ -10754,10 +10754,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:8950",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gigabyte-rgbfusion2: Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+   "implementation": "native:gigabyte-fusion2",
+   "status": "implemented",
+   "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones",
+   "evidence": "MAINBOARD_RGB.md, mock tests"
   },
   {
    "name": "DETECTOR_NAME",
@@ -10765,10 +10765,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:5702",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gigabyte-rgbfusion2: Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+   "implementation": "native:gigabyte-fusion2",
+   "status": "implemented",
+   "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones",
+   "evidence": "MAINBOARD_RGB.md, mock tests"
   },
   {
    "name": "DETECTOR_NAME",
@@ -10776,10 +10776,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "048d:5711",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gigabyte-rgbfusion2: Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+   "implementation": "native:gigabyte-fusion2",
+   "status": "implemented",
+   "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones",
+   "evidence": "MAINBOARD_RGB.md, mock tests"
   },
   {
    "name": "DETECTOR_NAME",
@@ -10787,10 +10787,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "0414:a100",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:gigabyte-rgbfusion2: Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+   "implementation": "native:gigabyte-fusion2",
+   "status": "implemented",
+   "functions": "direct colour on ARGB headers, header configuration; no onboard or 12 V zones",
+   "evidence": "MAINBOARD_RGB.md, mock tests"
   },
   {
    "name": "Gigabyte RGB Fusion",

@@ -28,7 +28,7 @@ const FAMILIES: &[(u64, &[u64], usize, &str)] = &[
         "Gigabyte IT5711 (4 external + 2 onboard)",
     ),
     (0x048d, &[0x8950], 2, "Gigabyte RGB Fusion 2"),
-    (0x0414, &[0xa100], 2, "Gigabyte RGB Fusion 2"),
+    (0x0414, &[0xa100], 1, "Gigabyte RGB Fusion 2"),
     (0x26ce, &[0x01a2, 0x01a6], 3, "ASRock Polychrome"),
 ];
 const ORDERS: [&str; 6] = ["rgb", "rbg", "grb", "gbr", "brg", "bgr"];
