@@ -333,12 +333,6 @@ fn led_specs(proto: table::Proto) -> Vec<LedSpec> {
                 },
             ]
         }
-        table::Proto::Apex { .. } => (0..112)
-            .map(|n| LedSpec {
-                name: "Key",
-                value: n as u8,
-            })
-            .collect(),
         table::Proto::ApexM => (0..132)
             .map(|n| LedSpec {
                 name: "Key",
@@ -421,7 +415,6 @@ fn zones(proto: table::Proto) -> Vec<(&'static str, usize)> {
             ("MXKeys", 1),
             ("Logo", 1),
         ],
-        table::Proto::Apex { .. } => vec![("Keyboard", 112)],
         table::Proto::ApexM => vec![("Keyboard", 132)],
         table::Proto::Rival650 | table::Proto::Rival600 => {
             vec![("Logo", 1), ("Scroll Wheel", 1), ("Mouse", 6)]
@@ -440,8 +433,8 @@ fn kind(proto: table::Proto) -> DeviceKind {
         table::Proto::Apex3 { .. } => DeviceKind::Keyboard,
         // upstream: RGBController_SteelSeriesOldApex.cpp type = DEVICE_TYPE_KEYBOARD
         table::Proto::OldApex => DeviceKind::Keyboard,
-        // upstream: SteelSeriesApexController.cpp reports keyboards
-        table::Proto::Apex { .. } | table::Proto::ApexM => DeviceKind::Keyboard,
+        // upstream: SteelSeriesApexMController.cpp drives a keyboard
+        table::Proto::ApexM => DeviceKind::Keyboard,
         // upstream: RGBController_SteelSeriesRival*.cpp type = DEVICE_TYPE_MOUSE
         _ => DeviceKind::Mouse,
     }
@@ -498,18 +491,13 @@ impl Module for SteelSeries {
         h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
         let d = table::detector(i).ok_or_else(|| err("no SteelSeries HID detector"))?;
-        let proto = table::proto_for(d.handler, d.pid)
+        let proto = table::proto_of_handler(d.handler)
             .ok_or_else(|| err("SteelSeries controller protocol not ported"))?;
         let leds = led_specs(proto);
         let zone_list = zones(proto);
         self.proto = Some(proto);
         self.leds = leds;
         self.active = true;
-        if let table::Proto::Apex { init, .. } = proto {
-            if init {
-                h.send_feature(&report::apex_init()).map_err(err)?;
-            }
-        }
         if proto == table::Proto::ApexM {
             for pkt in report::apex_m_enable() {
                 h.send_feature(&pkt).map_err(err)?;
@@ -572,18 +560,6 @@ impl Module for SteelSeries {
             // DeviceUpdateLEDs() blasts all five zones in one 33-byte write
             // (the packet design carries every zone on every update).
             h.write(&report::oldapex_set_color(c)).map_err(err)?;
-            return Ok(());
-        }
-        if let table::Proto::Apex {
-            wireless,
-            direct_len,
-            packet_id,
-            ..
-        } = proto
-        {
-            let _ = wireless;
-            let pkt = report::apex_direct(c, direct_len, packet_id);
-            h.send_feature(&pkt).map_err(err)?;
             return Ok(());
         }
         if proto == table::Proto::ApexM {

@@ -1,0 +1,50 @@
+// What a settings file contains, shown before anything is replaced.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Txt, Muted, Button, ButtonVariant, Separator } from "@freergb/kit.slint";
+import { Modal } from "cooling_kit.slint";
+
+export struct BackupRow { kind: int, label: string, count: string }
+
+export global Backup {
+    in property <bool> open;
+    // A file dialog is up.
+    in property <bool> busy;
+    in property <bool> can-undo;
+    in property <[BackupRow]> rows;
+    // Date, version and system the file comes from.
+    in property <string> origin;
+    callback save();
+    callback choose();
+    callback load();
+    callback undo();
+    callback close();
+}
+
+export component BackupDialog inherits Modal {
+    title: Tr.t("settings.backup.contents");
+    dialog-width: 420px;
+    dismissed => { Backup.close(); }
+    property <[image]> icons: [
+        Icons.lightbulb, Icons.bookmark, Icons.layout-grid, Icons.palette, Icons.fan, Icons.activity,
+        Icons.zap, Icons.keyboard, Icons.cpu, Icons.plug, Icons.settings,
+    ];
+    Muted { text: Backup.origin; }
+    VerticalLayout {
+        spacing: 10px;
+        for row in Backup.rows: HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { alignment: center; Icon { source: root.icons[row.kind]; color: Theme.muted-foreground; } }
+            Txt { text: row.label; horizontal-stretch: 1; overflow: elide; }
+            Muted { text: row.count; horizontal-stretch: 0; }
+        }
+    }
+    Separator { }
+    Muted { text: Tr.t("settings.backup.note"); wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { variant: ghost; text: Tr.t("cooling.liveSession.cancel"); clicked => { Backup.close(); } }
+        Button { variant: primary; text: Tr.t("settings.backup.load"); clicked => { Backup.load(); } }
+    }
+}

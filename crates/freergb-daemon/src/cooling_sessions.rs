@@ -704,6 +704,32 @@ impl CoolingSessions {
             .map_err(|_| "Cooling queue unavailable".to_owned())
     }
 }
+#[cfg(test)]
+impl CoolingSessions {
+    /// One job that drives a channel and never confirms its return.
+    pub fn stuck_for_test() -> Self {
+        let mut sessions = Self::default();
+        let (sender, receiver) = mpsc::channel(QUEUE);
+        std::mem::forget(receiver);
+        sessions.sender = Some(sender);
+        sessions.view.lock().unwrap().jobs.insert(
+            1,
+            Status {
+                available: true,
+                job_id: Some(1),
+                state: "executing".into(),
+                report: None,
+                error: None,
+                tier: None,
+                mode: None,
+                control_id: None,
+                origin: None,
+                jobs: Vec::new(),
+            },
+        );
+        sessions
+    }
+}
 impl CoolingSessions {
     /// Control of an active job, if it is active.
     pub fn active_control(&self, id: u64) -> Option<String> {
@@ -725,39 +751,13 @@ impl CoolingSessions {
             .cloned()
             .collect()
     }
-    /// Stop requests are not release evidence. Wait for terminal reports and fail
-    /// closed on blocked release, missing reports or a bounded drain timeout.
-    pub fn stop_all_and_drain(&self) -> Result<(), String> {
-        let ids: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
-        self.stop_all()?;
-        let deadline = Instant::now() + Duration::from_secs(25);
-        loop {
-            let board = self.view.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(job) = board.jobs.values().find(|job| job.state == "blocked") {
-                return Err(job
-                    .error
-                    .clone()
-                    .unwrap_or("Cooling release blocked".into()));
-            }
-            let mut pending = false;
-            for id in &ids {
-                let job = board.jobs.get(id).ok_or("Cooling release report missing")?;
-                if job.state == "blocked" {
-                    return Err(job
-                        .error
-                        .clone()
-                        .unwrap_or("Cooling release blocked".into()));
-                }
-                pending |= ACTIVE.contains(&job.state.as_str());
-            }
-            drop(board);
-            if !pending {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
-                return Err("Cooling release timed out".into());
-            }
-            std::thread::sleep(Duration::from_millis(10));
+    /// Asks every job to stop. The result is waited for without the engine lock.
+    pub fn begin_drain(&self) -> SessionDrain {
+        let ids = self.active().iter().filter_map(|j| j.job_id).collect();
+        SessionDrain {
+            ids,
+            asked: self.stop_all().map(|_| ()),
+            view: self.view.clone(),
         }
     }
 
@@ -777,11 +777,69 @@ impl CoolingSessions {
         }
     }
 }
+impl CoolingSessions {
+    /// Every job returns its channel. Bounded, because an authorization prompt
+    /// may be open; the worker's lease then returns the channel.
+    pub fn shutdown(&mut self, patience: Duration) {
+        self.sender.take();
+        let Some(thread) = self.thread.take() else {
+            return;
+        };
+        let deadline = Instant::now() + patience;
+        while !thread.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if thread.is_finished() {
+            let _ = thread.join();
+        } else {
+            tracing::error!("cooling sessions did not end in time");
+        }
+    }
+}
 impl Drop for CoolingSessions {
     fn drop(&mut self) {
         self.sender.take();
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
+        }
+    }
+}
+
+/// Stop requests that were sent, but not yet confirmed.
+pub struct SessionDrain {
+    ids: Vec<u64>,
+    asked: Result<(), String>,
+    view: View,
+}
+
+impl SessionDrain {
+    /// Stop requests are not release evidence. Waits for terminal reports and
+    /// fails closed on blocked release, missing reports or at the deadline. A job
+    /// that still asks for authorization holds no channel and ends by itself.
+    pub fn wait(self, deadline: Instant) -> Result<(), String> {
+        self.asked?;
+        let blocked = |job: &Status| {
+            let error = job.error.clone();
+            error.unwrap_or("Cooling release blocked".into())
+        };
+        loop {
+            let board = self.view.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(job) = board.jobs.values().find(|job| job.state == "blocked") {
+                return Err(blocked(job));
+            }
+            let mut pending = false;
+            for id in &self.ids {
+                let job = board.jobs.get(id).ok_or("Cooling release report missing")?;
+                pending |= ACTIVE.contains(&job.state.as_str()) && job.state != "authorizing";
+            }
+            drop(board);
+            if !pending {
+                return Ok(());
+            }
+            if Instant::now() >= deadline {
+                return Err("the fans are still being returned".into());
+            }
+            std::thread::sleep(Duration::from_millis(10));
         }
     }
 }
@@ -1400,6 +1458,18 @@ mod tests {
     }
 
     #[test]
+    fn drain_does_not_wait_for_an_open_authorization_prompt() {
+        let mut sessions = CoolingSessions::default();
+        let (sender, mut receiver) = mpsc::channel(QUEUE);
+        sessions.sender = Some(sender);
+        sessions.view.lock().unwrap().available = true;
+        let id = sessions.start(request(), &SessionPolicy::legacy()).unwrap();
+        assert!(matches!(receiver.try_recv(), Ok(Command::Start(_, _))));
+        assert!(sessions.begin_drain().wait(Instant::now()).is_ok());
+        assert!(matches!(receiver.try_recv(), Ok(Command::Stop(stopped)) if stopped == id));
+    }
+
+    #[test]
     fn drain_waits_for_release_and_reports_blocked_mock_jobs() {
         for blocked in [false, true] {
             let mut sessions = CoolingSessions::default();
@@ -1408,6 +1478,7 @@ mod tests {
             sessions.view.lock().unwrap().available = true;
             let id = sessions.start(request(), &SessionPolicy::legacy()).unwrap();
             assert!(matches!(receiver.try_recv(), Ok(Command::Start(_, _))));
+            update(&sessions.view, id, "executing", None, None);
             let view = sessions.view.clone();
             let worker = std::thread::spawn(move || loop {
                 match receiver.try_recv() {
@@ -1426,7 +1497,9 @@ mod tests {
                     _ => panic!("expected stop request"),
                 }
             });
-            let result = sessions.stop_all_and_drain();
+            let result = sessions
+                .begin_drain()
+                .wait(Instant::now() + Duration::from_secs(25));
             worker.join().unwrap();
             if blocked {
                 assert_eq!(result.unwrap_err(), "mock release failed");

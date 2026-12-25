@@ -19,7 +19,7 @@ PIDs: `0x0105` MP750 Medium, `0x0107` MP750 Large, `0x0109` MP750 XL.
 | `GetStatus` reply `80 05`: mode, red, green, blue, speed by the loop over `speed_mode_data` | `report::parse_status` | same. The loop is capped at FASTEST before the table is read. |
 | `GetStatus` failure: mode Colour Cycle (4), white, speed normal (4) | `initialize` | same |
 | `SendUpdate`: 65-byte write, mode row at bytes 1..=6, colour at 3..=5 and speed at 6 (or the speed at 3 for the random modes 4 and 5) | `report::update` | same |
-| `SetColor` (direct colour), `SetMode` (mode and speed) | `frame` (colour only) | one write per frame, no read. Mode and speed changes are not exposed. |
+| `SetColor` (direct colour), `SetMode` (mode and speed) | `frame` (colour only) | one write per frame, no read. A frame always uses Static (1), as Off and the random modes drop the colour; mode and speed changes are not exposed. |
 | No save packet in this controller | n/a | none sent |
 
 ## Tables

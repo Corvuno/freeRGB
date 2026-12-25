@@ -26,8 +26,6 @@ URL = "https://gitlab.com/CalcProgrammer1/OpenRGB"
 SRC_EXT = (".cpp", ".h", ".hpp", ".c")
 # Modules written for freeRGB; they get no OpenRGB attribution block.
 ORIGINAL = {"cooling-virtual", "corsair-link-cooling"}
-# Ported from a newer OpenRGB commit than the pinned one; attributed by hand.
-OTHER_COMMIT = {"logitech-hidpp20"}
 ATTR = re.compile(r"copyright|\(c\)|\bauthors?\b|SPDX-License-Identifier|\bby [A-Z][a-z]+|contributors|licen[sc]e", re.I)
 
 
@@ -159,7 +157,7 @@ def main():
             index.setdefault(p.name, []).append(p)
     changed = 0
     for md in sorted((ROOT / "modules").glob("*/PROVENANCE.md")):
-        if (a.module and md.parent.name != a.module) or md.parent.name in ORIGINAL | OTHER_COMMIT:
+        if (a.module and md.parent.name != a.module) or md.parent.name in ORIGINAL:
             continue
         new = build(md.parent, openrgb, commit, index)
         old = md.read_text(encoding="utf-8", errors="replace")

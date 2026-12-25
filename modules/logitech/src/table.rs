@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::devices_table::DETECTORS;
+use crate::g502x;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 #[derive(Debug)]
 pub struct Detector {
@@ -13,7 +14,9 @@ pub struct Detector {
 /// inventoried but unsupported.
 pub const SUPPORTED_HANDLERS: &[&str] = &[
     "DetectLogitechKeyboardG213",
+    "DetectLogitechKeyboardG815",
     "DetectLogitechKeyboardG915",
+    "DetectLogitechKeyboardG915Receiver2",
     "DetectLogitechKeyboardG915Wired",
     "DetectLogitechMouseG203L",
     "DetectLogitechMouseG600",
@@ -23,6 +26,12 @@ pub const SUPPORTED_HANDLERS: &[&str] = &[
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = DETECTORS.iter().find(|d| d.vid == i.vid && d.pid == i.pid);
     match d {
+        Some(d) if !crate::keyboards::interface_matches(d.handler, i) => Identification {
+            supported: false,
+            model: Some(d.name.into()),
+            kind: Some(DeviceKind::Accessory),
+            reason: Some("not the lighting interface of this keyboard".into()),
+        },
         Some(d) if SUPPORTED_HANDLERS.contains(&d.handler) => Identification {
             supported: true,
             model: Some(d.name.into()),
@@ -38,6 +47,7 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
                 d.handler
             )),
         },
+        None if g502x::table::device(i).is_some() => g502x::table::identify(i),
         None => Identification {
             supported: false,
             model: None,

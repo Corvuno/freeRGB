@@ -32,7 +32,9 @@ export function Hero() {
           <div className="mt-9 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
             <DownloadButton />
           </div>
-          <p className="mt-5 text-small text-subtle-foreground">{hero.note}</p>
+          <p className="mt-5 text-small text-muted-foreground">
+            <strong className="font-semibold text-foreground">{hero.noteTitle}</strong> {hero.note}
+          </p>
         </div>
 
         <div className="relative mx-auto mt-16 max-w-[1100px] md:mt-20">

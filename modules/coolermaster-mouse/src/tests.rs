@@ -103,8 +103,9 @@ fn initialize_writes_init_then_reads_and_never_sends_the_save_packet() {
     let mut rec = Rec::default();
     let caps = m.initialize(&detected(0x0065), &mut rec).unwrap();
     assert_eq!(caps.layout.leds.len(), 3);
-    assert_eq!(rec.writes, vec![report::init().to_vec()]);
-    assert_eq!(rec.reads, 1);
+    assert_eq!(rec.writes[0], report::init().to_vec());
+    assert_eq!(rec.writes.len(), 4);
+    assert_eq!(rec.reads, 4);
     m.frame(&[Rgb { r: 1, g: 1, b: 1 }; 3], &mut rec).unwrap();
     assert!(
         rec.writes
@@ -112,7 +113,7 @@ fn initialize_writes_init_then_reads_and_never_sends_the_save_packet() {
             .all(|w| !w.starts_with(&[0x00, 0x50, 0x55])),
         "save packet is never sent"
     );
-    assert_eq!(rec.writes.len(), 2);
+    assert_eq!(rec.writes.len(), 5);
 }
 
 #[test]
@@ -146,4 +147,26 @@ fn mm720_has_two_leds_and_refuses_a_three_colour_frame() {
         &mut rec,
     )
     .unwrap();
+}
+
+#[test]
+fn opening_enters_custom_mode_except_on_the_mm711() {
+    for (pid, command) in [(0x0065, 0x2C), (0x0141, 0x2B), (0x0165, 0x2B)] {
+        let mut h = Rec::default();
+        CoolerMasterMouse::default()
+            .initialize(&detected(pid), &mut h)
+            .unwrap();
+        assert_eq!(h.writes.len(), 4, "{pid:04X}");
+        assert_eq!(&h.writes[1][..3], &[0, 0x51, 0x30]);
+        assert_eq!(&h.writes[2][..3], &[0, 0x51, command]);
+        assert_eq!(&h.writes[2][5..11], &[0xB0, 0, 0x20, 0xFF, 0xFF, 0xFF]);
+        assert!(h.writes[2][11..17].iter().all(|b| *b == 0));
+        assert!(h.writes[2][17..].iter().all(|b| *b == 0xFF));
+        assert_eq!(&h.writes[3][..6], &[0, 0x51, 0x28, 0, 0, 0xB0]);
+    }
+    let mut h = Rec::default();
+    CoolerMasterMouse::default()
+        .initialize(&detected(0x0101), &mut h)
+        .unwrap();
+    assert_eq!(h.writes.len(), 1);
 }

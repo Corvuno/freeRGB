@@ -1,5 +1,8 @@
-//! Independently implemented ASRock Polychrome USB motherboard RGB/ARGB protocol
+//! ASRock Polychrome USB motherboard RGB/ARGB protocol
 //! (`26ce:01a2`, `26ce:01a6`). Wire facts and limits: docs/MAINBOARD_RGB.md.
+//! Written for freeRGB, not translated from OpenRGB. The wire facts were read in
+//! OpenRGB's GPL-2.0-or-later source; this is not a clean-room implementation
+//! (docs/legal/CORE_PROVENANCE.md).
 //! Volatile only: the commit/save command (`0x12`) is never sent; the LED-count
 //! table, RGB-swap byte and every zone's effect read at start are written back.
 use freergb_core::{Frame, LedLayout, Rgb};

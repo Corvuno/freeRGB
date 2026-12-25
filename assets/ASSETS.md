@@ -26,8 +26,7 @@ lettering. The animated SVG reproduces the Figma geometry and keyframe timing;
 it is not a native Figma animation export. Reduced-motion users see the static Ring.
 
 Rebuild application icons with `python scripts/build-icons.py` (Pillow required).
-`logo.png` is a compatibility copy of the primary Ring. Historical artwork at the
-root of `assets/` is retained; use `assets/brand/` for the current identity.
+Use `assets/brand/` for the current identity. Earlier logo drafts are in the Git history.
 
 The README uses the banner directly. Committing social-preview and avatar artwork
 does not change GitHub repository settings or the account avatar.

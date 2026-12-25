@@ -29,6 +29,8 @@ export global Theme {
 
     // The desk below the drawn devices: neutral, so only their light has colour.
     out property <color> desk: dark ? #111113 : #ececef;
+    // An LED panel is dark in both themes, else its light would not show.
+    out property <color> panel: #0d0d10;
 
     out property <length> radius-sm: 6px;
     out property <length> radius: 8px;

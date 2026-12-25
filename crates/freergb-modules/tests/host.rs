@@ -173,6 +173,7 @@ fn platform_context_reaches_identify_and_old_host_omission_is_safe() {
                 interface,
                 platform: None,
                 zones: None,
+                companions: vec![],
             },
             REQUEST_TIMEOUT,
             &mut None,
@@ -481,6 +482,7 @@ fn sdk_enforces_version_initialization_and_confirmation_even_without_host_valida
                 },
                 platform: None,
                 zones: None,
+                companions: vec![],
             },
             REQUEST_TIMEOUT,
             &mut transport,
@@ -588,4 +590,69 @@ fn sdk_enforces_version_initialization_and_confirmation_even_without_host_valida
     drop(child);
     std::fs::remove_file(dir.join("fixture-mode")).unwrap();
     std::fs::remove_dir(dir).unwrap();
+}
+
+type Opener = freergb_modules::host::Opener;
+
+fn port(wire: &Wire) -> Opener {
+    let wire = wire.clone();
+    Box::new(move || Ok(Box::new(Echo(wire.clone(), None)) as Box<dyn HidTransport>))
+}
+
+#[test]
+fn companion_calls_reach_only_their_own_interface() {
+    let (main, led) = (Wire::default(), Wire::default());
+    let mut d = device("companion", &main);
+    d.set_companions(vec![(1, port(&led))]);
+    d.connect().unwrap();
+    d.push_frame(&Frame::solid(2, RED)).unwrap();
+    d.disconnect(None).unwrap();
+    assert_eq!(
+        *main.written.lock().unwrap(),
+        [vec![0, 0xAB], vec![1, 255, 0, 0, 255, 0, 0], vec![2, 0]]
+    );
+    assert_eq!(
+        *led.written.lock().unwrap(),
+        [vec![0, 0xCD], vec![7, 255, 0, 0]]
+    );
+}
+
+#[test]
+fn unpermitted_companion_port_never_reaches_a_device() {
+    let (main, led) = (Wire::default(), Wire::default());
+    let mut d = device("companion-rogue", &main);
+    d.set_companions(vec![(1, port(&led))]);
+    assert!(d.connect().is_err());
+    let message = &d.last_error().unwrap().message;
+    assert!(message.contains("not permitted"), "{message}");
+    assert!(main.written.lock().unwrap().is_empty());
+    assert!(led.written.lock().unwrap().is_empty());
+}
+
+#[test]
+fn device_with_a_missing_companion_is_not_started_at_all() {
+    let main = Wire::default();
+    let mut d = device("companion", &main);
+    d.set_companions(vec![
+        (1, port(&Wire::default())),
+        (
+            2,
+            Box::new(|| Err(DeviceError::Refused("ambiguous".into()))),
+        ),
+    ]);
+    assert!(matches!(d.connect(), Err(DeviceError::Refused(_))));
+    assert!(main.written.lock().unwrap().is_empty());
+}
+
+#[test]
+fn module_and_package_must_agree_on_the_companion_protocol() {
+    // An API 5 module in a package without permission (or on an old host).
+    let wire = Wire::default();
+    let mut d = device("companion", &wire);
+    assert!(d.connect().is_err());
+    // An API 1 module in an API 5 package.
+    let mut d = device("ok", &wire);
+    d.set_companions(vec![(1, port(&wire))]);
+    assert!(d.connect().is_err());
+    assert!(wire.written.lock().unwrap().is_empty());
 }

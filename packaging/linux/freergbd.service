@@ -1,6 +1,7 @@
 # systemd *user* unit for the freeRGB service.
 #
-# Install for the current user (no root needed):
+# Optional: the app starts the service itself and can do so at login. This unit
+# is for running it without the app. Install for the current user (no root needed):
 #
 #   install -Dm0644 freergbd.service ~/.config/systemd/user/freergbd.service
 #   systemctl --user daemon-reload
@@ -23,6 +24,8 @@ KillSignal=SIGINT
 TimeoutStopSec=15
 Restart=on-failure
 RestartSec=5
+# 4: the app already started the service.
+RestartPreventExitStatus=4
 
 [Install]
 WantedBy=default.target

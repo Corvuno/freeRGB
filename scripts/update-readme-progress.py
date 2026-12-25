@@ -33,8 +33,11 @@ def render(status):
 
 
 def update(readme, status):
+    # The block is optional: without markers there is nothing to keep current.
+    if START not in readme and END not in readme:
+        return readme
     if readme.count(START) != 1 or readme.count(END) != 1:
-        raise ValueError("README must contain exactly one progress marker pair")
+        raise ValueError("README must contain at most one progress marker pair")
     before, rest = readme.split(START)
     _, after = rest.split(END)
     return before + START + "\n" + render(status) + "\n" + END + after
@@ -46,6 +49,9 @@ def main():
     args = parser.parse_args()
     path = ROOT / "README.md"
     original = path.read_text(encoding="utf-8")
+    if START not in original and END not in original:
+        print("README has no progress block; nothing to update")
+        return
     result = update(original, (ROOT / "docs/STATUS.md").read_text(encoding="utf-8"))
     if args.check and result != original:
         parser.exit(1, "README progress is stale; run python scripts/update-readme-progress.py\n")

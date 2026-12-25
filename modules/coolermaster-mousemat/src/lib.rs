@@ -99,6 +99,8 @@ impl Module for CoolerMasterMousemat {
         }
         // upstream SetColor -> SendUpdate: the colour is kept as state and the whole state is written
         self.colour = colors[0];
+        // the mode read at start may be Off or a random-colour mode, which drops the colour
+        self.mode = report::MODE_STATIC;
         h.write(&report::update(self.mode, self.speed, self.colour))
             .map_err(err)?;
         Ok(())

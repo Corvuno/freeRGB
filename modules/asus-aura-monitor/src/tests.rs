@@ -6,7 +6,7 @@ use freergb_module_api::{InterfaceInfo, ModuleError};
 #[test]
 fn inventory_is_complete() {
     let dets = crate::devices_table::DETECTORS;
-    assert_eq!(dets.len(), 3);
+    assert_eq!(dets.len(), 6);
     assert!(dets
         .iter()
         .all(|d| d.vid == 0x0b05 && d.usage_page == 0xffa0));

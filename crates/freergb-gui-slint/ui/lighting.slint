@@ -1,42 +1,46 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
-    ColorField, PageHeader, Scroll, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+    ColorField, PageHeader, Scroll, DeleteButton, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+import { TourSpot, TourTarget } from "tour.slint";
+import { Profiles } from "profiles.slint";
 
-export struct Shape { x: float, y: float, w: float, h: float, r: float }
-// `kind`: 0 housing, 1 recess, 2 fan, 3 headband, 4 seam (scene::Part).
-export struct Part { kind: int, shape: Shape }
 export struct StageDevice {
     id: string,
     name: string,
     x: float, y: float, w: float, h: float,
-    bodies: [Part],
-    leds: [Shape],
-    // 0 under key caps, 1 bare, 2 ring of a fan (scene::Emitter).
-    emitter: int,
-    colors: [color],
     online: bool,
+    // Room for the name.
+    label: float,
     // Has an effect of its own.
     own: bool,
 }
 export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
 export struct Field {
-    key: string, label: string, is-color: bool,
+    key: string, label: string, is-color: bool, is-switch: bool, on: bool,
     value: float, minimum: float, maximum: float, step: float, text: string, color: color,
 }
 export struct LayerRow { label: string, blend: string }
 
 export global Lighting {
     in property <[StageDevice]> devices;
-    in property <float> scene-width: 900;
-    in property <float> scene-height: 300;
-    in property <float> glow-margin;
-    in property <image> glow;
+    // The service has answered and found none.
+    in property <bool> no-devices;
+    // The drawn devices with their light, in the same order.
+    in property <[image]> pictures;
+    // In pixels of the drawings.
+    in property <float> scene-width: 140;
+    in property <float> scene-height: 34;
+    // Reported by the stage: size of one such pixel.
+    in-out property <length> stage-pixel: 6px;
     in property <[EffectTile]> effects;
     in property <[EffectTile]> installed;
+    // Height of a tile's picture as a share of its width.
+    in property <float> tile-shape: 0.4;
+    // Reported by the page, so that the pictures have exactly this size.
+    in-out property <length> tile-width;
     in property <[string]> saved;
     in property <string> current-label;
-    in property <string> note;
     in property <bool> mirrors-screen;
     in property <[Field]> fields;
     in-out property <float> brightness: 1;
@@ -51,6 +55,8 @@ export global Lighting {
     in-out property <int> zone;
     in property <bool> own;
     in-out property <bool> flow;
+    // Whether the effect has a course that can run across several devices.
+    in property <bool> can-flow;
     // How many devices differ from the main effect; empty when none does.
     in property <string> exceptions;
     in property <string> target-error;
@@ -72,16 +78,18 @@ export global Lighting {
     callback delete-saved(string);
     callback save-as(string);
     callback select-device(string);
+    // Chooses a device from another page.
+    callback show-device(string);
     callback select-target(int);
     callback select-zone(int);
     callback reset-target();
     callback same-everywhere();
     callback set-flow(bool);
     callback set-number(string, float);
+    callback set-flag(string, bool);
     callback set-color(string, color);
     callback set-brightness(float);
     callback set-on(bool);
-    callback hovered(string);
     callback layer-select(int);
     callback layer-add();
     callback layer-remove(int);
@@ -92,90 +100,58 @@ export global Lighting {
     callback layer-set-limited(bool);
 }
 
-// The light ring of a fan runs through its 20 LEDs, `first` being at the top.
-component FanRing inherits Rectangle {
-    in property <[color]> c;
-    in property <int> first;
-    border-radius: self.width / 2;
-    background: @conic-gradient(c[first] 0deg, c[first + 1] 18deg, c[first + 2] 36deg, c[first + 3] 54deg, c[first + 4] 72deg,
-        c[first + 5] 90deg, c[first + 6] 108deg, c[first + 7] 126deg, c[first + 8] 144deg, c[first + 9] 162deg,
-        c[first + 10] 180deg, c[first + 11] 198deg, c[first + 12] 216deg, c[first + 13] 234deg, c[first + 14] 252deg,
-        c[first + 15] 270deg, c[first + 16] 288deg, c[first + 17] 306deg, c[first + 18] 324deg, c[first + 19] 342deg, c[first] 360deg);
-}
-
-component Housing inherits Rectangle {
-    background: @linear-gradient(180deg, #2b2b30 0%, #1c1c20 100%);
-    border-width: 1px;
-    border-color: Theme.dark ? #3a3a41 : #111113;
-}
-
-// Everything of a device that lies below its light.
-component DeviceBody inherits Rectangle {
-    in property <Part> part;
-    in property <length> unit;
-    property <length> r: part.shape.r * unit;
-    if part.kind == 0 || part.kind == 2: Housing { border-radius: root.r; }
-    if part.kind == 1: Rectangle { border-radius: root.r; background: #0d0d0f; }
-    if part.kind == 3: Rectangle {
-        clip: true;
-        Rectangle { y: 0; height: root.width; border-radius: root.r; border-width: 9 * root.unit; border-color: #26262b; }
-    }
-    if part.kind == 4: Rectangle { background: #0d0d0f; }
-}
-
-// The user's devices on a neutral desk; colour comes from their LEDs only.
+// The user's devices as pixel art on one large LED panel, dark in both themes
+// like the panels of the effects. Everything lies on whole screen pixels.
 export component Stage inherits Rectangle {
-    // Nine curved blades around the hub at 50, 50.
-    property <string> blades: "M 47.0 34.0 C 39.0 25.0 40.0 12.0 48.0 5.0 C 58.0 4.0 66.0 7.0 72.0 11.0 C 63.0 15.0 57.0 24.0 57.0 35.0 Z M 58.0 35.8 C 57.6 23.8 66.8 14.5 77.4 14.2 C 85.7 19.9 89.9 27.3 91.9 34.3 C 82.5 31.5 72.1 34.6 65.0 43.0 Z M 65.2 44.3 C 72.7 34.8 85.7 33.6 94.0 40.2 C 96.7 49.9 95.1 58.3 92.2 64.9 C 86.7 56.7 76.8 52.4 66.0 54.3 Z M 65.4 55.4 C 77.2 53.0 87.9 60.3 90.0 70.8 C 85.8 79.9 79.2 85.4 72.8 88.6 C 73.8 78.8 69.0 69.1 59.5 63.6 Z M 58.3 64.0 C 68.9 69.7 72.4 82.3 67.3 91.6 C 58.2 96.0 49.7 95.9 42.7 94.2 C 49.8 87.3 52.3 76.8 48.6 66.5 Z M 47.3 66.1 C 51.8 77.3 46.4 89.1 36.5 93.0 C 26.7 90.5 20.3 84.9 16.0 79.1 C 25.8 78.4 34.5 72.0 38.3 61.7 Z M 37.6 60.6 C 33.8 72.0 22.1 77.7 12.0 74.2 C 6.2 66.1 4.8 57.6 5.2 50.4 C 13.2 56.2 24.0 56.9 33.5 51.4 Z M 33.7 50.2 C 23.5 56.5 10.8 53.2 5.3 44.2 C 6.1 34.1 10.4 26.8 15.4 21.6 C 17.8 31.1 25.6 38.6 36.4 40.5 Z M 37.4 39.7 C 25.5 37.9 17.9 27.3 19.5 16.8 C 26.6 9.6 34.6 6.8 41.8 6.0 C 37.5 14.8 38.6 25.6 45.7 34.0 Z";
-    property <length> unit: min(min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height), 1.6px);
-    property <length> ox: (self.width - Lighting.scene-width * unit) / 2;
-    property <length> oy: (self.height - 18px - Lighting.scene-height * unit) / 2;
-    background: Theme.desk;
+    callback open-devices();
+    property <length> fitting: min((self.width - 64px) / Lighting.scene-width, (self.height - 84px) / Lighting.scene-height);
+    property <length> unit: clamp(Math.floor(fitting / 1phx), 1, Math.round(8px / 1phx)) * 1phx;
+    property <length> ox: Math.round((self.width - Lighting.scene-width * unit) / 2 / 1phx) * 1phx;
+    property <length> oy: Math.round((self.height - 18px - Lighting.scene-height * unit) / 2 / 1phx) * 1phx;
+    // Ten pixels lie between the rows. Where a name does not fit in there, only
+    // the device in question is named, below the picture.
+    property <bool> crowded: root.unit * 10 < 26px;
+    property <string> pointed-name;
+    property <string> chosen-name;
+    init => { Lighting.stage-pixel = root.unit; }
+    changed unit => { Lighting.stage-pixel = root.unit; }
+    background: Lighting.no-devices ? Theme.desk : Theme.panel;
     border-radius: Theme.radius-card;
     clip: true;
     accessible-role: image;
     accessible-label: Lighting.current-label;
 
     TouchArea { clicked => { Lighting.select-device(""); } }
-    for device in Lighting.devices: Rectangle {
-        x: root.ox + device.x * root.unit;
-        y: root.oy + device.y * root.unit;
-        width: device.w * root.unit;
-        height: device.h * root.unit;
-        opacity: device.online ? 1 : 0.35;
-        for part in device.bodies: DeviceBody {
-            x: part.shape.x * root.unit;
-            y: part.shape.y * root.unit;
-            width: part.shape.w * root.unit;
-            height: part.shape.h * root.unit;
-            part: part;
-            unit: root.unit;
+    if Lighting.no-devices: VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        HorizontalLayout { alignment: center; Icon { size: 24px; source: Icons.plug; color: Theme.muted-foreground; } }
+        Txt { text: Tr.t("devices.empty.title"); font-weight: Theme.medium; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            Button { small: true; text: Tr.t("nav.devices"); icon: Icons.computer; clicked => { root.open-devices(); } }
         }
     }
-    Image {
-        // The light reaches `glow-margin` beyond the scene on every side.
-        x: root.ox - Lighting.glow-margin * root.unit;
-        y: root.oy - Lighting.glow-margin * root.unit;
-        width: (Lighting.scene-width + 2 * Lighting.glow-margin) * root.unit;
-        height: (Lighting.scene-height + 2 * Lighting.glow-margin) * root.unit;
-        source: Lighting.glow;
-        image-fit: fill;
-        image-rendering: smooth;
-        opacity: Theme.dark ? 0.85 : 0.9;
-    }
-    for device in Lighting.devices: Rectangle {
+    for device[i] in Lighting.devices: Rectangle {
         x: root.ox + device.x * root.unit;
         y: root.oy + device.y * root.unit;
         width: device.w * root.unit;
         height: device.h * root.unit;
-        opacity: device.online ? 1 : 0.35;
+        opacity: (device.online ? 1 : 0.35) * (Lighting.on ? 1 : 0.35);
         property <bool> chosen: Lighting.target-id == device.id;
         accessible-role: button;
         accessible-label: device.name;
         accessible-checkable: true;
         accessible-checked: self.chosen;
         accessible-action-default => { Lighting.select-device(device.id); }
+        init => { if (self.chosen) { root.chosen-name = device.name; } }
+        changed chosen => {
+            if (self.chosen) { root.chosen-name = device.name; }
+        }
         pointed := TouchArea {
+            changed has-hover => {
+                if (self.has-hover) { root.pointed-name = device.name; } else if (root.pointed-name == device.name) { root.pointed-name = ""; }
+            }
             x: -10px;
             y: -10px;
             width: parent.width + 20px;
@@ -183,60 +159,7 @@ export component Stage inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { Lighting.select-device(device.id); }
         }
-        if device.emitter == 0: Rectangle {
-            for key[i] in device.leds: Rectangle {
-                x: key.x * root.unit;
-                y: key.y * root.unit;
-                width: key.w * root.unit;
-                height: key.h * root.unit;
-                border-radius: 3.5 * root.unit;
-                background: @linear-gradient(180deg, #2f2f35 0%, #212125 100%);
-                // The legend lets the light through.
-                Rectangle {
-                    x: 6 * root.unit;
-                    y: 6 * root.unit;
-                    width: 7 * root.unit;
-                    height: 2.5 * root.unit;
-                    border-radius: self.height / 2;
-                    background: device.colors[i];
-                }
-            }
-        }
-        if device.emitter == 1: Rectangle {
-            for led[i] in device.leds: Rectangle {
-                x: led.x * root.unit;
-                y: led.y * root.unit;
-                width: led.w * root.unit;
-                height: led.h * root.unit;
-                border-radius: led.r * root.unit;
-                background: device.colors[i];
-            }
-        }
-        if device.emitter == 2: Rectangle {
-            for fan[f] in device.bodies: Rectangle {
-                property <length> ring: 104 * root.unit;
-                x: (fan.shape.x + fan.shape.w / 2) * root.unit - self.width / 2;
-                y: (fan.shape.y + fan.shape.h / 2) * root.unit - self.height / 2;
-                width: self.ring;
-                height: self.ring;
-                FanRing { width: 100%; height: 100%; c: device.colors; first: f * 20; }
-                Rectangle {
-                    width: parent.ring - 11 * root.unit;
-                    height: self.width;
-                    border-radius: self.width / 2;
-                    background: #131316;
-                    Path {
-                        width: 100%;
-                        height: 100%;
-                        viewbox-width: 100;
-                        viewbox-height: 100;
-                        fill: #29292e;
-                        commands: root.blades;
-                    }
-                    Housing { width: 32 * root.unit; height: self.width; border-radius: self.width / 2; }
-                }
-            }
-        }
+        Image { width: 100%; height: 100%; source: Lighting.pictures[i]; image-fit: fill; image-rendering: pixelated; }
         if chosen || pointed.has-hover: Rectangle {
             x: -8px;
             y: -8px;
@@ -244,60 +167,115 @@ export component Stage inherits Rectangle {
             height: parent.height + 16px;
             border-radius: 14px;
             border-width: chosen ? 2px : 1px;
-            border-color: chosen ? Theme.foreground : Theme.ring;
+            border-color: chosen ? #fafafa : #71717a;
         }
-        Text {
-            y: parent.height + 9px + 4 * root.unit;
-            width: max(parent.width, 120px);
+        if !root.crowded: Text {
+            y: parent.height + 11px;
+            width: device.label * root.unit;
             x: (parent.width - self.width) / 2;
             text: device.own ? "●  " + device.name : device.name;
-            color: chosen ? Theme.foreground : Theme.muted-foreground;
+            color: chosen ? #fafafa : #a1a1aa;
             font-size: Theme.text-xs;
             font-weight: chosen ? Theme.medium : 400;
             horizontal-alignment: center;
             overflow: elide;
         }
     }
+    if root.crowded && (root.pointed-name != "" || Lighting.target-id != ""): Text {
+        y: parent.height - 24px;
+        width: parent.width;
+        text: root.pointed-name != "" ? root.pointed-name : root.chosen-name;
+        color: #fafafa;
+        font-size: Theme.text-xs;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    // Where someone looks who wonders why everything is dark.
+    if !Lighting.on: HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Button { variant: primary; icon: Icons.power; text: Tr.t("lighting.turnOn"); clicked => { Lighting.on = true; Lighting.set-on(true); } }
+        }
+    }
 }
 
+// One saved effect: a click uses it.
+component SavedRow inherits Card {
+    in property <string> name;
+    height: 48px;
+    background: touch.has-hover ? Theme.muted : Theme.card;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { Lighting.apply-saved(root.name); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { Lighting.apply-saved(root.name); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { Lighting.apply-saved(root.name); return accept; }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 8px;
+        spacing: 8px;
+        Txt { text: root.name; horizontal-stretch: 1; overflow: elide; }
+        VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("lighting.custom.delete", root.name); clicked => { Lighting.delete-saved(root.name); } } }
+    }
+    FocusRing { shown: scope.has-focus; radius: Theme.radius-card; }
+}
+
+// An LED panel that plays the effect, and its name.
 component Tile inherits Rectangle {
     in property <EffectTile> data;
     callback clicked;
-    height: 60px;
-    border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: data.active ? Theme.foreground : touch.has-hover ? Theme.ring : Theme.border;
-    background: data.active ? Theme.accent : Theme.card;
-    animate border-color { duration: Theme.fast; }
+    height: plate.height + 28px;
     accessible-role: button;
     accessible-label: data.label;
     accessible-checkable: true;
     accessible-checked: data.active;
     accessible-action-default => { root.clicked(); }
-    HorizontalLayout {
-        padding: 7px;
-        spacing: root.width < 190px ? 8px : 12px;
-        // Plays the effect while pointed at.
-        Rectangle {
-            // Narrow tiles give the name the room.
-            width: root.width < 190px ? 40px : 80px;
-            border-radius: Theme.radius-sm;
-            clip: true;
-            Image { width: 100%; height: 100%; source: root.data.preview; image-fit: fill; image-rendering: smooth; }
-        }
-        Txt {
-            text: root.data.label;
-            font-size: root.width < 190px ? Theme.text-xs : Theme.text-sm;
-            font-weight: root.data.active ? Theme.medium : 400;
-            wrap: word-wrap;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
+    // Ring around the effect in use, with a gap to its colours.
+    if data.active: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: plate.width + 6px;
+        height: plate.height + 6px;
+        border-radius: Theme.radius + 3px;
+        border-width: 2px;
+        border-color: Theme.foreground;
+    }
+    plate := Rectangle {
+        y: 0;
+        height: Math.round(self.width * Lighting.tile-shape / 1px) * 1px;
+        border-radius: Theme.radius;
+        clip: true;
+        Image { width: 100%; height: 100%; source: root.data.preview; image-fit: fill; image-rendering: smooth; }
+    }
+    // Keeps the dark picture apart from the dark page.
+    Rectangle {
+        y: 0;
+        height: plate.height;
+        border-radius: Theme.radius;
+        border-width: Theme.dark ? 1px : 0;
+        border-color: touch.has-hover ? #ffffff40 : #ffffff1a;
+        animate border-color { duration: Theme.fast; }
+    }
+    Text {
+        x: 2px;
+        y: plate.height + 7px;
+        width: parent.width - 4px;
+        text: root.data.label;
+        color: root.data.active || touch.has-hover ? Theme.foreground : Theme.muted-foreground;
+        font-size: Theme.text-sm;
+        font-weight: root.data.active ? Theme.medium : 400;
+        overflow: elide;
+        accessible-role: none;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
-        changed has-hover => { Lighting.hovered(self.has-hover ? root.data.name : ""); }
     }
     scope := FocusScope {
         focus-on-click: false;
@@ -310,16 +288,19 @@ component Tile inherits Rectangle {
 }
 
 // Tiles in equal columns that follow the available width.
-component TileGrid inherits Rectangle {
+export component TileGrid inherits Rectangle {
     in property <[EffectTile]> tiles;
     callback picked(string);
-    property <int> columns: max(2, Math.floor((self.width + 10px) / 210px));
-    property <length> cell: (self.width - (columns - 1) * 10px) / columns;
-    height: Math.ceil(tiles.length / columns) * 70px - 10px;
+    property <int> columns: max(2, Math.floor((self.width + 12px) / 162px));
+    property <length> cell: Math.floor((self.width - (columns - 1) * 12px) / columns / 1px) * 1px;
+    init => { Lighting.tile-width = root.cell; }
+    changed cell => { Lighting.tile-width = root.cell; }
+    property <length> pitch: Math.round(cell * Lighting.tile-shape / 1px) * 1px + 36px;
+    height: Math.ceil(tiles.length / columns) * pitch - 8px;
     vertical-stretch: 0;
     for tile[i] in tiles: Tile {
-        x: mod(i, root.columns) * (root.cell + 10px);
-        y: Math.floor(i / root.columns) * 70px;
+        x: mod(i, root.columns) * (root.cell + 12px);
+        y: Math.floor(i / root.columns) * root.pitch;
         width: root.cell;
         data: tile;
         clicked => { root.picked(tile.name); }
@@ -333,9 +314,11 @@ component Fields inherits VerticalLayout {
         if field.is-color: ColorField {
             label: field.label;
             value: field.color;
+            quick: field.key != "background";
             changed(c) => { Lighting.set-color(field.key, c); }
         }
-        if !field.is-color: SliderField {
+        if field.is-switch: SwitchRow { title: field.label; checked: field.on; toggled(v) => { Lighting.set-flag(field.key, v); } }
+        if !field.is-color && !field.is-switch: SliderField {
             label: field.label;
             value-text: field.text;
             value: field.value;
@@ -418,7 +401,6 @@ component TargetPicker inherits VerticalLayout {
         selected <=> Lighting.zone;
         picked(i) => { Lighting.select-zone(i); }
     }
-    if Lighting.target > 0 && !Lighting.own: Muted { text: Tr.t("lighting.target.follows"); wrap: word-wrap; }
     if Lighting.target > 0 && Lighting.target-error != "": Muted { text: Lighting.target-error; wrap: word-wrap; }
     if Lighting.target > 0 && Lighting.own: Button {
         small: true;
@@ -434,7 +416,27 @@ component TargetPicker inherits VerticalLayout {
     }
 }
 
+enum Naming { nothing, profile, effect }
+
+// Asks for a name in place of the button that was clicked.
+component NameEntry inherits HorizontalLayout {
+    in property <string> placeholder;
+    callback done(string);
+    callback cancelled();
+    spacing: 8px;
+    entry := Input {
+        placeholder: root.placeholder;
+        accepted(v) => { if (v != "") { root.done(v); } }
+        cancelled => { root.cancelled(); }
+    }
+    Button { variant: primary; icon: Icons.check; label: Tr.t("automation.save"); enabled: entry.text != ""; clicked => { root.done(entry.text); } }
+    Button { variant: ghost; icon: Icons.x; label: Tr.t("setup.panel.cancel"); clicked => { root.cancelled(); } }
+    init => { entry.focus(); }
+}
+
 export component LightingPage inherits VerticalLayout {
+    property <Naming> naming;
+    callback open-devices();
     PageHeader {
         title: Tr.t("lighting.title");
         VerticalLayout {
@@ -467,57 +469,55 @@ export component LightingPage inherits VerticalLayout {
             HorizontalLayout {
                 padding-left: 28px;
                 padding-right: 28px;
-                Stage { min-height: 200px; preferred-height: 200px; max-height: 640px; vertical-stretch: 1; opacity: Lighting.on ? 1 : 0.4; }
+                Stage {
+                    min-height: 200px;
+                    preferred-height: 200px;
+                    max-height: 640px;
+                    vertical-stretch: 1;
+                    open-devices => { root.open-devices(); }
+                    TourSpot { target: TourTarget.stage; }
+                }
             }
             // Shares the height evenly with the stage.
-            Scroll {
+            Rectangle {
                 preferred-height: 200px;
-                TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
-                if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
-                if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
-                if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
-                for name in Lighting.saved: Card {
-                    height: 48px;
-                    HorizontalLayout {
-                        padding-left: 16px;
-                        padding-right: 8px;
-                        spacing: 8px;
-                        Txt { text: name; horizontal-stretch: 1; overflow: elide; }
-                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.play; label: name; variant: ghost; clicked => { Lighting.apply-saved(name); } } }
-                        VerticalLayout { alignment: center; Button { small: true; icon: Icons.trash-2; label: Tr.named("lighting.custom.delete", name); variant: ghost; clicked => { Lighting.delete-saved(name); } } }
-                    }
+                vertical-stretch: 1;
+                Scroll {
+                    TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
+                    if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
+                    if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
+                    if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
+                    for name in Lighting.saved: SavedRow { name: name; }
                 }
+                TourSpot { x: 18px; width: parent.width - 36px; target: TourTarget.effects; }
             }
         }
         Rectangle {
             width: 312px;
+            TourSpot { x: 0; y: 0; width: 284px; height: min(parent.height, panel.height); target: TourTarget.inspector; }
             Scroll {
                 pad: 0px;
                 pad-top: 0px;
                 width: 284px;
                 x: 0px;
-                Section {
+                panel := Section {
                     // One device needs no choice, unless it has zones or its own effect.
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: TargetPicker { }
                     if Lighting.targets.length > 2 || Lighting.exceptions != "" || Lighting.target > 0: Separator { }
-                    Txt { text: Lighting.current-label; font-size: Theme.text-lg; font-weight: Theme.medium; wrap: word-wrap; }
-                    if Lighting.note != "": Muted { text: Lighting.note; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Txt { text: Lighting.current-label; font-size: Theme.text-lg; font-weight: Theme.medium; wrap: word-wrap; horizontal-stretch: 1; }
+                        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.save; label: Tr.t("lighting.custom.save"); clicked => { root.naming = Naming.effect; } } }
+                    }
                     gap: 16px;
                     if Lighting.layered: LayerEditor { }
                     if Lighting.mirrors-screen: ScreenSource { }
                     Fields { fields: Lighting.fields; }
-                    if Lighting.own: SwitchRow { title: Tr.t("lighting.target.flow"); checked <=> Lighting.flow; toggled(v) => { Lighting.set-flow(v); } }
+                    if Lighting.own && Lighting.can-flow: SwitchRow { title: Tr.t("lighting.target.flow"); checked <=> Lighting.flow; toggled(v) => { Lighting.set-flow(v); } }
                     Separator { }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        entry := Input { placeholder: Tr.t("lighting.custom.name"); accepted(v) => { Lighting.save-as(v); self.text = ""; } }
-                        Button {
-                            icon: Icons.save;
-                            label: Tr.t("lighting.custom.save");
-                            enabled: entry.text != "";
-                            clicked => { Lighting.save-as(entry.text); entry.text = ""; }
-                        }
-                    }
+                    if root.naming == Naming.nothing && Profiles.available: Button { icon: Icons.bookmark; text: Tr.t("profileview.submit"); clicked => { root.naming = Naming.profile; } }
+                    if root.naming == Naming.profile: NameEntry { placeholder: Tr.t("profileview.name"); done(v) => { Profiles.save(v); root.naming = Naming.nothing; } cancelled => { root.naming = Naming.nothing; } }
+                    if root.naming == Naming.effect: NameEntry { placeholder: Tr.t("lighting.custom.name"); done(v) => { Lighting.save-as(v); root.naming = Naming.nothing; } cancelled => { root.naming = Naming.nothing; } }
                 }
             }
         }

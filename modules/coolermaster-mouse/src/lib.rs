@@ -54,6 +54,13 @@ impl Module for CoolerMasterMouse {
         // upstream SendInitPacket: write, then read with the interrupt timeout (reply ignored)
         h.write(&report::init()).map_err(err)?;
         let _ = h.read(report::PACKET, report::TIMEOUT_MS);
+        // upstream enters custom mode before direct colours; the MM711 controller does not
+        if model != Model::Mm711 {
+            for p in report::custom_mode(model) {
+                h.write(&p).map_err(err)?;
+                let _ = h.read(report::PACKET, report::TIMEOUT_MS);
+            }
+        }
         // upstream: MM530 has buttons, the 7xx mice do not show a buttons LED
         let has_buttons = model == Model::Mm530;
         self.model = Some(model);

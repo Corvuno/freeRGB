@@ -71,7 +71,7 @@ UTF-8 JSON lines on stdin/stdout, one message per line, at most 256 KiB.
 
 | Host request (`{"v":1,"id":N,"method":…,"params":…}`) | Answer `result` |
 |---|---|
-| `hello` | `{id, version, family, api}` – must be `api: 1` |
+| `hello` | `{id, version, family, api}` – `api` must be 1, or 5 for a package with `companions` |
 | `identify {interface}` | `{supported, model, kind, reason}` – table lookup, no I/O |
 | `initialize {interface, zones?}` | capabilities `{name, kind, layout, firmware, restore, zones}`; optional `zones` is a list of `{name, leds}` supplied by user configuration for families whose LED count is not discoverable (for example Thermaltake Riing) |
 | `frame {rgb}` | `true`; `rgb` = base64 of `r g b` bytes for all LEDs in layout order (one message per frame, never per LED) |
@@ -287,6 +287,49 @@ Owner acceptance: after external family ports adopt the policy, verify their
 read-only identity decisions on supported and unsupported firmware without
 lighting writes, confirm no serial appears in exported diagnostics, and record
 hardware results in each module's PROVENANCE.md. Current evidence is simulated.
+## Further interfaces of the same device (module API 5)
+
+Some devices take their colours on one HID interface and their control reports on
+another. A module for them declares **API 5**: the API 1 protocol (messages keep
+`"v":1`) plus transport calls with a `port`. The signed manifest has schema 5 and
+lists every interface the module may use besides its own:
+
+```json
+"companions": {
+  "version": 1,
+  "interfaces": [
+    { "port": 1, "vid": 7805, "pid": 12440, "interface": 3, "usage_page": 1 }
+  ]
+}
+```
+
+* The daemon looks the interface up and opens it; the module only names the port. An
+  unlisted port is refused, and so is every port during a probe. Rules may only name
+  devices the package lists itself, ports are 1 to 4, and `usage` is optional (the
+  lowest usage on that page).
+* Only interfaces of the **same physical device** count. Linux: the same USB device in
+  sysfs. Windows: the same container ID, and no collection may appear twice. If this
+  cannot be decided, for example with two equal devices that look like one, the device
+  is refused. Keyboard and keypad collections are never handed out.
+* An interface that a built-in driver or another configured module uses stays theirs.
+* All interfaces open or none: a missing one keeps the device from starting.
+* API 5 devices get reports exactly as long as the module sends them; API 1 devices
+  keep the padding to the output report length on Linux.
+
+In the module, return `companion::API` from `info()` and wrap the transport:
+`Companion::new(hid, 1).write(&report)?`. Put the policy into
+`modules/<id>/companion-policy.json`; the release script passes it to
+`pack --companion-policy`. Add a test that compares it with the device table.
+Examples: `modules/roccat-vulcan`, `modules/logitech-lightsync`.
+
+API 1 modules and packages are unchanged and need no rebuild. Versions up to beta.10
+read the catalog entry, call the module incompatible ("module speaks protocol [5]")
+and offer every other module as before; they also refuse the package itself.
+
+On Linux the daemon offers no Logitech Lightspeed receiver (046D:C539, C53A) to
+modules: the kernel creates a HID device for each mouse behind it. The module
+`logitech-lightspeed-receiver` therefore only has an effect on Windows.
+
 ## Optional HID timing extension, version 1
 
 The outer HID protocol remains version 1. Existing modules work unchanged:
@@ -429,7 +472,7 @@ Release: the **Hardware modules** workflow (`.github/workflows/modules.yml`)
 builds Windows and Linux x86_64 packages, the source archive (and checks that
 it builds standalone and that the OpenRGB table regenerates identically), adds
 the modules to the existing catalog, signs and verifies it. The input `module` is
-one id or `all` (default: every id on `packaging/modules/release-allowlist.txt`);
+one or more ids separated by spaces, or `all` (default: every id on `packaging/modules/release-allowlist.txt`);
 the steps are in `scripts/release-modules.sh`. The standalone workspace manifest is
 derived from `modules/razer-chroma/source-workspace.toml`, and every module must
 ship the full GPL text as `COPYING`. Tags
@@ -453,13 +496,22 @@ First publication, step by step:
    the latest release that the stable updater reads.
 
 Later runs continue the published catalog: other modules stay, the sequence
-rises, and a published module version is never replaced (`all` skips it, a single
+rises, and a published module version is never replaced (`all` skips it, a named
 id stops with an error), so raise the version in `modules/<id>/Cargo.toml` first. A later run with `publish: true`
-updates the published release directly, without another draft.
+updates the published release directly, without another draft. Modules that left the
+allowlist leave the catalog. `scripts/publish-modules.sh` uploads the new packages first
+and then exchanges the catalog by renaming, so apps always get a matching pair or keep
+their cached catalog.
+
+Windows packages link the C runtime statically (`.cargo/config.toml`), because a clean
+Windows has no `VCRUNTIME140.dll`; `scripts/check-windows-imports.py` checks every package.
+A `RUSTFLAGS` variable would override that setting. Source archives contain the file, too.
 
 Uploads stop at 450 files in the release. freeRGB up to `0.1.0-beta.9` no longer finds
 app updates once the list of all releases exceeds 1 MiB (about 570 module files, fewer
-with every app release). Remove packages that the catalog no longer names first. The
+with every app release). Each run first removes packages that the live catalog no longer
+names, so replaced packages stay available until the run after. When too many modules
+change at once for the limit, publish a part by naming the ids, then run `all`. The
 limit can go when those versions are no longer in use.
 
 Local equivalent:
@@ -471,6 +523,7 @@ target/release/freergb-module-razer-chroma --list-devices > devices.json
 $T pack --id razer-chroma --version 0.1.0 --family razer-chroma --license GPL-2.0-or-later \
   --target x86_64-pc-windows-msvc --executable target/release/freergb-module-razer-chroma.exe \
   --devices devices.json --file modules/razer-chroma/COPYING --file modules/razer-chroma/PROVENANCE.md \
+  --file packaging/modules/THIRD_PARTY_NOTICES.md \
   --out out/freergb-module-razer-chroma-0.1.0-x86_64-pc-windows-msvc.zip
 $T source --root . --manifest modules/razer-chroma/source-workspace.toml --path Cargo.lock \
   --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api \
@@ -545,7 +598,9 @@ Every binary package is listed together with its source archive in the signed
 catalog and uploaded next to it; the archive contains the module, the shared
 crates it builds against, a standalone workspace manifest, `Cargo.lock`, the
 generator script and the license files. Each package contains `COPYING`
-(GPL text) and `PROVENANCE.md`. Binaries are not bit-for-bit reproducible
+(GPL text), `PROVENANCE.md` and `THIRD_PARTY_NOTICES.md` (licences of the Rust
+crates linked into the modules, from `scripts/gen-notices.py`; packages published
+before 2026-12-24 get it with their next version). Binaries are not bit-for-bit reproducible
 across build directories (embedded paths); the archive is the complete
 corresponding source either way.
 
@@ -594,7 +649,9 @@ collection (interface 0, usage 1/2) through hidapi from the daemon.
 * The release signing key exists (public key in `keys/release-keys.txt`); until
   the `modules` release is published, the default source reports "catalog unavailable".
 * Only Windows and Linux x86_64 packages; Linux needs udev access to the
-  hidraw node (not yet in `packaging/linux` rules for Razer).
+  hidraw node. `scripts/udev-rules.py` writes the devices of all modules on the
+  release list into `packaging/linux/60-freergb.rules`; run it after changing the
+  list or `docs/openrgb-compatibility.json` (CI checks it).
 * Razer: no keyboard-layout devices, no custom/ARGB matrix devices, no
   receiver-paired devices, no hardware effect modes; Blade 14 keep-alive not
   ported.

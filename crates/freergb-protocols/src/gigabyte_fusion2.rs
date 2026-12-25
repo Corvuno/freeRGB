@@ -1,4 +1,7 @@
-//! Independently implemented Gigabyte RGB Fusion 2 USB motherboard ARGB protocol.
+//! Gigabyte RGB Fusion 2 USB motherboard ARGB protocol.
+//! Written for freeRGB, not translated from OpenRGB. The wire facts were read in
+//! OpenRGB's GPL-2.0-or-later source; this is not a clean-room implementation
+//! (docs/legal/CORE_PROVENANCE.md).
 //! Wire facts: OpenRGB 029758e2260208c6de06eefc7106cd5c462c2310,
 //! Controllers/GigabyteRGBFusion2USBController/{GigabyteRGBFusion2USBController.cpp,
 //! GigabyteRGBFusion2USBController.h,GigabyteFusion2USB_Devices.h}.

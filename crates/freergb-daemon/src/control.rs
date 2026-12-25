@@ -19,6 +19,10 @@ struct Library {
     /// User-configured text-file temperature sources.
     #[serde(default)]
     file_sensors: freergb_control::sensor_sources::FileSensorSet,
+    /// Macros may type into the foreground app. Written only when on, so that
+    /// older versions still read the file otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    macro_input: bool,
 }
 
 struct Job {
@@ -44,7 +48,8 @@ pub struct Controls {
     recorder: crate::macro_recorder::Recorder,
     #[cfg(windows)]
     output: Option<enigo::Enigo>,
-    pub input_enabled: bool,
+    /// Typing macros allowed by the command line.
+    pub input_forced: bool,
     error: Option<String>,
 }
 
@@ -311,8 +316,27 @@ impl Controls {
         }
         if method == "macros.status" {
             return Ok(
-                json!({"running":self.job.as_ref().map(|j| &j.name),"input_enabled":self.input_enabled,"error":self.error,"recording":self.recorder.active()}),
+                json!({"running":self.job.as_ref().map(|j| &j.name),"input_enabled":self.input_enabled(),"error":self.error,"recording":self.recorder.active()}),
             );
+        }
+        if method == "macros.input.enable" {
+            let enabled = params["enabled"]
+                .as_bool()
+                .ok_or("expected enabled boolean")?;
+            let mut library = self.library.clone();
+            library.macro_input = enabled;
+            self.save(&library)?;
+            self.library = library;
+            // Switching it off also stops a macro that is typing right now.
+            let typing = self.job.as_ref().is_some_and(|job| {
+                let definition = self.library.macros.get(&job.name);
+                definition.is_none_or(MacroDefinition::needs_input)
+            });
+            if typing && !self.input_enabled() {
+                self.release_output();
+                self.job = None;
+            }
+            return Ok(json!(true));
         }
         if method == "macros.cancel" {
             self.release_output();
@@ -340,8 +364,8 @@ impl Controls {
                 return Err("a macro is already running; cancel it first".into());
             }
             let definition = self.library.macros.get(name).ok_or("macro not found")?;
-            if definition.needs_input() && !self.input_enabled {
-                return Err("keyboard input disabled; restart with --enable-input-macros".into());
+            if definition.needs_input() && !self.input_enabled() {
+                return Err("keyboard input is switched off for macros".into());
             }
             #[cfg(not(windows))]
             if definition.needs_input() {
@@ -396,6 +420,10 @@ impl Controls {
         self.save(&library)?;
         self.library = library;
         Ok(json!(true))
+    }
+
+    fn input_enabled(&self) -> bool {
+        self.input_forced || self.library.macro_input
     }
 
     pub fn tick(&mut self, now: Instant) -> Option<MacroStep> {
@@ -688,6 +716,34 @@ mod tests {
         assert!(controls
             .call("macros.run", &json!({"name":"Input"}))
             .is_err());
+    }
+
+    #[test]
+    fn permission_to_type_is_asked_for_and_remembered() {
+        let directory =
+            std::env::temp_dir().join(format!("freergb-macro-input-{}", std::process::id()));
+        let path = directory.join("control.json");
+        let enabled = |controls: &mut Controls| {
+            controls.call("macros.status", &json!({})).unwrap()["input_enabled"] == true
+        };
+        let mut controls = Controls::default().with_file(path.clone());
+        assert!(!enabled(&mut controls));
+        assert!(controls.call("macros.input.enable", &json!({})).is_err());
+        controls
+            .call("macros.input.enable", &json!({"enabled":true}))
+            .unwrap();
+        assert!(enabled(&mut controls));
+        assert!(enabled(&mut Controls::default().with_file(path.clone())));
+        controls
+            .call("macros.input.enable", &json!({"enabled":false}))
+            .unwrap();
+        // Off leaves no trace that an older version would refuse to read.
+        assert!(!std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("macro_input"));
+        assert!(!enabled(&mut Controls::default().with_file(path.clone())));
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(directory).unwrap();
     }
 
     #[test]

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "interfaces": [
+    {"port": 1, "vid": 7805, "pid": 12580, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 27040, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12620, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12410, "interface": 3, "usage_page": 1},
+    {"port": 1, "vid": 7805, "pid": 12440, "interface": 3, "usage_page": 1},
+    {"port": 1, "vid": 7805, "pid": 12270, "interface": 3, "usage_page": 1},
+    {"port": 1, "vid": 7805, "pid": 12535, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12570, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12110, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12002, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 7805, "pid": 12041, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 4341, "pid": 20507, "interface": 3, "usage_page": 65280},
+    {"port": 1, "vid": 4341, "pid": 20515, "interface": 3, "usage_page": 1},
+    {"port": 1, "vid": 4341, "pid": 20481, "interface": 4, "usage_page": 65280}
+  ]
+}

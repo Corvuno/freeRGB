@@ -1,1 +1,1 @@
-{"id":"das-keyboard","name":"Das Keyboard HID Controller","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["Sony"],"devices":3,"detectors":5,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}
+{"id":"das-keyboard","name":"Das Keyboard HID Controller","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["Das Keyboard"],"devices":3,"detectors":5,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

@@ -1,12 +1,12 @@
 # Handoff — current entry point (2026-12-22)
 
 Start here. This page says where things are. [STATUS.md](STATUS.md) is the only
-checklist for what is done, [OPEN_WORK.md](OPEN_WORK.md) lists what is left. The previous
-version is [archived](archive/HANDOFF_2026-11-09.md), with the November run history.
+checklist for what is done, [OPEN_WORK.md](OPEN_WORK.md) lists what is left. Older
+versions, with the November run history, are in the Git history.
 
 ## Repository state
 
-* `main` holds everything, at `0.1.0-beta.9`. Work on one branch per task from `main`,
+* `main` holds everything, at `0.1.0-beta.11`. Work on one branch per task from `main`,
   with one pull request.
 * The GUI is `crates/freergb-gui-slint` (Slint, binary `freergb-gui`). The previous
   egui app `crates/freergb-gui` is shipped as `freergb-gui-legacy` for debugging. The

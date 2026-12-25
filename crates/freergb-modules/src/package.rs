@@ -37,6 +37,9 @@ pub struct PackageManifest {
     /// Signed permission for the optional read-only HID identity extension.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub probe: Option<freergb_module_api::probe::Policy>,
+    /// Schema 5: signed permission for further interfaces of the same device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub companions: Option<freergb_module_api::companion::Policy>,
     /// Schema 4 transport recipes, authenticated by the package digest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transport: Option<freergb_module_api::transport::Policy>,
@@ -66,8 +69,31 @@ impl PackageManifest {
                 .validate()
                 .map_err(|_| invalid("invalid probe policy"))?;
         }
+        match (self.schema, &self.companions) {
+            (5, Some(policy)) => {
+                policy
+                    .validate()
+                    .map_err(|_| invalid("invalid companion policy"))?;
+                if self.api != [freergb_module_api::companion::API]
+                    || policy.interfaces.iter().any(|i| {
+                        !self
+                            .devices
+                            .iter()
+                            .any(|d| d.vid == i.vid && d.pid == i.pid)
+                    })
+                {
+                    return Err(invalid(
+                        "companion policy requires HID API 5 and its own devices",
+                    ));
+                }
+            }
+            (5, None) | (_, Some(_)) => {
+                return Err(invalid("companion policy requires manifest schema 5"));
+            }
+            _ => {}
+        }
         match (self.schema, &self.bus, &self.cooling, &self.transport) {
-            (1, None, None, None) if !self.devices.is_empty() => {}
+            (1 | 5, None, None, None) if !self.devices.is_empty() => {}
             (2, Some(policy), None, None)
                 if self.api == [freergb_module_api::bus::API] && self.devices.is_empty() =>
             {

@@ -1,0 +1,28 @@
+# Installs the binaries of the published GitHub release.
+# Update with scripts/update-aur.sh <version>.
+pkgname=freergb-bin
+_upstream=0.1.0-beta.11
+pkgver=${_upstream//-/}
+pkgrel=1
+pkgdesc='RGB lighting, monitoring and fan control (beta, release binaries)'
+arch=(x86_64)
+url='https://github.com/leotrax3d/freeRGB'
+license=('MIT OR Apache-2.0')
+depends=(fontconfig gcc-libs glibc hicolor-icon-theme libglvnd libpipewire libpulse
+         libx11 libxcb libxcursor libxi libxkbcommon libxkbcommon-x11 libxrender
+         mesa systemd-libs wayland)
+optdepends=('xdg-desktop-portal: screen capture on Wayland'
+            'nvidia-utils: NVIDIA GPU sensors and fans')
+provides=(freergb)
+conflicts=(freergb)
+options=(!strip !debug)
+install=freergb-bin.install
+source=("$url/releases/download/v$_upstream/freergb-$_upstream-amd64.deb")
+sha256sums=('43e96d87ff941987795660778e5eb91132817e43f079c1adca8ee20bdcdd42cd')
+
+package() {
+  bsdtar -xf data.tar.* -C "$pkgdir"
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/sysusers.d/freergb.conf" <<<'g freergb -'
+  # Arch looks for licences under the package name.
+  mv "$pkgdir/usr/share/licenses/freergb" "$pkgdir/usr/share/licenses/$pkgname"
+}

@@ -50,8 +50,9 @@ pub enum PluginMode {
     },
 }
 
+/// `deny_unknown_fields` does not work together with `flatten` (it rejects
+/// `mode` itself); unknown fields are refused by `PluginMode`.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct PluginAssignment {
     pub plugin: String,
     pub channel: String,
@@ -94,6 +95,8 @@ struct Inner {
     faults: BTreeMap<String, String>,
     /// Composite outputs referenced by assignments, from the engine tick.
     feed: BTreeMap<String, f32>,
+    /// Every channel is with the firmware; assignments wait.
+    paused: bool,
     stop: bool,
 }
 
@@ -105,6 +108,36 @@ fn key(plugin: &str, channel: &str) -> String {
 pub struct CoolingPlugins {
     inner: Arc<Mutex<Inner>>,
     worker: Option<std::thread::JoinHandle<()>>,
+}
+
+/// Releases that were requested, but not yet confirmed by the supervisor.
+pub struct PluginDrain(Arc<Mutex<Inner>>);
+
+impl PluginDrain {
+    /// Waits for the supervisor before a revocation may be called successful.
+    pub fn wait(self, deadline: Instant) -> Result<(), String> {
+        loop {
+            let inner = lock(&self.0);
+            if let Some(error) = inner.faults.values().next() {
+                return Err(error.clone());
+            }
+            let pending = inner.slots.values().any(|slot| {
+                slot.busy
+                    || slot
+                        .status
+                        .as_ref()
+                        .is_some_and(|status| !status.controls.is_empty())
+            });
+            drop(inner);
+            if !pending {
+                return Ok(());
+            }
+            if Instant::now() >= deadline {
+                return Err("the plugin fans are still being returned".into());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
 }
 
 fn lock(inner: &Mutex<Inner>) -> MutexGuard<'_, Inner> {
@@ -135,7 +168,7 @@ impl Inner {
     fn installed(&self) -> Vec<freergb_modules::package::PackageManifest> {
         self.store
             .as_ref()
-            .and_then(|root| Store::open(root.clone()).ok())
+            .map(|root| Store::existing(root.clone()))
             .map(|store| {
                 store
                     .manifests()
@@ -241,6 +274,11 @@ impl CoolingPlugins {
         Ok(())
     }
 
+    /// Pause returns every channel to firmware without forgetting assignments.
+    pub fn set_paused(&self, paused: bool) {
+        lock(&self.inner).paused = paused;
+    }
+
     /// Stops one assignment (or all); the supervisor releases the channel.
     pub fn release(&self, plugin: Option<&str>, channel: Option<&str>) -> usize {
         let mut inner = lock(&self.inner);
@@ -251,31 +289,10 @@ impl CoolingPlugins {
         before - inner.assignments.len()
     }
 
-    /// Drain supervisor releases before reporting a successful revocation.
-    pub fn release_all_and_drain(&self) -> Result<(), String> {
+    /// Stops every assignment. The result is waited for without the engine lock.
+    pub fn begin_drain(&self) -> PluginDrain {
         self.release(None, None);
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            let inner = lock(&self.inner);
-            if let Some(error) = inner.faults.values().next() {
-                return Err(error.clone());
-            }
-            let pending = inner.slots.values().any(|slot| {
-                slot.busy
-                    || slot
-                        .status
-                        .as_ref()
-                        .is_some_and(|status| !status.controls.is_empty())
-            });
-            drop(inner);
-            if !pending {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
-                return Err("Plugin release timed out".into());
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        PluginDrain(self.inner.clone())
     }
 
     /// Called every engine sensor tick with the shared composite feed.
@@ -500,7 +517,7 @@ fn step(shared: &Mutex<Inner>, id: &str, now: Instant) {
         let assignments: Vec<PluginAssignment> = inner
             .assignments
             .values()
-            .filter(|a| a.plugin == id)
+            .filter(|a| a.plugin == id && !inner.paused)
             .cloned()
             .collect();
         let feed = inner.feed.clone();
@@ -653,7 +670,7 @@ fn launch(
     store: Option<PathBuf>,
     device: Option<HidInterfaceInfo>,
 ) -> Result<CoolingPlugin, String> {
-    let store = Store::open(store.ok_or("no module store")?).map_err(|e| e.to_string())?;
+    let store = Store::existing(store.ok_or("no module store")?);
     let verified = store.verified_cooling(id).map_err(|e| e.to_string())?;
     let io: Option<Box<dyn HidTransport>> = if verified.policy().is_virtual() {
         None
@@ -668,11 +685,57 @@ fn launch(
     CoolingPlugin::start(&verified, io).map_err(|e| e.message)
 }
 
-impl Drop for CoolingPlugins {
-    fn drop(&mut self) {
+impl CoolingPlugins {
+    /// Every plugin releases its channels or runs its fail-safe, then exits.
+    pub fn shutdown(&mut self) {
         lock(&self.inner).stop = true;
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
+    }
+}
+
+impl Drop for CoolingPlugins {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hardware_scan_leaves_a_running_module_download_alone() {
+        let root = std::env::temp_dir().join(format!("frgb-plugin-scan-{}", std::process::id()));
+        let store = Store::open(root.clone()).unwrap();
+        let download = store.downloads().join("package.part");
+        let staging = root.join(".staging-module");
+        std::fs::create_dir_all(store.downloads()).unwrap();
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(&download, "half").unwrap();
+        let plugins = CoolingPlugins::default();
+        lock(&plugins.inner).store = Some(root.clone());
+        plugins.scan(&[], &|_| false);
+        assert!(download.exists() && staging.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_documented_request_is_accepted_and_unknown_fields_are_not() {
+        let parse = |value: Value| serde_json::from_value::<PluginAssignment>(value);
+        let manual = json!({"plugin": "p", "channel": "fan1", "mode": "manual", "percent": 60.0});
+        assert_eq!(
+            parse(manual).unwrap().mode,
+            PluginMode::Manual { percent: 60.0 }
+        );
+        let composite =
+            json!({"plugin": "p", "channel": "fan1", "mode": "composite", "output": "mix"});
+        assert!(parse(composite).is_ok());
+        assert!(
+            parse(json!({"plugin": "p", "channel": "fan1", "mode": "manual",
+            "percent": 60.0, "floor": 0}))
+            .is_err()
+        );
     }
 }

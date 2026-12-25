@@ -1,0 +1,67 @@
+// Matching colours: every device shows white and one is adjusted until it looks
+// like the others. The one left alone is the reference.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, Button, ButtonVariant, Slider, TipSpot } from "@freergb/kit.slint";
+import { SyncSelect, Modal } from "cooling_kit.slint";
+
+export global Match {
+    in-out property <bool> open;
+    in property <[string]> names;
+    in property <int> picked;
+    // Of the picked device. Warmth and tint are -1..1, 0 leaves it unchanged.
+    in-out property <float> warmth;
+    in-out property <float> tint;
+    in-out property <float> brightness;
+    callback start();
+    callback pick(int);
+    callback adjust();
+    callback dim();
+    callback reset();
+    // Keeps the devices white while the dialog is up.
+    callback hold();
+    callback close();
+}
+
+// An icon names the slider, the colours at both ends say where it leads.
+component Row inherits HorizontalLayout {
+    in property <image> icon;
+    in property <color> low;
+    in property <color> high;
+    in property <string> label;
+    in property <float> minimum: -1;
+    in-out property <float> value;
+    callback changed();
+    spacing: 10px;
+    Rectangle {
+        width: 20px;
+        Icon { size: 18px; color: Theme.muted-foreground; source: root.icon; }
+        TipSpot { text: root.label; }
+    }
+    VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.low; } }
+    Slider {
+        label: root.label;
+        minimum: root.minimum;
+        value <=> root.value;
+        changed => { root.changed(); }
+    }
+    VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.high; } }
+}
+
+export component MatchDialog inherits Modal {
+    dialog-width: 420px;
+    title: Tr.t("match.title");
+    dismissed => { Match.close(); }
+    Timer { interval: 2s; running: true; triggered => { Match.hold(); } }
+    SyncSelect { show-label: false; label: Tr.t("devices.title"); options: Match.names; source: Match.picked; edited(i) => { Match.pick(i); } }
+    Row { icon: Icons.thermometer; label: Tr.t("match.warmth"); low: #ffb46b; high: #9fc4ff; value <=> Match.warmth; changed => { Match.adjust(); } }
+    Row { icon: Icons.palette; label: Tr.t("match.tint"); low: #7fe08a; high: #f08ad8; value <=> Match.tint; changed => { Match.adjust(); } }
+    Row { icon: Icons.sun; label: Tr.t("lighting.brightness"); minimum: 0; low: #404040; high: #ffffff; value <=> Match.brightness; changed => { Match.dim(); } }
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+        Button { variant: ghost; icon: Icons.rotate-ccw; label: Tr.t("match.reset"); clicked => { Match.reset(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { variant: primary; icon: Icons.check; label: Tr.t("match.done"); clicked => { Match.close(); } }
+    }
+}
