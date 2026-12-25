@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Upstream `CoolerMasterControllerDetect.cpp` at bbc77470: `DetectCoolerMasterV2Keyboards` rows for the
-//! seven devices ported here (interface 1, usage page 0xFF00, usage 1).
+//! eight devices ported here (interface 1, usage page 0xFF00, usage 1).
 //! Left out on purpose: CK530, CK530 V2, CK550 V2, MK730, SK630 and SK650. Their upstream Initialize
 //! selects a saved profile (`SetActiveProfile`), which this module does not send. See PROVENANCE.md.
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
@@ -9,10 +9,13 @@ pub const VID: u16 = 0x2516;
 pub const USAGE_PAGE: u16 = 0xFF00;
 pub const USAGE: u16 = 1;
 pub const INTERFACE: i32 = 1;
-pub const PIDS: [u16; 7] = [0x007F, 0x0157, 0x0159, 0x0149, 0x014B, 0x015D, 0x01AB];
+pub const PIDS: [u16; 8] = [
+    0x0067, 0x007F, 0x0157, 0x0159, 0x0149, 0x014B, 0x015D, 0x01AB,
+];
 
 pub fn model(pid: u16) -> Option<&'static str> {
     match pid {
+        0x0067 => Some("Cooler Master MK750"),
         0x007F => Some("Cooler Master CK552"),
         0x0157 => Some("Cooler Master SK620 Black"),
         0x0159 => Some("Cooler Master SK620 White"),

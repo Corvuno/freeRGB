@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.leotrax3d.freeRGB</id>
+  <name>freeRGB</name>
+  <summary>RGB lighting and monitoring (test version)</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="io.github.leotrax3d"><name>freeRGB contributors</name></developer>
+  <description>
+    <p>Beta software, for testing only and at your own risk.</p>
+    <p>Device access needs udev rules installed once on the host. The Flatpak cannot control fans; use the .deb or AUR package for that.</p>
+  </description>
+  <launchable type="desktop-id">io.github.leotrax3d.freeRGB.desktop</launchable>
+  <url type="homepage">https://github.com/leotrax3d/freeRGB</url>
+  <content_rating type="oars-1.1"/>
+</component>

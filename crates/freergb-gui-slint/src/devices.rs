@@ -9,6 +9,7 @@ use crate::matching;
 use crate::scene;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
 use freergb_core::{Balance, Canvas, Mark, Orientation, Region, Rgb};
+use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
@@ -236,11 +237,13 @@ pub fn init(ctx: &Ctx) {
 
     let c = ctx.clone();
     g.on_light_test(move |id| {
-        c.act(
-            "modules.light_test",
-            json!({ "devices": [id.as_str()] }),
-            "",
-        )
+        let params = json!({ "devices": [id.as_str()] });
+        c.call("modules.light_test", params, |ctx, reply| match reply {
+            Ok(_) | Err(CallError::Superseded) => {}
+            // The service refuses only devices that are gone.
+            Err(CallError::Rpc { .. }) => ctx.toast_error(&t("devices.testFailed")),
+            Err(error) => ctx.fail(&error),
+        });
     });
     let setup = |method: &'static str| {
         let c = ctx.clone();
@@ -787,8 +790,36 @@ fn turned(row: &mut DeviceRow, turn: Turn) {
     }
 }
 
+/// Opens a prefilled issue; the user sends it. No serial number or device id.
+pub fn report_url(name: &str, usb: Option<(u64, u64)>) -> String {
+    let usb = usb.map_or_else(String::new, |(vid, pid)| {
+        format!("USB: {vid:04x}:{pid:04x}\n")
+    });
+    let body = format!(
+        "Device: {name}\n{usb}freeRGB: {} ({})\n\nWhat happens:\n",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+    );
+    let encode = |text: &str| -> String {
+        text.bytes()
+            .map(|b| match b {
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                    char::from(b).to_string()
+                }
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    };
+    format!(
+        "https://github.com/leotrax3d/freeRGB/issues/new?labels=hardware-report&title={}&body={}",
+        encode(&format!("Hardware report: {name}")),
+        encode(&body),
+    )
+}
+
 fn row(device: &Value) -> DeviceRow {
     let info = &device["info"];
+    let text = |key: &str| info[key].as_str().unwrap_or_default();
     let kind = info["kind"].as_str().unwrap_or("Other");
     let (status, tone, fault) = match &device["status"] {
         Value::String(s) if s == "Connected" => ("devices.status.connected", Tone::Success, None),
@@ -839,7 +870,8 @@ fn row(device: &Value) -> DeviceRow {
         taken: false,
         marked: false,
         dots: ModelRc::default(),
-        kind: kind.into(),
+        lit: device["leds"].as_u64().unwrap_or(0) > 0,
+        kind: scene::icon_kind(kind, text("name"), text("vendor")).into(),
         status: t(status).into(),
         tone,
         fault: fault
@@ -928,7 +960,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
     }
 }
 
-fn setup_row(card: &Value) -> Option<SetupRow> {
+pub fn setup_row(card: &Value) -> Option<SetupRow> {
     let text = |key: &str| card[key].as_str().unwrap_or_default();
     let phase = text("phase");
     let is = |key: &str| card[key] == true;
@@ -945,7 +977,7 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
     };
     let hint = match phase {
         "failed" => {
-            let kind = card["error"]["kind"].as_str().unwrap_or("other");
+            let kind = card["error"]["code"].as_str().unwrap_or("other");
             let key = format!("setup.err.{kind}");
             let known = t(&key);
             if known == key {
@@ -954,7 +986,6 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
                 known
             }
         }
-        "unsupported" => t("setup.card.cannot"),
         "detected" if is("installed") => t("setup.card.installed"),
         "detected" => card["download_size"]
             .as_u64()
@@ -964,8 +995,11 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
                     &[("size", &format!("{:.1} MB", size as f64 / 1e6))],
                 )
             }),
-        _ => text("vendor").to_owned(),
+        // The state says it all.
+        _ => String::new(),
     };
+    let (name, vendor) = (text("name"), text("vendor"));
+    let named = name.to_lowercase().starts_with(&vendor.to_lowercase());
     let total = card["progress"]["total"].as_f64().unwrap_or(0.0);
     let progress = if phase == "downloading" && total > 0.0 {
         (card["progress"]["done"].as_f64().unwrap_or(0.0) / total) as f32
@@ -974,8 +1008,9 @@ fn setup_row(card: &Value) -> Option<SetupRow> {
     };
     Some(SetupRow {
         key: text("key").into(),
-        name: text("name").into(),
-        kind: text("kind").into(),
+        name: name.into(),
+        vendor: if named { "" } else { vendor }.into(),
+        kind: scene::icon_kind(text("kind"), name, vendor).into(),
         phase: t(&format!("setup.phase.{phase}")).into(),
         tone,
         hint: hint.into(),
@@ -1240,5 +1275,21 @@ mod tests {
         assert!(card(json!("razer-chroma"), "detected").can_start);
         assert!(!card(Value::Null, "unsupported").can_start);
         assert!(card(json!("razer-chroma"), "failed").can_retry);
+    }
+
+    #[test]
+    fn module_rows_say_only_what_is_not_obvious() {
+        let row = |name: &str, vendor: &str, phase: &str| {
+            setup_row(&json!({
+                "key": "usb:054c:05c4:if0", "name": name, "vendor": vendor, "kind": "Other",
+                "phase": phase, "module": "m", "configured": true, "hardware_verified": false,
+            }))
+            .unwrap()
+        };
+        let ready = row("Sony DualShock 4", "Sony", "ready");
+        assert_eq!((ready.vendor.as_str(), ready.hint.as_str()), ("", ""));
+        assert_eq!(ready.kind, "Gamepad");
+        let waiting = row("Void Elite", "Corsair", "waiting");
+        assert_eq!(waiting.vendor, "Corsair");
     }
 }

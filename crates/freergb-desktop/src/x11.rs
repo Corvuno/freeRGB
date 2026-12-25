@@ -1,21 +1,43 @@
-use super::Key;
+use super::{kwin, Key};
+use std::collections::BTreeSet;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, GrabMode, ModMask, Window};
 use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
 
+fn wayland() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t == "wayland")
+}
+
+/// Plasma on Wayland answers through KWin.
+fn kde_wayland() -> bool {
+    wayland() && std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| is_kde(&d))
+}
+
+fn is_kde(desktops: &str) -> bool {
+    desktops.split(':').any(|d| d.eq_ignore_ascii_case("KDE"))
+}
+
 pub fn support() -> Result<(), String> {
-    session(
-        std::env::var_os("WAYLAND_DISPLAY").is_some()
-            || std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t == "wayland"),
-        std::env::var_os("DISPLAY").is_some(),
-    )
+    if kde_wayland() {
+        return kwin::problem();
+    }
+    shortcut_support()
+}
+
+pub fn shortcut_support() -> Result<(), String> {
+    session(wayland(), std::env::var_os("DISPLAY").is_some())
+}
+
+pub fn rest(now: bool) {
+    kwin::rest(now);
 }
 
 fn session(wayland: bool, display: bool) -> Result<(), String> {
     if wayland {
         // XWayland would only see X11 windows and keys, which looks broken.
-        Err("Wayland does not let applications see the focused window or register global shortcuts. Log in with an X11 session to use this.".into())
+        Err("Wayland does not let applications see the focused window or register global shortcuts.".into())
     } else if !display {
         Err("The service has no X11 display (DISPLAY is not set)".into())
     } else {
@@ -30,6 +52,15 @@ fn connect() -> Option<(RustConnection, Window)> {
 }
 
 fn property(connection: &RustConnection, window: Window, name: &str) -> Option<u32> {
+    properties(connection, window, name, 1)?.first().copied()
+}
+
+fn properties(
+    connection: &RustConnection,
+    window: Window,
+    name: &str,
+    limit: u32,
+) -> Option<Vec<u32>> {
     let atom = connection
         .intern_atom(false, name.as_bytes())
         .ok()?
@@ -37,13 +68,13 @@ fn property(connection: &RustConnection, window: Window, name: &str) -> Option<u
         .ok()?
         .atom;
     let value = connection
-        .get_property(false, window, atom, AtomEnum::ANY, 0, 1)
+        .get_property(false, window, atom, AtomEnum::ANY, 0, limit)
         .ok()?
         .reply()
         .ok()?
         .value32()?
-        .next();
-    value
+        .collect();
+    Some(value)
 }
 
 fn base_name(path: &str) -> Option<&str> {
@@ -67,10 +98,33 @@ fn process_name(pid: u32) -> Option<String> {
 }
 
 pub fn foreground() -> Option<String> {
+    if kde_wayland() {
+        return process_name(kwin::active()?);
+    }
     support().ok()?;
     let (connection, root) = connect()?;
     let window = property(&connection, root, "_NET_ACTIVE_WINDOW").filter(|w| *w != 0)?;
     process_name(property(&connection, window, "_NET_WM_PID")?)
+}
+
+/// Programs that own a window, each file name once.
+pub fn windows() -> Vec<String> {
+    if kde_wayland() {
+        let names: BTreeSet<String> = kwin::open().into_iter().filter_map(process_name).collect();
+        return names.into_iter().collect();
+    }
+    let list = || {
+        support().ok()?;
+        let (connection, root) = connect()?;
+        let windows = properties(&connection, root, "_NET_CLIENT_LIST", 1024)?;
+        let pids: BTreeSet<u32> = windows
+            .into_iter()
+            .filter_map(|window| property(&connection, window, "_NET_WM_PID"))
+            .collect();
+        let names: BTreeSet<String> = pids.into_iter().filter_map(process_name).collect();
+        Some(names.into_iter().collect())
+    };
+    list().unwrap_or_default()
 }
 
 /// Caps Lock and Num Lock (usually Mod2) must not block a shortcut.
@@ -102,7 +156,7 @@ pub struct Registration {
 
 impl Registration {
     pub fn new(keys: &[Key]) -> Result<Self, String> {
-        support()?;
+        shortcut_support()?;
         let (connection, root) = connect().ok_or("Cannot connect to the X11 display")?;
         let setup = connection.setup();
         let (first, last) = (setup.min_keycode, setup.max_keycode);
@@ -180,6 +234,7 @@ mod tests {
         assert!(session(true, true).unwrap_err().contains("Wayland"));
         assert!(session(false, false).unwrap_err().contains("DISPLAY"));
         assert!(session(false, true).is_ok());
+        assert!(is_kde("KDE") && is_kde("X-Neon:KDE") && !is_kde("GNOME"));
         assert_eq!(base_name(r"C:\Games\Game.exe"), Some("Game.exe"));
         assert_eq!(base_name("/usr/bin/blender"), Some("blender"));
     }

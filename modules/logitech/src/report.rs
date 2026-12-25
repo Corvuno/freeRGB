@@ -91,9 +91,10 @@ pub fn g203_apply() -> [u8; 20] {
     p[0..4].copy_from_slice(&[0x11, 0xff, 0x12, 0x70]);
     p
 }
-pub fn g815_little(key: u8, c: Rgb) -> [u8; 20] {
+/// upstream: LogitechG815Controller.cpp SendCommit
+pub fn g815_commit() -> [u8; 20] {
     let mut p = [0; 20];
-    p[0..8].copy_from_slice(&[0x11, 0xff, 0x10, 0x1f, key, c.r, c.g, c.b]);
+    p[0..4].copy_from_slice(&[0x11, 0xff, 0x10, 0x7f]);
     p
 }
 pub fn g915_little(wired: bool, key: u8, c: Rgb) -> [u8; 20] {

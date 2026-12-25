@@ -53,11 +53,13 @@ saves atomically (`-32602` on error, saved state unchanged).
 
 ## GPU fans
 
-`cooling.gpu.list` → `{started,paused,guard,backends,fans:[{fan,floor_percent,assignment,temperature_c,applied_percent,unguarded,interlock,fault}]}`.
+`cooling.gpu.list` → `{started,paused,guard,backends,fans:[{fan,floor_percent,assignment,saved,temperature_c,applied_percent,unguarded,interlock,fault}]}`.
 `cooling.gpu.set` takes `{fan_id,mode:"manual",percent}` or
 `{fan_id,mode:"composite",output}` (a `cooling.curve_set` node) and requires the
 accepted safety notice (`-32006` otherwise). `cooling.gpu.release {fan_id?}`
-returns one or all fans to driver auto. `cooling.fans.pause` also pauses GPU fans.
+returns one or all fans to driver auto and forgets them. Assignments are saved in
+`gpu-cooling.json` and resume at the next start, but only while the safety notice
+is accepted; `saved` also shows one that is not active, for example after a fault. `cooling.fans.pause` also pauses GPU fans.
 
 Backends:
 

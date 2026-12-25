@@ -154,6 +154,25 @@ internal static class BackgroundCoolingTests
         while (running && now < 30000) { running = controller.Step(session,now); now += 500; }
         Assert(!running && controller.Fault == "rpm_implausible" && session.Closed,"LHM-supported plausibility fault did not close (return) the channel.");
 
+        // A restarted session gets its settle time again instead of the old deviation.
+        controller.Restart();
+        session.Closed = false; session.Rpm = 1500; // Still spinning down from 100%.
+        now += 60000;
+        long restarted = now;
+        running = true;
+        while (running && now < restarted + 8000) { running = controller.Step(session,now); now += 500; }
+        Assert(running && controller.Fault == null,"A restarted channel was latched off by the deviation of its previous session.");
+
+        var restarts = new BackgroundRestarts();
+        for (int i = 0; i < 3; i++) Assert(restarts.Failed(5000) == BackgroundRestarts.RetryMs,"Early retry was delayed.");
+        Assert(restarts.Failed(5000) == BackgroundRestarts.BackoffMs,"A channel that fails right after every start never backed off.");
+        Assert(restarts.Failed(BackgroundRestarts.StableMs) == BackgroundRestarts.RetryMs,"A long session did not end the failure row.");
+
+        var request = new[] { "--request-control-authorization","/lpc/it8689e/0/control/1","/lpc/it8689e/0/temperature/0","/lpc/it8689e/0/fan/1","85","40" };
+        Assert(NativeControlBroker.IsAuthorizationRequest(request),"Verified authorization request refused.");
+        var tiered = new List<string>(request); tiered.Add("lhm_supported"); tiered.Add("fan");
+        Assert(NativeControlBroker.IsAuthorizationRequest(tiered.ToArray()),"Tiered authorization request refused.");
+
         var unlocked = BackgroundChannelConfig.ParseAll(Config(Channel(Bands,0,"unrestricted","fan")))[0];
         var free = new BackgroundChannelController(unlocked);
         var stopped = new FakeBackgroundSession { State = "active", Temperature = 50, Rpm = 0, AgeMs = 100 };

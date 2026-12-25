@@ -1,0 +1,255 @@
+// Fans by the names the user gave them: the step that asks for the names and
+// the short list that controls them.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Icon, IconMark, Txt, Muted, Button, ButtonVariant, Card, Tabs, EmptyState, FocusRing, Tone } from "@freergb/kit.slint";
+import { SyncSelect, Entry, Notice, Disclosure } from "cooling_kit.slint";
+import { Board, BoardNotice } from "cooling_board.slint";
+import { Fans } from "cooling_fans.slint";
+import { Access, AccessBanner } from "service.slint";
+
+export struct FanRow {
+    id: string,
+    // Its name, or what the motherboard calls the header.
+    title: string,
+    name: string,
+    speed: string,
+    pump: bool,
+    // The BIOS keeps it and freeRGB hides it.
+    skipped: bool,
+    open: bool,
+    identifying: bool,
+    can-identify: bool,
+    fault: string,
+    // Explains the fault.
+    reason: string,
+    busy: bool,
+    choice: int,
+    options: [string],
+    // Names to pick, and the one that fits the header, or -1.
+    suggestions: [string],
+    fitting: int,
+}
+
+export global FanList {
+    in property <[FanRow]> rows;
+    // Fans that turn or have a name, and headers where nothing turns.
+    in property <[FanRow]> moving;
+    in property <[FanRow]> still;
+    // The choice all fans share, or -1.
+    in property <int> common: -1;
+    in property <bool> show-common;
+    in property <bool> idle;
+    in property <string> progress;
+    in property <bool> naming;
+    // Only this fan is being renamed.
+    in property <string> single;
+    // First naming: every turning fan needs an answer.
+    in property <bool> must-answer;
+    in property <int> answered;
+    in property <bool> ready: true;
+    in property <bool> any;
+    in property <bool> searching;
+    in property <bool> kernel;
+    callback typed(string, string);
+    callback next(string);
+    callback suggest(string, string);
+    callback set-pump(string, bool);
+    callback skip(string);
+    callback open-row(string);
+    callback identify(string);
+    callback choose(string, int);
+    callback choose-all(int);
+    callback edit(string);
+    callback done();
+    callback leave-curve();
+}
+
+// Shows what the service reports, not what was clicked last.
+component SyncTabs inherits Rectangle {
+    in property <[string]> options;
+    in property <int> source: -1;
+    in property <bool> enabled: true;
+    callback edited(int);
+    width: inner.preferred-width;
+    height: 36px;
+    opacity: enabled ? 1 : 0.45;
+    init => { inner.selected = root.source; }
+    changed source => { inner.selected = root.source; }
+    inner := Tabs {
+        options: root.options;
+        picked(i) => { if (root.enabled) { root.edited(i); } self.selected = root.source; }
+    }
+}
+
+component NamingRow inherits Rectangle {
+    in property <FanRow> data;
+    // A suggested name says what it is; typed text needs the switch.
+    property <bool> typing;
+    clip: true;
+    VerticalLayout {
+        Rectangle {
+            height: 52px;
+            background: touch.has-hover && !root.data.open ? Theme.muted.with-alpha(0.5) : transparent;
+            accessible-role: button;
+            accessible-label: root.data.title + ", " + root.data.speed;
+            accessible-expandable: true;
+            accessible-expanded: root.data.open;
+            accessible-action-default => { FanList.open-row(root.data.id); }
+            touch := TouchArea { mouse-cursor: pointer; clicked => { FanList.open-row(root.data.id); } }
+            scope := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => {
+                    if (e.text == " " || e.text == Key.Return) { FanList.open-row(root.data.id); return accept; }
+                    reject
+                }
+            }
+            FocusRing { shown: scope.has-focus; }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                VerticalLayout { alignment: center; Icon { size: 18px; source: Icons.fan; color: Theme.muted-foreground; } }
+                Txt { text: root.data.title; font-weight: Theme.medium; color: root.data.name == "" ? Theme.muted-foreground : Theme.foreground; overflow: elide; horizontal-stretch: 1; }
+                Muted { text: root.data.speed; }
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        source: root.data.name != "" ? Icons.circle-check : root.data.skipped ? Icons.minus : root.data.open ? Icons.chevron-down : Icons.chevron-right;
+                        color: root.data.name != "" ? Theme.success : Theme.muted-foreground;
+                        size: 18px;
+                    }
+                }
+            }
+        }
+        if root.data.open: VerticalLayout {
+            padding-left: 46px;
+            padding-right: 16px;
+            padding-bottom: 16px;
+            spacing: 10px;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                for name[i] in root.data.suggestions: Button { small: true; variant: i == root.data.fitting ? ButtonVariant.primary : ButtonVariant.outline; text: name; clicked => { FanList.suggest(root.data.id, name); } }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Entry {
+                    label: Tr.t("cooling.sourcesSection.name");
+                    placeholder: Tr.t("cooling.sourcesSection.name");
+                    source: root.data.name;
+                    edited(text) => { root.typing = text != ""; FanList.typed(root.data.id, text); }
+                    accepted => { FanList.next(root.data.id); }
+                }
+                if root.typing || root.data.name != "": SyncTabs {
+                    options: [Tr.t("cooling.role.fan"), Tr.t("cooling.role.pump")];
+                    source: root.data.pump ? 1 : 0;
+                    edited(i) => { FanList.set-pump(root.data.id, i == 1); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Button {
+                    icon: Icons.gauge;
+                    enabled: root.data.can-identify && !root.data.identifying;
+                    text: root.data.identifying ? Tr.t("cooling.fanCard.spinningUp") : Tr.t("cooling.simple.faster");
+                    clicked => { FanList.identify(root.data.id); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if !root.data.skipped: Button { variant: ghost; text: Tr.t("cooling.simple.skip"); clicked => { FanList.skip(root.data.id); } }
+            }
+        }
+    }
+}
+
+component NamingCard inherits Card {
+    in property <[FanRow]> fans;
+    vertical-stretch: 0;
+    VerticalLayout {
+        for fan[i] in root.fans: VerticalLayout {
+            if i > 0: Rectangle { height: 1px; background: Theme.border; }
+            NamingRow { data: fan; }
+        }
+    }
+}
+
+// Every fan the computer reports, or why there is none.
+export component FanNaming inherits VerticalLayout {
+    spacing: 14px;
+    if Access.fans != "" && Access.available: AccessBanner { }
+    if Board.reason != "": BoardNotice { }
+    if FanList.moving.length > 0: NamingCard { fans: FanList.moving; }
+    if FanList.still.length > 0: Disclosure {
+        title: Tr.t("cooling.simple.still") + " (" + FanList.still.length + ")";
+        // Nothing turns: these are all there is to choose from.
+        open: FanList.moving.length == 0;
+        if self.open: NamingCard { fans: FanList.still; }
+    }
+    if !FanList.any && (FanList.searching || Board.reason == ""): EmptyState {
+        icon: FanList.searching ? Icons.search : Icons.fan;
+        title: FanList.searching ? Tr.t("cooling.simple.searching") : Tr.t("cooling.fanOverview.noControllableMotherboardFanHeadersWereFound");
+        text: FanList.kernel && !FanList.searching ? Tr.t("cooling.hwmonSection.noFanHeadersFoundLoadYourBoard") + " sudo modprobe nct6775 " + Tr.t("cooling.hwmonSection.or") + " sudo modprobe it87" + Tr.t("cooling.hwmonSection.thenReopenThisPage") : "";
+    }
+}
+
+component FanLine inherits Rectangle {
+    in property <FanRow> data;
+    height: 56px;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { size: 18px; source: Icons.fan; color: Theme.muted-foreground; } }
+        Txt { text: root.data.title; font-weight: Theme.medium; overflow: elide; horizontal-stretch: 1; accessible-role: text; }
+        if root.data.fault != "": VerticalLayout { alignment: center; IconMark { icon: Icons.triangle-alert; ink: Theme.danger; label: root.data.fault + (root.data.reason != "" ? ": " + root.data.reason : ""); size: 18px; } }
+        Muted { text: root.data.speed; }
+        VerticalLayout {
+            alignment: center;
+            width: 210px;
+            // Nothing to choose for a pump the BIOS has to keep.
+            if root.data.options.length > 1: SyncSelect {
+                show-label: false;
+                label: root.data.title;
+                options: root.data.options;
+                source: root.data.choice;
+                enabled: !root.data.busy;
+                edited(i) => { FanList.choose(root.data.id, i); }
+            }
+            if root.data.options.length <= 1: Muted { text: Tr.t("cooling.simple.auto"); horizontal-alignment: right; }
+        }
+        VerticalLayout { alignment: center; Button { variant: ghost; icon: Icons.pencil; label: Tr.t("cooling.sourcesSection.name") + ": " + root.data.title; clicked => { FanList.edit(root.data.id); } } }
+    }
+}
+
+export component FanControl inherits VerticalLayout {
+    spacing: 14px;
+    if Access.fans != "" && Access.available: AccessBanner { }
+    if Board.reason != "": BoardNotice { }
+    if Fans.hwmon-paused: Notice { text: Tr.t("cooling.hwmonSection.fanControlIsPausedAllHeadersFollow"); }
+    if FanList.progress != "": Notice { tone: Tone.neutral; text: FanList.progress; }
+    if FanList.show-common: HorizontalLayout {
+        padding-left: 16px;
+        spacing: 12px;
+        Txt { text: Tr.t("cooling.simple.all"); font-weight: Theme.medium; vertical-alignment: center; horizontal-stretch: 1; }
+        SyncTabs {
+            options: [Tr.t("cooling.simple.auto"), Tr.t("cooling.simple.quiet"), Tr.t("cooling.simple.balanced"), Tr.t("cooling.simple.strong")];
+            source: FanList.common;
+            enabled: FanList.idle;
+            edited(i) => { FanList.choose-all(i); }
+        }
+    }
+    if FanList.rows.length > 0: Card {
+        vertical-stretch: 0;
+        VerticalLayout {
+            for fan[i] in FanList.rows: VerticalLayout {
+                if i > 0: Rectangle { height: 1px; background: Theme.border; }
+                FanLine { data: fan; }
+            }
+        }
+    }
+    if FanList.rows.length == 0: EmptyState { icon: Icons.fan; title: Tr.t("cooling.simple.none"); }
+    HorizontalLayout {
+        alignment: FanList.rows.length == 0 ? center : start;
+        Button { variant: FanList.rows.length == 0 ? ButtonVariant.primary : ButtonVariant.ghost; icon: Icons.plus; text: Tr.t("cooling.simple.add"); clicked => { FanList.edit(""); } }
+    }
+}

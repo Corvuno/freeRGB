@@ -96,7 +96,8 @@ pub struct Background {
     helper: Option<PathBuf>,
     path: Option<PathBuf>,
     status_path: Option<PathBuf>,
-    saved: BackgroundRequest,
+    /// What the service runs. A refused change is taken back.
+    saved: Arc<Mutex<BackgroundRequest>>,
     apply: Arc<Mutex<ApplyState>>,
 }
 
@@ -106,13 +107,29 @@ impl Default for Background {
             helper: None,
             path: None,
             status_path: None,
-            saved: BackgroundRequest::default(),
+            saved: Arc::default(),
             apply: Arc::new(Mutex::new(ApplyState {
                 state: "idle",
                 error: None,
             })),
         }
     }
+}
+
+const TIMED_OUT: &str = "UAC confirmation timed out; check the background status";
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn store(path: &std::path::Path, request: &BackgroundRequest) -> Result<(), String> {
+    let bytes = serde_json::to_vec_pretty(request).map_err(|e| e.to_string())?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let temporary = path.with_extension("json.tmp");
+    std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&temporary, path).map_err(|e| e.to_string())
 }
 
 fn bounded_read(path: &std::path::Path, limit: u64) -> Option<Vec<u8>> {
@@ -140,7 +157,7 @@ impl Background {
     pub fn with_file(mut self, path: PathBuf) -> Self {
         if let Some(bytes) = bounded_read(&path, 256 * 1024) {
             if let Ok(saved) = serde_json::from_slice::<BackgroundRequest>(&bytes) {
-                self.saved = saved;
+                *lock(&self.saved) = saved;
             }
         }
         self.path = Some(path);
@@ -153,7 +170,7 @@ impl Background {
     pub fn view(&self) -> Value {
         json!({
             "available": self.helper.is_some(),
-            "saved": self.saved,
+            "saved": *lock(&self.saved),
             "apply": *self.apply.lock().unwrap_or_else(|e| e.into_inner()),
             "service": self.service_status(),
         })
@@ -187,21 +204,23 @@ impl Background {
         }
         let document = json!({"version": 1, "channels": entries});
         if let Some(path) = &self.path {
-            let bytes = serde_json::to_vec_pretty(&request).map_err(|e| e.to_string())?;
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            let temporary = path.with_extension("json.tmp");
-            std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
-            std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
+            store(path, &request)?;
         }
-        self.saved = request;
+        let before = std::mem::replace(&mut *lock(&self.saved), request);
+        let (saved, path) = (self.saved.clone(), self.path.clone());
         let encoded = base64_encode(document.to_string().as_bytes());
         let state = self.apply.clone();
         std::thread::Builder::new()
             .name("cooling-background-apply".into())
             .spawn(move || {
                 let result = run_helper(&helper, &encoded);
+                if matches!(&result, Err(error) if error != TIMED_OUT) {
+                    // The service still runs the old set.
+                    if let Some(path) = &path {
+                        let _ = store(path, &before);
+                    }
+                    *lock(&saved) = before;
+                }
                 let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
                 match result {
                     Ok(()) => {
@@ -272,7 +291,7 @@ fn run_helper(helper: &std::path::Path, encoded: &str) -> Result<(), String> {
         }
         if started.elapsed() > std::time::Duration::from_secs(125) {
             // Do not kill: the elevated child may still publish its result.
-            return Err("UAC confirmation timed out; check the background status".into());
+            return Err(TIMED_OUT.into());
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
@@ -385,6 +404,33 @@ mod tests {
         assert_eq!(base64_encode(b"f"), "Zg==");
         assert_eq!(base64_encode(b"fo"), "Zm8=");
         assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_refused_change_keeps_what_the_service_runs() {
+        let path =
+            std::env::temp_dir().join(format!("freergb-background-{}.json", std::process::id()));
+        let run = |helper: &str, background: Background| {
+            let mut background = background.enable(helper.into());
+            let request = BackgroundRequest {
+                channels: vec![channel(40.0)],
+            };
+            let entries = vec![Value::Null];
+            background.apply(request, entries).unwrap();
+            while background.view()["apply"]["state"] == "applying" {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            background
+        };
+        let saved = |b: &Background| b.view()["saved"]["channels"].as_array().unwrap().len();
+        let refused = run("/bin/false", Background::default().with_file(path.clone()));
+        assert_eq!(saved(&refused), 0);
+        assert_eq!(saved(&Background::default().with_file(path.clone())), 0);
+        let accepted = run("/bin/true", refused);
+        assert_eq!(saved(&accepted), 1);
+        assert_eq!(saved(&Background::default().with_file(path.clone())), 1);
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

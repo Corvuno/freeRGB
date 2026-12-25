@@ -10,8 +10,10 @@
 ## 1. Controller
 
 The controller of the community service is the private owner (D4 decision).
-[Owner: insert full name, service address and privacy contact e-mail before
-publication. Website/publisher details under D1 and any DPO requirement still
+The website links to the owner's legal notice and privacy policy
+(<https://leotrax3d.dev/impressum.html>,
+<https://leotrax3d.dev/datenschutzerklaerung.html>). [Owner: confirm that they
+also cover the freeRGB website and the community service. Website/publisher details under D1 and any DPO requirement still
 need assessment.]
 
 ## 2. Summary
@@ -47,9 +49,8 @@ need assessment.]
 | F10 | Report inbox and replies | user opens the inbox or replies | token, reply text (max. 6000 chars); developer replies are stored as messages | Appwrite database `messages` | **off** | `ratings.rs` `inbox`, `admin.js` |
 | F11 | Moderation | operator action | block flag keyed by user ID, audit entry (operator ID, action, target) | Appwrite `blocked_users`, `audit` | operator only | `admin.js` |
 | F12 | Abuse quota | every authenticated community call | hashed slot ID derived from user ID, action and time window, plus expiry | Appwrite `quota_slots` | **off** | `security.js` |
-| F13 | Website: fonts | visitor opens the website | request to `fonts.googleapis.com` (stylesheet `@import`), so the visitor's IP address goes to Google | Google | active | `website/src/index.css` |
-| F14 | Website: releases | visitor opens the download section | browser request to `api.github.com/repos/leotrax3d/freeRGB/releases` | GitHub | active | `website/src/App.tsx` |
-| F15 | Provider-side logs | any request to Appwrite or GitHub | IP address, timestamps, user agent, request metadata held by the provider under its own policy; Appwrite also keeps session metadata for anonymous sessions and function execution logs [content and retention to be verified against Appwrite documentation and the DPA] | Appwrite, GitHub, Google | n/a | provider |
+| F13 | Website: hosting | visitor opens the website | request to GitHub Pages; IP address and request metadata. Fonts and release data are part of the site, no other service is contacted | GitHub | active | `website/` |
+| F14 | Provider-side logs | any request to Appwrite or GitHub | IP address, timestamps, user agent, request metadata held by the provider under its own policy; Appwrite also keeps session metadata for anonymous sessions and function execution logs [content and retention to be verified against Appwrite documentation and the DPA] | Appwrite, GitHub | n/a | provider |
 
 Notes:
 
@@ -77,8 +78,8 @@ and the consent/withdrawal implementation still need review.
 | Let a user rate effects | F5, F6, F8 | Art. 6(1)(a), consent for accounts and ratings |
 | Count downloads for popularity statistics | F5, F7 | Art. 6(1)(a), separate consent; off by default |
 | Receive, answer and moderate reports | F9-F11 | [to be decided] (user requests contact) |
-| Prevent abuse and overload | F12, F15 | [Art. 6(1)(f) - legitimate interest, balancing to be written] |
-| Serve the website | F13-F15 | [to be decided; the Google Fonts request in particular] |
+| Prevent abuse and overload | F12, F14 | [Art. 6(1)(f) - legitimate interest, balancing to be written] |
+| Serve the website | F13, F14 | [to be decided] |
 | Deliver effects, modules and updates | F1-F3 | [to be decided] (GitHub as host) |
 
 Storing the session file on the device is a storage operation on terminal
@@ -95,8 +96,6 @@ blanket consent requirement.
   sub-processors and any transfer safeguards remain to be verified.
 - **GitHub** hosts the repository, effect catalog, module and application
   releases. [Role and transfer basis to be assessed.]
-- **Google Fonts** (website only). [To be decided; self-hosting the font removes
-  this flow.]
 - The operator (and members of the `community-admins` team) can read reports,
   messages and, via the Appwrite console, raw ratings and download rows.
 

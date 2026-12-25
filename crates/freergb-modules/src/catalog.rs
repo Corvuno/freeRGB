@@ -192,6 +192,8 @@ impl Catalog {
                 || (self.schema >= BUS_CATALOG_SCHEMA
                     && m.api.contains(&freergb_module_api::bus::API)
                     && !bus)
+                || (m.api.contains(&freergb_module_api::companion::API)
+                    && m.api != [freergb_module_api::companion::API])
                 || (m.api.contains(&freergb_module_api::cooling::API) && !cooling)
                 || (m.api.contains(&freergb_module_api::transport::API) && !transport)
             {
@@ -274,11 +276,14 @@ impl ModuleEntry {
     }
 
     pub fn compatible(&self) -> std::result::Result<&Artifact, String> {
-        if !self.api.contains(&freergb_module_api::MODULE_API) {
+        if !self.api.contains(&freergb_module_api::MODULE_API)
+            && self.api != [freergb_module_api::companion::API]
+        {
             return Err(format!(
-                "module speaks protocol {:?}, this freeRGB needs {}",
+                "module speaks protocol {:?}, this freeRGB needs {} or {}",
                 self.api,
-                freergb_module_api::MODULE_API
+                freergb_module_api::MODULE_API,
+                freergb_module_api::companion::API
             ));
         }
         self.artifact()

@@ -125,3 +125,40 @@
     live reload cannot add any. Guests get band energies, a 64 x 36 picture and the
     hottest value per kind of hardware, never recordings, full screenshots or device
     names. API 1 packages are unchanged. See EFFECT_PLUGINS.md.
+26. **The Linux app starts the service (2026-12-23).** Packages and the AppImage open the
+    window directly, so the window starts `freergbd` when none answers; nothing enables a
+    systemd unit. An AppImage starts itself again with `--daemon`, because its mount ends
+    with the process that owns it. The daemon claims its API lock before it opens any
+    hardware and exits with code 4 if another one holds it. Start at login is an XDG
+    autostart entry, which works for every package and without systemd. The udev rules are
+    offered with `pkexec` and only when a supported device is connected but closed. See
+    INSTALL.md.
+27. **Further HID interfaces of one device (2026-12-23).** Modules may reach more
+    interfaces of the device they were assigned, and of no other. The signed package
+    lists them, the daemon finds and opens them, and anything uncertain is refused,
+    because VID and PID cannot tell two equal devices apart. This is module API 5
+    instead of an optional field, so older versions refuse such modules rather than
+    send every report to the wrong interface. Simulated tests only. See
+    HARDWARE_MODULES.md, further interfaces of the same device.
+28. **Motherboard fans preselected and visible (2026-12-23).** Supersedes "no longer
+    preselected" in no. 21; its other protections stay. The owner decided that fans and
+    sensors are a basic function, so Setup selects them on new desktop installations
+    and installs PawnIO without its own window. The Cooling page lists every
+    motherboard fan with its speed, and otherwise says why there is none and offers to
+    set it up. Pairing a control with a speed of the same name is a display, not a
+    confirmed mapping; pump and floor rules are unchanged. See SETUP_WIZARD.md.
+29. **Fans get names first (2026-12-24).** Testers could not use the Cooling page. The
+    owner decided that the first start asks for the name of every detected fan and that
+    only named fans are shown for control. Added to that: "Don't control" is a valid
+    answer, a header where nothing turns needs none, and a fan that freeRGB controls is
+    never hidden. The ready-made curves stay at or above the 40 % floor. Names are the
+    channel bindings, now also for Linux headers. On Windows, one permission covers all
+    fans of a change; fans on unverified chips are tested once before. See
+    SETUP_WIZARD.md.
+30. **Choosing is enough (2026-12-24).** From a walk through the main tasks as a first-time
+    user. Choosing an effect or loading a profile switches the light on. The GUI
+    remembers, until its window closes, the settings per effect and the colour chosen
+    last, and tiles preview exactly what a click gives. A pause by the user is shown as a
+    button where the light is missing, not as a warning on every page. A profile can be
+    saved next to the effect. Speed runs from 0 to 100 % with a separate switch for the
+    direction; the stored values and the API are unchanged.

@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 freergb-update.workspace = true
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "encoder", "xz", "optimization"] }
 semver = "1"
 serde_json.workspace = true
 # Software rendering only: it needs no graphics driver, so the uninstaller also

@@ -1,5 +1,7 @@
 # freeRGB: Legal-, Sicherheits- und Haftungsaudit
 
+> Prüfung vom 2026-11-05. Aktueller Stand: [STATUS_2026-12-23.md](STATUS_2026-12-23.md).
+
 **Ergebnis: NO-GO für eine uneingeschränkte Hardwareveröffentlichung des untersuchten Stands.** 14 Branches, 5 Tags und die Metadaten von 530 brancherreichbaren Commits erfasst. Baseline `main@fb1a0af8f762104e017f0b56341415ee609e5d40`, Datum 2026-11-05. 2087 eindeutige UTF-8-Dateiblobs mit Git-Hashprüfung. Risikoorientierte Tiefenprüfung kritischer Pfade; keine manuelle Vollprüfung jeder historischen Zeile, kein vollständiges Fremdpaket-Lizenzaudit und keine Hardware-/Binärzertifizierung.
 
 ## Wesentliche Befunde

@@ -43,6 +43,8 @@ impl Default for ChannelBindings {
         }
     }
 }
+/// Providers whose fans can be named.
+const PROVIDERS: [&str; 2] = ["mainboard.lhm", "mainboard.hwmon"];
 fn text(value: &str, maximum: usize) -> bool {
     !value.trim().is_empty() && value.len() <= maximum && !value.chars().any(char::is_control)
 }
@@ -55,7 +57,7 @@ impl ChannelBindings {
         let mut tachometers = BTreeSet::new();
         let mut headers = BTreeSet::new();
         for b in &self.bindings {
-            if b.provider != "mainboard.lhm"
+            if !PROVIDERS.contains(&b.provider.as_str())
                 || !text(&b.device_id, 1024)
                 || !text(&b.control_id, 4096)
                 || !text(&b.header, 64)

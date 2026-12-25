@@ -10,11 +10,26 @@ English texts live in its own `locales/`.
 
 - **Action**: chosen from the version registered in Windows. An existing
   installation keeps its folder and shortcuts.
+- **Package**: the files are appended to the setup program, each as its own XZ
+  stream (`payload.rs`), which keeps the download small and still allows single
+  files to be unpacked. The XZ checksum turns damaged data into an error.
 - **Replacing files**: everything is unpacked next to its target first, then
   swapped in together. If a swap fails, the previous files come back.
-- **Motherboard support** (PawnIO driver and service) is off unless already
-  installed, and is not offered on laptops or unknown computer types. Switching
+- **Motherboard support** (PawnIO driver and service) is selected on a new
+  installation, because fans and sensors are a basic function. The first page says
+  so and leads to the option. It is not offered on laptops or unknown computer
+  types. Updates keep the earlier choice and offer it where it is missing. Silent
+  runs need `/WITHMAINBOARD`, because nobody reads the first page there. Switching
   it off removes the service.
+- **PawnIO and .NET** are installed and removed without their own windows
+  (`-install -silent` is documented in the usage text of PawnIO's setup). A failure
+  names the step: download, .NET, driver, runtime, service or account.
+- **From the app**: `unins000.exe /MAINBOARD` sets up motherboard support alone,
+  without a window. The Cooling page starts it when fans are missing and then calls
+  `cooling.mainboard.enable`. Exit code 0 finished, 3010 restart first, others: see
+  `mainboard-install-result.json`.
+- **Log**: `setup.log` in the program folder has the steps of the last run and what
+  the scripts said; the app writes `%APPDATA%\freeRGB\start.log`.
 - **Removal** first deletes the autostart entry and disables the service, so
   Windows starts without freeRGB even if a later step fails. If the service's
   own maintenance tool refuses, the user is asked to restart; after that, or in
@@ -23,14 +38,61 @@ English texts live in its own `locales/`.
   profiles in silent mode.
 - **Programs**: `freergb-gui` and `freergb-gui-legacy` are installed next to each
   other; open copies from the installation folder are closed before files change.
+- **Afterwards** the app opens by itself as the signed-in user without administrator
+  rights: the running desktop is asked to start it, then Task Scheduler
+  (`open-app.ps1`; starting `explorer.exe` with a file name did nothing on a real
+  PC). Setup waits for the window as long as freeRGB is still starting (at most
+  three minutes; Windows may check each new program first, which took 28 seconds
+  on a real PC) and says so if none appears. It closes a moment later unless it has something to say. Silent runs never open the app, and on
+  Linux an installation as root does not either.
 - **Rendering** is software only, so the window needs no graphics driver.
 - `FREERGB_SETUP_PREVIEW=<page>` shows sample pages in debug builds.
 
 Tested by `scripts/test-installer.ps1` on a disposable Windows runner with a
-synthetic service. A start in real safe mode, the UAC prompt and the PawnIO
-setup have not been tested on a real PC.
+synthetic service; `test-open-app.ps1`, `test-open-app-slow.ps1` (stand-ins), `test-pawnio-silent.ps1` and
+`test-mainboard-setup.ps1` use the real programs there. A start in real safe mode
+and the UAC prompt have not been tested on a real PC.
 
-> The wizard now lives in the native GUI (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. The fan identification step was not ported: headers are identified under Cooling → Channel bindings.
+## First start of the app
+
+`crates/freergb-gui-slint/src/onboarding.rs` covers the window until the service
+reports `onboarding.get` as completed. Every step can be skipped, the cross ends
+the setup, and Settings opens it again.
+
+1. **Devices**: what was found. One click installs the modules of all chosen
+   devices. Devices nobody has confirmed on real hardware are marked "Untested".
+2. **Light test**: each connected device glows once (`modules.light_test`) and the
+   user says whether it did. "No" shows what to try and links a fault report.
+3. **Effect**: six effects that suit any device.
+4. **Fans**: every fan the motherboard reports. Each one that turns needs a name, or
+   "Don't control". Headers where nothing turns are listed in a closed group. "Spin
+   faster" runs one fan at full speed for a few seconds to find it. Without fans the
+   step says why there are none and offers the motherboard setup; it is never skipped
+   silently.
+
+Then the tour starts (`src/tour.rs`, `ui/tour.slint`): five one-line notes over the
+real pages, each next to the control it is about. Everything else is dimmed, the
+control itself can be used. Escape or the cross ends it, Settings starts it again.
+Ending the setup early with the cross skips the tour. Without devices it leaves out
+the two steps that need one. To add a step, put a `TourSpot` over the control and an
+entry into `STEPS`.
+
+Handled on the way: service not running or still starting, missing Linux access
+rights, other RGB software, lighting paused, hardware held by the start guard, no
+connection to the module source, a failed module, no device found.
+
+Naming controls nothing: the BIOS keeps every fan. The safety notice appears, word
+for word, before the first "Spin faster" or the first choice on the Cooling page.
+Nothing here starts a curve.
+
+The Cooling page then lists only the named fans, one line each, with four choices
+(automatic, quiet, balanced, strong) or an own curve. A fan that freeRGB controls is
+always listed, even without a name. All headers with every setting are on the expert
+page. Pumps have no curve.
+
+Tested with a simulated service only, not on a real PC.
+
+> The previous GUI has its own wizard (`crates/freergb-gui/src/onboarding.rs`). Mentions of `freergb.iss`, `mainboard-prerequisites.iss` and `features/onboarding` below describe the October 2026 implementation. Its fan identification is step 4 above in the current GUI.
 
 Goal: Installation -> automatic GUI start -> first-run wizard -> safety
 confirmation -> device detection -> extension downloads -> fan tests -> GUI.
@@ -85,7 +147,7 @@ Implemented; not yet run on real hardware or through a real installation:
   progress page (`mainboard-prerequisites.iss`, `PROGRESS:` lines from
   `install-mainboard.ps1`), bundled LHM runtime, verified PawnIO download, GUI
   opens as the original user, earlier per-user installs are removed first.
-  Motherboard components are opt-in (checkbox or `/WITHMAINBOARD`) and not
+  Motherboard components are preselected (silent runs: `/WITHMAINBOARD`) and not
   offered on laptops (`COOLING_SAFETY.md`).
 * GUI: `features/onboarding` (welcome, red safety screen, embedded device and
   extension setup, fan identification with header naming and pump marking,
@@ -93,6 +155,6 @@ Implemented; not yet run on real hardware or through a real installation:
   safety acceptance under Settings -> Setup. New brand assets (`assets/brand`)
   replace the old R/G/B tiles in the modern GUI.
 
-Open: real installer run (UAC, PawnIO setup dialog, upgrade from a per-user
+Open: real installer run (UAC, upgrade from a per-user
 install), the liability text's legal review, and hardware acceptance of the
 identification step (`COOLING_BROAD_SUPPORT_PLAN.md` checklist).

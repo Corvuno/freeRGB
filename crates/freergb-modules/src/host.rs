@@ -117,7 +117,9 @@ impl Process {
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
-            command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            // DETACHED_PROCESS: without a console, so that Windows does not
+            // start a conhost.exe for every module.
+            command.creation_flags(0x0000_0008);
         }
         let mut child = command.spawn().map_err(|e| {
             ModuleError::new(ErrorCode::Internal, format!("cannot start module: {e}"))
@@ -228,7 +230,18 @@ impl Process {
         timeout: Duration,
         transport: &mut Option<Box<dyn HidTransport>>,
     ) -> Result<serde_json::Value, ModuleError> {
-        self.request_inner(method, timeout, transport, None)
+        self.request_inner(method, timeout, transport, &mut Vec::new(), None)
+    }
+
+    /// Like [`Process::request`], with the companion interfaces of the device.
+    pub fn request_with(
+        &mut self,
+        method: Method,
+        timeout: Duration,
+        transport: &mut Option<Box<dyn HidTransport>>,
+        companions: &mut Companions,
+    ) -> Result<serde_json::Value, ModuleError> {
+        self.request_inner(method, timeout, transport, companions, None)
     }
 
     /// Runs the optional identity extension against a signed package policy.
@@ -246,6 +259,7 @@ impl Process {
             },
             REQUEST_TIMEOUT,
             transport,
+            &mut Vec::new(),
             Some(policy),
         )?;
         serde_json::from_value(value).map_err(|_| protocol("invalid probe result"))
@@ -256,6 +270,7 @@ impl Process {
         method: Method,
         timeout: Duration,
         transport: &mut Option<Box<dyn HidTransport>>,
+        companions: &mut Companions,
         policy: Option<&freergb_module_api::probe::Policy>,
     ) -> Result<serde_json::Value, ModuleError> {
         let probing = matches!(method, Method::Probe { .. });
@@ -291,7 +306,14 @@ impl Process {
                 if call.v != MODULE_API || calls > MAX_CALLS_PER_REQUEST {
                     return Err(protocol("invalid or excessive transport call"));
                 }
-                let reply = if probing {
+                let reply = if call.port != 0 {
+                    // Signed and opened ports only, and never during a probe
+                    // (which passes no companions).
+                    match companions.iter_mut().find(|(port, _)| *port == call.port) {
+                        Some((_, companion)) => broker(&call, companion),
+                        None => denied(&call, "companion interface not permitted"),
+                    }
+                } else if probing {
                     broker_probe(&call, policy.unwrap(), transport)
                 } else if matches!(call.op, Op::SerialString | Op::ProductString) {
                     denied(&call, "identity reads are only allowed during probe")
@@ -329,10 +351,15 @@ impl Process {
     }
 
     pub fn hello(&mut self) -> Result<ModuleInfo, ModuleError> {
+        self.hello_for(MODULE_API)
+    }
+
+    /// `api` is what the verified package declares: 1, or 5 with companions.
+    pub fn hello_for(&mut self, api: u32) -> Result<ModuleInfo, ModuleError> {
         let value = self.request(Method::Hello, REQUEST_TIMEOUT, &mut None)?;
         let info: ModuleInfo =
             serde_json::from_value(value).map_err(|e| protocol(e.to_string()))?;
-        if info.api != MODULE_API {
+        if info.api != api {
             return Err(ModuleError::new(
                 ErrorCode::Unsupported,
                 "module speaks another protocol version",
@@ -515,6 +542,9 @@ fn kind(kind: freergb_module_api::DeviceKind) -> DeviceKind {
     }
 }
 
+/// Opened companion interfaces by port number.
+pub type Companions = Vec<(u8, Option<Box<dyn HidTransport>>)>;
+
 /// Opens the interface for (re)connects; called by the worker thread.
 pub type Opener = Box<dyn FnMut() -> Result<Box<dyn HidTransport>, DeviceError> + Send>;
 
@@ -534,6 +564,9 @@ pub struct ModuleDevice {
     platform: Option<PlatformIdentity>,
 
     probe: Option<freergb_module_api::probe::Policy>,
+    /// `Some` for API 5 packages: how to open each permitted port.
+    companion_openers: Option<Vec<(u8, Opener)>>,
+    companions: Companions,
     tick_interval: Option<Duration>,
     next_tick: Option<Instant>,
     modes: freergb_module_api::modes::State,
@@ -576,6 +609,8 @@ impl ModuleDevice {
             platform: None,
 
             probe: None,
+            companion_openers: None,
+            companions: Vec::new(),
             tick_interval: None,
             next_tick: None,
             modes: Default::default(),
@@ -598,6 +633,12 @@ impl ModuleDevice {
         self.probe = policy;
     }
 
+    /// Set only from a verified API 5 package: one opener per permitted port of
+    /// this device. The module must then speak API 5.
+    pub fn set_companions(&mut self, openers: Vec<(u8, Opener)>) {
+        self.companion_openers = Some(openers);
+    }
+
     pub fn last_error(&self) -> Option<&ModuleError> {
         self.last_error.as_ref()
     }
@@ -611,6 +652,7 @@ impl ModuleDevice {
             error.code == ErrorCode::Disconnected && error.message.contains("device disconnected");
         if gone {
             self.transport = None;
+            self.companions.clear();
         }
         let message = error.to_string();
         self.last_error = Some(error);
@@ -642,13 +684,14 @@ impl RgbDevice for ModuleDevice {
                 .process
                 .as_mut()
                 .ok_or(DeviceError::NotConnected)?
-                .request(
+                .request_with(
                     Method::HardwareModes {
                         version: VERSION,
                         command: command.clone(),
                     },
                     REQUEST_TIMEOUT,
                     &mut self.transport,
+                    &mut self.companions,
                 );
             match result {
                 Ok(_) => self.modes.acknowledge(&command),
@@ -678,11 +721,32 @@ impl RgbDevice for ModuleDevice {
         if self.transport.is_none() {
             self.transport = Some((self.open)()?);
         }
+        if let Some(openers) = &mut self.companion_openers {
+            if self.companions.len() != openers.len() {
+                self.companions.clear();
+                for (port, open) in openers {
+                    match open() {
+                        Ok(transport) => self.companions.push((*port, Some(transport))),
+                        Err(error) => {
+                            // Half a device is useless: release what was opened.
+                            self.companions.clear();
+                            self.transport = None;
+                            return Err(error);
+                        }
+                    }
+                }
+            }
+        }
+        let api = if self.companion_openers.is_some() {
+            freergb_module_api::companion::API
+        } else {
+            MODULE_API
+        };
         let mut process = match Process::spawn(&self.launch) {
             Ok(p) => p,
             Err(e) => return Err(self.fault(e)),
         };
-        if let Err(e) = process.hello() {
+        if let Err(e) = process.hello_for(api) {
             return Err(self.fault(e));
         }
         if let Some(policy) = &self.probe {
@@ -704,7 +768,7 @@ impl RgbDevice for ModuleDevice {
                 }
             }
         }
-        let result = process.request(
+        let result = process.request_with(
             Method::Initialize {
                 interface: self.interface.clone(),
                 zones: self.zones.clone(),
@@ -713,9 +777,11 @@ impl RgbDevice for ModuleDevice {
                         .clone()
                         .unwrap_or_else(crate::platform::identity),
                 ),
+                companions: self.companions.iter().map(|(port, _)| *port).collect(),
             },
             INITIALIZE_TIMEOUT,
             &mut self.transport,
+            &mut self.companions,
         );
         // The module works, but its device sleeps or is out of range. That is
         // no reason to give up on it.
@@ -778,7 +844,12 @@ impl RgbDevice for ModuleDevice {
             return Ok(());
         }
         let process = self.process.as_mut().ok_or(DeviceError::NotConnected)?;
-        if let Err(e) = process.request(Method::Tick, REQUEST_TIMEOUT, &mut self.transport) {
+        if let Err(e) = process.request_with(
+            Method::Tick,
+            REQUEST_TIMEOUT,
+            &mut self.transport,
+            &mut self.companions,
+        ) {
             return Err(self.fault(e));
         }
         // Schedule from completion; never catch up with a burst after a slow request.
@@ -796,7 +867,12 @@ impl RgbDevice for ModuleDevice {
         }
         let rgb = pack_rgb(frame.colors());
         let process = self.process.as_mut().ok_or(DeviceError::NotConnected)?;
-        match process.request(Method::Frame { rgb }, REQUEST_TIMEOUT, &mut self.transport) {
+        match process.request_with(
+            Method::Frame { rgb },
+            REQUEST_TIMEOUT,
+            &mut self.transport,
+            &mut self.companions,
+        ) {
             Ok(_) => Ok(()),
             Err(e) => Err(self.fault(e)),
         }
@@ -806,10 +882,11 @@ impl RgbDevice for ModuleDevice {
         self.next_tick = None;
         let result = match self.process.as_mut() {
             Some(process) => process
-                .request(
+                .request_with(
                     Method::Shutdown { final_color },
                     REQUEST_TIMEOUT,
                     &mut self.transport,
+                    &mut self.companions,
                 )
                 .map(|_| ())
                 .map_err(|e| DeviceError::Protocol(e.to_string())),
@@ -879,6 +956,7 @@ mod probe_tests {
             data: encode(bytes),
             len,
             timeout_ms: 0,
+            port: 0,
         }
     }
 
@@ -983,6 +1061,7 @@ mod timing_tests {
             data: String::new(),
             len: 0,
             timeout_ms: ms,
+            port: 0,
         }
     }
 

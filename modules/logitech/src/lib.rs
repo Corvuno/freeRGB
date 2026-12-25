@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 pub mod devices_table;
+pub mod g502x;
+pub mod keyboards;
+mod keyboards_table;
 pub mod report;
 pub mod table;
 use freergb_core::{Led, LedLayout, Rgb};
@@ -20,6 +23,8 @@ pub struct Logitech {
     hidpp_fp8070: bool,
     hidpp_perkey: bool,
     hidpp_headset: bool,
+    /// Set while the device is a G502 X PLUS, which has its own driver.
+    g502x: Option<g502x::G502x>,
 }
 fn err(e: impl std::fmt::Display) -> ModuleError {
     ModuleError::new(ErrorCode::Protocol, e.to_string())
@@ -87,6 +92,18 @@ fn optional_root_feature(h: &mut dyn Hid, page: [u8; 2]) -> Result<Option<u8>, M
     }
     Ok(response.get(4).copied().filter(|x| *x != 0))
 }
+impl Logitech {
+    fn start_g502x(
+        &mut self,
+        i: &InterfaceInfo,
+        h: &mut dyn Hid,
+    ) -> Result<Capabilities, ModuleError> {
+        let mut mouse = g502x::G502x::default();
+        let capabilities = mouse.initialize(i, h)?;
+        self.g502x = Some(mouse);
+        Ok(capabilities)
+    }
+}
 impl Module for Logitech {
     fn info(&self) -> ModuleInfo {
         ModuleInfo {
@@ -105,11 +122,24 @@ impl Module for Logitech {
         z: Option<&[Zone]>,
         h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
+        self.g502x = None;
+        if g502x::table::device(i).is_some_and(|d| !d.receiver) {
+            return self.start_g502x(i, h);
+        }
         let id = table::identify(i);
         let handler = table::handler(i).ok_or_else(|| err("unsupported Logitech HID device"))?;
         if !id.supported {
             return Err(err("unsupported Logitech HID device"));
         }
+        let receiver_tkl = if handler.ends_with("G915Receiver2") {
+            match keyboards::probe_receiver(h) {
+                Ok(tkl) => Some(tkl),
+                Err(e) if e.code == ErrorCode::Unsupported => return self.start_g502x(i, h),
+                Err(e) => return Err(e),
+            }
+        } else {
+            None
+        };
         let default_leds = if handler.contains("G933") {
             2
         } else if handler.contains("X56") {
@@ -124,11 +154,11 @@ impl Module for Logitech {
         } else if handler.contains("KeyboardG815") {
             117
         } else if handler.contains("KeyboardG915") {
-            if id
-                .model
-                .as_deref()
-                .is_some_and(|model| model.contains("TKL"))
-            {
+            if receiver_tkl.unwrap_or_else(|| {
+                id.model
+                    .as_deref()
+                    .is_some_and(|model| model.contains("TKL"))
+            }) {
                 95
             } else {
                 117
@@ -194,7 +224,10 @@ impl Module for Logitech {
         } else {
             default_leds
         };
+        // Keyboards with a key table have a fixed size.
+        let keys = keyboards::layout(handler, default_leds);
         self.leds = z
+            .filter(|_| keys.is_none())
             .map(|x| x.iter().map(|q| q.leds).sum())
             .unwrap_or(default_leds)
             .clamp(1, 240);
@@ -224,8 +257,12 @@ impl Module for Logitech {
         }
         Ok(Capabilities {
             name: id.model.unwrap_or_else(|| "Logitech".into()),
-            kind: DeviceKind::Accessory,
-            layout: LedLayout {
+            kind: if keys.is_some() {
+                DeviceKind::Keyboard
+            } else {
+                DeviceKind::Accessory
+            },
+            layout: keys.unwrap_or_else(|| LedLayout {
                 width: self.leds as u16,
                 height: 1,
                 leds: (0..self.leds)
@@ -234,7 +271,7 @@ impl Module for Logitech {
                         pos: (n as u16, 0),
                     })
                     .collect(),
-            },
+            }),
             firmware: None,
             restore: Restore::LastFrame,
             zones: vec![Zone {
@@ -251,6 +288,9 @@ impl Module for Logitech {
         self.initialize_with_zones(i, None, h)
     }
     fn frame(&mut self, c: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
+        if let Some(mouse) = &mut self.g502x {
+            return mouse.frame(c, h);
+        }
         if !self.active || c.len() != self.leds {
             return Err(err("invalid Logitech frame"));
         }
@@ -341,10 +381,7 @@ impl Module for Logitech {
                     .map_err(err)?;
             }
         } else if self.handler.contains("KeyboardG815") {
-            for (n, color) in c.iter().enumerate() {
-                h.write(&report::g815_little(report::g815_key(n), *color))
-                    .map_err(err)?;
-            }
+            keyboards::g815_frame(c, h)?;
         } else if self.handler.contains("KeyboardG915") {
             let wired = self.handler.contains("Wired");
             for (n, color) in c.iter().enumerate() {
@@ -359,9 +396,18 @@ impl Module for Logitech {
         }
         Ok(())
     }
-    fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
+    fn tick_interval_ms(&self) -> Option<u64> {
+        self.g502x.as_ref().and_then(Module::tick_interval_ms)
+    }
+    fn tick(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        self.g502x.as_mut().map_or(Ok(()), |mouse| mouse.tick(h))
+    }
+    fn shutdown(&mut self, color: Option<Rgb>, h: &mut dyn Hid) -> Result<(), ModuleError> {
         self.active = false;
-        Ok(())
+        match self.g502x.take() {
+            Some(mut mouse) => mouse.shutdown(color, h),
+            None => Ok(()),
+        }
     }
 }
 #[cfg(test)]

@@ -27,6 +27,7 @@ struct Inner {
     pending: RefCell<Vec<(Receiver<queue::Reply>, Done)>>,
     handlers: RefCell<Vec<SliceHandler>>,
     toast: slint::Timer,
+    timers: RefCell<Vec<slint::Timer>>,
     page: Cell<i32>,
 }
 
@@ -105,6 +106,7 @@ impl Ctx {
             pending: RefCell::default(),
             handlers: RefCell::default(),
             toast: slint::Timer::default(),
+            timers: RefCell::default(),
             page: Cell::new(0),
         }));
         CTX.set(Some(ctx.clone()));
@@ -174,6 +176,23 @@ impl Ctx {
             .unwrap_or_else(|e| e.into_inner())
             .wanted = wanted(page).iter().map(|s| (*s).to_owned()).collect();
         let _ = self.0.wake.send(());
+    }
+
+    /// Reads the state now instead of at the next interval.
+    pub fn wake(&self) {
+        let _ = self.0.wake.send(());
+    }
+
+    /// Runs `f` on the UI thread again and again while the window is visible.
+    pub fn every(&self, interval: Duration, f: impl Fn(&Ctx) + 'static) {
+        let ctx = self.clone();
+        let timer = slint::Timer::default();
+        timer.start(slint::TimerMode::Repeated, interval, move || {
+            if !hidden() {
+                f(&ctx);
+            }
+        });
+        self.0.timers.borrow_mut().push(timer);
     }
 
     pub fn set_hidden(&self, hidden: bool) {

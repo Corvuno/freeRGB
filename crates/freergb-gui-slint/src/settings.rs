@@ -124,6 +124,7 @@ pub fn init(ctx: &Ctx) {
             "connection" => {
                 let service = value["daemon_version"].as_str();
                 ui.set_window_title(window_title(service).into());
+                g.set_connected(value["connected"] == true);
                 g.set_service(
                     service
                         .map_or_else(|| t("settings.about.notConnected"), str::to_owned)

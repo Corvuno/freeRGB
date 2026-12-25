@@ -138,11 +138,17 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 impl Store {
+    /// Opens the store at the start of the service, before anything downloads.
     pub fn open(root: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(&root)?;
         let store = Self { root };
         store.cleanup();
         Ok(store)
+    }
+
+    /// A store that is in use already: running downloads stay untouched.
+    pub fn existing(root: PathBuf) -> Self {
+        Self { root }
     }
 
     pub fn root(&self) -> &Path {
@@ -381,7 +387,10 @@ impl Store {
                     && manifest.bus.is_some()
             }
             Kind::Hid => {
-                manifest.schema == 1 && manifest.api.contains(&freergb_module_api::MODULE_API)
+                (manifest.schema == 1 && manifest.api.contains(&freergb_module_api::MODULE_API))
+                    || (manifest.schema == 5
+                        && manifest.api == [freergb_module_api::companion::API]
+                        && manifest.companions.is_some())
             }
             Kind::Cooling => {
                 manifest.schema == 3

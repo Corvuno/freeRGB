@@ -36,14 +36,16 @@ function readJson(path: string) {
 }
 
 // Device rows: [name, family, transport, ids, status, module]. Status codes:
-// s = built in, m = hardware module (implemented or hardware-verified; see content/site.ts), b = blocked, n = not ported.
+// s = built in, m = hardware module in the published catalog, u = hardware module not published yet
+// (both implemented or hardware-verified; see content/site.ts), b = blocked, n = not ported.
 function devices() {
   const matrix = readJson("docs/openrgb-compatibility.json") as {
     devices: { name: string; family: string; transport: string; ids: string | null; implementation: string; status: string }[]
   }
+  const published = new Set(release().modules)
   const code = (status: string, implementation: string) =>
     status === "hardware-verified" || status === "implemented"
-      ? implementation.startsWith("module:") ? "m" : "s"
+      ? implementation.startsWith("module:") ? (published.has(implementation.slice(7)) ? "m" : "u") : "s"
       : status.startsWith("blocked") ? "b" : "n"
   const rows = matrix.devices.map((d) => [
     d.name,
@@ -111,7 +113,7 @@ type Release = {
 }
 
 /** Written by build/fetch-release.mjs. Missing file (offline build) means "no release known". */
-function release(): { release: Release | null; stars: number | null; fetchedAt: string | null } {
+function release(): { release: Release | null; stars: number | null; fetchedAt: string | null; modules?: string[] } {
   const path = fileURLToPath(new URL("../src/data/release.generated.json", import.meta.url))
   if (!existsSync(path)) return { release: null, stars: null, fetchedAt: null }
   return JSON.parse(readFileSync(path, "utf8"))

@@ -178,21 +178,39 @@ function Write-Drivers($text) {
     [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'log-drivers.txt'), "$(Get-Date -Format s) $text`r`n")
 }
 
+# A driver that another one took over from. Everything saved for its devices moves along.
+$replaced = @{ 'logitech-hidpp20' = 'logitech' }
+
+function Move-DeviceSettings {
+    foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'freeRGB') -Filter '*.json' -File -Recurse -ErrorAction SilentlyContinue)) {
+        $text = [IO.File]::ReadAllText($file.FullName)
+        $moved = $text
+        foreach ($id in $replaced.Keys) { $moved = $moved.Replace("module:${id}:", "module:$($replaced[$id]):") }
+        if ($moved -ne $text) { [IO.File]::WriteAllText($file.FullName, $moved) }
+    }
+}
+
+# The drivers in use: a replaced one no longer counts once its successor is installed.
+function Get-Drivers($status) {
+    @($status.installed | Where-Object { $_.id -and ($wanted.ContainsKey($_.id) -or
+        ($replaced.ContainsKey($_.id) -and @($status.installed.id) -notcontains $replaced[$_.id])) })
+}
+
 # An installed driver is only replaced when its device is set up again, so do that here.
 function Update-Drivers {
     $cli = Join-Path $app 'freergb.exe'
-    $wanted = @{ 'logitech-hidpp20' = '0.1.6'; 'mountain-keyboard' = '0.1.2' }
+    $wanted = @{ 'logitech' = '0.1.3'; 'mountain-keyboard' = '0.1.3' }
     for ($i = 0; $i -lt 15; $i++) {
         Start-Sleep -Seconds 1
         try { $answer = & $cli ctl modules.status 2>$null | Out-String | ConvertFrom-Json } catch { continue }
         $status = if ($answer.result) { $answer.result } else { $answer }
-        $known = @($status.installed | Where-Object { $_.id -and $wanted.ContainsKey($_.id) })
+        $known = @(Get-Drivers $status)
         if (-not $known) { if ($i -ge 5) { return } else { continue } }
         $old = @($known | Where-Object { $_.version -ne $wanted[$_.id] } | ForEach-Object { $_.id })
         if (-not $old) { Write-Drivers 'The mouse and keyboard drivers are up to date.'; return }
         $versions = ($known | ForEach-Object { "$($_.id) $($_.version)" }) -join ', '
         $reason = "driver list: $($status.catalog.state) $($status.catalog.message)".Trim()
-        $keys = @($status.cards | Where-Object { $old -contains $_.module -and $_.phase -ne 'not_connected' } | ForEach-Object { $_.key })
+        $keys = @($status.cards | Where-Object { $_.configured -and ($old -contains $_.module -or @($old | ForEach-Object { $replaced[$_] }) -contains $_.module) -and $_.phase -ne 'not_connected' } | ForEach-Object { $_.key })
         if ($status.catalog.state -ne 'ready' -or -not $keys) { continue }
         # Windows PowerShell drops plain quotes when it calls a program.
         $list = ($keys | ForEach-Object { '\"' + $_ + '\"' }) -join ','
@@ -205,7 +223,7 @@ function Update-Drivers {
         Start-Sleep -Seconds 1
         try { $answer = & $cli ctl modules.status 2>$null | Out-String | ConvertFrom-Json } catch { continue }
         $status = if ($answer.result) { $answer.result } else { $answer }
-        $known = @($status.installed | Where-Object { $_.id -and $wanted.ContainsKey($_.id) })
+        $known = @(Get-Drivers $status)
         if (-not $known) { continue }
         $versions = ($known | ForEach-Object { "$($_.id) $($_.version)" }) -join ', '
         $old = @($known | Where-Object { $_.version -ne $wanted[$_.id] } | ForEach-Object { $_.id })
@@ -299,6 +317,7 @@ try {
     }
     $poisonOn = (Test-Path $state) -and ([IO.File]::ReadAllText($state) -match '"effect"\s*:\s*\{[^{}]*"id"\s*:\s*"poison"')
 
+    Move-DeviceSettings
     Start-Lights
     Start-Sleep -Seconds 2
     if ($Boot) { $window = $null } else { $window = Open-Window }

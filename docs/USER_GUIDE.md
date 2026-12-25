@@ -63,8 +63,9 @@ privacy"); see [PRIVACY.md](PRIVACY.md) (draft).
 ## 4. Profiles
 
 A profile stores the complete lighting state (effect, parameters, brightness)
-under a name, including effects of single devices. Save one after you are happy with a setup, then switch from the
-Profiles page, the tray menu or the local API. Optional application rules can
+under a name, including effects of single devices. Save one with **Save profile** next to the effect or on
+the Profiles page, which marks the active profile and offers to update it after a
+change. Switch from the Profiles page, the tray menu or the local API. Optional application rules can
 switch profiles when a chosen program is in the foreground
 ([APPLICATION_PROFILES.md](APPLICATION_PROFILES.md)); they are off until you
 create a rule.
@@ -75,7 +76,7 @@ Profiles live in `%APPDATA%\freeRGB\profiles\`. Copy the folder to back it up.
 
 - **Macros** (available): the Macros page builds sequences of colour, effect,
   brightness, delay, text and key steps. Sending text or keys to other programs
-  needs the daemon option `--enable-input-macros` and goes to whichever window
+  works on Windows once you switch it on in the macro, and goes to whichever window
   has focus, so add a delay that lets you switch windows. Global shortcuts are
   opt-in per session. See [MACROS.md](MACROS.md).
 - **Recording macros** (available, simulated verification only): choose
@@ -119,10 +120,12 @@ gated. Read this before enabling it.
 - Fan control is opt-in. Windows motherboard access uses an optional protected
   component and a separate safety acknowledgement; nothing changes fan speeds
   until you complete guided setup.
-- The guided setup identifies each channel: it briefly runs a channel at a known
-  speed so you can confirm which physical fan it is, pairs it with its
-  tachometer, and then proposes a curve. Do this with the case open or the
-  fans visible, and one channel at a time.
+- The first start asks for the name of every fan. "Spin faster" briefly runs one at
+  full speed, so you can hear or see which one it is. Mark pumps as pumps. Choose
+  "Don't control" for a fan the BIOS should keep.
+- The Cooling page shows only the named fans. "Automatic" leaves a fan to the BIOS;
+  quiet, balanced and strong are ready-made curves; "Custom curve" opens the editor.
+  The pencil changes a name, the wrench opens every other setting.
 - Always keep a safety margin. Set a **minimum output** that keeps every fan
   spinning, use a sensor that really reflects the heat source, and keep the
   **critical-temperature fallback** enabled: if the sensor goes missing, goes

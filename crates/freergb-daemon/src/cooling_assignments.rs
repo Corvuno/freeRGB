@@ -9,7 +9,7 @@ use crate::mainboard::Channel;
 use freergb_control::channels::ChannelBinding;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::PathBuf;
 
@@ -43,6 +43,8 @@ pub struct Assignments {
     /// control_id -> reason for channels that were not resumed.
     attention: BTreeMap<String, String>,
     resume_pending: bool,
+    /// Resume these channels only; `None` means all.
+    resume_only: Option<BTreeSet<String>>,
     since: Option<std::time::Instant>,
 }
 
@@ -137,6 +139,14 @@ impl Assignments {
     pub fn skip_resume(&mut self) {
         self.resume_pending = false;
     }
+    /// Resumes these channels again, after a pause or suspend stopped them.
+    pub fn resume_again(&mut self, controls: BTreeSet<String>) {
+        if !self.resume_pending && !controls.is_empty() {
+            self.resume_pending = true;
+            self.resume_only = Some(controls);
+            self.since = None;
+        }
+    }
     pub fn resume_pending(&self) -> bool {
         self.resume_pending
     }
@@ -161,9 +171,13 @@ impl Assignments {
             return Vec::new();
         }
         self.resume_pending = false;
+        let only = self.resume_only.take();
         let mut resumable = Vec::new();
         for assignment in &self.list {
             let id = &assignment.request.control_id;
+            if only.as_ref().is_some_and(|only| !only.contains(id)) {
+                continue;
+            }
             match current(id) {
                 Some(identity) if identity == assignment.identity => {
                     resumable.push(assignment.request.clone())
@@ -277,6 +291,11 @@ mod tests {
             .collect();
         assert_eq!(flagged, vec![b.to_owned(), c.to_owned()]);
         // Resume happens once per daemon start.
+        assert!(restarted.take_resumable(|_| None, true).is_empty());
+        // Unless a suspend ended a running channel.
+        restarted.resume_again(BTreeSet::from([a.to_owned()]));
+        let again = restarted.take_resumable(|_| Some(identity(a, "CHA_FAN1")), true);
+        assert_eq!(again.len(), 1);
         assert!(restarted.take_resumable(|_| None, true).is_empty());
         restarted.forget(b);
         restarted.forget_all();

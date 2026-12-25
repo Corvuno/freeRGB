@@ -47,6 +47,14 @@ pub fn magic(id: u8) -> [u8; PACKET] {
     ])
 }
 
+/// The `default` case of upstream `Initialize()` (MK750): `MagicCommand(0x0A)`
+/// with three `BB` bytes instead of four.
+pub fn default_magic() -> [u8; PACKET] {
+    packet(&[
+        0x56, 0x81, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0A, 0x00, 0x00, 0x00, 0xBB, 0xBB, 0xBB,
+    ])
+}
+
 /// upstream `SendApplyPacket(0xFF)`: `00 51 28 00 00 FF`. Applies the colours; it does not save them.
 pub fn apply() -> [u8; PACKET] {
     packet(&[0x51, 0x28, 0x00, 0x00, 0xFF])
@@ -56,6 +64,7 @@ pub fn apply() -> [u8; PACKET] {
 /// Returns `None` for a PID this module does not handle.
 pub fn per_frame_init(pid: u16) -> Option<Vec<[u8; PACKET]>> {
     match pid {
+        0x0067 => Some(vec![default_magic()]),
         0x007F => Some(vec![control_mode(0x80), magic(0x01)]),
         0x0157 | 0x0159 => Some(vec![magic(0x09)]),
         0x0149 | 0x014B => {

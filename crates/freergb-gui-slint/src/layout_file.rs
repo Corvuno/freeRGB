@@ -1,12 +1,11 @@
 //! Saved layouts as files, to give to someone else or to take from them.
 
 use crate::ctx::{on_ui, Ctx};
-use crate::file_dialog;
+use crate::dialog::{self, Request};
 use crate::i18n::{t, tf};
 use serde_json::{json, Value};
 use std::path::Path;
 
-const KIND: &str = "freeRGB";
 /// The local API takes requests up to 256 KiB.
 const LIMIT: u64 = 240 * 1024;
 
@@ -20,10 +19,11 @@ pub fn export(ctx: &Ctx, name: &str) {
         };
         let title = t("mainboardRgb.mainboardRgb.export");
         std::thread::spawn(move || {
-            let saved = match file_dialog::save(&title, KIND, &format!("{name}.json")) {
+            let saved = match dialog::choose(&Request::json(&title, Some(&format!("{name}.json"))))
+            {
                 Ok(Some(path)) => std::fs::write(path, text).map_err(|e| e.to_string()),
                 Ok(None) => return,
-                Err(_) => Err(t("cooling.fancontrol.noDialog")),
+                Err(()) => Err(t("cooling.fancontrol.noDialog")),
             };
             on_ui(move |ctx| match saved {
                 Ok(()) => ctx.toast(&tf("layout.savedAs", &[("name", &name)])),
@@ -37,10 +37,10 @@ pub fn import(ctx: &Ctx) {
     let title = t("mainboardRgb.mainboardRgb.import");
     let used: Vec<String> = serde_json::from_value(ctx.slice("layouts")).unwrap_or_default();
     std::thread::spawn(move || {
-        let read = match file_dialog::open(&title, KIND, None) {
+        let read = match dialog::choose(&Request::json(&title, None)) {
             Ok(Some(path)) => read(&path).map(|layout| (free_name(&path, &used), layout)),
             Ok(None) => return,
-            Err(_) => Err(t("cooling.fancontrol.noDialog")),
+            Err(()) => Err(t("cooling.fancontrol.noDialog")),
         };
         on_ui(move |ctx| match read {
             Ok((name, layout)) => {

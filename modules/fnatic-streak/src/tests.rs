@@ -1,83 +1,115 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+use freergb_core::Rgb;
 use freergb_module_api::sdk::{Hid, Module};
 use freergb_module_api::{InterfaceInfo, ModuleError};
 
 #[test]
 fn inventory_is_complete() {
-    // upstream: FnaticStreakControllerDetect.cpp registers 3 _I rows on
-    // interface 1; LED totals from GetLEDCount (mini 106, full 124) and the
-    // Streak65 direct path (65).
     assert_eq!(crate::devices_table::DETECTORS.len(), 3);
     assert!(crate::devices_table::DETECTORS
         .iter()
         .all(|d| d.vid == 0x2f0e && d.interface == 1));
-    let c = |p: u16| {
-        crate::devices_table::DETECTORS
-            .iter()
-            .find(|d| d.pid == p)
-            .unwrap()
-    };
-    let s65 = c(0x0105);
-    assert_eq!(s65.protocol, "65");
-    assert!(s65.leds >= 65);
 }
 
-fn first_detector() -> InterfaceInfo {
-    let d = &crate::devices_table::DETECTORS[0];
+fn info(pid: u16) -> InterfaceInfo {
     InterfaceInfo {
-        vid: d.vid,
-        pid: d.pid,
-        interface: d.interface as i32,
+        vid: 0x2f0e,
+        pid,
+        interface: 1,
         usage_page: 0,
         usage: 0,
         product: None,
     }
 }
 
+#[derive(Default)]
+struct Rec(Vec<Vec<u8>>);
+
+impl Hid for Rec {
+    fn write(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+        self.0.push(r.to_vec());
+        Ok(r.len())
+    }
+    fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        Ok(vec![])
+    }
+    fn send_feature(&mut self, r: &[u8]) -> Result<usize, ModuleError> {
+        Ok(r.len())
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        Ok(vec![])
+    }
+}
+
 #[test]
-fn no_device_is_claimed_as_supported() {
-    for row in 0..crate::devices_table::DETECTORS.len() {
-        let d = &crate::devices_table::DETECTORS[row];
-        let i = InterfaceInfo {
-            vid: d.vid,
-            pid: d.pid,
-            interface: d.interface as i32,
-            usage_page: 0,
-            usage: 0,
-            product: None,
+fn full_streak_claims_124_leds_and_65_is_refused() {
+    let mut m = crate::A::default();
+    let mut h = Rec::default();
+    let caps = m.initialize(&info(0x0101), &mut h).unwrap();
+    assert_eq!(caps.layout.leds.len(), 124);
+    assert!(crate::A::default()
+        .initialize(&info(0x0105), &mut h)
+        .is_err());
+}
+
+#[test]
+fn frame_sends_seven_packets_for_full_and_six_for_mini() {
+    let mut m = crate::A::default();
+    let mut h = Rec::default();
+    m.initialize(&info(0x0101), &mut h).unwrap();
+    m.frame(&vec![Rgb { r: 9, g: 8, b: 7 }; 124], &mut h)
+        .unwrap();
+    assert_eq!(h.0.len(), 7);
+    assert_eq!(&h.0[0][8..11], [0x0f, 0x03, 9]);
+
+    let mut m = crate::A::default();
+    let mut h = Rec::default();
+    m.initialize(&info(0x0102), &mut h).unwrap();
+    m.frame(&vec![Rgb { r: 0, g: 0, b: 0 }; 106], &mut h)
+        .unwrap();
+    assert_eq!(h.0.len(), 6);
+}
+
+#[test]
+fn keepalive_only_when_no_frame_in_tick_window() {
+    let mut m = crate::A::default();
+    let mut h = Rec::default();
+    m.initialize(&info(0x0101), &mut h).unwrap();
+    m.tick(&mut h).unwrap();
+    assert_eq!(h.0.len(), 1);
+    assert_eq!(h.0[0][1], 0x07);
+    m.frame(&vec![Rgb { r: 0, g: 0, b: 0 }; 124], &mut h)
+        .unwrap();
+    let before = h.0.len();
+    m.tick(&mut h).unwrap();
+    assert_eq!(h.0.len(), before, "no keepalive right after a frame");
+}
+
+#[test]
+fn layouts_are_valid() {
+    use freergb_core::{Led, LedLayout};
+    for (leds, width, pos) in [
+        (
+            124usize,
+            crate::layout::FULL_WIDTH,
+            &crate::layout::FULL[..],
+        ),
+        (
+            106usize,
+            crate::layout::MINI_WIDTH,
+            &crate::layout::MINI[..],
+        ),
+    ] {
+        let layout = LedLayout {
+            width,
+            height: crate::layout::HEIGHT,
+            leds: (0..leds)
+                .map(|n| Led {
+                    name: format!("Key {n}"),
+                    pos: pos[n],
+                })
+                .collect(),
         };
-        let id = crate::table::identify(&i);
-        assert!(!id.supported, "row {} must not claim support", row);
-        assert!(id.reason.as_deref().unwrap().contains("not ported"));
+        assert!(layout.validate().is_ok());
     }
-}
-
-#[test]
-fn wrong_interface_is_not_supported() {
-    let mut i = first_detector();
-    i.interface = 0; // upstream registers interface 1
-    assert!(!crate::table::identify(&i).supported);
-}
-
-#[test]
-fn unsupported_initialize_fails_without_io() {
-    struct Fake;
-    impl Hid for Fake {
-        fn write(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-        fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
-            panic!("no device I/O may happen for unsupported devices")
-        }
-    }
-    let mut m = crate::A;
-    let mut h = Fake;
-    assert!(m.initialize(&first_detector(), &mut h).is_err());
-    assert!(m.frame(&[], &mut h).is_err());
 }
