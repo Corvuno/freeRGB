@@ -12778,10 +12778,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "043e:9a8a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:lg-monitor",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li GA II Trinity",
@@ -13526,10 +13526,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1209:6d06",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:mnt-reform",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MNT Reform Keyboard",
@@ -13537,10 +13537,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1209:6d02",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:mnt-reform",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Mountain Everest",
@@ -15033,10 +15033,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1601",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
+   "implementation": "module:msi-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_1562",
@@ -15044,10 +15044,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1562",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
+   "implementation": "module:msi-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_1563",
@@ -15055,10 +15055,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1563",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
+   "implementation": "module:msi-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Mystic Light MS_1564",
@@ -15066,10 +15066,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1462:1564",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-keyboard: MSI keyboard controller-specific mode, zone and packet lifecycle is not ported"
+   "implementation": "module:msi-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI GE68HX Keyboard",
@@ -15077,10 +15077,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:113a",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
+   "implementation": "module:msi-laptop",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI GE68HX Lightbar",
@@ -15088,10 +15088,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:114b",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
+   "implementation": "module:msi-laptop",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Laptop Keyboard",
@@ -15099,10 +15099,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1038:1122",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
+   "implementation": "module:msi-laptop",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Laptop Lightbar",
@@ -15110,10 +15110,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1038:1161",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:msi-laptop: MSI laptop device-specific layout and report lifecycle is not ported"
+   "implementation": "module:msi-laptop",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI Monitor (Gaming Controller)",
@@ -17002,10 +17002,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1e71:1715",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:nzxt-kraken",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "NZXT Kraken X2",
@@ -17013,10 +17013,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "1e71:170e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:nzxt-kraken",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "NZXT Lift",
@@ -17035,10 +17035,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "1c4f:ee88",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:oks-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Gainward GeForce GTX 1080 Phoenix",
@@ -20511,10 +20511,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1a2c:1511",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:redsquare-keyrox",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Red Square Keyrox TKL V2",
@@ -20522,10 +20522,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1a2c:2511",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:redsquare-keyrox",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Robobloq Monitor Light Strip",
@@ -20533,10 +20533,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "1a86:fe07",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:robobloq",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Roccat Burst Core",
@@ -21501,10 +21501,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "16d0:1205",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:srgbmods",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "SRGBmods Pico LED Controller",
@@ -21512,10 +21512,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR",
    "ids": "16d0:1123",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:srgbmods",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Acer Predator Gaming Mouse (Rival 300)",
@@ -23096,10 +23096,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_I",
    "ids": "0416:c345",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:witmod-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Wooting 60HE",
@@ -23250,10 +23250,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_WRAPPED_DETECTOR",
    "ids": "306f:1234",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:wushi-l50",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "XPG Summoner Gaming Keyboard",

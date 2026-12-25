@@ -3112,6 +3112,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-lg-monitor"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-lianli"
 version = "0.1.0"
 dependencies = [
@@ -3178,6 +3187,15 @@ dependencies = [
 [[package]]
 name = "freergb-module-madcatz-cyborg"
 version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-mnt-reform"
+version = "0.1.0"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3293,8 +3311,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-nzxt-kraken"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-nzxt-mouse"
 version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-oks-keyboard"
+version = "0.1.0"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3333,6 +3369,24 @@ dependencies = [
 [[package]]
 name = "freergb-module-redragon-mouse"
 version = "0.1.1"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-redsquare-keyrox"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-robobloq"
+version = "0.1.0"
 dependencies = [
  "freergb-core",
  "freergb-module-api",
@@ -3484,6 +3538,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-srgbmods"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-steelseries"
 version = "0.1.0"
 dependencies = [
@@ -3564,6 +3627,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freergb-module-witmod-keyboard"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
 name = "freergb-module-wooting-v1"
 version = "0.1.0"
 dependencies = [
@@ -3583,6 +3655,15 @@ dependencies = [
 
 [[package]]
 name = "freergb-module-wooting-v3"
+version = "0.1.0"
+dependencies = [
+ "freergb-core",
+ "freergb-module-api",
+ "serde_json",
+]
+
+[[package]]
+name = "freergb-module-wushi-l50"
 version = "0.1.0"
 dependencies = [
  "freergb-core",

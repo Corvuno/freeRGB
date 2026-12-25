@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
+hardware-verified: 2, implemented: 1012, blocked: 2, not-implemented: 1126.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 991 | 1 | 181 |
+| USB HID | 1175 | 2 | 1012 | 1 | 160 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -142,7 +142,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `LenovoControllers` | USB HID | 24 | 0 | 23 | 0 | 1 | module:lenovo |
 | `LenovoMotherboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:lenovo-motherboard-led |
 | `LexipMouseController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:lexip-mouse |
-| `LGMonitorController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `LGMonitorController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:lg-monitor |
 | `LianLiController` | USB HID, other (network/serial/OS) | 12 | 0 | 8 | 0 | 4 | module:lianli |
 | `LIFXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `LightSaltController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
@@ -152,13 +152,13 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `MadCatzCyborgController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:madcatz-cyborg |
 | `ManliGPUController` | I2C/PCI (GPU) | 1 | 0 | 0 | 0 | 1 | — |
 | `MintakaKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `MNTKeyboardController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `MNTKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:mnt-reform |
 | `MountainKeyboardController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `MSI3ZoneController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:msi-3-zone |
 | `MSIClutchController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `MSIGPUController` | I2C/PCI (GPU) | 130 | 0 | 0 | 0 | 130 | — |
-| `MSIKeyboardController` | USB HID | 4 | 0 | 0 | 0 | 4 | — |
-| `MSILaptopController` | USB HID | 4 | 0 | 0 | 0 | 4 | — |
+| `MSIKeyboardController` | USB HID | 4 | 0 | 4 | 0 | 0 | module:msi-keyboard |
+| `MSILaptopController` | USB HID | 4 | 0 | 4 | 0 | 0 | module:msi-laptop |
 | `MSIMonitorController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:msi-monitor72 |
 | `MSIMotherboardController` | USB HID | 124 | 0 | 94 | 0 | 30 | module:msi-motherboard |
 | `MSIOptixController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:msi-optix |
@@ -172,9 +172,9 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `NZXTHue1Controller` | USB HID | 1 | 0 | 1 | 0 | 0 | module:nzxt-hue1 |
 | `NZXTHue2Controller` | USB HID | 21 | 0 | 21 | 0 | 0 | module:nzxt-hue2 |
 | `NZXTHuePlusController` | USB serial | 1 | 0 | 0 | 0 | 1 | — |
-| `NZXTKrakenController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `NZXTKrakenController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:nzxt-kraken |
 | `NZXTMouseController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:nzxt-mouse |
-| `OKSController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `OKSController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:oks-keyboard |
 | `PalitGPUController` | I2C/PCI (GPU) | 59 | 0 | 0 | 0 | 59 | — |
 | `PatriotViperController` | SMBus DRAM | 1 | 0 | 0 | 0 | 1 | — |
 | `PatriotViperMouseController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:patriot-viper-mouse |
@@ -189,8 +189,8 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `RealtekARGBController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `RealtekBridgeController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `RedragonController` | USB HID | 11 | 0 | 11 | 0 | 0 | module:redragon-mouse |
-| `RedSquareKeyroxController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
-| `RobobloqLightStripController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `RedSquareKeyroxController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:redsquare-keyrox |
+| `RobobloqLightStripController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:robobloq |
 | `RoccatController` | USB HID | 28 | 0 | 27 | 0 | 1 | module:roccat-burst-core, module:roccat-burst-pro-air, module:roccat-elo, module:roccat-horde-aimo, module:roccat-kone-aimo, module:roccat-kone-pro, module:roccat-kone-pro-air, module:roccat-kone-xp, module:roccat-vulcan, module:roccat-sense-aimo |
 | `RoyuanKeyboardController` | USB HID | 5 | 0 | 0 | 0 | 5 | — |
 | `SapphireGPUController` | I2C/PCI (GPU) | 33 | 0 | 0 | 0 | 33 | — |
@@ -201,7 +201,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `SkydimoSerialController` | USB serial | 1 | 0 | 0 | 0 | 1 | — |
 | `SkyloongController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `SonyGamepadController` | USB HID | 5 | 0 | 5 | 0 | 0 | module:sony-gamepad |
-| `SRGBmodsController` | USB HID | 2 | 0 | 0 | 0 | 2 | — |
+| `SRGBmodsController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:srgbmods |
 | `SteelSeriesController` | USB HID | 76 | 0 | 62 | 0 | 14 | module:steelseries |
 | `StreamDeckController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `TecknetController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:tecknet |
@@ -216,9 +216,9 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | `ValveSteamMachineController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `ViewSonicController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `WinbondGamingKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
-| `WitmodKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `WitmodKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:witmod-keyboard |
 | `WootingKeyboardController` | USB HID | 13 | 0 | 13 | 0 | 0 | module:wooting-v2, module:wooting-v1 |
-| `WushiController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `WushiController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:wushi-l50 |
 | `XPGSummonerKeyboardController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:xpg-summoner-keyboard |
 | `YeelightController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `ZalmanZSyncController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:zalman-z-sync |
@@ -1392,7 +1392,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | Lenovo Legion Y740 | `LenovoControllers` | USB HID | 048d:c935 | module:lenovo | direct colour | implemented |
 | Lenovo | `LenovoMotherboardController` | USB HID | 17ef:c955 | module:lenovo-motherboard-led | direct colour | implemented |
 | Np93 ALPHA - Gaming Mouse | `LexipMouseController` | USB HID | 04d8:fd0a | module:lexip-mouse | direct colour | implemented |
-| LG 27GN950-B Monitor | `LGMonitorController` | USB HID | 043e:9a8a | — | — | not-implemented |
+| LG 27GN950-B Monitor | `LGMonitorController` | USB HID | 043e:9a8a | module:lg-monitor | direct colour | implemented |
 | Lian Li GA II Trinity | `LianLiController` | USB HID | 0416:7373 | module:lianli | direct colour | implemented |
 | Lian Li GA II Trinity Performance | `LianLiController` | USB HID | 0416:7371 | module:lianli | direct colour | implemented |
 | Lian Li Strimer L Connect | `LianLiController` | USB HID | 0cf2:a200 | module:lianli | direct colour | implemented |
@@ -1460,8 +1460,8 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | MadCatz Cyborg Gaming Light | `MadCatzCyborgController` | USB HID | 06a3:0dc5 | module:madcatz-cyborg | direct colour | implemented |
 | MANLI GeForce RTX 4090 Gallardo | `ManliGPUController` | I2C/PCI (GPU) | 10de:2684:10de:167c | — | — | not-implemented |
 | VSG Mintaka | `MintakaKeyboardController` | USB HID | 05ac:0256 | — | — | not-implemented |
-| MNT Pocket Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d06 | — | — | not-implemented |
-| MNT Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d02 | — | — | not-implemented |
+| MNT Pocket Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d06 | module:mnt-reform | direct colour | implemented |
+| MNT Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d02 | module:mnt-reform | direct colour | implemented |
 | Mountain Everest | `MountainKeyboardController` | USB HID | 3282:0001 | — | — | not-implemented |
 | Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0005 | — | — | not-implemented |
 | Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0006 | — | — | not-implemented |
@@ -1597,14 +1597,14 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | MSI Radeon RX 6950 XT Gaming X Trio | `MSIGPUController` | I2C/PCI (GPU) | 1002:73a5:1462:3955 | — | — | not-implemented |
 | MSI Radeon RX 7900 XT Gaming Trio Classic | `MSIGPUController` | I2C/PCI (GPU) | 1002:744c:1462:5201 | — | — | not-implemented |
 | MSI Radeon RX 7900 XTX Gaming X Trio | `MSIGPUController` | I2C/PCI (GPU) | 1002:744c:1462:5200 | — | — | not-implemented |
-| MSI Keyboard MS_1565 | `MSIKeyboardController` | USB HID | 1462:1601 | — | — | not-implemented |
-| MSI Mystic Light MS_1562 | `MSIKeyboardController` | USB HID | 1462:1562 | — | — | not-implemented |
-| MSI Mystic Light MS_1563 | `MSIKeyboardController` | USB HID | 1462:1563 | — | — | not-implemented |
-| MSI Mystic Light MS_1564 | `MSIKeyboardController` | USB HID | 1462:1564 | — | — | not-implemented |
-| MSI GE68HX Keyboard | `MSILaptopController` | USB HID | 1038:113a | — | — | not-implemented |
-| MSI GE68HX Lightbar | `MSILaptopController` | USB HID | 1038:114b | — | — | not-implemented |
-| MSI Laptop Keyboard | `MSILaptopController` | USB HID | 1038:1122 | — | — | not-implemented |
-| MSI Laptop Lightbar | `MSILaptopController` | USB HID | 1038:1161 | — | — | not-implemented |
+| MSI Keyboard MS_1565 | `MSIKeyboardController` | USB HID | 1462:1601 | module:msi-keyboard | direct colour | implemented |
+| MSI Mystic Light MS_1562 | `MSIKeyboardController` | USB HID | 1462:1562 | module:msi-keyboard | direct colour | implemented |
+| MSI Mystic Light MS_1563 | `MSIKeyboardController` | USB HID | 1462:1563 | module:msi-keyboard | direct colour | implemented |
+| MSI Mystic Light MS_1564 | `MSIKeyboardController` | USB HID | 1462:1564 | module:msi-keyboard | direct colour | implemented |
+| MSI GE68HX Keyboard | `MSILaptopController` | USB HID | 1038:113a | module:msi-laptop | direct colour | implemented |
+| MSI GE68HX Lightbar | `MSILaptopController` | USB HID | 1038:114b | module:msi-laptop | direct colour | implemented |
+| MSI Laptop Keyboard | `MSILaptopController` | USB HID | 1038:1122 | module:msi-laptop | direct colour | implemented |
+| MSI Laptop Lightbar | `MSILaptopController` | USB HID | 1038:1161 | module:msi-laptop | direct colour | implemented |
 | MSI Monitor (Gaming Controller) | `MSIMonitorController` | USB HID | 1462:3fa4 | module:msi-monitor72 | direct colour | implemented |
 | MSI Mystic Light Common | `MSIMotherboardController` | USB HID | 0db0:0076 | module:msi-motherboard | direct colour | implemented |
 | MSI Mystic Light MS_1720 | `MSIMotherboardController` | USB HID | 1462:1720 | module:msi-motherboard | direct colour | implemented |
@@ -1776,10 +1776,10 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | NZXT Smart Device V2 | `NZXTHue2Controller` | USB HID | 1e71:200d | module:nzxt-hue2 | direct colour | implemented |
 | NZXT Smart Device V2 | `NZXTHue2Controller` | USB HID | 1e71:200f | module:nzxt-hue2 | direct colour | implemented |
 | NZXT Hue+ | `NZXTHuePlusController` | USB serial | 04d8:00df | — | — | not-implemented |
-| NZXT Kraken M2 | `NZXTKrakenController` | USB HID | 1e71:1715 | — | — | not-implemented |
-| NZXT Kraken X2 | `NZXTKrakenController` | USB HID | 1e71:170e | — | — | not-implemented |
+| NZXT Kraken M2 | `NZXTKrakenController` | USB HID | 1e71:1715 | module:nzxt-kraken | direct colour | implemented |
+| NZXT Kraken X2 | `NZXTKrakenController` | USB HID | 1e71:170e | module:nzxt-kraken | direct colour | implemented |
 | NZXT Lift | `NZXTMouseController` | USB HID | 1e71:2100 | module:nzxt-mouse | direct colour | implemented |
-| OKS Optical Axis RGB | `OKSController` | USB HID | 1c4f:ee88 | — | — | not-implemented |
+| OKS Optical Axis RGB | `OKSController` | USB HID | 1c4f:ee88 | module:oks-keyboard | direct colour | implemented |
 | Gainward GeForce GTX 1080 Phoenix | `PalitGPUController` | I2C/PCI (GPU) | 10de:1b80:10b0:1b80 | — | — | not-implemented |
 | Gainward GeForce GTX 1080 Ti Phoenix | `PalitGPUController` | I2C/PCI (GPU) | 10de:1b06:10b0:1b06 | — | — | not-implemented |
 | Gainward GeForce GTX 1660 SUPER Ghost | `PalitGPUController` | I2C/PCI (GPU) | 10de:21c4:10de:21c4 | — | — | not-implemented |
@@ -2095,9 +2095,9 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | Redragon M908 Impact | `RedragonController` | USB HID | 04d9:fc4d | module:redragon-mouse | direct colour | implemented |
 | Redragon M921 Azzinoth | `RedragonController` | USB HID | 04d9:fc40 | module:redragon-mouse | direct colour | implemented |
 | Redragon M987 Reaping | `RedragonController` | USB HID | 04d9:fc69 | module:redragon-mouse | direct colour | implemented |
-| Red Square Keyrox TKL | `RedSquareKeyroxController` | USB HID | 1a2c:1511 | — | — | not-implemented |
-| Red Square Keyrox TKL V2 | `RedSquareKeyroxController` | USB HID | 1a2c:2511 | — | — | not-implemented |
-| Robobloq Monitor Light Strip | `RobobloqLightStripController` | USB HID | 1a86:fe07 | — | — | not-implemented |
+| Red Square Keyrox TKL | `RedSquareKeyroxController` | USB HID | 1a2c:1511 | module:redsquare-keyrox | direct colour | implemented |
+| Red Square Keyrox TKL V2 | `RedSquareKeyroxController` | USB HID | 1a2c:2511 | module:redsquare-keyrox | direct colour | implemented |
+| Robobloq Monitor Light Strip | `RobobloqLightStripController` | USB HID | 1a86:fe07 | module:robobloq | direct colour | implemented |
 | Roccat Burst Core | `RoccatController` | USB HID | 1e7d:2de6 | module:roccat-burst-core | direct colour | implemented |
 | Roccat Burst Pro | `RoccatController` | USB HID | 1e7d:2de1 | module:roccat-burst-core | direct colour | implemented |
 | Roccat Burst Pro Air | `RoccatController` | USB HID | 1e7d:2ca6 | module:roccat-burst-pro-air | direct colour | implemented |
@@ -2185,8 +2185,8 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:05c4 | module:sony-gamepad | direct colour | implemented |
 | Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:09cc | module:sony-gamepad | direct colour | implemented |
 | Sony DualShock 4 | `SonyGamepadController` | USB HID | 054c:0ba0 | module:sony-gamepad | direct colour | implemented |
-| SRGBMods LED Controller v1 | `SRGBmodsController` | USB HID | 16d0:1205 | — | — | not-implemented |
-| SRGBmods Pico LED Controller | `SRGBmodsController` | USB HID | 16d0:1123 | — | — | not-implemented |
+| SRGBMods LED Controller v1 | `SRGBmodsController` | USB HID | 16d0:1205 | module:srgbmods | direct colour | implemented |
+| SRGBmods Pico LED Controller | `SRGBmodsController` | USB HID | 16d0:1123 | module:srgbmods | direct colour | implemented |
 | Acer Predator Gaming Mouse (Rival 300) | `SteelSeriesController` | USB HID | 1038:1714 | module:steelseries | direct colour | implemented |
 | SteelSeries Aerox 3 CS2 Dragon Lore Edition Wireless | `SteelSeriesController` | USB HID | 1038:1878 | module:steelseries | direct colour | implemented |
 | SteelSeries Aerox 3 CS2 Dragon Lore Edition Wireless Wired | `SteelSeriesController` | USB HID | 1038:187a | module:steelseries | direct colour | implemented |
@@ -2330,7 +2330,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | ViewSonic Monitor XG270QG | `ViewSonicController` | USB HID | 0416:5020 | — | — | not-implemented |
 | ViewSonic Monitor XG271QG | `ViewSonicController` | USB HID | 0543:a004 | — | — | not-implemented |
 | Winbond Gaming Keyboard | `WinbondGamingKeyboardController` | USB HID | 0416:b23c | — | — | not-implemented |
-| Witmod Keyboard | `WitmodKeyboardController` | USB HID | 0416:c345 | — | — | not-implemented |
+| Witmod Keyboard | `WitmodKeyboardController` | USB HID | 0416:c345 | module:witmod-keyboard | direct colour | implemented |
 | Wooting 60HE | `WootingKeyboardController` | USB HID | 31e3:1300 | module:wooting-v2 | direct colour | implemented |
 | Wooting 60HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1310 | module:wooting-v2 | direct colour | implemented |
 | Wooting 60HE+ | `WootingKeyboardController` | USB HID | 31e3:1320 | module:wooting-v2 | direct colour | implemented |
@@ -2344,7 +2344,7 @@ hardware-verified: 2, implemented: 991, blocked: 2, not-implemented: 1147.
 | Wooting Two HE (ARM) | `WootingKeyboardController` | USB HID | 31e3:1230 | module:wooting-v2 | direct colour | implemented |
 | Wooting Two Lekker Edition | `WootingKeyboardController` | USB HID | 31e3:1210 | module:wooting-v2 | direct colour | implemented |
 | Wooting UwU RGB | `WootingKeyboardController` | USB HID | 31e3:1510 | module:wooting-v2 | direct colour | implemented |
-| JSAUX RGB Docking Station | `WushiController` | USB HID | 306f:1234 | — | — | not-implemented |
+| JSAUX RGB Docking Station | `WushiController` | USB HID | 306f:1234 | module:wushi-l50 | direct colour | implemented |
 | XPG Summoner Gaming Keyboard | `XPGSummonerKeyboardController` | USB HID | 125f:9418 | module:xpg-summoner-keyboard | direct colour | implemented |
 | Yeelight | `YeelightController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Zalman Z Sync | `ZalmanZSyncController` | USB HID | 1c57:7ed0 | module:zalman-z-sync | direct colour | implemented |
