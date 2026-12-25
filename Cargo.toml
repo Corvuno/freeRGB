@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 # ram-lights holds separate programs, not a module that freergbd starts.
-exclude = ["vendor/glib", "modules/ram-lights"]
+exclude = ["vendor/glib", "modules/ram-lights", "packaging/portable"]
 members = [
     "crates/freergb-effect-host",
     "crates/freergb-desktop",
