@@ -546,6 +546,8 @@ impl Module for G502x {
     /// Hands the lighting back to the mouse.
     fn shutdown(&mut self, _: Option<Rgb>, h: &mut dyn Hid) -> Result<(), ModuleError> {
         if let Some(mut mouse) = self.mouse.take().filter(|m| m.wanted.is_some()) {
+            // The time limit of the last frame may have passed long ago.
+            mouse.link.begin_call();
             mouse.software_control(h, 0, 0)?;
         }
         Ok(())

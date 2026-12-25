@@ -609,3 +609,12 @@ fn the_logitech_module_hands_a_g502x_on_the_shared_receiver_to_this_driver() {
     let caps = m.initialize(&info_for(1), &mut Fake::new(0xFF)).unwrap();
     assert_eq!(caps.layout.leds.len(), 8);
 }
+
+#[test]
+fn the_lighting_is_handed_back_however_long_ago_the_last_frame_was() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    m.mouse.as_mut().unwrap().link.deadline = Some(std::time::Instant::now());
+    m.shutdown(None, &mut h).unwrap();
+    assert_eq!(h.control, [0, 0]);
+}
