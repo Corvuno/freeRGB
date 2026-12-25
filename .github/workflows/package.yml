@@ -40,6 +40,9 @@ jobs:
       - name: Installer shutdown failure models (no real processes)
         shell: pwsh
         run: ./scripts/test-installer-process-scope.ps1
+      - name: Setup waits for a slow first start (stand-in programs)
+        shell: powershell
+        run: ./scripts/test-open-app-slow.ps1
       - name: Isolated cooling watchdog process tests (synthetic duties only)
         run: cargo test -p freergb-daemon --features cooling-fixture --test cooling_guard_process --locked
       - name: Signed SMBus module process tests (register model only)
