@@ -585,3 +585,12 @@ fn a_dark_mouse_lights_up_again_without_the_activity_event() {
         assert_eq!((h.shown, h.control), ([BLUE; 8], [3, 5]), "deep: {deep}");
     }
 }
+
+#[test]
+fn the_lighting_is_handed_back_however_long_ago_the_last_frame_was() {
+    let (mut m, mut h) = ready();
+    m.frame(&[RED; 8], &mut h).unwrap();
+    m.mouse.as_mut().unwrap().link.deadline = Some(std::time::Instant::now());
+    m.shutdown(None, &mut h).unwrap();
+    assert_eq!(h.control, [0, 0]);
+}
