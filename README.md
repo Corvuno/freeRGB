@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/leotrax3d/freeRGB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/leotrax3d/freeRGB/ci.yml?style=flat-square&label=CI" alt="CI"></a>
-  <a href="docs/RELEASE_NOTES_0.1.0-beta.11.md"><img src="https://img.shields.io/badge/status-beta-orange?style=flat-square" alt="Beta"></a>
+  <a href="docs/RELEASE_NOTES_0.1.0-beta.12.md"><img src="https://img.shields.io/badge/status-beta-orange?style=flat-square" alt="Beta"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey?style=flat-square" alt="Windows and Linux">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green?style=flat-square" alt="MIT or Apache-2.0"></a>
 </p>
@@ -51,7 +51,7 @@
 
 </details>
 
-<sub>Screenshots show the app with simulated devices, fans and sensor readings. They show the look of the next version; beta.11 looks a little different.</sub>
+<sub>Screenshots show the app with simulated devices, fans and sensor readings.</sub>
 
 ## What it does
 
@@ -71,7 +71,7 @@ full parity yet; global shortcuts and application rules need X11 on Linux.
 
 **Memory use:** on one Windows desktop PC, beta.10 took about 134 MiB for the open
 window and about 103 MiB for everything in the background, including motherboard
-sensors. beta.11 needs far less for the window
+sensors. Newer versions need far less for the window
 ([measurements and their limits](docs/PERFORMANCE.md)).
 
 ## Install

@@ -7,6 +7,7 @@ use freergb_module_api::Op;
 use freergb_modules::cooling_host::CoolingPlugin;
 use freergb_modules::package::PackageManifest;
 use freergb_modules::store::{Verified, VerifiedCooling};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -98,7 +99,14 @@ fn start(mode: &str) -> (Result<CoolingPlugin, String>, Wire) {
 }
 
 fn start_with(mode: &str, transport: Box<dyn HidTransport>) -> Result<CoolingPlugin, String> {
-    let dir = std::env::temp_dir().join(format!("freergb-cooling-{mode}-{}", std::process::id()));
+    // Tests run side by side and may use the same mode: a shared folder would be
+    // rewritten while the other test's plugin reads its policy.
+    static STARTS: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "freergb-cooling-{mode}-{}-{}",
+        std::process::id(),
+        STARTS.fetch_add(1, Ordering::Relaxed)
+    ));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("fixture-mode"), mode).unwrap();
     std::fs::write(

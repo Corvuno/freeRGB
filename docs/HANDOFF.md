@@ -6,7 +6,7 @@ versions, with the November run history, are in the Git history.
 
 ## Repository state
 
-* `main` holds everything, at `0.1.0-beta.11`. Work on one branch per task from `main`,
+* `main` holds everything, at `0.1.0-beta.12`. Work on one branch per task from `main`,
   with one pull request.
 * The GUI is `crates/freergb-gui-slint` (Slint, binary `freergb-gui`). The previous
   egui app `crates/freergb-gui` is shipped as `freergb-gui-legacy` for debugging. The
