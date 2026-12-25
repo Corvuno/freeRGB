@@ -2311,7 +2311,6 @@ mod tests {
     }
 }
 
-/// Device ids opened by motherboard RGB adapters (`hid:vvvv:pppp:serial`).
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HeaderBalance {
@@ -2372,6 +2371,7 @@ struct PartPlace {
     orientation: Option<freergb_core::Orientation>,
 }
 
+/// Device ids opened by motherboard RGB adapters (`hid:vvvv:pppp:serial`).
 fn is_mainboard_device(id: &str) -> bool {
     if id.starts_with("module:") {
         return crate::mainboard_rgb::device_key(id).is_some();
