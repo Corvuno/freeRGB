@@ -1436,6 +1436,7 @@
   "settings.openrgb.connected": "Підключено",
   "settings.openrgb.paused": "freeRGB не чіпає власні пристрої: {reason}",
   "settings.openrgb.unsupported": "Неможливо використати: {reason}",
+  "devices.report": "Повідомити про несправність",
   "screen.monitor": "Монітор",
   "screen.primary": "Основний монітор",
   "screen.bars": "Ігнорувати чорні смуги",

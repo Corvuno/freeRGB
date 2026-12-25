@@ -1441,6 +1441,7 @@
   "settings.openrgb.connected": "Ceangailte",
   "settings.openrgb.paused": "Tá freeRGB ag fágáil a ghléasanna féin mar atá: {reason}",
   "settings.openrgb.unsupported": "Ní féidir é a úsáid: {reason}",
+  "devices.report": "Tuairiscigh fabht",
   "screen.monitor": "Monatóir",
   "screen.primary": "Príomh-mhonatóir",
   "screen.bars": "Déan neamhaird de bharraí dubha",

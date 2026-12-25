@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Đã kết nối",
   "settings.openrgb.paused": "freeRGB đang không đụng đến thiết bị của chính nó: {reason}",
   "settings.openrgb.unsupported": "Không thể sử dụng: {reason}",
+  "devices.report": "Báo lỗi",
   "screen.monitor": "Màn hình",
   "screen.primary": "Màn hình chính",
   "screen.bars": "Bỏ qua viền đen",

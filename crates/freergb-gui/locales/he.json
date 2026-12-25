@@ -1431,6 +1431,7 @@
   "settings.openrgb.connected": "מחובר",
   "settings.openrgb.paused": "freeRGB לא נוגע במכשירים שלו: {reason}",
   "settings.openrgb.unsupported": "לא ניתן להשתמש: {reason}",
+  "devices.report": "דיווח על תקלה",
   "screen.monitor": "מסך",
   "screen.primary": "מסך ראשי",
   "screen.bars": "התעלמות מפסים שחורים",

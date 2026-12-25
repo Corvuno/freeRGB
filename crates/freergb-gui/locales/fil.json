@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Nakakonekta",
   "settings.openrgb.paused": "Hindi ginagalaw ng freeRGB ang sarili nitong mga device: {reason}",
   "settings.openrgb.unsupported": "Hindi magagamit: {reason}",
+  "devices.report": "Mag-ulat ng sira",
   "screen.monitor": "Monitor",
   "screen.primary": "Pangunahing monitor",
   "screen.bars": "Balewalain ang mga itim na bar",

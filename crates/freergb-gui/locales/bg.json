@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Свързано",
   "settings.openrgb.paused": "freeRGB не пипа собствените си устройства: {reason}",
   "settings.openrgb.unsupported": "Не може да се използва: {reason}",
+  "devices.report": "Докладване на проблем",
   "screen.monitor": "Монитор",
   "screen.primary": "Основен монитор",
   "screen.bars": "Игнориране на черните ленти",

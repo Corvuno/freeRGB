@@ -1436,6 +1436,7 @@
   "settings.openrgb.connected": "Povezano",
   "settings.openrgb.paused": "freeRGB pušča svoje naprave pri miru: {reason}",
   "settings.openrgb.unsupported": "Ni mogoče uporabiti: {reason}",
+  "devices.report": "Prijavi napako",
   "screen.monitor": "Monitor",
   "screen.primary": "Glavni monitor",
   "screen.bars": "Prezri črne pasove",

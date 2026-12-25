@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Csatlakozva",
   "settings.openrgb.paused": "A freeRGB nem nyúl a saját eszközeihez: {reason}",
   "settings.openrgb.unsupported": "Nem használható: {reason}",
+  "devices.report": "Hiba bejelentése",
   "screen.monitor": "Monitor",
   "screen.primary": "Elsődleges monitor",
   "screen.bars": "Fekete sávok figyelmen kívül hagyása",

@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Ühendatud",
   "settings.openrgb.paused": "freeRGB jätab oma seadmed puutumata: {reason}",
   "settings.openrgb.unsupported": "Ei saa kasutada: {reason}",
+  "devices.report": "Teata veast",
   "screen.monitor": "Monitor",
   "screen.primary": "Primaarne monitor",
   "screen.bars": "Eira musti ribasid",

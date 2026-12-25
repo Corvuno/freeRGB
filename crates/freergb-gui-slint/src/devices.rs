@@ -896,7 +896,6 @@ fn row(device: &Value) -> DeviceRow {
         flip_x: orientation.flip_x,
         flip_y: orientation.flip_y,
         setup: SharedString::default(),
-        report: SharedString::default(),
     }
 }
 
@@ -1019,8 +1018,6 @@ pub fn setup_row(card: &Value) -> Option<SetupRow> {
         can_start: supported && phase == "detected",
         can_retry: supported && phase == "failed",
         can_forget: is("configured"),
-        // The pages do not say what is untested.
-        report: SharedString::default(),
     })
 }
 
@@ -1049,16 +1046,6 @@ fn show_setup(ctx: &Ctx) {
     ctx.ui()
         .global::<Devices>()
         .set_setup(ModelRc::new(VecModel::from(rows)));
-    show_untested(ctx);
-}
-
-/// The note on untested hardware appears once, below the lists.
-fn show_untested(ctx: &Ctx) {
-    let ui = ctx.ui();
-    let g = ui.global::<Devices>();
-    let untested = g.get_rows().iter().any(|row| !row.report.is_empty())
-        || g.get_setup().iter().any(|row| !row.report.is_empty());
-    g.set_untested(untested);
 }
 
 #[cfg(test)]
@@ -1302,10 +1289,7 @@ mod tests {
         let ready = row("Sony DualShock 4", "Sony", "ready");
         assert_eq!((ready.vendor.as_str(), ready.hint.as_str()), ("", ""));
         assert_eq!(ready.kind, "Gamepad");
-        // Its device card carries the note on untested hardware.
-        assert_eq!(ready.report, "");
         let waiting = row("Void Elite", "Corsair", "waiting");
         assert_eq!(waiting.vendor, "Corsair");
-        assert_ne!(waiting.report, "");
     }
 }

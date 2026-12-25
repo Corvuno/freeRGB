@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Verbonden",
   "settings.openrgb.paused": "freeRGB laat zijn eigen apparaten met rust: {reason}",
   "settings.openrgb.unsupported": "Kan niet worden gebruikt: {reason}",
+  "devices.report": "Fout melden",
   "screen.monitor": "Monitor",
   "screen.primary": "Primaire monitor",
   "screen.bars": "Zwarte balken negeren",

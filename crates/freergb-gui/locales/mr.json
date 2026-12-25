@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "कनेक्ट केले",
   "settings.openrgb.paused": "freeRGB स्वतःच्या डिव्हाइसना हात लावत नाही: {reason}",
   "settings.openrgb.unsupported": "वापरता येत नाही: {reason}",
+  "devices.report": "बिघाड कळवा",
   "screen.monitor": "मॉनिटर",
   "screen.primary": "मुख्य मॉनिटर",
   "screen.bars": "काळ्या पट्ट्यांकडे दुर्लक्ष करा",

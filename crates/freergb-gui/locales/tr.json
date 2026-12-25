@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Bağlandı",
   "settings.openrgb.paused": "freeRGB kendi cihazlarına dokunmuyor: {reason}",
   "settings.openrgb.unsupported": "Kullanılamıyor: {reason}",
+  "devices.report": "Arıza bildir",
   "screen.monitor": "Monitör",
   "screen.primary": "Birincil monitör",
   "screen.bars": "Siyah şeritleri yok say",

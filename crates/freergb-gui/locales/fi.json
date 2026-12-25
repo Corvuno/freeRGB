@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Yhdistetty",
   "settings.openrgb.paused": "freeRGB jättää omat laitteensa rauhaan: {reason}",
   "settings.openrgb.unsupported": "Ei voi käyttää: {reason}",
+  "devices.report": "Ilmoita viasta",
   "screen.monitor": "Näyttö",
   "screen.primary": "Päänäyttö",
   "screen.bars": "Ohita mustat palkit",

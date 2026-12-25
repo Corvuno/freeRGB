@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Forbundet",
   "settings.openrgb.paused": "freeRGB lader sine egne enheder være: {reason}",
   "settings.openrgb.unsupported": "Kan ikke bruges: {reason}",
+  "devices.report": "Rapportér en fejl",
   "screen.monitor": "Skærm",
   "screen.primary": "Primær skærm",
   "screen.bars": "Ignorer sorte bjælker",

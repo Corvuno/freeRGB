@@ -1431,6 +1431,7 @@
   "settings.openrgb.connected": "Povezano",
   "settings.openrgb.paused": "freeRGB ne dira vlastite uređaje: {reason}",
   "settings.openrgb.unsupported": "Ne može se koristiti: {reason}",
+  "devices.report": "Prijavi kvar",
   "screen.monitor": "Monitor",
   "screen.primary": "Glavni monitor",
   "screen.bars": "Zanemari crne trake",

@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "కనెక్ట్ అయింది",
   "settings.openrgb.paused": "freeRGB తన సొంత పరికరాలను ముట్టుకోవడం లేదు: {reason}",
   "settings.openrgb.unsupported": "ఉపయోగించలేరు: {reason}",
+  "devices.report": "లోపాన్ని నివేదించండి",
   "screen.monitor": "మానిటర్",
   "screen.primary": "ప్రాథమిక మానిటర్",
   "screen.bars": "నలుపు పట్టీలను విస్మరించు",

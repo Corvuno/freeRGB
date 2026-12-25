@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Ansluten",
   "settings.openrgb.paused": "freeRGB lämnar sina egna enheter i fred: {reason}",
   "settings.openrgb.unsupported": "Kan inte användas: {reason}",
+  "devices.report": "Rapportera ett fel",
   "screen.monitor": "Bildskärm",
   "screen.primary": "Primär bildskärm",
   "screen.bars": "Ignorera svarta fält",

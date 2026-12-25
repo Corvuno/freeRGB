@@ -13,7 +13,7 @@ export struct WizardDevice {
     key: string, name: string, kind: string, state: SetupState,
     // What it is doing or why it failed.
     hint: string,
-    untested: bool, chosen: bool,
+    chosen: bool,
     // Of its download, negative without one.
     progress: float,
 }
@@ -128,11 +128,6 @@ component Row inherits Rectangle {
             Txt { text: root.data.name; font-weight: Theme.medium; overflow: elide; }
             if root.data.hint != "": Muted { text: root.data.hint; wrap: word-wrap; color: root.data.state == SetupState.failed ? Theme.danger : Theme.muted-foreground; }
             if root.data.progress >= 0: VerticalLayout { padding-top: 6px; Progress { value: root.data.progress; } }
-        }
-        VerticalLayout {
-            alignment: center;
-            // A safety note, so always readable; hovering explains it.
-            if root.data.untested: Badge { text: Tr.t("devices.untestedShort"); TipSpot { text: Tr.t("devices.untested"); } }
         }
         VerticalLayout {
             alignment: center;

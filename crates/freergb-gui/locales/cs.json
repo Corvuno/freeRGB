@@ -1436,6 +1436,7 @@
   "settings.openrgb.connected": "Připojeno",
   "settings.openrgb.paused": "freeRGB nechává svá vlastní zařízení být: {reason}",
   "settings.openrgb.unsupported": "Nelze použít: {reason}",
+  "devices.report": "Nahlásit chybu",
   "screen.monitor": "Monitor",
   "screen.primary": "Primární monitor",
   "screen.bars": "Ignorovat černé pruhy",

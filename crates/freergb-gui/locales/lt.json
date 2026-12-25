@@ -1436,6 +1436,7 @@
   "settings.openrgb.connected": "Prisijungta",
   "settings.openrgb.paused": "freeRGB neliečia savo įrenginių: {reason}",
   "settings.openrgb.unsupported": "Negalima naudoti: {reason}",
+  "devices.report": "Pranešti apie triktį",
   "screen.monitor": "Monitorius",
   "screen.primary": "Pagrindinis monitorius",
   "screen.bars": "Nepaisyti juodų juostų",

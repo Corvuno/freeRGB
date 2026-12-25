@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Connected",
   "settings.openrgb.paused": "freeRGB is leaving its own devices alone: {reason}",
   "settings.openrgb.unsupported": "Cannot be used: {reason}",
+  "devices.report": "Report a fault",
   "screen.monitor": "Monitor",
   "screen.primary": "Primary monitor",
   "screen.bars": "Ignore black bars",

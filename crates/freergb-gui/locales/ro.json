@@ -1431,6 +1431,7 @@
   "settings.openrgb.connected": "Conectat",
   "settings.openrgb.paused": "freeRGB nu se atinge de propriile dispozitive: {reason}",
   "settings.openrgb.unsupported": "Nu poate fi folosit: {reason}",
+  "devices.report": "Raportează o defecțiune",
   "screen.monitor": "Monitor",
   "screen.primary": "Monitor principal",
   "screen.bars": "Ignoră barele negre",

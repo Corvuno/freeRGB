@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "เชื่อมต่อแล้ว",
   "settings.openrgb.paused": "freeRGB ไม่แตะต้องอุปกรณ์ของตัวเอง: {reason}",
   "settings.openrgb.unsupported": "ใช้งานไม่ได้: {reason}",
+  "devices.report": "รายงานข้อผิดพลาด",
   "screen.monitor": "จอภาพ",
   "screen.primary": "จอภาพหลัก",
   "screen.bars": "ละเว้นแถบสีดำ",

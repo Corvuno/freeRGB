@@ -1436,6 +1436,7 @@
   "settings.openrgb.connected": "Połączono",
   "settings.openrgb.paused": "freeRGB nie rusza własnych urządzeń: {reason}",
   "settings.openrgb.unsupported": "Nie można użyć: {reason}",
+  "devices.report": "Zgłoś usterkę",
   "screen.monitor": "Monitor",
   "screen.primary": "Monitor główny",
   "screen.bars": "Ignoruj czarne pasy",

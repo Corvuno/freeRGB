@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "منسلک",
   "settings.openrgb.paused": "freeRGB اپنی ڈیوائسز کو نہیں چھیڑ رہا: {reason}",
   "settings.openrgb.unsupported": "استعمال نہیں کیا جا سکتا: {reason}",
+  "devices.report": "خرابی کی اطلاع دیں",
   "screen.monitor": "مانیٹر",
   "screen.primary": "بنیادی مانیٹر",
   "screen.bars": "سیاہ پٹیوں کو نظرانداز کریں",

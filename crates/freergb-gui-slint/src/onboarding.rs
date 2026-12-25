@@ -110,7 +110,6 @@ fn found(devices: &Value, setup: &Value, skipped: &BTreeSet<String>) -> Found {
                 Value::String(s) if s == "Connected" => "".into(),
                 _ => t("devices.status.disconnected").into(),
             },
-            untested: device["hardware_verified"] == false,
             chosen: true,
             progress: -1.0,
             ..WizardDevice::default()
@@ -148,14 +147,12 @@ fn found(devices: &Value, setup: &Value, skipped: &BTreeSet<String>) -> Found {
             name: row.name,
             kind: row.kind,
             state,
-            // A new device says no more than that it is untested.
             hint: match state {
                 SetupState::Failed => row.hint,
                 // The progress bar already says that it is downloading.
                 SetupState::Working if row.progress < 0.0 => row.phase,
                 _ => "".into(),
             },
-            untested: card["hardware_verified"] == false,
             chosen,
             progress: row.progress,
         });
@@ -471,7 +468,7 @@ mod tests {
         assert_eq!(all.install, ["a", "b", "c"]);
         assert_eq!(all.download, 2_000_000);
         assert_eq!(all.unsupported, ["d"]);
-        assert!(all.rows.iter().all(|row| row.untested && row.chosen));
+        assert!(all.rows.iter().all(|row| row.chosen));
 
         let some = found(&Value::Null, &setup, &BTreeSet::from(["c".to_owned()]));
         assert_eq!(some.install, ["a", "b"]);

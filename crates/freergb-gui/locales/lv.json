@@ -1431,6 +1431,7 @@
   "settings.openrgb.connected": "Savienots",
   "settings.openrgb.paused": "freeRGB neaiztiek savas ierīces: {reason}",
   "settings.openrgb.unsupported": "Nevar izmantot: {reason}",
+  "devices.report": "Ziņot par kļūmi",
   "screen.monitor": "Monitors",
   "screen.primary": "Galvenais monitors",
   "screen.bars": "Ignorēt melnās joslas",

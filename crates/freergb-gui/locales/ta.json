@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "இணைக்கப்பட்டது",
   "settings.openrgb.paused": "freeRGB தனது சொந்தச் சாதனங்களைத் தொடாமல் விடுகிறது: {reason}",
   "settings.openrgb.unsupported": "பயன்படுத்த முடியாது: {reason}",
+  "devices.report": "பழுதைப் புகாரளி",
   "screen.monitor": "திரை",
   "screen.primary": "முதன்மைத் திரை",
   "screen.bars": "கருப்புப் பட்டைகளைப் புறக்கணி",

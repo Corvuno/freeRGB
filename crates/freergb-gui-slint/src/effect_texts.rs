@@ -9,7 +9,7 @@ use serde_json::Value;
 const PUBLISHER: &str = "leotrax3d";
 
 /// Id, English name and description, German name and description.
-const TEXTS: [[&str; 5]; 31] = [
+const TEXTS: [[&str; 5]; 32] = [
     ["aurora", "Aurora", "Flowing teal and violet curtains.", "Aurora", "Fließende Vorhänge in Türkis und Violett."],
     ["comet", "Comet", "A warm comet crossing all devices.", "Komet", "Ein warmer Komet zieht über alle Geräte."],
     ["prism", "Prism", "A vivid field of shifting colour.", "Prisma", "Eine lebhafte Fläche aus wandernden Farben."],
@@ -41,6 +41,7 @@ const TEXTS: [[&str; 5]; 31] = [
     ["klangbild", "Sound picture", "Bars follow the music, and the bass lights up the background.", "Klangbild", "Balken folgen der Musik, der Bass lässt den Hintergrund leuchten."],
     ["bildfluss", "Picture flow", "Soft colours of the screen with slowly drifting light.", "Bildfluss", "Weiche Farben des Bildschirms mit langsam wanderndem Licht."],
     ["temperaturlicht", "Temperature light", "Blue for cool, red for hot hardware. Source: 0 processor, 1 graphics card, 2 coolant, 3 drives.", "Temperaturlicht", "Blau bei kühler, rot bei heißer Hardware. Quelle: 0 Prozessor, 1 Grafikkarte, 2 Kühlflüssigkeit, 3 Laufwerke."],
+    ["poison", "Poison", "Layers of purple smoke, light and dark, with two more colours and ripples flowing through.", "Poison", "Schichten aus violettem Rauch, hell und dunkel, durchzogen von zwei weiteren Farben und Wellenringen."],
 ];
 
 /// Name and description of a package in the user's language, as far as known.

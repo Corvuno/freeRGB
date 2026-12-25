@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "সংযুক্ত",
   "settings.openrgb.paused": "freeRGB নিজের ডিভাইসগুলোতে হাত দিচ্ছে না: {reason}",
   "settings.openrgb.unsupported": "ব্যবহার করা যাচ্ছে না: {reason}",
+  "devices.report": "ত্রুটি জানান",
   "screen.monitor": "মনিটর",
   "screen.primary": "প্রধান মনিটর",
   "screen.bars": "কালো বার উপেক্ষা করুন",

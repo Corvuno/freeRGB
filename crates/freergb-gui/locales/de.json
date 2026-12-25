@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Verbunden",
   "settings.openrgb.paused": "freeRGB steuert die eigenen Geräte gerade nicht: {reason}",
   "settings.openrgb.unsupported": "Nicht nutzbar: {reason}",
+  "devices.report": "Fehler melden",
   "screen.monitor": "Monitor",
   "screen.primary": "Hauptmonitor",
   "screen.bars": "Schwarze Balken ignorieren",

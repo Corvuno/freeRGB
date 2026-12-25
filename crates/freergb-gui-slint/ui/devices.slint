@@ -23,8 +23,6 @@ export struct DeviceRow {
     rotation: int, flip-x: bool, flip-y: bool,
     // Has light to set.
     lit: bool,
-    // Link for a fault report on devices nobody has tested yet, else empty.
-    report: string,
     // Key of its setup, by which it can be removed again; empty for a built-in one.
     setup: string,
     // Wired to a motherboard header; fans and pumps are a ring.
@@ -39,7 +37,7 @@ export struct DeviceRow {
 export enum Turn { clockwise, mirror-x, mirror-y }
 export struct SetupRow {
     key: string, name: string, kind: string, phase: string, tone: Tone, hint: string,
-    progress: float, can-start: bool, can-retry: bool, can-forget: bool, report: string,
+    progress: float, can-start: bool, can-retry: bool, can-forget: bool,
     // Empty when the name says it already.
     vendor: string,
 }
@@ -47,8 +45,6 @@ export struct SetupRow {
 export global Devices {
     in property <[DeviceRow]> rows;
     in property <[SetupRow]> setup;
-    // Something on the page has not been tested on real hardware.
-    in property <bool> untested;
     in-out property <int> tab;
     in-out property <int> picked: 0;
     // Everything on the layout; the parts of a motherboard one by one.
@@ -113,20 +109,6 @@ export component KindIcon inherits Rectangle {
     border-radius: Theme.radius;
     background: Theme.muted;
     Icon { size: 20px; color: Theme.muted-foreground; source: Kinds.icon(root.kind); }
-}
-
-// Marks a device nobody has tested yet; the page explains the sign once.
-component Untested inherits HorizontalLayout {
-    in property <string> report;
-    spacing: 4px;
-    VerticalLayout {
-        alignment: center;
-        IconMark { icon: Icons.flask-conical; label: Tr.t("devices.untested"); }
-    }
-    VerticalLayout {
-        alignment: center;
-        Button { small: true; variant: ghost; icon: Icons.message-square-warning; label: Tr.t("devices.report"); clicked => { Platform.open-url(root.report); } }
-    }
 }
 
 // One line of a list: what it is, and at the end what can be done.
@@ -220,7 +202,6 @@ component DeviceCard inherits Card {
             }
             // Connected is the normal case and needs no words.
             if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.status; tone: root.data.tone; } }
-            if root.data.report != "": Untested { report: root.data.report; }
             if root.data.lit: VerticalLayout {
                 alignment: center;
                 Button { small: true; variant: ghost; icon: Icons.lightbulb; label: Tr.t("nav.lighting"); clicked => { root.light(); } }
@@ -283,7 +264,6 @@ component SetupLine inherits ListRow {
     name: root.data.name;
     detail: root.data.vendor;
     note: root.data.hint;
-    if root.data.report != "": Untested { report: root.data.report; }
     if root.data.progress >= 0: VerticalLayout { alignment: center; Progress { width: 96px; value: root.data.progress; } }
     // Ready is the normal case and needs no words.
     if root.data.tone != Tone.success: VerticalLayout { alignment: center; Badge { text: root.data.phase; tone: root.data.tone; } }
@@ -604,12 +584,6 @@ export component DevicesPage inherits Rectangle {
                     vertical-stretch: 0;
                     VerticalLayout { for row[i] in Devices.setup: SetupLine { data: row; first: i == 0; } }
                 }
-            }
-            if Devices.untested: HorizontalLayout {
-                spacing: 8px;
-                alignment: start;
-                VerticalLayout { alignment: center; Icon { size: 14px; color: Theme.muted-foreground; source: Icons.flask-conical; } }
-                Muted { text: Tr.t("devices.untested"); }
             }
             KeyboardSection { }
         }

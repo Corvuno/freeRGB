@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "已连接",
   "settings.openrgb.paused": "freeRGB 不会改动自己的设备：{reason}",
   "settings.openrgb.unsupported": "无法使用：{reason}",
+  "devices.report": "报告故障",
   "screen.monitor": "显示器",
   "screen.primary": "主显示器",
   "screen.bars": "忽略黑边",

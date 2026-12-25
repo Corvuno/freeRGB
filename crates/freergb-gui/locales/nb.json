@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Tilkoblet",
   "settings.openrgb.paused": "freeRGB lar sine egne enheter være: {reason}",
   "settings.openrgb.unsupported": "Kan ikke brukes: {reason}",
+  "devices.report": "Rapporter en feil",
   "screen.monitor": "Skjerm",
   "screen.primary": "Hovedskjerm",
   "screen.bars": "Ignorer svarte felt",

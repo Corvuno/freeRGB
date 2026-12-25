@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "연결됨",
   "settings.openrgb.paused": "freeRGB가 자체 장치를 건드리지 않습니다: {reason}",
   "settings.openrgb.unsupported": "사용할 수 없음: {reason}",
+  "devices.report": "오류 신고",
   "screen.monitor": "모니터",
   "screen.primary": "주 모니터",
   "screen.bars": "검은 띠 무시",

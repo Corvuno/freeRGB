@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Imeunganishwa",
   "settings.openrgb.paused": "freeRGB haigusi vifaa vyake yenyewe: {reason}",
   "settings.openrgb.unsupported": "Haiwezi kutumika: {reason}",
+  "devices.report": "Ripoti hitilafu",
   "screen.monitor": "Kifuatilizi",
   "screen.primary": "Kifuatilizi kikuu",
   "screen.bars": "Puuza pau nyeusi",

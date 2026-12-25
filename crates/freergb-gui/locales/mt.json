@@ -1441,6 +1441,7 @@
   "settings.openrgb.connected": "Imqabbad",
   "settings.openrgb.paused": "freeRGB qed iħalli l-apparati tiegħu kif inhuma: {reason}",
   "settings.openrgb.unsupported": "Ma jistax jintuża: {reason}",
+  "devices.report": "Irrapporta ħsara",
   "screen.monitor": "Monitor",
   "screen.primary": "Monitor primarju",
   "screen.bars": "Injora l-istrixxi suwed",

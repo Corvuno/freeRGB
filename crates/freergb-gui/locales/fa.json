@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "متصل",
   "settings.openrgb.paused": "freeRGB به دستگاه‌های خودش دست نمی‌زند: {reason}",
   "settings.openrgb.unsupported": "قابل استفاده نیست: {reason}",
+  "devices.report": "گزارش خطا",
   "screen.monitor": "مانیتور",
   "screen.primary": "مانیتور اصلی",
   "screen.bars": "نادیده گرفتن نوارهای سیاه",

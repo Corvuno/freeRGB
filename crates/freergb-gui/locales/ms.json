@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Disambungkan",
   "settings.openrgb.paused": "freeRGB tidak mengusik perantinya sendiri: {reason}",
   "settings.openrgb.unsupported": "Tidak boleh digunakan: {reason}",
+  "devices.report": "Laporkan kerosakan",
   "screen.monitor": "Monitor",
   "screen.primary": "Monitor utama",
   "screen.bars": "Abaikan jalur hitam",

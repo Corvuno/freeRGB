@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "接続済み",
   "settings.openrgb.paused": "freeRGB は自身のデバイスを操作していません: {reason}",
   "settings.openrgb.unsupported": "使用できません: {reason}",
+  "devices.report": "不具合を報告",
   "screen.monitor": "モニター",
   "screen.primary": "プライマリモニター",
   "screen.bars": "黒帯を無視",

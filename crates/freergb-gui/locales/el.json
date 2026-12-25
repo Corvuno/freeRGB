@@ -1426,6 +1426,7 @@
   "settings.openrgb.connected": "Συνδέθηκε",
   "settings.openrgb.paused": "Το freeRGB δεν πειράζει τις δικές του συσκευές: {reason}",
   "settings.openrgb.unsupported": "Δεν μπορεί να χρησιμοποιηθεί: {reason}",
+  "devices.report": "Αναφορά σφάλματος",
   "screen.monitor": "Οθόνη",
   "screen.primary": "Κύρια οθόνη",
   "screen.bars": "Παράβλεψη μαύρων λωρίδων",

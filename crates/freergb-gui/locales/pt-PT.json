@@ -1431,6 +1431,7 @@
   "settings.openrgb.connected": "Ligado",
   "settings.openrgb.paused": "O freeRGB não está a mexer nos próprios dispositivos: {reason}",
   "settings.openrgb.unsupported": "Não é possível utilizar: {reason}",
+  "devices.report": "Comunicar uma falha",
   "screen.monitor": "Monitor",
   "screen.primary": "Monitor primário",
   "screen.bars": "Ignorar barras pretas",

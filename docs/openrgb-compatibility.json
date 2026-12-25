@@ -13548,10 +13548,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3282:0001",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "implementation": "module:mountain-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Mountain Everest 60",
@@ -13562,7 +13562,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "evidence": "module:mountain-keyboard: Mountain Everest 60 protocol is not ported"
   },
   {
    "name": "Mountain Everest 60",
@@ -13573,7 +13573,7 @@
    "implementation": "",
    "status": "not-implemented",
    "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "evidence": "module:mountain-keyboard: Mountain Everest 60 protocol is not ported"
   },
   {
    "name": "MSI 3-Zone Laptop",

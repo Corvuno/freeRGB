@@ -1446,6 +1446,7 @@
   "settings.openrgb.connected": "متصل",
   "settings.openrgb.paused": "يترك freeRGB أجهزته دون تغيير: {reason}",
   "settings.openrgb.unsupported": "لا يمكن استخدامه: {reason}",
+  "devices.report": "الإبلاغ عن عطل",
   "screen.monitor": "الشاشة",
   "screen.primary": "الشاشة الرئيسية",
   "screen.bars": "تجاهل الأشرطة السوداء",
