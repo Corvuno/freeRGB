@@ -12,7 +12,9 @@ export struct SensorRow { name: string, value: string, unit: string }
 export struct Dot { x: float, y: float, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
-    fault: string, brightness: float, depth: float, matched: bool, sensors: [SensorRow],
+    fault: string, brightness: float, depth: float,
+    // What a match changes, empty for nothing, and whether there is one.
+    matches: string, matched: bool, sensors: [SensorRow],
     x: float, y: float, w: float, h: float,
     // Place of the name below those of other devices at the same spot.
     slot: int,
@@ -190,10 +192,10 @@ component DeviceCard inherits Card {
             }
             Muted { text: Math.round(depth.value * 10) / 10; width: 44px; horizontal-alignment: right; }
         }
-        MatchRow {
-            owner: root.data.name;
+        if root.data.matches != "": MatchRow {
+            owner: root.data.matches;
             matched: root.data.matched;
-            start => { Devices.match-colors(root.data.id, root.data.name); }
+            start => { Devices.match-colors(root.data.id, root.data.matches); }
             reset => { Devices.reset-colors(root.data.id); }
         }
     }
@@ -361,7 +363,7 @@ component LayoutTab inherits HorizontalLayout {
             for d[i] in Devices.places: Rectangle {
                 property <bool> active: root.chosen && i == Devices.picked;
                 // The name of every fan would hide the fans.
-                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || self.active);
+                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || d.kind == "Board" || self.active);
                 width: min(name.preferred-width, room.width - 16px);
                 x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
                 y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
@@ -431,10 +433,10 @@ component LayoutTab inherits HorizontalLayout {
                 Button { icon: Icons.rotate-cw; label: Tr.t("layout.turn"); clicked => { Devices.turn(Devices.picked, Turn.clockwise); } }
                 Button { icon: Icons.flip-horizontal-2; label: Tr.t("layout.mirrorX"); clicked => { Devices.turn(Devices.picked, Turn.mirror-x); } }
                 Button { icon: Icons.flip-vertical-2; label: Tr.t("layout.mirrorY"); clicked => { Devices.turn(Devices.picked, Turn.mirror-y); } }
-                Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
+                if root.d.kind != "Board": Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
                 Rectangle { horizontal-stretch: 1; }
             }
-            if Devices.lit != "": Muted { text: Tr.t("layout.corner.hint"); wrap: word-wrap; }
+            if Devices.lit != "" && root.d.kind != "Board": Muted { text: Tr.t("layout.corner.hint"); wrap: word-wrap; }
         }
         if !root.finding && Devices.places.length > 1: Muted { text: Tr.t("layout.group.hint"); wrap: word-wrap; }
         if Devices.fans > 1 && root.view != 2: Section {

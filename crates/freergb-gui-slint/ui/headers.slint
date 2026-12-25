@@ -13,7 +13,11 @@ export struct RgbHeaderRow {
     x: string, y: string, w: string, h: string,
     report: string, open: bool, can-test: bool,
 }
-export struct ControllerRow { key: string, title: string, subtitle: string, headers: [RgbHeaderRow] }
+export struct ControllerRow {
+    key: string, title: string, subtitle: string, headers: [RgbHeaderRow],
+    // The board's own lights: how many, empty for none, and their device.
+    own: string, own-id: string, own-matched: bool,
+}
 
 export global Headers {
     in property <bool> available;
@@ -31,6 +35,9 @@ export global Headers {
     // Warm to cool and green to pink, then percent; both work without Save.
     callback match-colors(string, int, string);
     callback reset-colors(string, int);
+    // The same for the lights of the board itself, by its device.
+    callback match-own(string);
+    callback reset-own(string);
     callback set-brightness(string, int, float);
     callback set-fallback(string, int, int);
     callback set-color(string, int, color);
@@ -293,6 +300,20 @@ export component HeadersTab inherits VerticalLayout {
         for controller in Headers.controllers: Section {
             title: controller.title;
             description: controller.subtitle;
+            if controller.own != "": HorizontalLayout {
+                spacing: 8px;
+                Txt { text: Tr.t("cooling.sourceModel.motherboard"); font-weight: Theme.medium; vertical-alignment: center; }
+                Muted { text: controller.own; vertical-alignment: center; }
+                Rectangle { width: 4px; }
+                MatchRow {
+                    horizontal-stretch: 1;
+                    owner: Tr.t("cooling.sourceModel.motherboard");
+                    matched: controller.own-matched;
+                    start => { Headers.match-own(controller.own-id); }
+                    reset => { Headers.reset-own(controller.own-id); }
+                }
+            }
+            if controller.own != "": Separator { }
             for header[i] in controller.headers: VerticalLayout {
                 spacing: 14px;
                 if i > 0: Separator { }

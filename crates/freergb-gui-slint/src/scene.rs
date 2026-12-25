@@ -284,9 +284,8 @@ pub struct PartSource {
     pub ring: bool,
     /// One of the fans, of which there are often many alike.
     pub fan: bool,
-    /// First LED within the device.
-    pub start: usize,
-    pub leds: usize,
+    /// Its LEDs within the device.
+    pub real: Vec<usize>,
     pub region: Region,
     pub orientation: Orientation,
 }
@@ -356,7 +355,10 @@ fn case(source: &Source) -> Vec<Device> {
         let (pw, ph) = (r.w * sx, r.h * sy);
         let (px, py) = (EDGE + (r.x - left) * sx, EDGE + (r.y - top) * sy);
         let mut drawn = device(&part.id, &part.name, r);
-        let last = part.leds.saturating_sub(1);
+        let leds = part.real.len();
+        if leds == 0 {
+            continue;
+        }
         if part.ring {
             // Round, also where the place is not square.
             let size = pw.min(ph);
@@ -365,7 +367,7 @@ fn case(source: &Source) -> Vec<Device> {
             drawn.x = px + (pw - size) / 2.0;
             drawn.y = py + (ph - size) / 2.0;
             let far = |i: usize, x: f32, y: f32| {
-                let (u, v) = freergb_core::ring_position(i, part.leds);
+                let (u, v) = freergb_core::ring_position(i, leds);
                 let (u, v) = part.orientation.apply(u, v);
                 (u - x).powi(2) + (v - y).powi(2)
             };
@@ -375,10 +377,10 @@ fn case(source: &Source) -> Vec<Device> {
                 .map(|led| {
                     let x = (led.x + led.w / 2.0) / size;
                     let y = (led.y + led.h / 2.0) / size;
-                    let nearest = (0..part.leds)
+                    let nearest = (0..leds)
                         .min_by(|a, b| far(*a, x, y).total_cmp(&far(*b, x, y)))
                         .unwrap_or(0);
-                    part.start + nearest
+                    part.real[nearest]
                 })
                 .collect();
             drawn.bodies = fan.bodies;
@@ -387,7 +389,7 @@ fn case(source: &Source) -> Vec<Device> {
         } else {
             const THICK: f32 = 12.0;
             let upright = part.orientation.apply(0.0, 0.5).0 == 0.5;
-            let count = part.leds.clamp(1, 48);
+            let count = leds.min(48);
             let step = if upright { ph } else { pw } / count as f32;
             if upright {
                 (drawn.x, drawn.y) = (px + (pw - THICK) / 2.0, py);
@@ -408,9 +410,7 @@ fn case(source: &Source) -> Vec<Device> {
                     lh,
                     0.0,
                 ));
-                drawn
-                    .real
-                    .push(part.start + (i * part.leds / count).min(last));
+                drawn.real.push(part.real[i * leds / count]);
             }
         }
         out.push(drawn);
@@ -791,8 +791,7 @@ mod tests {
             name: id.into(),
             ring,
             fan: ring,
-            start,
-            leds: 12,
+            real: (start..start + 12).collect(),
             region: Region {
                 x,
                 y,

@@ -4,7 +4,7 @@
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
 use crate::layout_file;
-use crate::lighting::{part_sources, sources, STAGE_ASPECT};
+use crate::lighting::{own_lights, part_sources, sources, OWN, STAGE_ASPECT};
 use crate::matching;
 use crate::scene;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
@@ -67,17 +67,10 @@ pub fn init(ctx: &Ctx) {
         );
     });
 
-    let set = |c: &Ctx, id: &str, balance: Balance| {
-        let params = json!({ "id": id, "balance": balance });
-        c.act("devices.set_balance", params, "");
-    };
     let c = ctx.clone();
-    g.on_match_colors(move |id, name| {
-        let target = json!({ "id": id.as_str() });
-        matching::start(&c, &name, target, move |c, balance| set(c, &id, balance));
-    });
+    g.on_match_colors(move |id, name| matching::start_device(&c, &id, &name));
     let c = ctx.clone();
-    g.on_reset_colors(move |id| set(&c, &id, Balance::default()));
+    g.on_reset_colors(move |id| matching::set_device(&c, &id, Balance::default()));
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
     g.on_set_region(move |index, x, y, w, h, commit| {
@@ -211,7 +204,7 @@ pub fn init(ctx: &Ctx) {
                 c.act("mainboard_rgb.place", params, "");
             }
             None => {
-                turned["id"] = json!(row.id.as_str());
+                turned["id"] = json!(device_id(&row.id));
                 c.act("devices.set_orientation", turned, "");
             }
         }
@@ -269,8 +262,7 @@ pub fn init(ctx: &Ctx) {
             };
             show(&rows, list.iter().map(device).collect(), busy);
             show_setup(ctx);
-            let boards = ctx.slice("mainboard_rgb");
-            let mut next: Vec<_> = list.iter().flat_map(|d| place_rows(d, &boards)).collect();
+            let mut next: Vec<_> = list.iter().flat_map(place_rows).collect();
             // Fans and strips are small and often lie on top of a keyboard.
             next.sort_by_key(|r| r.part);
             let ui = ctx.ui();
@@ -318,6 +310,20 @@ fn part_params(id: &str) -> Option<Value> {
         "header": header.parse::<usize>().ok()?,
         "part": part.parse::<usize>().ok()?,
     }))
+}
+
+/// The device behind an id on the layout.
+fn device_id(id: &str) -> &str {
+    id.strip_prefix(OWN).unwrap_or(id)
+}
+
+/// The controller whose own lights have this id.
+fn own_key(devices: &Value, id: &str) -> Option<String> {
+    let id = id.strip_prefix(OWN)?;
+    let device = devices.as_array()?.iter().find(|d| d["info"]["id"] == id)?;
+    let number = |field: &str| device["info"][field].as_u64();
+    let (vid, pid) = (number("usb_vid")?, number("usb_pid")?);
+    Some(format!("{vid:04x}:{pid:04x}"))
 }
 
 /// As large as the canvas, so there is nowhere to move it to.
@@ -399,7 +405,7 @@ fn put(ctx: &Ctx, id: &str, r: Region) {
         }
         None => ctx.act(
             "devices.set_region",
-            json!({ "id": id, "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
+            json!({ "id": device_id(id), "x": r.x, "y": r.y, "w": r.w, "h": r.h }),
             "",
         ),
     }
@@ -441,14 +447,14 @@ fn light(ctx: &Ctx, id: &str, on: bool) {
     let first = parts
         .iter()
         .filter(|p| p.id.rsplit_once(':').is_some_and(|(h, _)| h == header))
-        .map(|p| p.start)
+        .filter_map(|p| p.real.first())
         .min();
     let part = parts.iter().find(|p| p.id == id);
     let (Some(part), Some(first), Some(mut params)) = (part, first, part_params(id)) else {
         return;
     };
-    params["start"] = json!(part.start - first);
-    params["count"] = json!(if on { part.leds } else { 0 });
+    params["start"] = json!(part.real.first().map_or(0, |start| start - first));
+    params["count"] = json!(if on { part.real.len() } else { 0 });
     ctx.act("mainboard_rgb.light", params, "");
 }
 
@@ -460,10 +466,13 @@ fn corner_light(ctx: &Ctx, edited: &Rc<Cell<Option<Instant>>>) -> impl Fn(Option
     /// Long enough to walk around the computer and look.
     const IDLE: Duration = Duration::from_secs(60);
     let send = |c: &Ctx, id: &str, on: bool| {
-        let Some(mut params) = part_params(id) else {
+        let own = || own_key(&c.slice("devices"), id).map(|key| json!({ "key": key, "header": 0 }));
+        let Some(mut params) = part_params(id).or_else(own) else {
             return;
         };
-        if on {
+        if on && id.starts_with(OWN) {
+            params["onboard"] = json!(true);
+        } else if on {
             params["corner"] = json!(true);
         } else {
             (params["start"], params["count"]) = (json!(0), json!(0));
@@ -626,7 +635,8 @@ pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
     let g = ui.global::<Devices>();
     let lit = g.get_lit();
     for row in g.get_places().iter() {
-        let marks = if row.id == lit {
+        let own = row.id == lit && row.id.starts_with(OWN);
+        let marks = if row.id == lit && !own {
             let places: Vec<_> = row.dots.iter().map(|d| (d.x, d.y)).collect();
             freergb_core::corner_marks(&places, row.ring)
         } else {
@@ -637,6 +647,7 @@ pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
                 Some(Mark::Corner) => Rgb::WHITE,
                 Some(Mark::Next) => Rgb::GREEN,
                 Some(Mark::Off) => Rgb::BLACK,
+                None if own => Rgb::WHITE,
                 None => {
                     let c = canvas.sample(row.x + dot.x * row.w, row.y + dot.y * row.h);
                     c.scaled(if lit.is_empty() || !row.part {
@@ -680,24 +691,23 @@ fn dots(row: &DeviceRow, leds: usize) -> ModelRc<Dot> {
     ModelRc::new(VecModel::from((0..count).map(dot).collect::<Vec<_>>()))
 }
 
-/// The entries of the layout for one device: a motherboard shows its parts, and
-/// itself only for LEDs that belong to none of them.
-fn place_rows(device: &Value, boards: &Value) -> Vec<DeviceRow> {
+/// The entries of the layout for one device: a motherboard shows its parts and
+/// its own lights, each at its own place.
+fn place_rows(device: &Value) -> Vec<DeviceRow> {
     let parts = part_sources(device);
-    let id = |field: &str| device["info"][field].as_u64().unwrap_or(0);
-    let key = format!("{:04x}:{:04x}", id("usb_vid"), id("usb_pid"));
-    let onboard = boards["detected"][&key]["fixed_leds"].as_u64().unwrap_or(0) > 0;
-    let mut rows = Vec::new();
-    if parts.is_empty() || onboard {
-        rows.push(row(device));
+    if parts.is_empty() {
+        return vec![row(device)];
     }
+    let mut rows = Vec::new();
     for part in parts {
         let turn = json!(part.orientation);
         let mut row = DeviceRow {
             id: part.id.as_str().into(),
             name: part.name.as_str().into(),
-            detail: part.leds.to_string().into(),
-            kind: if part.fan {
+            detail: part.real.len().to_string().into(),
+            kind: if part.id.starts_with(OWN) {
+                "Board"
+            } else if part.fan {
                 "FanHub"
             } else if part.ring {
                 "Cooler"
@@ -717,7 +727,7 @@ fn place_rows(device: &Value, boards: &Value) -> Vec<DeviceRow> {
             flip_y: part.orientation.flip_y,
             ..DeviceRow::default()
         };
-        row.dots = dots(&row, part.leds);
+        row.dots = dots(&row, part.real.len());
         rows.push(row);
     }
     rows
@@ -742,7 +752,13 @@ fn arranged(devices: &Value) -> Vec<(String, Region)> {
         let (w, h) = (scene.w, scene.h);
         (d.id, fit(d.x / w, d.y / h, d.w / w, d.h / h))
     };
-    scene.devices.into_iter().map(place).collect()
+    // The outline around the parts of a motherboard is not a place of its own.
+    let outline = |d: &scene::Device| {
+        let inside = |o: &scene::Device| o.device == d.id && o.id != d.id;
+        scene.devices.iter().any(inside)
+    };
+    let single = scene.devices.iter().filter(|d| !outline(d));
+    single.cloned().map(place).collect()
 }
 
 /// Names of devices that start at the same spot are listed below each other.
@@ -832,6 +848,12 @@ fn row(device: &Value) -> DeviceRow {
             .into(),
         brightness: device["brightness"].as_f64().unwrap_or(1.0) as f32,
         depth: device["gamma"].as_f64().unwrap_or(1.0) as f32,
+        matches: match device["onboard"].is_object() {
+            // Its headers are matched one by one.
+            true if own_lights(device).is_empty() => SharedString::new(),
+            true => t("cooling.sourceModel.motherboard").into(),
+            false => info["name"].as_str().unwrap_or_default().into(),
+        },
         matched: matching::changes_colors(&matching::read(&device["balance"])),
         sensors: ModelRc::new(VecModel::from(sensors)),
         x: region.x,
@@ -894,6 +916,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
             || new.ring != old.ring
             || new.depth != old.depth
             || new.matched != old.matched
+            || new.matches != old.matches
             || new.setup != old.setup
             || !new.sensors.iter().eq(old.sensors.iter())
         {
@@ -1087,26 +1110,36 @@ mod tests {
     }
 
     #[test]
-    fn a_motherboard_shows_its_parts_and_itself_only_for_other_leds() {
-        let board = json!({
+    fn a_motherboard_shows_its_parts_and_its_own_lights() {
+        let mut board = json!({
             "info": {"id": "hid:0b05:19af:1", "name": "Board", "usb_vid": 0x0b05, "usb_pid": 0x19af},
             "leds": 13, "status": "Connected",
             "parts": [{"header": 2, "part": 1, "start": 1, "kind": "fan", "name": "Rear", "leds": 12,
                 "region": {"x": 0.1, "y": 0.2, "w": 0.2, "h": 0.3}, "orientation": {"rotation": 90}}],
         });
-        let boards = json!({"detected": {"0b05:19af": {"fixed_leds": 1}}});
-        let rows = place_rows(&board, &boards);
+        assert_eq!(place_rows(&board).len(), 1);
+        board["onboard"] = json!({"leds": [0], "region": {"x": 0.4, "y": 0.4, "w": 0.2, "h": 0.2}});
+        let rows = place_rows(&board);
         assert_eq!(rows.len(), 2);
-        assert_eq!(rows[1].id, "part:0b05:19af:2:1");
-        assert_eq!((rows[1].x, rows[1].rotation), (0.1, 90));
-        assert_eq!(rows[1].dots.row_count(), 12);
-        assert!(rows[1].dots.row_data(0).unwrap().x > 0.9, "turned");
+        assert_eq!(rows[0].id, "part:0b05:19af:2:1");
+        assert_eq!((rows[0].x, rows[0].rotation), (0.1, 90));
+        assert_eq!(rows[0].dots.row_count(), 12);
+        assert!(rows[0].dots.row_data(0).unwrap().x > 0.9, "turned");
         assert_eq!(
-            part_params(&rows[1].id),
+            part_params(&rows[0].id),
             Some(json!({"key": "0b05:19af", "header": 2, "part": 1}))
         );
-        assert_eq!(part_params("hid:0b05:19af:1"), None);
-        assert_eq!(place_rows(&board, &Value::Null).len(), 1);
+        let own = &rows[1];
+        assert_eq!((own.id.as_str(), own.part), ("own:hid:0b05:19af:1", true));
+        assert_eq!((own.x, own.dots.row_count()), (0.4, 1));
+        assert_eq!(part_params(&own.id), None);
+        assert_eq!(device_id(&own.id), "hid:0b05:19af:1");
+        let key = own_key(&json!([board]), &own.id);
+        assert_eq!(key.as_deref(), Some("0b05:19af"));
+        // Arranging moves the parts, not the outline that is drawn around them.
+        let places = arranged(&json!([board]));
+        assert!(places.iter().all(|(id, _)| id != "hid:0b05:19af:1"));
+        assert_eq!(places.len(), 2);
     }
 
     #[test]

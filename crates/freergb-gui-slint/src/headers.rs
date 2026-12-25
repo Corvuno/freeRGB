@@ -5,6 +5,7 @@
 
 use crate::ctx::Ctx;
 use crate::i18n::{t, tf};
+use crate::lighting::own_lights;
 use crate::matching;
 use crate::ui::{ControllerRow, HeaderPart, Headers, RgbHeaderRow};
 use freergb_core::{Balance, Region};
@@ -550,6 +551,12 @@ pub fn init(ctx: &Ctx) {
             set_balance(c, &p, &key, i as usize, false, |balance| *balance = matched);
         });
     });
+    let c = ctx.clone();
+    g.on_match_own(move |id| {
+        matching::start_device(&c, &id, &t("cooling.sourceModel.motherboard"));
+    });
+    let c = ctx.clone();
+    g.on_reset_own(move |id| matching::set_device(&c, &id, Balance::default()));
     let (c, p) = (ctx.clone(), page.clone());
     g.on_reset_colors(move |key, i| {
         set_balance(&c, &p, &key, i as usize, false, |balance| {
@@ -874,7 +881,18 @@ fn show(ctx: &Ctx, page: &Page) {
                     }
                 })
                 .collect();
+            let board = devices.as_array().into_iter().flatten().find(|d| {
+                let id = |field: &str| d["info"][field].as_u64().unwrap_or(0);
+                format!("{:04x}:{:04x}", id("usb_vid"), id("usb_pid")) == c.key
+            });
+            let board = board.unwrap_or(&Value::Null);
             let row = ControllerRow {
+                own: match own_lights(board).len() {
+                    0 => SharedString::new(),
+                    leds => format!("{leds} LEDs").into(),
+                },
+                own_id: board["info"]["id"].as_str().unwrap_or_default().into(),
+                own_matched: matching::changes_colors(&matching::read(&board["balance"])),
                 title: c.label.into(),
                 subtitle: format!(
                     "{}{}",

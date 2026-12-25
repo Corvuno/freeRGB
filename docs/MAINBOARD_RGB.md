@@ -283,6 +283,11 @@ Supported controllers are detected and opened at startup like any other device.
   and a power per channel. The app finds them by matching the part to one that
   looks right, on white and on a dark grey; every device can be matched in the
   same way (`devices.set_balance`, `colors.match`).
+- LEDs that belong to no header (lights on the board, 12 V headers of ASUS boards)
+  are listed as `onboard` in `devices.list` once a header is configured. While the
+  headers have parts, they are placed by `devices.set_region` like one more part,
+  `devices.set_balance` changes only them, and `mainboard_rgb.light` with
+  `{"key", "onboard": true}` lights them.
 - A named layout (`layouts.save`) contains the headers with their parts, places
   and balance, so a complete fan setup can be saved, loaded and given to others.
 - An ARGB header can list its `parts` in the order of the data line: `kind`

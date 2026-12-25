@@ -623,14 +623,14 @@ fn show_installed(ctx: &Ctx, state: &Shared, status: &Value) {
         .set_installed(ModelRc::new(VecModel::from(tiles)));
 }
 
-/// The parts on the headers of a motherboard, as `devices.list` places them.
+/// The parts on the headers of a motherboard and its own lights, as
+/// `devices.list` places them.
 pub fn part_sources(device: &Value) -> Vec<scene::PartSource> {
     let info = &device["info"];
     let number = |v: &Value| v.as_u64().unwrap_or(0) as usize;
-    device["parts"]
-        .as_array()
-        .into_iter()
-        .flatten()
+    let region = |v: &Value| serde_json::from_value(v.clone()).unwrap_or(Region::FULL);
+    let parts = device["parts"].as_array().into_iter().flatten();
+    let mut parts: Vec<_> = parts
         .map(|p| scene::PartSource {
             id: format!(
                 "part:{:04x}:{:04x}:{}:{}",
@@ -642,11 +642,34 @@ pub fn part_sources(device: &Value) -> Vec<scene::PartSource> {
             name: p["name"].as_str().unwrap_or_default().to_owned(),
             ring: matches!(p["kind"].as_str(), Some("fan" | "pump")),
             fan: p["kind"] == "fan",
-            start: number(&p["start"]),
-            leds: number(&p["leds"]),
-            region: serde_json::from_value(p["region"].clone()).unwrap_or(Region::FULL),
+            real: (number(&p["start"])..).take(number(&p["leds"])).collect(),
+            region: region(&p["region"]),
             orientation: serde_json::from_value(p["orientation"].clone()).unwrap_or_default(),
         })
+        .collect();
+    let own = own_lights(device);
+    if !parts.is_empty() && !own.is_empty() {
+        parts.push(scene::PartSource {
+            id: format!("{OWN}{}", info["id"].as_str().unwrap_or_default()),
+            name: t("cooling.sourceModel.motherboard"),
+            ring: false,
+            fan: false,
+            real: own,
+            region: region(&device["onboard"]["region"]),
+            orientation: serde_json::from_value(device["orientation"].clone()).unwrap_or_default(),
+        });
+    }
+    parts
+}
+
+/// Before the id of a motherboard: its own lights, without what is wired to it.
+pub const OWN: &str = "own:";
+
+/// The LEDs of a motherboard that belong to none of its headers.
+pub fn own_lights(device: &Value) -> Vec<usize> {
+    let leds = device["onboard"]["leds"].as_array().into_iter().flatten();
+    leds.filter_map(|v| v.as_u64())
+        .map(|v| v as usize)
         .collect()
 }
 

@@ -135,6 +135,9 @@ pub struct DeviceSummary {
     /// What is wired to the headers of a motherboard, each with its own place.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<crate::mainboard_rgb::PlacedPart>,
+    /// The other LEDs of a motherboard with something on its headers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub onboard: Option<crate::mainboard_rgb::Onboard>,
     pub leds: usize,
     pub frames: u64,
     /// Frames replaced before the device could take them (device slower than the engine).
@@ -2079,11 +2082,18 @@ impl Engine {
                 };
                 frame = Frame::solid(layout.len(), color);
                 foreign = true;
+                // The headers of a motherboard are matched one by one.
+                if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0).filter(|_| matched) {
+                    let others = m.color.scaled(m.others);
+                    self.mainboard_rgb
+                        .fill_headers(&key, &layout, &mut frame, others);
+                }
             }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb.apply(
                     &key,
                     &layout,
+                    (w.region, w.orientation),
                     |led, x, y| match plan {
                         _ if foreign => None,
                         Some(plan) => plan.sample(led, x, y, &self.running, &self.canvas),
@@ -2232,6 +2242,8 @@ impl Engine {
                         .and_then(|d| device_effects::first_error(d, &self.running)),
                     hardware_verified: hardware_verified(&v.info),
                     parts: self.parts_of(&w.id.0, &v.layout),
+                    onboard: crate::mainboard_rgb::device_key(&w.id.0)
+                        .and_then(|key| self.mainboard_rgb.onboard(&key, &v.layout, w.region)),
                     leds: v.layout.len(),
                     frames: v.frames,
                     dropped: v.dropped,

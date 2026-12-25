@@ -141,6 +141,29 @@ pub struct PlacedPart {
     pub spec: Part,
 }
 
+/// LEDs of a controller that belong to none of the configured headers: the
+/// lights on the motherboard itself and what hangs on its fixed channel.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Onboard {
+    pub leds: Vec<usize>,
+    /// Where they are on the canvas while the headers have parts.
+    pub region: Region,
+}
+
+/// A board that covers the whole canvas has not been given a place yet.
+pub fn onboard_place(region: Region) -> Region {
+    if region == Region::FULL {
+        Region {
+            x: 0.4,
+            y: 0.42,
+            w: 0.2,
+            h: 0.16,
+        }
+    } else {
+        region
+    }
+}
+
 /// Place of one part, as a named layout stores it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -153,7 +176,8 @@ pub struct Place {
 
 struct Light {
     key: String,
-    header: usize,
+    /// `None` for the lights of the board itself.
+    header: Option<usize>,
     leds: std::ops::Range<usize>,
     /// Shows how this part is turned instead of where the run starts and ends.
     corner: Option<usize>,
@@ -275,6 +299,13 @@ pub fn fixed_headers(layout: &freergb_core::LedLayout) -> Vec<Value> {
         }
     }
     groups.into_iter().take(4).map(|(name,count)| json!({"name":name,"leds":count,"type":if name.starts_with("JRGB") { "rgb" } else { "argb" }})).collect()
+}
+
+/// The LEDs that are in none of the ranges.
+fn outside(ranges: &[Option<(usize, usize)>], leds: usize) -> Vec<usize> {
+    let ranges: Vec<_> = ranges.iter().flatten().collect();
+    let within = |led: &usize| ranges.iter().any(|(s, n)| (*s..s + n).contains(led));
+    (0..leds).filter(|led| !within(led)).collect()
 }
 
 fn is_default<T: Default + PartialEq>(value: &T) -> bool {
@@ -485,8 +516,21 @@ impl MainboardRgb {
         }
         self.light = Some(Light {
             key,
-            header,
+            header: Some(header),
             leds: start..end,
+            corner: None,
+            since: Instant::now(),
+        });
+        Ok(())
+    }
+
+    /// Lights what belongs to no header and dims the rest.
+    pub fn light_onboard(&mut self, key: String) -> Result<(), String> {
+        self.light(key.clone(), 0, 0, 0)?;
+        self.light = Some(Light {
+            key,
+            header: None,
+            leds: 0..0,
             corner: None,
             since: Instant::now(),
         });
@@ -661,6 +705,7 @@ impl MainboardRgb {
         &self,
         key: &str,
         layout: &freergb_core::LedLayout,
+        (region, orientation): (Region, Orientation),
         sample: impl Fn(usize, f32, f32) -> Option<freergb_core::Rgb>,
         frame: &mut freergb_core::Frame,
     ) {
@@ -675,7 +720,7 @@ impl MainboardRgb {
             .filter(|l| l.key == key && l.since.elapsed() < LIGHT_TIME);
         // Computed for every picture, so that it follows while the part is turned.
         let corner = light.and_then(|l| {
-            let part = headers.get(l.header)?.parts.get(l.corner?)?;
+            let part = headers.get(l.header?)?.parts.get(l.corner?)?;
             Some(part.corner())
         });
         for (i, header) in headers.iter().enumerate() {
@@ -727,8 +772,10 @@ impl MainboardRgb {
                     *color = [Rgb::RED, Rgb::GREEN, Rgb::BLUE][phase.min(2)];
                 }
                 if let Some(light) = light {
-                    let other = light.header != i || !light.leds.contains(&n);
-                    *color = if let Some(corner) = &corner {
+                    let other = light.header != Some(i) || !light.leds.contains(&n);
+                    *color = if light.header.is_none() {
+                        color.scaled(CORNER_REST)
+                    } else if let Some(corner) = &corner {
                         if other {
                             color.scaled(CORNER_REST)
                         } else {
@@ -749,6 +796,65 @@ impl MainboardRgb {
                     let [r, g, b] = header.order.bytes(*color);
                     *color = Rgb::new(r, g, b);
                 }
+            }
+        }
+        let placed = headers.iter().any(|h| !h.parts.is_empty());
+        if !placed && light.is_none() {
+            return;
+        }
+        let onboard = outside(&ranges, frame.len());
+        let region = onboard_place(region);
+        for (i, led) in onboard.iter().enumerate() {
+            let color = &mut frame.colors_mut()[*led];
+            if placed {
+                let (x, y) = freergb_core::line_position(i, onboard.len());
+                let (x, y) = orientation.apply(x, y);
+                let place = (region.x + x * region.w, region.y + y * region.h);
+                if let Some(c) = sample(*led, place.0, place.1) {
+                    *color = c;
+                }
+            }
+            if let Some(light) = light {
+                *color = if light.header.is_none() {
+                    Rgb::WHITE
+                } else if corner.is_some() {
+                    color.scaled(CORNER_REST)
+                } else {
+                    Rgb::BLACK
+                };
+            }
+        }
+    }
+
+    /// The LEDs outside of the headers; `None` for a controller without any
+    /// configured header, where every LED is just a LED of the device.
+    pub fn onboard(
+        &self,
+        key: &str,
+        layout: &freergb_core::LedLayout,
+        region: Region,
+    ) -> Option<Onboard> {
+        let headers = self.settings.controllers.get(key)?;
+        let ranges = self.ranges(key, layout, headers);
+        ranges.iter().any(Option::is_some).then(|| Onboard {
+            leds: outside(&ranges, layout.len()),
+            region: onboard_place(region),
+        })
+    }
+
+    /// Shows one colour on everything that is wired to a header.
+    pub fn fill_headers(
+        &self,
+        key: &str,
+        layout: &freergb_core::LedLayout,
+        frame: &mut freergb_core::Frame,
+        color: freergb_core::Rgb,
+    ) {
+        let headers = self.settings.controllers.get(key);
+        let headers = headers.map(Vec::as_slice).unwrap_or_default();
+        for (start, count) in self.ranges(key, layout, headers).into_iter().flatten() {
+            if let Some(leds) = frame.colors_mut().get_mut(start..start + count) {
+                leds.fill(color);
             }
         }
     }
@@ -785,7 +891,7 @@ impl MainboardRgb {
     }
 
     /// Balances the finished colours, right before they are sent: each header by
-    /// its own balance, then everything by that of the whole board. The preview
+    /// its own balance, everything else by that of the board. The preview
     /// of the app keeps the colours that were chosen.
     pub fn balance(
         &self,
@@ -822,10 +928,10 @@ impl MainboardRgb {
                 Some(m) if m.key == key && m.header == index => m.balance,
                 _ => header.balance,
             };
-            let (own, board) = (wired(own), wired(board));
+            let own = wired(own);
             if let Some(colors) = frame.colors_mut().get_mut(start..start + count) {
                 for color in colors {
-                    *color = board.apply(own.apply(*color));
+                    *color = own.apply(*color);
                 }
                 onboard[start..start + count].fill(false);
             }
@@ -909,6 +1015,10 @@ impl MainboardRgb {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn whole() -> (Region, Orientation) {
+        (Region::FULL, Orientation::default())
+    }
 
     #[test]
     fn defaults_enable_management_and_settings_round_trip() {
@@ -1041,7 +1151,7 @@ mod tests {
         board.save(settings).unwrap();
         let mut frame = Frame::solid(4, Rgb::new(100, 100, 200));
         let same = |_, _, _| None;
-        board.apply("26ce:01a2", &layout, same, &mut frame);
+        board.apply("26ce:01a2", &layout, whole(), same, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::new(100, 100, 200));
         let before = frame.clone();
         board.balance("26ce:01a2", &layout, Balance::default(), &mut frame);
@@ -1049,14 +1159,14 @@ mod tests {
         let sent = Rgb::new(50, 20, 200);
         let plain = Rgb::new(100, 100, 200);
         assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
-        // The whole board, in the wire order of each header.
+        // The balance of the board is for the LEDs on no header.
         let less_red = Balance {
             red: 50.0,
             ..Balance::default()
         };
         let mut frame = before;
         board.balance("26ce:01a2", &layout, less_red, &mut frame);
-        let (sent, plain) = (Rgb::new(50, 10, 200), Rgb::new(50, 100, 200));
+        let plain = Rgb::new(50, 100, 200);
         assert_eq!(frame.colors(), &[plain, sent, sent, plain]);
     }
 
@@ -1163,7 +1273,7 @@ mod tests {
         canvas.paint(|x, _| if x < 0.5 { Rgb::BLUE } else { Rgb::RED });
         let sample = |_, x, y| Some(canvas.sample(x, y));
         let mut frame = Frame::solid(4, Rgb::BLUE);
-        board.apply("26ce:01a2", &layout, sample, &mut frame);
+        board.apply("26ce:01a2", &layout, whole(), sample, &mut frame);
         assert_eq!(
             frame.colors(),
             &[Rgb::BLUE, Rgb::GREEN, Rgb::GREEN, Rgb::BLUE]
@@ -1171,11 +1281,11 @@ mod tests {
         board.start_test("26ce:01a2".into(), 0).unwrap();
         board.test.as_mut().unwrap().2 =
             std::time::Instant::now() - std::time::Duration::from_secs(2);
-        board.apply("26ce:01a2", &layout, sample, &mut frame);
+        board.apply("26ce:01a2", &layout, whole(), sample, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::RED); // green test phase after GRB
         board.test.as_mut().unwrap().2 =
             std::time::Instant::now() - std::time::Duration::from_secs(7);
-        board.apply("26ce:01a2", &layout, sample, &mut frame);
+        board.apply("26ce:01a2", &layout, whole(), sample, &mut frame);
         assert_eq!(frame.colors()[1], Rgb::GREEN); // canvas restored
         board.set_vendor_software(vec!["MSI Center"]);
         assert!(board.start_test("26ce:01a2".into(), 0).is_err());
@@ -1285,18 +1395,18 @@ mod tests {
         let show = |board: &MainboardRgb| {
             let mut frame = Frame::solid(11, Rgb::WHITE);
             let sample = |_, x, y| Some(canvas.sample(x, y));
-            board.apply("0b05:19af", &layout, sample, &mut frame);
+            board.apply("0b05:19af", &layout, whole(), sample, &mut frame);
             frame.colors().to_vec()
         };
         let colors = show(&board);
-        assert_eq!(colors[0], Rgb::WHITE, "onboard LEDs are not on a header");
+        assert_eq!(colors[0], Rgb::RED, "the board has a place of its own");
         assert_eq!(colors[1..5], [Rgb::RED; 4]);
         assert_eq!(colors[5..9], [Rgb::BLUE; 4]);
         assert_eq!(colors[9..], [Rgb::RED, Rgb::BLACK], "one LED is spare");
 
         // Colours from another program stay as they are.
         let mut frame = Frame::solid(11, Rgb::WHITE);
-        board.apply("0b05:19af", &layout, |_, _, _| None, &mut frame);
+        board.apply("0b05:19af", &layout, whole(), |_, _, _| None, &mut frame);
         assert_eq!(frame.colors(), [Rgb::WHITE; 11]);
 
         let region = Region {
@@ -1307,6 +1417,52 @@ mod tests {
         board.place("0b05:19af", 0, 0, Some(region), None).unwrap();
         assert_eq!(show(&board)[1..5], [Rgb::BLUE; 4]);
         assert!(board.place("0b05:19af", 0, 3, Some(region), None).is_err());
+    }
+
+    #[test]
+    fn the_lights_of_the_board_can_be_placed_lit_and_matched() {
+        use freergb_core::{Canvas, Frame, Rgb};
+        let (mut board, layout) = board();
+        let key = "0b05:19af";
+        let own = board.onboard(key, &layout, Region::FULL).unwrap();
+        assert_eq!(own.leds, [0]);
+        assert!(own.region.w < 1.0);
+        assert_eq!(board.onboard("0b05:1939", &layout, Region::FULL), None);
+
+        let mut canvas = Canvas::new(8, 8);
+        canvas.paint(|x, _| if x < 0.5 { Rgb::BLUE } else { Rgb::RED });
+        let show = |board: &MainboardRgb, region| {
+            let mut frame = Frame::solid(11, Rgb::WHITE);
+            let sample = |_, x, y| Some(canvas.sample(x, y));
+            let place = (region, Orientation::default());
+            board.apply(key, &layout, place, sample, &mut frame);
+            frame.colors().to_vec()
+        };
+        let left = Region {
+            w: 0.2,
+            ..Region::FULL
+        };
+        assert_eq!(show(&board, left)[0], Rgb::BLUE);
+        assert_eq!(show(&board, left)[1..5], [Rgb::RED; 4]);
+
+        board.light_onboard(key.into()).unwrap();
+        let lit = show(&board, left);
+        assert_eq!(lit[0], Rgb::WHITE);
+        assert_eq!(lit[1], Rgb::RED.scaled(CORNER_REST));
+        board.light(key.into(), 0, 0, 0).unwrap();
+        assert_eq!(show(&board, left)[0], Rgb::BLUE);
+
+        let no_red = Balance {
+            red: 0.0,
+            ..Balance::default()
+        };
+        let mut frame = Frame::solid(11, Rgb::new(9, 9, 9));
+        board.balance(key, &layout, no_red, &mut frame);
+        assert_eq!(frame.colors()[0], Rgb::new(0, 9, 9));
+        assert_eq!(frame.colors()[1..], [Rgb::new(9, 9, 9); 10]);
+        board.fill_headers(key, &layout, &mut frame, Rgb::BLACK);
+        assert_eq!(frame.colors()[0], Rgb::new(0, 9, 9));
+        assert_eq!(frame.colors()[1..], [Rgb::BLACK; 10]);
     }
 
     #[test]
@@ -1354,7 +1510,7 @@ mod tests {
         let show = |board: &MainboardRgb| {
             let mut frame = Frame::solid(11, Rgb::BLACK);
             let blue = |_: usize, _: f32, _: f32| Some(Rgb::BLUE);
-            board.apply(key, &layout, blue, &mut frame);
+            board.apply(key, &layout, whole(), blue, &mut frame);
             frame.colors()[1..].to_vec()
         };
         assert!(board.light_corner(key.into(), 0, 2).is_err());
@@ -1380,7 +1536,7 @@ mod tests {
         board.light(key(), 0, 4, 3).unwrap();
         let show = |board: &MainboardRgb| {
             let mut frame = Frame::solid(11, Rgb::BLUE);
-            board.apply("0b05:19af", &layout, |_, _, _| None, &mut frame);
+            board.apply("0b05:19af", &layout, whole(), |_, _, _| None, &mut frame);
             frame.colors()[1..].to_vec()
         };
         let mut expected = [Rgb::BLACK; 10];

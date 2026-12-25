@@ -203,6 +203,19 @@ pub fn start(ctx: &Ctx, name: &str, target: Value, save: impl Fn(&Ctx, Balance) 
     show(ctx);
 }
 
+/// Matches a whole device; of a motherboard that is what is on no header.
+pub fn start_device(ctx: &Ctx, id: &str, name: &str) {
+    let device = id.to_owned();
+    start(ctx, name, json!({ "id": id }), move |ctx, balance| {
+        set_device(ctx, &device, balance);
+    });
+}
+
+pub fn set_device(ctx: &Ctx, id: &str, balance: Balance) {
+    let params = json!({ "id": id, "balance": balance });
+    ctx.act("devices.set_balance", params, "");
+}
+
 /// The balance in the settings of a header or device.
 pub fn read(value: &Value) -> Balance {
     serde_json::from_value(value.clone()).unwrap_or_default()
