@@ -12426,10 +12426,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "05ac:024f",
-   "implementation": "module:valkyrie-keyboard",
-   "status": "blocked:detector-mismatch",
+   "implementation": "",
+   "status": "not-implemented",
    "functions": "",
-   "evidence": "module lists the device but refuses the interface OpenRGB uses"
+   "evidence": ""
   },
   {
    "name": "Kingston Fury DDR4 DRAM",
@@ -12932,10 +12932,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "0483:5750",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:lightsalt",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Linux LED",
@@ -13548,10 +13548,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3282:0001",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "implementation": "module:mountain-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Mountain Everest 60",
@@ -13559,10 +13559,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3282:0005",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "implementation": "module:mountain-everest60",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Mountain Everest 60",
@@ -13570,10 +13570,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "3282:0006",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:mountain-keyboard: Mountain keyboard protocol is not ported; only the HID detector is inventoried"
+   "implementation": "module:mountain-everest60",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "MSI 3-Zone Laptop",
@@ -18080,10 +18080,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "3434:*",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:qmk-keyboard",
+   "status": "implemented",
+   "functions": "direct colour, per-key; the 426 models that OpenRGB lists by name",
+   "evidence": "simulated tests; the matrix cannot ask the module about a wildcard"
   },
   {
    "name": "QMK OpenRGB Devices",
@@ -18113,10 +18113,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "2e8a:0011",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:qmk-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "YMDK 84",
@@ -18124,10 +18124,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_PU",
    "ids": "20a0:422d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": ""
+   "implementation": "module:qmk-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Lian Li O11 Dynamic - Razer Edition",
@@ -18498,10 +18498,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0287",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 75% (Wired)",
@@ -18542,10 +18542,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:028d",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: keyboard layout mapping (KeyboardLayoutManager) is not ported yet"
+   "implementation": "module:razer-keyboard",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Blackwidow V4 Pro 75% (Wired)",
@@ -19169,10 +19169,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0043",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Deathadder Elite",
@@ -19422,10 +19422,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0f35",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: uses upstream DetectRazerHanboControllers which is not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Huntsman",
@@ -19829,10 +19829,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0024",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Mamba 2012 (Wireless)",
@@ -19840,10 +19840,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0025",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Mamba 2015 (Wired)",
@@ -19983,10 +19983,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:003e",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Naga Hex V2",
@@ -20115,10 +20115,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0207",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Ornata Chroma",
@@ -20225,10 +20225,10 @@
    "transport": "USB HID",
    "macro": "REGISTER_HID_DETECTOR_IPU",
    "ids": "1532:0208",
-   "implementation": "",
-   "status": "not-implemented",
-   "functions": "",
-   "evidence": "module:razer-chroma: per-device custom LED reports are not ported yet"
+   "implementation": "module:razer-chroma",
+   "status": "implemented",
+   "functions": "direct colour",
+   "evidence": "simulated tests"
   },
   {
    "name": "Razer Tartarus Pro",

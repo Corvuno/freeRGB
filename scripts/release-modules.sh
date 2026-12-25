@@ -20,6 +20,7 @@ allowlist=packaging/modules/release-allowlist.txt
 
 die() { echo "::error::$*" >&2; exit 1; }
 version() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["package"]["version"],end="")' "modules/$1/Cargo.toml"; }
+license() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["package"]["license"],end="")' "modules/$1/Cargo.toml"; }
 # The standalone workspace manifest. Derived from the razer-chroma one, which
 # scripts/check-release.py keeps equal to the root workspace; the copies in the
 # other modules are not maintained.
@@ -77,7 +78,7 @@ pack() {
     # Further interfaces of the same device (API 5).
     local companion=()
     if [ -f "modules/$id/companion-policy.json" ]; then companion=(--companion-policy "modules/$id/companion-policy.json"); fi
-    "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
+    "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license "$(license "$id")" \
       --target "$target" --executable "$exe" --devices "$out/devices.json" \
       --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
       --file packaging/modules/THIRD_PARTY_NOTICES.md \

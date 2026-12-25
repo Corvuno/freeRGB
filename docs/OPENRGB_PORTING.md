@@ -148,7 +148,7 @@ Summary: **121 families**, **1179 detector registrations**, **1156 unique detect
 
 | Family | Status | Commit | Devices | Omitted paths / notes |
 |---|---|---|---:|---|
-| `RazerController` | ported | existing reference module | 125 supported subset | ARGB, keyboard layouts, receivers and hardware effects omitted |
+| `RazerController` | ported | existing reference module | subset, see `PROVENANCE.md` | ARGB controller, Kraken 7.1, receivers and hardware effects omitted; keyboards are in `razer-keyboard` |
 | `RedragonController` | ported | `4a55e3c` | 11 | Direct only; effects/profile persistence omitted |
 | `LuxaforController` | ported | `8e7b1d2` | 1 | Direct only; Fade/Strobe/Wave/Pattern omitted |
 | `ThermaltakeRiingController` | ported | `8f1b5eb` | 51 | Direct mode for Riing/Quad/Trio fully ported; hardware effect modes, Save/Fan packets and the Quad keepalive thread omitted by module API |
@@ -197,7 +197,9 @@ Summary: **121 families**, **1179 detector registrations**, **1156 unique detect
 | `TecknetController` | ported | `9e2a147` | 1 | Direct mode fully ported: single "Logo" LED, 16-byte feature report with RGB inverted (255-R/G/B), brightness 0x03, speed 0x00. Brokered `send_feature`; serial/name reads omitted. |
 | `DreamCheekyController` | ported | `44633f2` | 1 | Direct mode fully ported: four 9-byte init packets, one LED, 9-byte colour write with 0..255 to 0..64 scaling (>> 2 plus +1 at 255). Brokered `write`; serial/product reads omitted; device has no Save path. |
 | `ClevoLightbarController` | ported | `00f5cb2` | 1 | Direct mode fully ported: single "Lightbar" LED; feature reports `[14 00 01 R G B 00 00]` (SetColor) then `[08 22 01 06 64 01 00 00]` (SetMode: mode 1, speed default inverted 6, brightness 100). Brokered `send_feature`; serial/product/firmware reads omitted; Off/effects (Wave/Bounce/Marquee/Scan/Breathing) omitted. |
-| `MountainKeyboardController` | partial | `4d550e6` | 0 | 3 USB-HID detector rows inventoried (Mountain Everest, Everest 60 ANSI/ISO). Upstream protocol (chunked 65-byte direct-colour packets, wheel config, Save/SelectMode, effect modes) is not ported. Old branch module audited and reduced to inventory-only; no fabricated bytes are sent. |
+| `MountainKeyboardController` | ported | this change | 3 | Direct mode of the Everest (`mountain-keyboard`: 87 keys, 17 number pad keys, 46 edge LEDs, only changed 65-byte chunks) and the Everest 60 (`mountain-everest60`, a separate module because upstream's files are GPL-2.0-only: 147 LEDs, feature reports, keep-alive). Display wheel colour, effects and Save omitted. |
+| `LightSaltController` | ported | this change | 1 | Custom mode with a colour per key for the keyboard (83 LEDs, 4 colour sets) and the keypad (18 LEDs). The USB id is shared, so the product name has to match. Effects and Save omitted. |
+| `QMKController` | ported | this change | 428 | `qmk-keyboard`: direct colours for the 426 Keychron models that upstream lists and for the two VialRGB keyboards; LEDs, key matrix and key codes are read from the keyboard. Entries a user adds by hand, wireless receivers, effects and Save omitted. |
 | `ThingMController` | ported | `4d550e6` | 1 | Direct mode fully ported for blink(1) mk2: two-LED layout (LED A/B), 9-byte feature report `[1, 0x63, R, G, B, 0, 0, led, 0]`, interface usage page 0xFF00 / usage 0x01. Off/Fade modes and serial/product reads omitted by module policy. |
 | `IntelArcA770LEController` | ported | `857359e` | 1 | Direct mode fully ported: 91 LEDs (Fan1 16, Fan2 16, Back 8, Ring 50, Logo 1); init queries+enable+apply, 65-byte packets in 15-LED chunks, marker bytes and logo max-channel handling. Effects/shutdown restore omitted. |
 | `XPGSummonerKeyboardController` | ported | `8d220f5` | 104 | Direct mode ported: 104 LEDs mapped by matrix, init 265-byte report and two color chunks (256 + 248 bytes), brightness fixed 0x64. Effect modes and TerminateColor omitted. |

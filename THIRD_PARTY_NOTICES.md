@@ -656,7 +656,7 @@ freeRGB's own license is in `LICENSE-MIT` and `LICENSE-APACHE`; see `NOTICE`.
   distribution; the Debian package declares them as dependencies.
 - The LibreHardwareMonitor runtime and its NuGet dependencies, bundled by the
   Windows installer build with its own notices (see `packaging/windows/`).
-- Downloadable hardware modules (GPL-2.0-or-later). They are not part of the
+- Downloadable hardware modules (GPL-2.0-or-later or GPL-2.0-only). They are not part of the
   installer; see `SOURCE_OFFER.md` and each module's `PROVENANCE.md`.
 - Build tools and dev dependencies.
 - The vendored `glib` backport under `vendor/glib` is listed with the Rust

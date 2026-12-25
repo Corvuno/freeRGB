@@ -12,7 +12,7 @@ lists the device but refuses the interface OpenRGB uses);
 have no static IDs.
 
 Total: **2142** device entries in **197** families —
-hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
+hardware-verified: 2, implemented: 1040, blocked: 1, not-implemented: 1099.
 
 ## By transport
 
@@ -21,7 +21,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | I2C/PCI (GPU) | 903 | 0 | 0 | 0 | 903 |
 | SMBus DRAM | 7 | 0 | 0 | 0 | 7 |
 | SMBus/I2C | 9 | 0 | 0 | 1 | 8 |
-| USB HID | 1175 | 2 | 1024 | 1 | 148 |
+| USB HID | 1175 | 2 | 1040 | 0 | 133 |
 | USB serial | 7 | 0 | 0 | 0 | 7 |
 | other (network/serial/OS) | 41 | 0 | 0 | 0 | 41 |
 
@@ -134,7 +134,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | `JGINYUEInternalUSBController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:jginyue-usb |
 | `JGINYUEInternalUSBV2Controller` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `KasaSmartController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `KeychronKeyboardController` | USB HID | 1 | 0 | 0 | 1 | 0 | module:valkyrie-keyboard |
+| `KeychronKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `KingstonFuryDRAMController` | SMBus DRAM | 2 | 0 | 0 | 0 | 2 | — |
 | `LaviewTechnologyController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `LEDStripController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
@@ -145,7 +145,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | `LGMonitorController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:lg-monitor |
 | `LianLiController` | USB HID, other (network/serial/OS) | 12 | 0 | 8 | 0 | 4 | module:lianli |
 | `LIFXController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
-| `LightSaltController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
+| `LightSaltController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:lightsalt |
 | `LinuxLEDController` | other (network/serial/OS) | 1 | 0 | 0 | 0 | 1 | — |
 | `LogitechController` | USB HID | 48 | 0 | 47 | 0 | 1 | module:logitech-lightspeed-receiver, module:logitech-lightsync, module:logitech-hidpp-mouse, module:logitech, module:logitech-headset |
 | `LuxaforController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:luxafor |
@@ -153,7 +153,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | `ManliGPUController` | I2C/PCI (GPU) | 1 | 0 | 0 | 0 | 1 | — |
 | `MintakaKeyboardController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `MNTKeyboardController` | USB HID | 2 | 0 | 2 | 0 | 0 | module:mnt-reform |
-| `MountainKeyboardController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
+| `MountainKeyboardController` | USB HID | 3 | 0 | 3 | 0 | 0 | module:mountain-keyboard, module:mountain-everest60 |
 | `MSI3ZoneController` | USB HID | 1 | 0 | 1 | 0 | 0 | module:msi-3-zone |
 | `MSIClutchController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `MSIGPUController` | I2C/PCI (GPU) | 130 | 0 | 0 | 0 | 130 | — |
@@ -184,8 +184,8 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | `PNYARGBEpicXGPUController` | I2C/PCI (GPU) | 7 | 0 | 0 | 0 | 7 | — |
 | `PNYLovelaceGPUController` | I2C/PCI (GPU) | 12 | 0 | 0 | 0 | 12 | — |
 | `PowerColorGPUController` | I2C/PCI (GPU) | 11 | 0 | 0 | 0 | 11 | — |
-| `QMKController` | USB HID, other (network/serial/OS) | 5 | 0 | 0 | 0 | 5 | — |
-| `RazerController` | USB HID | 201 | 0 | 185 | 0 | 16 | module:razer-chroma, module:razer-keyboard |
+| `QMKController` | USB HID, other (network/serial/OS) | 5 | 0 | 3 | 0 | 2 | module:qmk-keyboard |
+| `RazerController` | USB HID | 201 | 0 | 194 | 0 | 7 | module:razer-chroma, module:razer-keyboard |
 | `RealtekARGBController` | USB HID | 1 | 0 | 0 | 0 | 1 | — |
 | `RealtekBridgeController` | USB HID | 3 | 0 | 0 | 0 | 3 | — |
 | `RedragonController` | USB HID | 11 | 0 | 11 | 0 | 0 | module:redragon-mouse |
@@ -1360,7 +1360,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | JGINYUE Internal USB Controller | `JGINYUEInternalUSBController` | USB HID | 0416:a125 | module:jginyue-usb | direct colour | implemented |
 | JGINYUE Internal USB ControllerV2 | `JGINYUEInternalUSBV2Controller` | USB HID | 1a86:e30b | — | — | not-implemented |
 | KasaSmart | `KasaSmartController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| Keychron Gaming Keyboard 1 | `KeychronKeyboardController` | USB HID | 05ac:024f | module:valkyrie-keyboard | — | blocked:detector-mismatch |
+| Keychron Gaming Keyboard 1 | `KeychronKeyboardController` | USB HID | 05ac:024f | — | — | not-implemented |
 | Kingston Fury DDR4 DRAM | `KingstonFuryDRAMController` | SMBus DRAM | dynamic | — | — | not-implemented |
 | Kingston Fury DDR5 DRAM | `KingstonFuryDRAMController` | SMBus DRAM | dynamic | — | — | not-implemented |
 | Glorious Model I | `LaviewTechnologyController` | USB HID | 22d4:1503 | — | — | not-implemented |
@@ -1406,7 +1406,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Lian Li Uni Hub - SL V2 v0.5 | `LianLiController` | USB HID | 0cf2:a105 | module:lianli | direct colour | implemented |
 | Lian Li Universal Screen | `LianLiController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | LIFX | `LIFXController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| LightSalt Peripherals | `LightSaltController` | USB HID | 0483:5750 | — | — | not-implemented |
+| LightSalt Peripherals | `LightSaltController` | USB HID | 0483:5750 | module:lightsalt | direct colour | implemented |
 | Linux LED | `LinuxLEDController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | Logitech G Powerplay Mousepad | `LogitechController` | USB HID | 046d:c53a | module:logitech-lightspeed-receiver | direct colour | implemented |
 | Logitech G Pro Gaming Mouse | `LogitechController` | USB HID | 046d:c085 | module:logitech-lightsync | direct colour | implemented |
@@ -1462,9 +1462,9 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | VSG Mintaka | `MintakaKeyboardController` | USB HID | 05ac:0256 | — | — | not-implemented |
 | MNT Pocket Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d06 | module:mnt-reform | direct colour | implemented |
 | MNT Reform Keyboard | `MNTKeyboardController` | USB HID | 1209:6d02 | module:mnt-reform | direct colour | implemented |
-| Mountain Everest | `MountainKeyboardController` | USB HID | 3282:0001 | — | — | not-implemented |
-| Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0005 | — | — | not-implemented |
-| Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0006 | — | — | not-implemented |
+| Mountain Everest | `MountainKeyboardController` | USB HID | 3282:0001 | module:mountain-keyboard | direct colour | implemented |
+| Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0005 | module:mountain-everest60 | direct colour | implemented |
+| Mountain Everest 60 | `MountainKeyboardController` | USB HID | 3282:0006 | module:mountain-everest60 | direct colour | implemented |
 | MSI 3-Zone Laptop | `MSI3ZoneController` | USB HID | 1770:ff00 | module:msi-3-zone | direct colour | implemented |
 | MSI Clutch GM11 controller | `MSIClutchController` | USB HID | 0db0:0d11 | — | — | not-implemented |
 | MSI GeForce GTX 1070 Gaming X | `MSIGPUController` | I2C/PCI (GPU) | 10de:1b81:1462:3306 | — | — | not-implemented |
@@ -1874,11 +1874,11 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | PowerColor Red Devil RX7900XTX | `PowerColorGPUController` | I2C/PCI (GPU) | 1002:744c:148c:2422 | — | — | not-implemented |
 | PowerColor Red Devil RX9070 | `PowerColorGPUController` | I2C/PCI (GPU) | 1002:7550:148c:2436 | — | — | not-implemented |
 | PowerColor Red Devil RX9070XT | `PowerColorGPUController` | I2C/PCI (GPU) | 1002:7550:148c:2435 | — | — | not-implemented |
-| Keychron RGB QMK/ZMK Keyboard | `QMKController` | USB HID | 3434:* | — | — | not-implemented |
+| Keychron RGB QMK/ZMK Keyboard | `QMKController` | USB HID | 3434:* | module:qmk-keyboard | direct colour, per-key; the 426 models that OpenRGB lists by name | implemented |
 | QMK OpenRGB Devices | `QMKController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
 | QMK VialRGB Devices | `QMKController` | other (network/serial/OS) | dynamic | — | — | not-implemented |
-| Raspberry Pi 500+ | `QMKController` | USB HID | 2e8a:0011 | — | — | not-implemented |
-| YMDK 84 | `QMKController` | USB HID | 20a0:422d | — | — | not-implemented |
+| Raspberry Pi 500+ | `QMKController` | USB HID | 2e8a:0011 | module:qmk-keyboard | direct colour | implemented |
+| YMDK 84 | `QMKController` | USB HID | 20a0:422d | module:qmk-keyboard | direct colour | implemented |
 | Lian Li O11 Dynamic - Razer Edition | `RazerController` | USB HID | 1532:0f13 | module:razer-chroma | direct colour | implemented |
 | Razer Abyssus Elite D.Va Edition | `RazerController` | USB HID | 1532:006a | module:razer-chroma | direct colour | implemented |
 | Razer Abyssus Essential | `RazerController` | USB HID | 1532:006b | module:razer-chroma | direct colour | implemented |
@@ -1912,11 +1912,11 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Blackwidow V3 Pro (Wired) | `RazerController` | USB HID | 1532:025a | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V3 Pro (Wireless) | `RazerController` | USB HID | 1532:025c | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V3 TKL | `RazerController` | USB HID | 1532:0a24 | module:razer-keyboard | direct colour | implemented |
-| Razer Blackwidow V4 | `RazerController` | USB HID | 1532:0287 | — | — | not-implemented |
+| Razer Blackwidow V4 | `RazerController` | USB HID | 1532:0287 | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 75% (Wired) | `RazerController` | USB HID | 1532:02a5 | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 Low Profile TKL (Wired) | `RazerController` | USB HID | 1532:02d4 | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 Low Profile TKL (Wireless) | `RazerController` | USB HID | 1532:02d2 | module:razer-keyboard | direct colour | implemented |
-| Razer Blackwidow V4 Pro | `RazerController` | USB HID | 1532:028d | — | — | not-implemented |
+| Razer Blackwidow V4 Pro | `RazerController` | USB HID | 1532:028d | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 Pro 75% (Wired) | `RazerController` | USB HID | 1532:02b3 | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 Pro 75% (Wireless) | `RazerController` | USB HID | 1532:02b4 | module:razer-keyboard | direct colour | implemented |
 | Razer Blackwidow V4 TKL (Wired) | `RazerController` | USB HID | 1532:02d7 | module:razer-keyboard | direct colour | implemented |
@@ -1973,7 +1973,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Cynosa Chroma | `RazerController` | USB HID | 1532:022a | module:razer-keyboard | direct colour | implemented |
 | Razer Cynosa Chroma V2 | `RazerController` | USB HID | 1532:025e | module:razer-keyboard | direct colour | implemented |
 | Razer Cynosa Lite | `RazerController` | USB HID | 1532:023f | module:razer-chroma | direct colour | implemented |
-| Razer Deathadder Chroma | `RazerController` | USB HID | 1532:0043 | — | — | not-implemented |
+| Razer Deathadder Chroma | `RazerController` | USB HID | 1532:0043 | module:razer-chroma | direct colour | implemented |
 | Razer Deathadder Elite | `RazerController` | USB HID | 1532:005c | module:razer-chroma | direct colour | implemented |
 | Razer Deathadder Essential | `RazerController` | USB HID | 1532:006e | module:razer-chroma | direct colour | implemented |
 | Razer Deathadder Essential V2 | `RazerController` | USB HID | 1532:0098 | module:razer-chroma | direct colour | implemented |
@@ -1996,7 +1996,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Goliathus | `RazerController` | USB HID | 1532:0c01 | module:razer-chroma | direct colour | implemented |
 | Razer Goliathus Chroma 3XL | `RazerController` | USB HID | 1532:0c06 | module:razer-chroma | direct colour | implemented |
 | Razer Goliathus Extended | `RazerController` | USB HID | 1532:0c02 | module:razer-chroma | direct colour | implemented |
-| Razer Hanbo Chroma | `RazerController` | USB HID | 1532:0f35 | — | — | not-implemented |
+| Razer Hanbo Chroma | `RazerController` | USB HID | 1532:0f35 | module:razer-chroma | direct colour | implemented |
 | Razer Huntsman | `RazerController` | USB HID | 1532:0227 | module:razer-keyboard | direct colour | implemented |
 | Razer Huntsman Elite | `RazerController` | USB HID | 1532:0226 | module:razer-keyboard | direct colour | implemented |
 | Razer Huntsman Mini | `RazerController` | USB HID | 1532:0257 | module:razer-keyboard | direct colour | implemented |
@@ -2033,8 +2033,8 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Laptop Stand Chroma V2 | `RazerController` | USB HID | 1532:0f2b | module:razer-chroma | direct colour | implemented |
 | Razer Leviathan V2 | `RazerController` | USB HID | 1532:0532 | module:razer-chroma | direct colour | implemented |
 | Razer Leviathan V2 X | `RazerController` | USB HID | 1532:054a | module:razer-chroma | direct colour | implemented |
-| Razer Mamba 2012 (Wired) | `RazerController` | USB HID | 1532:0024 | — | — | not-implemented |
-| Razer Mamba 2012 (Wireless) | `RazerController` | USB HID | 1532:0025 | — | — | not-implemented |
+| Razer Mamba 2012 (Wired) | `RazerController` | USB HID | 1532:0024 | module:razer-chroma | direct colour | implemented |
+| Razer Mamba 2012 (Wireless) | `RazerController` | USB HID | 1532:0025 | module:razer-chroma | direct colour | implemented |
 | Razer Mamba 2015 (Wired) | `RazerController` | USB HID | 1532:0044 | module:razer-chroma | direct colour | implemented |
 | Razer Mamba 2015 (Wireless) | `RazerController` | USB HID | 1532:0045 | module:razer-chroma | direct colour | implemented |
 | Razer Mamba 2018 (Wired) | `RazerController` | USB HID | 1532:0073 | module:razer-chroma | direct colour | implemented |
@@ -2047,7 +2047,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Mouse Dock Pro | `RazerController` | USB HID | 1532:00a4 | module:razer-chroma | direct colour | implemented |
 | Razer Naga Chroma | `RazerController` | USB HID | 1532:0053 | module:razer-chroma | direct colour | implemented |
 | Razer Naga Classic | `RazerController` | USB HID | 1532:0093 | module:razer-chroma | direct colour | implemented |
-| Razer Naga Epic Chroma | `RazerController` | USB HID | 1532:003e | — | — | not-implemented |
+| Razer Naga Epic Chroma | `RazerController` | USB HID | 1532:003e | module:razer-chroma | direct colour | implemented |
 | Razer Naga Hex V2 | `RazerController` | USB HID | 1532:0050 | module:razer-chroma | direct colour | implemented |
 | Razer Naga Left Handed | `RazerController` | USB HID | 1532:008d | module:razer-chroma | direct colour | implemented |
 | Razer Naga Pro (Wired) | `RazerController` | USB HID | 1532:008f | module:razer-chroma | direct colour | implemented |
@@ -2059,7 +2059,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Naga Trinity | `RazerController` | USB HID | 1532:0067 | module:razer-chroma | direct colour | implemented |
 | Razer Nommo Chroma | `RazerController` | USB HID | 1532:0517 | module:razer-chroma | direct colour | implemented |
 | Razer Nommo Pro | `RazerController` | USB HID | 1532:0518 | module:razer-chroma | direct colour | implemented |
-| Razer Orbweaver Chroma | `RazerController` | USB HID | 1532:0207 | — | — | not-implemented |
+| Razer Orbweaver Chroma | `RazerController` | USB HID | 1532:0207 | module:razer-chroma | direct colour | implemented |
 | Razer Ornata Chroma | `RazerController` | USB HID | 1532:021e | module:razer-keyboard | direct colour | implemented |
 | Razer Ornata Chroma V2 | `RazerController` | USB HID | 1532:025d | module:razer-keyboard | direct colour | implemented |
 | Razer Ornata V3 | `RazerController` | USB HID | 1532:028f | module:razer-chroma | direct colour | implemented |
@@ -2069,7 +2069,7 @@ hardware-verified: 2, implemented: 1024, blocked: 2, not-implemented: 1114.
 | Razer Ornata V3 X Rev2 | `RazerController` | USB HID | 1532:02a2 | module:razer-chroma | direct colour | implemented |
 | Razer Seiren Emote | `RazerController` | USB HID | 1532:0f1b | module:razer-chroma | direct colour | implemented |
 | Razer Strider Chroma | `RazerController` | USB HID | 1532:0c05 | module:razer-chroma | direct colour | implemented |
-| Razer Tartarus Chroma | `RazerController` | USB HID | 1532:0208 | — | — | not-implemented |
+| Razer Tartarus Chroma | `RazerController` | USB HID | 1532:0208 | module:razer-chroma | direct colour | implemented |
 | Razer Tartarus Pro | `RazerController` | USB HID | 1532:0244 | module:razer-chroma | direct colour | implemented |
 | Razer Tartarus V2 | `RazerController` | USB HID | 1532:022b | module:razer-keyboard | direct colour | implemented |
 | Razer Thunderbolt 4 Dock Chroma | `RazerController` | USB HID | 1532:0f21 | module:razer-chroma | direct colour | implemented |

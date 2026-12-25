@@ -25,7 +25,7 @@ for device in json.loads((ROOT / "docs/openrgb-compatibility.json").read_text())
         continue
     if device["status"] not in ("implemented", "hardware-verified"):
         continue
-    vendor, product = re.fullmatch(r"([0-9a-f]{4}):([0-9a-f]{4})", device["ids"]).groups()
+    vendor, product = re.fullmatch(r"([0-9a-f]{4}):([0-9a-f]{4}|\*)", device["ids"]).groups()
     products[vendor].add(product)
 
 block = START

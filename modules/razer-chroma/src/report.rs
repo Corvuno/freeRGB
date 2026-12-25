@@ -7,6 +7,8 @@
 // Modified for freeRGB: Rust port; only the report builders used by this
 // module's Direct-mode path are carried; values and layout are unchanged.
 
+use freergb_core::Rgb;
+
 /// Report ID byte + 90 report bytes, exactly as hidapi sends them.
 pub const REPORT_LEN: usize = 91;
 
@@ -133,6 +135,20 @@ impl Target {
         let a = r.args_mut();
         a[..2].copy_from_slice(&[start, stop]);
         a[2..2 + len].copy_from_slice(&rgb[..len]);
+        r
+    }
+
+    /// razer_create_set_led_rgb_report
+    pub fn led_color(&self, led_id: u8, color: Rgb) -> Report {
+        let mut r = self.report(0x03, 0x01, 0x05);
+        r.args_mut()[..5].copy_from_slice(&[STORAGE_NO_SAVE, led_id, color.r, color.g, color.b]);
+        r
+    }
+
+    /// razer_create_set_led_effect_report with effect 0, static
+    pub fn led_static(&self, led_id: u8) -> Report {
+        let mut r = self.report(0x03, 0x02, 0x03);
+        r.args_mut()[..3].copy_from_slice(&[STORAGE_NO_SAVE, led_id, 0]);
         r
     }
 

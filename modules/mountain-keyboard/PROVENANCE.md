@@ -2,28 +2,36 @@
 
 SPDX-License-Identifier: GPL-2.0-or-later
 
-The freeRGB core and module API (MIT OR Apache-2.0) contain no GPL code; no
-SignalRGB code is used. Upstream code is GPL-2.0-or-later and was ported read-only.
-
 Upstream: OpenRGB, https://gitlab.com/CalcProgrammer1/OpenRGB, commit
-`bbc77470a7cba56af60989e54ba910d5ac66a3ac`, `Controllers/MountainKeyboardController`,
-including `MountainKeyboardController.cpp/.h`, `Mountain60KeyboardController.cpp/.h`,
-`RGBController_MountainKeyboard.cpp/.h` and `RGBController_Mountain60Keyboard.cpp/.h`.
+`bbc77470a7cba56af60989e54ba910d5ac66a3ac`, `Controllers/MountainKeyboardController`
+(`MountainKeyboardController.cpp/.h`, `RGBController_MountainKeyboard.cpp/.h`,
+`MountainKeyboardControllerDetect.cpp`). No SignalRGB code is used.
 
-| Upstream file | Rust file | Adopted behaviour |
+The Everest 60 is in the module `mountain-everest60`, because its upstream files
+are GPL-2.0-only. No code of those files is in this module.
+
+| Upstream | Rust | Adopted behaviour |
 |---|---|---|
-| `MountainKeyboardControllerDetect.cpp` | `devices_table.rs` | VID 0x3282, three rows (Everest, Everest 60 ANSI/ISO): interface 3 for Everest; interface 2, usage page 0xFFFF for Everest 60 |
-| Other controller files | (not ported) | Chunked 65-byte direct-colour packets, wheel config, effect modes, save/select remain unported |
+| `REGISTER_HID_DETECTOR_IPU` "Mountain Everest" | `src/lib.rs::identify` | 0x3282:0x0001, interface 3, usage page 0xFF00, usage 1 |
+| `SelectMode` | `select_mode` | `00 14 00 00 00 01 06`, then 200 ms |
+| `SendDirectColorCmd`, `SendColorPacketCmd` | `show`, `color_report` | 126 key colours in 65-byte reports of 57 data bytes, 5 ms after each, only changed parts |
+| `SendDirectColorEdgeCmd`, `SendColorEdgePacketCmd` | `show`, `color_report` | 46 edge colours, header `14 2D 0A` |
+| `SetupZones` | `src/leds.rs` (generated) | Names and hardware numbers of 150 LEDs in four zones |
 
-Sub-controllers:
-- `MountainKeyboardController` (Mountain Everest): not ported
-- `Mountain60KeyboardController` (Mountain Everest 60): not ported
+`tests/data/upstream.txt` holds the reports of the original C++ code, compiled
+and recorded by `scripts/openrgb/record-upstream.mjs`; the tests compare every
+byte. The same script generates `src/leds.rs` from the running code.
 
-Changes from upstream: brokered HID; no serial/product reads; no packet bytes are
-fabricated or sent; `identify()` reports supported=false for every row.
+Differences from upstream:
+- The colour of the display wheel is left out: upstream sends it only together
+  with the command that saves to the keyboard. That command (`SaveData`) and
+  the effect modes are not in this module.
+- After initialize the first frame sends every part; upstream compares with
+  zeros it sent itself.
+- The edge LEDs are laid around the keys; upstream has four separate grids.
+- No serial number query.
 
-Test status: simulated only; no hardware confirmed. Three-row inventory test and
-unsupported-initialize tests.
+Test status: simulated only, no hardware confirmed.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
@@ -37,15 +45,11 @@ Scope: files named in the hand-written record.
 |---|---|---|---|
 | `Controllers/MountainKeyboardController/MountainKeyboardController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/MountainKeyboardController.cpp) | GPL-2.0-or-later | Wojciech Lazarski Jan 2023 |
 | `Controllers/MountainKeyboardController/MountainKeyboardController.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/MountainKeyboardController.h) | GPL-2.0-or-later | Wojciech Lazarski Jan 2023 |
-| `Controllers/MountainKeyboardController/Mountain60KeyboardController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/Mountain60KeyboardController.cpp) | GPL-2.0-only | O'D.Sæzl Jan 2025 |
-| `Controllers/MountainKeyboardController/Mountain60KeyboardController.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/Mountain60KeyboardController.h) | GPL-2.0-only | O'D.Sæzl Jan 2023 |
 | `Controllers/MountainKeyboardController/RGBController_MountainKeyboard.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/RGBController_MountainKeyboard.cpp) | GPL-2.0-or-later | Wojciech Lazarski Jan 2023 |
 | `Controllers/MountainKeyboardController/RGBController_MountainKeyboard.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/RGBController_MountainKeyboard.h) | GPL-2.0-or-later | Wojciech Lazarski Jan 2023 |
-| `Controllers/MountainKeyboardController/RGBController_Mountain60Keyboard.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/RGBController_Mountain60Keyboard.cpp) | GPL-2.0-only | O'D.Sæzl Jan 2023 |
-| `Controllers/MountainKeyboardController/RGBController_Mountain60Keyboard.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/RGBController_Mountain60Keyboard.h) | GPL-2.0-only | O'D.Sæzl Jan 2023 |
 | `Controllers/MountainKeyboardController/MountainKeyboardControllerDetect.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/MountainKeyboardController/MountainKeyboardControllerDetect.cpp) | GPL-2.0-or-later | Wojciech Lazarski / O'D.Sæzl Jan 2023 |
 
-Changes: ported to a Rust freeRGB module (process module under `modules/mountain-keyboard/`); device/detector tables generated by `scripts/openrgb/port-mountain-keyboard-devices.mjs`; behaviour changes are listed in the hand-written sections above.
+Changes: ported to a Rust freeRGB module (process module under `modules/mountain-keyboard/`); behaviour changes are listed in the hand-written sections above.
 
 Generated by mechanical header extraction; not a legal review.
 <!-- END GENERATED PROVENANCE -->

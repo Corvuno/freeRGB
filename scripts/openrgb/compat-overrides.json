@@ -1,5 +1,6 @@
 {
   "devices": {
+    "3434:*": { "implementation": "module:qmk-keyboard", "status": "implemented", "functions": "direct colour, per-key; the 426 models that OpenRGB lists by name", "evidence": "simulated tests; the matrix cannot ask the module about a wildcard" },
     "1b1c:1bfd": { "implementation": "native:bragi", "status": "hardware-verified", "functions": "direct colour, per-key, hardware mode restore", "evidence": "DEVICES.md K70 CORE log" },
     "1b1c:0c3f": { "implementation": "native:icue-link", "status": "hardware-verified", "functions": "direct colour (fans, pump, LCD ring), RPM telemetry", "evidence": "DEVICES.md iCUE LINK log" },
     "0b05:19af": { "implementation": "native:asus-aura", "status": "implemented", "functions": "direct colour, header configuration", "evidence": "MAINBOARD_RGB.md, mock tests" },
