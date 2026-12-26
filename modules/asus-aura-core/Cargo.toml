@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 [package]
 name = "freergb-module-asus-aura-core"
-description = "freeRGB ASUS Aura USB HID module"
-version = "0.1.0"
+description = "freeRGB ASUS Aura Core laptop module"
+version = "0.1.1"
 edition.workspace = true
 license = "GPL-2.0-or-later"
 rust-version.workspace = true

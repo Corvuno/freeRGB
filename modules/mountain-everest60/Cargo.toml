@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-2.0-only
+[package]
+name = "freergb-module-mountain-everest60"
+description = "freeRGB hardware module for the Mountain Everest 60 keyboard, ported from OpenRGB"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-2.0-only"
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "freergb-module-mountain-everest60"
+path = "src/main.rs"
+
+[dependencies]
+freergb-core.workspace = true
+freergb-module-api = { path = "../../crates/freergb-module-api" }
+serde_json.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

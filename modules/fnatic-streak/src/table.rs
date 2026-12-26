@@ -18,17 +18,12 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         .iter()
         .find(|d| d.vid == i.vid && d.pid == i.pid && i32::from(d.interface) == i.interface);
     Identification {
-        // Detector inventory is not a protocol implementation: Direct mode needs
-        // the fragmented SendRequest framing plus keepalive (full/mini) or the
-        // Streak65 0F 15 packet with LED count from the device config.
-        supported: false,
+        // Full and mini use the fragmented 0F 03 request, the 65 one 0F 15 packet.
+        supported: d.is_some(),
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| DeviceKind::Keyboard),
-        reason: Some(if d.is_some() {
-            "Fnatic Streak detector is inventoried but its controller-specific protocol is not ported"
-                .into()
-        } else {
-            "no Fnatic Streak HID detector for this interface".into()
-        }),
+        reason: d
+            .is_none()
+            .then(|| "no Fnatic Streak HID detector for this interface".into()),
     }
 }

@@ -1,0 +1,28 @@
+// Quiet mode: the button in the page header, and why it ended early.
+import { Theme, Tr } from "@freergb/theme.slint";
+import { Icons } from "@freergb/icons.slint";
+import { Button, ButtonVariant } from "@freergb/kit.slint";
+import { Notice } from "cooling_kit.slint";
+
+export global Quiet {
+    in property <bool> offered;
+    in property <bool> active;
+    in property <string> remaining;
+    // Why it ended early.
+    in property <string> ended;
+    callback toggle();
+    callback dismiss();
+}
+
+export component QuietButton inherits VerticalLayout {
+    alignment: center;
+    if Quiet.offered && !Quiet.active: Button { variant: ghost; icon: Icons.volume-1; label: Tr.t("cooling.quiet.start"); clicked => { Quiet.toggle(); } }
+    if Quiet.active: Button { variant: secondary; icon: Icons.volume-1; text: Quiet.remaining; label: Tr.t("cooling.quiet.stop"); clicked => { Quiet.toggle(); } }
+}
+
+export component QuietNotice inherits VerticalLayout {
+    Notice {
+        text: Quiet.ended;
+        VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.x; label: Tr.t("cooling.quiet.dismiss"); clicked => { Quiet.dismiss(); } } }
+    }
+}

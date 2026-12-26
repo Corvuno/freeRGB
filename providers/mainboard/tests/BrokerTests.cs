@@ -52,6 +52,32 @@ internal static class BrokerTests
         Reject(delegate { cache.Store(Sample, BrokerCache.Now + Stopwatch.Frequency * 10); }, "Future timestamp accepted.");
         Reject(delegate { cache.Store(new String('x', BrokerTransport.Limit), BrokerCache.Now); }, "Oversize snapshot accepted.");
     }
+    // As many sensors as a real PC with an RGB board, CPU and GPU reports.
+    private static void MemoryTests()
+    {
+        var sensors = new StringBuilder();
+        for (int i = 0; i < 300; i++)
+            sensors.Append(i == 0 ? "" : ",").Append("{\"id\":\"/lpc/nct6799d/0/temperature/" + i + "\",\"name\":\"Temperature #" + i +
+                "\",\"kind\":\"temperature\",\"value\":42.5,\"age_ms\":10,\"control_available\":false}");
+        string snapshot = "{\"version\":1,\"status\":\"ready\",\"message\":\"fixture\",\"hardware\":[{\"id\":\"board\",\"name\":\"Fixture\",\"sensors\":[" + sensors + "]}]}";
+        var sizes = new long[2];
+        for (int run = 0; run < 2; run++)
+        {
+            var cache = new BrokerCache();
+            var memory = new MemoryUse();
+            GC.Collect();
+            for (int i = 0; i < 120; i++)
+            {
+                cache.Store(snapshot, BrokerCache.Now);
+                cache.Read();
+                if (run == 1) memory.Snapshot();
+            }
+            sizes[run] = Process.GetCurrentProcess().PrivateMemorySize64 / 1024;
+            Console.WriteLine("Two minutes of snapshots " + (run == 0 ? "without" : "with") + " MemoryUse: " + sizes[run] + " KiB committed, " +
+                Process.GetCurrentProcess().WorkingSet64 / 1024 + " KiB working set, " + GC.GetTotalMemory(false) / 1024 + " KiB managed");
+        }
+        Assert(GC.GetTotalMemory(true) < 8 * 1024 * 1024, "Snapshots pile up in memory.");
+    }
     private static void RequestTests()
     {
         foreach (string bad in new[] { "set\n", "snapshot\r\n", "snapshotX", "", "load C:\\evil.dll\n" })
@@ -180,6 +206,45 @@ internal static class BrokerTests
             }
             Assert(serving.Wait(4000), "Persistent server did not finish.");
         }
+        // The daemon's helper and a fan control worker ask at the same time: both must
+        // get their reply, and a pipe that stays busy must still fail in time.
+        using (var server = BrokerTransport.CreateServer(name, user))
+        {
+            const int clients = 3, requests = 20;
+            object gate = new object();
+            Task serving = Task.Run(delegate
+            {
+                for (int i = 0; i < clients * requests; i++) { server.WaitForConnection(); BrokerTransport.ServeClient(server, delegate { Thread.Sleep(5); return Sample; }, gate); }
+            });
+            var asking = new Task[clients];
+            for (int c = 0; c < clients; c++)
+                asking[c] = Task.Run(delegate
+                {
+                    for (int i = 0; i < requests; i++)
+                        using (var client = BrokerTransport.Connect(name, 5000))
+                        {
+                            BrokerTransport.Write(client, Encoding.ASCII.GetBytes("snapshot\n"));
+                            Assert(BrokerTransport.ReadReply(client, 2000) == Sample, "Competing client got no reply.");
+                            BrokerTransport.Write(client, new byte[] { 6 });
+                        }
+                });
+            Assert(Task.WaitAll(asking, 30000), "Competing clients did not finish.");
+            Assert(serving.Wait(4000), "Server of competing clients did not finish.");
+        }
+        using (var server = BrokerTransport.CreateServer(name, user))
+        using (var holder = BrokerTransport.Connect(name))
+        {
+            var clock = Stopwatch.StartNew(); Exception refused = null;
+            try { using (BrokerTransport.Connect(name, 300)) { } } catch (Win32Exception error) { refused = error; }
+            Assert(refused != null && BrokerTransport.IsTransient(refused), "Busy pipe was not reported as busy.");
+            Assert(clock.ElapsedMilliseconds >= 290 && clock.ElapsedMilliseconds < 2000, "Wait for a busy pipe not bounded.");
+        }
+        {
+            var clock = Stopwatch.StartNew(); Exception missing = null;
+            try { using (BrokerTransport.Connect(name, 3000)) { } } catch (Win32Exception error) { missing = error; }
+            Assert(missing != null && !BrokerTransport.IsTransient(missing) && clock.ElapsedMilliseconds < 1000, "Missing pipe must fail at once.");
+            Assert(!BrokerTransport.IsTransient(new InvalidDataException()), "An invalid reply must not count as transient.");
+        }
         // A client that takes its reply but never acknowledges and never closes
         // must not keep the single instance busy: the next client gets in.
         using (var server = BrokerTransport.CreateServer(name, user))
@@ -307,7 +372,7 @@ internal static class BrokerTests
     private static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--silent-worker") { Thread.Sleep(30000); return 0; }
-        PortableTests(); StartGuardTests(); CacheTests(); SilentWorkerTests(); CadenceTests(); RequestTests(); PipeTests();
+        PortableTests(); StartGuardTests(); CacheTests(); MemoryTests(); SilentWorkerTests(); CadenceTests(); RequestTests(); PipeTests();
         Reject(delegate { BrokerService.CheckInstallation(true); }, "Unprotected worker startup accepted.");
         Reject(delegate { NativeProbeJob.Claim(); }, "Unprotected hardware diagnostic admission accepted.");
         Reject(delegate { NativeControl.CreateProtected(new object(), false); }, "Unprotected native control factory accepted.");

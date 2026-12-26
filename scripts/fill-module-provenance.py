@@ -17,6 +17,7 @@ import argparse
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,9 +128,11 @@ def build(mod_dir, openrgb, commit, index):
         spdx = next((h for h in hdr if "SPDX-License-Identifier" in h), "no SPDX line in header")
         attr = [h for h in hdr if "SPDX" not in h and "part of the OpenRGB" not in h] or ["no copyright/author line in header"]
         rows.append(f"| `{rel}` | [{commit[:12]}]({URL}/-/blob/{commit}/{rel}) | {spdx.replace('SPDX-License-Identifier:', '').strip()} | {'; '.join(attr)[:300]} |")
+    cargo = tomllib.loads((ROOT / "modules" / mod_id / "Cargo.toml").read_text(encoding="utf-8"))
+    licence = "GPL-2.0-only" if cargo["package"]["license"] == "GPL-2.0-only" else "GPL-2.0-or-later"
     lines = [BEGIN, "", "## Upstream attribution (generated)", "",
              f"Upstream: OpenRGB, {URL}, commit `{commit}`.",
-             "Licence of the used files: GPL-2.0-or-later (SPDX column below is read from each header; where a header says otherwise the module licence needs a manual check).",
+             f"Licence of the used files: {licence} (SPDX column below is read from each header; where a header says otherwise the module licence needs a manual check).",
              f"Scope: {scope}.", "",
              "| Upstream file | URL at commit | SPDX | Copyright / author lines in header |", "|---|---|---|---|"]
     lines += rows or ["| (none resolved: no OpenRGB upstream file found; manual provenance check needed) | | | |"]

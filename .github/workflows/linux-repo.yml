@@ -1,0 +1,188 @@
+# Package sources for apt, pacman and dnf, built from the newest published
+# release and kept in the rolling release "linux-repo". Pull requests build and
+# install them with a throwaway key. Publishing needs the secret
+# FREERGB_REPO_GPG_KEY and is skipped without it.
+name: Linux package sources
+on:
+  pull_request:
+    paths: ['packaging/repo/**', 'packaging/aur/**', 'scripts/install-linux.sh', '.github/workflows/linux-repo.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-repo-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Empty on pull requests, so that they can only ever use a throwaway key.
+  RELEASE_URL: https://github.com/${{ github.repository }}/releases/download/linux-repo
+
+jobs:
+  source:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+      publish: ${{ steps.find.outputs.publish }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.FREERGB_REPO_GPG_KEY != '' }}
+        run: |
+          set -euo pipefail
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .assets[].name' |
+            sed -n 's/^freergb-\(.*\)-amd64\.deb$/\1/p' | sed 's/-/~/' | sort -uV | tail -n1 | sed 's/~/-/')
+          test -n "$version"
+          mkdir dist
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir dist -p "freergb-$version-amd64.deb*"
+          (cd dist && sha256sum -c ./*.sha256)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          publish=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$HAS_KEY" = true ]; then publish=true; fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deb
+          path: dist/*.deb
+
+  apt:
+    needs: source
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: deb
+      - name: Build
+        env:
+          FREERGB_REPO_GPG_KEY: ${{ needs.source.outputs.publish == 'true' && secrets.FREERGB_REPO_GPG_KEY || '' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils
+          packaging/repo/apt.sh freergb-*-amd64.deb "$PWD/repo"
+      - name: Install from the repository
+        run: |
+          set -euo pipefail
+          sudo install -Dm644 repo/freergb.asc /etc/apt/keyrings/freergb.asc
+          echo "deb [signed-by=/etc/apt/keyrings/freergb.asc] file://$PWD/repo ./" | sudo tee /etc/apt/sources.list.d/freergb.list
+          sudo apt-get update
+          sudo apt-get install -y freergb
+          freergbd --version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repo-apt
+          path: repo/*
+
+  pacman:
+    needs: source
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: deb
+      - name: Build
+        env:
+          FREERGB_REPO_GPG_KEY: ${{ needs.source.outputs.publish == 'true' && secrets.FREERGB_REPO_GPG_KEY || '' }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm
+          useradd -m build
+          mkdir /tmp/repo
+          cp -r packaging /tmp/packaging
+          cp freergb-*-amd64.deb /tmp/
+          chown -R build /tmp/repo
+          su build -w FREERGB_REPO_GPG_KEY -c "/tmp/packaging/repo/pacman.sh /tmp/freergb-$VERSION-amd64.deb $VERSION /tmp/repo"
+          cp -r /tmp/repo repo
+      - name: Install from the repository
+        run: |
+          set -euo pipefail
+          pacman-key --init
+          pacman-key --add repo/freergb.asc
+          pacman-key --lsign-key "$(gpg --show-keys --with-colons repo/freergb.asc | awk -F: '$1=="fpr"{print $10; exit}')"
+          printf '\n[freergb]\nSigLevel = Required\nServer = file://%s\n' "$PWD/repo" >> /etc/pacman.conf
+          pacman -Syu --noconfirm freergb-bin
+          freergbd --version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repo-pacman
+          path: repo/*
+
+  rpm:
+    needs: source
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - name: Tools
+        run: dnf install -y rpm-build rpm-sign createrepo_c binutils tar zstd xz gnupg2 gawk
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: deb
+      - name: Build
+        shell: bash
+        env:
+          FREERGB_REPO_GPG_KEY: ${{ needs.source.outputs.publish == 'true' && secrets.FREERGB_REPO_GPG_KEY || '' }}
+          VERSION: ${{ needs.source.outputs.version }}
+          PUBLISH: ${{ needs.source.outputs.publish }}
+        run: |
+          base=$RELEASE_URL
+          if [ "$PUBLISH" != true ]; then base=file://$PWD/repo; fi
+          packaging/repo/rpm.sh "freergb-$VERSION-amd64.deb" "$VERSION" "$PWD/repo" "$base"
+      - name: Install from the repository
+        if: needs.source.outputs.publish != 'true'
+        shell: bash
+        run: |
+          printf '[freergb]\nname=freeRGB\nbaseurl=file://%s\ngpgkey=file://%s/freergb.asc\ngpgcheck=1\nrepo_gpgcheck=1\n' \
+            "$PWD/repo" "$PWD/repo" > /etc/yum.repos.d/freergb.repo
+          dnf install -y freergb
+          freergbd --version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repo-rpm
+          path: repo/**
+
+  publish:
+    needs: [source, apt, pacman, rpm]
+    if: needs.source.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: repo-*
+          path: in
+      - name: Update the rolling release
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp -f in/repo-apt/* in/repo-pacman/* out/
+          cp -f in/repo-rpm/*.rpm in/repo-rpm/repodata/* out/
+          gh release view linux-repo --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create linux-repo --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title 'Linux package sources' \
+              --notes 'Used by apt, pacman and dnf. Do not download from here; see docs/INSTALL.md. Beta software, at your own risk.'
+          # Packages first, so that the new indexes never point at nothing.
+          gh release upload linux-repo --repo "$GITHUB_REPOSITORY" --clobber out/*.deb out/*.pkg.tar.zst out/*.pkg.tar.zst.sig out/*.rpm
+          find out -type f ! -name '*.deb' ! -name '*.pkg.tar.zst*' ! -name '*.rpm' -print0 |
+            xargs -0 gh release upload linux-repo --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view linux-repo --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+            grep -E '\.(deb|rpm|pkg\.tar\.zst(\.sig)?)$' |
+            while read -r name; do
+              [ -e "out/$name" ] || gh release delete-asset linux-repo "$name" --repo "$GITHUB_REPOSITORY" --yes
+            done
+      - name: Put the dnf index on the website
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -5,9 +5,14 @@
 
 mod access;
 mod automation;
+mod backup;
+mod bug_report;
 mod cooling;
 mod ctx;
 mod devices;
+mod dialog;
+mod effect_texts;
+mod fit;
 mod headers;
 mod i18n;
 mod keyboard;
@@ -15,6 +20,8 @@ mod lighting;
 mod live;
 mod macros;
 mod marketplace;
+mod matching;
+mod matrix;
 mod models;
 mod monitoring;
 mod onboarding;
@@ -28,6 +35,8 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
+mod timeline;
+mod tour;
 
 #[allow(unsafe_code, clippy::all)]
 mod ui {
@@ -38,6 +47,9 @@ use i18n::{t, tf};
 use serde_json::Value;
 use slint::ComponentHandle;
 use ui::{AppWindow, Shell, Tr};
+
+/// Run by the user on the host; a Flatpak cannot install udev rules itself.
+const UDEV_COMMAND: &str = "flatpak run --command=cat io.github.leotrax3d.freeRGB /app/share/freergb/60-freergb.rules | sudo tee /etc/udev/rules.d/60-freergb.rules >/dev/null && sudo udevadm control --reload-rules && sudo udevadm trigger";
 
 fn main() -> std::process::ExitCode {
     if std::env::args_os().any(|arg| arg == service::AUTOSTART) {
@@ -55,15 +67,19 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     let ctx = ctx::Ctx::new(&ui);
     settings::init(&ctx);
     lighting::init(&ctx);
+    matching::init(&ctx);
     devices::init(&ctx);
     strips::init(&ctx);
     profiles::init(&ctx);
     headers::init(&ctx);
     keyboard::init(&ctx);
     onboarding::init(&ctx);
+    tour::init(&ctx);
     screen::init(&ctx);
     macros::init(&ctx);
     automation::init(&ctx);
+    backup::init(&ctx);
+    bug_report::init(&ctx);
     marketplace::init(&ctx);
     cooling::init(&ctx);
     monitoring::init(&ctx);
@@ -74,6 +90,13 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     let shell = ui.global::<Shell>();
     let c = ctx.clone();
     shell.on_allow_hardware(move || c.act("startup.allow_hardware", serde_json::Value::Null, ""));
+    shell.set_flatpak(std::path::Path::new("/.flatpak-info").exists());
+    let weak = ui.as_weak();
+    shell.on_copy_udev_command(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.invoke_copy(UDEV_COMMAND.into());
+        }
+    });
     let pages = ctx.clone();
     shell.on_page_changed(move |page| pages.set_page(page));
     // `--page N` opens a page directly (used for screenshots and shortcuts).
@@ -83,6 +106,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     }
     ctx.set_page(shell.get_page());
     startup::watch(software);
+    fit::watch(&ui).map_err(|error| slint::PlatformError::Other(error.to_string()))?;
     ui.run()
 }
 
@@ -103,6 +127,7 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
     }
     let held = diagnostics["hardware_held"] == true;
     shell.set_hardware_held(held);
+    shell.set_paused(false);
     if held {
         shell.set_banner(t("startup.held").into());
         return;
@@ -113,6 +138,7 @@ fn shell_state(ctx: &ctx::Ctx, slice: &str, _: &Value) {
         .flatten()
         .filter_map(Value::as_str)
         .collect();
+    shell.set_paused(!held && conflicts.contains(&"Paused by you"));
     shell.set_banner(
         match conflicts.as_slice() {
             [] => String::new(),

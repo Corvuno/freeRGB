@@ -15,6 +15,7 @@ use freergb_effects::{Effect, EffectSpec};
 use freergb_plugins::{Access, Manifest, ProcessDevice};
 use serde::Serialize;
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -79,6 +80,8 @@ pub struct DeviceSummary {
     pub status: DeviceStatus,
     /// Per-device brightness (multiplied with the global brightness).
     pub brightness: f32,
+    /// White balance of this device: red, green and blue gain.
+    pub color_balance: [f32; 3],
     /// Where the device sits on the effect canvas (normalised).
     pub region: Region,
     /// Rotation and mirroring inside that region.
@@ -137,6 +140,14 @@ pub struct CoolingSupportEntry {
     pub held_full: bool,
 }
 
+/// Monitoring tools list limits and distances next to real temperatures.
+pub(crate) fn is_temperature_limit(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    ["distance", "critical", "warning", "limit", "resolution"]
+        .iter()
+        .any(|word| name.contains(word))
+}
+
 /// Hottest fresh reading per kind of hardware, for effects. Takes the same device
 /// list as the custom sensors; limits and distances are not temperatures.
 fn temperatures(devices: &Value) -> freergb_core::Temperatures {
@@ -151,16 +162,13 @@ fn temperatures(devices: &Value) -> freergb_core::Temperatures {
         let provider = device["provider"].as_str().unwrap_or("device");
         for sensor in device["sensors"].as_array().into_iter().flatten() {
             let name = sensor["name"].as_str().unwrap_or_default();
-            let lower = name.to_ascii_lowercase();
             let (Some(celsius), Some("°C" | "C")) =
                 (sensor["value"].as_f64(), sensor["unit"].as_str())
             else {
                 continue;
             };
             if sensor["age_ms"].as_u64().is_none_or(|age| age > MAX_AGE_MS)
-                || ["distance", "critical", "warning", "limit", "resolution"]
-                    .iter()
-                    .any(|word| lower.contains(word))
+                || is_temperature_limit(name)
             {
                 continue;
             }
@@ -215,13 +223,18 @@ pub struct Engine {
     pub controls: crate::control::Controls,
     pub automation: crate::automation::Automation,
     pub mainboard: crate::mainboard::MainboardProvider,
+    /// Off with `--no-hardware`; then no provider can be started later either.
+    pub hardware_allowed: bool,
     /// Linux kernel hwmon fan headers (not started on other platforms).
     pub hwmon: crate::hwmon::HwmonProvider,
     /// Unprivileged drive temperatures, apart from the fan reader.
     pub storage_temps: crate::storage_temps::StorageTemps,
     /// GPU fans (NVML); started only with hardware access.
     pub gpu: crate::gpu_cooling::GpuCooling,
+    pub quiet: crate::quiet::Quiet,
     pub cooling_plugins: crate::cooling_plugins::CoolingPlugins,
+    /// Fans behind an iCUE LINK hub, for display only.
+    pub link_fans: crate::link_fans::LinkFans,
     sensor_refresh_at: Option<Instant>,
     plugins: std::collections::BTreeMap<String, PluginEntry>,
     /// Hardware module setup service (absent with --no-modules).
@@ -229,7 +242,7 @@ pub struct Engine {
     pub openrgb: crate::openrgb::OpenRgb,
     pub network: crate::network::Network,
     pub openrgb_server: crate::openrgb_server::OpenRgbServer,
-    light_test: Option<(std::collections::BTreeSet<String>, Instant)>,
+    light_test: Option<(BTreeSet<String>, Instant)>,
     workers: Vec<Worker>,
     spec: EffectSpec,
     effect: Box<dyn Effect>,
@@ -237,12 +250,19 @@ pub struct Engine {
     canvas: Canvas,
     brightness: f32,
     started: Instant,
+    /// User pause of all fan control (`cooling.fans.pause`); not persisted.
+    cooling_paused: bool,
+    live_cooling: LiveCooling,
     ticks: u64,
     target_fps: u32,
     fps_window: (Instant, u64, f64),
     state_path: Option<PathBuf>,
     /// Per-device brightness by device id (persisted).
     device_brightness: std::collections::BTreeMap<String, f32>,
+    /// White balance by device id (persisted).
+    device_balance: std::collections::BTreeMap<String, [f32; 3]>,
+    /// Every device shows white until then, so their colours can be matched.
+    white_until: Option<Instant>,
     /// Per-device canvas regions by device id (persisted).
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
@@ -448,10 +468,13 @@ impl Engine {
             device_macros: Default::default(),
             controls: Default::default(),
             mainboard: Default::default(),
+            hardware_allowed: false,
             hwmon: Default::default(),
             storage_temps: Default::default(),
             gpu: Default::default(),
+            quiet: Default::default(),
             cooling_plugins: Default::default(),
+            link_fans: Default::default(),
             cooling_sessions: Default::default(),
             background: Default::default(),
             fan_support: Default::default(),
@@ -477,11 +500,15 @@ impl Engine {
             canvas: Canvas::new(CANVAS_W, CANVAS_H),
             brightness: 1.0,
             started: now,
+            cooling_paused: false,
+            live_cooling: LiveCooling::default(),
             ticks: 0,
             target_fps: target_fps.clamp(1, 240),
             fps_window: (now, 0, 0.0),
             state_path: None,
             device_brightness: Default::default(),
+            device_balance: Default::default(),
+            white_until: None,
             device_regions: Default::default(),
             device_orientations: Default::default(),
             device_effects: Default::default(),
@@ -827,6 +854,11 @@ impl Engine {
                 .unwrap_or_default(),
             correction: ColorCorrection {
                 brightness: self.device_brightness.get(&id_str).copied().unwrap_or(1.0),
+                gain: self
+                    .device_balance
+                    .get(&id_str)
+                    .copied()
+                    .unwrap_or([1.0; 3]),
                 ..ColorCorrection::default()
             },
         });
@@ -836,6 +868,7 @@ impl Engine {
     /// there.
     pub fn with_state_file(mut self, path: PathBuf) -> Self {
         if let Some(parent) = path.parent() {
+            crate::settings_files::repair(parent);
             let file = parent.join("screen-capture.json");
             if let Some(settings) = std::fs::read_to_string(&file)
                 .ok()
@@ -880,6 +913,14 @@ impl Engine {
         self.set_effect(s.effect);
         self.brightness = s.brightness.clamp(0.0, 1.0);
         self.device_brightness = s.device_brightness;
+        self.device_balance = s.device_balance;
+        for w in &mut self.workers {
+            w.correction.gain = self
+                .device_balance
+                .get(&w.id.0)
+                .copied()
+                .unwrap_or([1.0; 3]);
+        }
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
         self.device_effects = s.device_effects;
@@ -921,6 +962,7 @@ impl Engine {
             effect: self.spec.clone(),
             brightness: self.brightness,
             device_brightness: self.device_brightness.clone(),
+            device_balance: self.device_balance.clone(),
             device_regions: self.device_regions.clone(),
             device_orientations: self.device_orientations.clone(),
             device_effects: self.device_effects.clone(),
@@ -1349,7 +1391,7 @@ impl Engine {
                     && plan.as_ref().is_some_and(|p| p.uses(index))
             });
             let positions = plans.iter().flatten().flat_map(|p| p.positions(index));
-            r.render(now, (!full).then(|| positions.collect()));
+            r.render(now, self.started, (!full).then(|| positions.collect()));
         }
         plans
     }
@@ -1425,6 +1467,29 @@ impl Engine {
         true
     }
 
+    /// Sets one device's white balance; `[1.0; 3]` removes it. Gains only ever
+    /// dim a channel. Returns `false` if no such device.
+    pub fn set_device_balance(&mut self, id: &str, gain: [f32; 3]) -> bool {
+        let gain = gain.map(|g| g.clamp(0.0, 1.0));
+        let Some(w) = self.workers.iter_mut().find(|w| w.id.0 == id) else {
+            return false;
+        };
+        w.correction.gain = gain;
+        if gain == [1.0; 3] {
+            self.device_balance.remove(id);
+        } else {
+            self.device_balance.insert(id.to_owned(), gain);
+        }
+        self.persist();
+        true
+    }
+
+    /// Shows white on every device for `time`; zero ends it. It expires by
+    /// itself, so a closed app cannot leave the devices white.
+    pub fn show_white(&mut self, time: Duration) {
+        self.white_until = (!time.is_zero()).then(|| Instant::now() + time);
+    }
+
     pub fn set_brightness(&mut self, b: f32) {
         self.brightness = b.clamp(0.0, 1.0);
         self.persist();
@@ -1489,6 +1554,12 @@ impl Engine {
             }
             *guard(&self.temperatures) = temperatures(&devices);
             self.controls.refresh_sensors(&devices);
+            self.quiet
+                .check(&devices, &self.controls.composite_feed, self.quiet_fans());
+            let wanted = self.quiet.holds() && self.background_quiet_fans().count > 0;
+            if !self.background.follow_quiet(wanted) {
+                self.quiet.service_refused();
+            }
             self.gpu.tick(&self.controls.composite_feed, now);
             self.cooling_plugins
                 .feed(&self.controls.composite_feed, now);
@@ -1512,10 +1583,13 @@ impl Engine {
             }
         }
         self.sync_plugins();
-        self.effect.render(
-            now.saturating_duration_since(self.effect_start),
-            &mut self.canvas,
-        );
+        let start = if self.spec.shares_clock() {
+            self.started
+        } else {
+            self.effect_start
+        };
+        self.effect
+            .render(now.saturating_duration_since(start), &mut self.canvas);
         if matches!(self.spec, EffectSpec::Marketplace { .. })
             && self
                 .effect_fault
@@ -1586,6 +1660,10 @@ impl Engine {
         });
 
         self.external.expire(now);
+        if self.white_until.is_some_and(|until| now >= until) {
+            self.white_until = None;
+        }
+        let white = self.white_until.is_some();
         let watched = self.subscribers.load(Ordering::Relaxed) > 0;
         for (index, w) in self.workers.iter().enumerate() {
             let (layout, key_map) = {
@@ -1633,6 +1711,9 @@ impl Engine {
                 if let Some(colors) = self.openrgb_server.colors(&w.id.0, layout.len()) {
                     frame = Frame::from_colors(colors.to_vec());
                 }
+            }
+            if white {
+                frame = Frame::solid(layout.len(), freergb_core::Rgb::WHITE);
             }
             if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0) {
                 self.mainboard_rgb.apply(
@@ -1756,6 +1837,7 @@ impl Engine {
                     info: v.info.clone(),
                     status: v.status.clone(),
                     brightness: w.correction.brightness,
+                    color_balance: w.correction.gain,
                     region: w.region,
                     orientation: w.orientation,
                     effects: self.device_effects.get(&w.id.0).cloned(),
@@ -1878,12 +1960,46 @@ impl Engine {
         Ok(())
     }
 
+    fn quiet_fans(&self) -> crate::quiet::Fans {
+        let mut fans = self.hwmon.quiet_fans();
+        fans.add(self.gpu.quiet_fans());
+        fans.add(self.cooling_plugins.quiet_fans());
+        fans.add(self.cooling_sessions.quiet_fans());
+        fans.add(self.background_quiet_fans());
+        fans
+    }
+
+    fn background_quiet_fans(&self) -> crate::quiet::Fans {
+        use freergb_control::channels::ChannelRole;
+        self.background.quiet_fans(|control| {
+            let channels = self.mainboard.channels();
+            channels
+                .iter()
+                .find(|c| c.kind == "control" && c.sensor_id == control)
+                .is_some_and(|c| self.channel_bindings.role(&c.id) == Some(ChannelRole::Fan))
+        })
+    }
+
+    /// One hour of quiet fans (docs/COOLING_SAFETY.md, "Quiet mode").
+    pub fn start_quiet(&mut self) -> Result<(), String> {
+        self.onboarding.require_safety()?;
+        self.hwmon.set_quiet(self.quiet.clone());
+        self.gpu.set_quiet(self.quiet.clone());
+        self.cooling_plugins.set_quiet(self.quiet.clone());
+        self.quiet
+            .start(&self.quiet_fans().key)
+            .map_err(|reason| crate::quiet::describe(&reason))
+    }
+
     /// Starts a live cooling job through the normal policy and remembers
     /// continuous assignments for the next daemon start.
     pub fn start_cooling(
         &mut self,
         mut request: crate::cooling_sessions::StartRequest,
     ) -> Result<u64, String> {
+        if self.cooling_paused {
+            return Err("Fan control is paused".into());
+        }
         request.composite_feed = Some(self.controls.composite_feed.clone());
         // Remember what the user asked for (RPM ranges stay RPM), not the resolution.
         let asked = request.clone();
@@ -1901,6 +2017,7 @@ impl Engine {
         }
         let remembered = crate::cooling_assignments::persistable(&request)
             .then(|| (asked, self.cooling_identity(&request.control_id)));
+        self.cooling_sessions.set_quiet(self.quiet.clone());
         let job = self.cooling_sessions.start(request, &policy)?;
         if let Some((request, Some(identity))) = remembered {
             self.cooling_assignments.remember(request, identity);
@@ -1908,9 +2025,43 @@ impl Engine {
         Ok(job)
     }
 
-    /// Resumes remembered assignments once the channel inventory is known
-    /// (called periodically; does nothing after the first decision).
+    /// Pauses the live sessions and plugin channels, or resumes the ones that
+    /// ran before the pause. The other backends have their own pause.
+    pub fn set_cooling_paused(&mut self, paused: bool) {
+        self.cooling_plugins.set_paused(paused);
+        if self.cooling_paused == paused {
+            return;
+        }
+        self.cooling_paused = paused;
+        if paused {
+            if self.live_cooling.restart_at.is_none() {
+                self.live_cooling.running = self.active_controls();
+            }
+            if let Err(error) = self.cooling_sessions.stop_all() {
+                tracing::warn!(%error, "cooling sessions not paused completely");
+            }
+        } else {
+            self.live_cooling.restart(Instant::now());
+        }
+    }
+
+    fn active_controls(&self) -> BTreeSet<String> {
+        self.cooling_sessions
+            .active()
+            .into_iter()
+            .filter_map(|j| j.control_id)
+            .collect()
+    }
+
+    /// Resumes remembered assignments once the channel inventory is known, and
+    /// again after a suspend or pause ended them (called every second).
     pub fn resume_cooling(&mut self) {
+        if self.cooling_paused {
+            return;
+        }
+        let active = self.active_controls();
+        let ended = self.live_cooling.step(active, Instant::now());
+        self.cooling_assignments.resume_again(ended);
         self.start_pending_profile_channels();
         if !self.cooling_sessions.status().available {
             if self.cooling_service.boot_pending() {
@@ -1953,6 +2104,7 @@ impl Engine {
             .cooling_assignments
             .take_resumable(|id| identities.get(id).cloned(), ready);
         let mut resumed = Vec::new();
+        self.cooling_sessions.set_quiet(self.quiet.clone());
         for mut request in requests {
             request.origin = Some("resume");
             request.composite_feed = Some(self.controls.composite_feed.clone());
@@ -2246,7 +2398,7 @@ impl Engine {
                 .map(|a| (a.control_id.clone(), a))
                 .collect();
             self.profile_pending.clear();
-            let mut busy = std::collections::BTreeSet::new();
+            let mut busy = BTreeSet::new();
             for job in self.cooling_sessions.active() {
                 let (Some(id), Some(control)) = (job.job_id, job.control_id) else {
                     continue;
@@ -2301,7 +2453,7 @@ impl Engine {
         if self.profile_pending.is_empty() {
             return;
         }
-        let busy: std::collections::BTreeSet<_> = self
+        let busy: BTreeSet<_> = self
             .cooling_sessions
             .active()
             .into_iter()
@@ -2386,6 +2538,22 @@ impl Engine {
     }
 
     /// All cached sensor providers, without introducing non-RGB devices into devices.list.
+    /// Connects to the protected motherboard service, at the start or as soon as
+    /// it has been set up. Opens no hardware itself.
+    pub fn enable_mainboard(&mut self, library: std::path::PathBuf) -> Result<(), String> {
+        if self.mainboard.started() {
+            return Ok(());
+        }
+        let helper = std::env::current_exe()
+            .map_err(|e| e.to_string())?
+            .with_file_name("freergb-mainboard.exe");
+        self.mainboard
+            .start(helper.clone(), library, self.hardware_allowed)?;
+        self.background = std::mem::take(&mut self.background).enable(helper.clone());
+        self.cooling_sessions = crate::cooling_sessions::CoolingSessions::enable(helper)?;
+        Ok(())
+    }
+
     pub fn monitoring_sensors(&self) -> Vec<crate::mainboard::SensorEntry> {
         let mut entries = self.mainboard.sensors();
         entries.extend(self.hwmon.sensors());
@@ -2463,6 +2631,11 @@ impl Engine {
         if let Err(error) = self.gpu.release(None) {
             tracing::warn!(%error, "GPU fans not released on shutdown");
         }
+        // Not left to `Drop`: other threads still hold the engine when the
+        // process ends.
+        self.cooling_plugins.shutdown();
+        self.link_fans.shutdown();
+        self.cooling_sessions.shutdown(SESSION_RETURN);
         for w in &self.workers {
             w.stop.store(true, Ordering::SeqCst);
             w.slot.1.notify_one();
@@ -2474,6 +2647,55 @@ impl Engine {
         }
         // Last: the workers above still restore modes over this connection.
         self.openrgb.shutdown();
+    }
+}
+
+/// How long shutdown waits for the live sessions to return their channels.
+/// Later the worker's own lease does it.
+const SESSION_RETURN: Duration = Duration::from_secs(5);
+
+/// Notices live sessions that a suspend of the computer ended: their leases
+/// expire, and the protected worker returns the channels to firmware.
+#[derive(Default)]
+struct LiveCooling {
+    running: BTreeSet<String>,
+    seen: Option<Instant>,
+    restart_at: Option<Instant>,
+}
+
+impl LiveCooling {
+    /// Longer than any session lease; the caller steps every second.
+    const GAP: Duration = Duration::from_secs(5);
+    /// Sensors and drivers need a moment after waking up.
+    const SETTLE: Duration = Duration::from_secs(10);
+    const PATIENCE: Duration = Duration::from_secs(30);
+
+    fn restart(&mut self, at: Instant) {
+        self.restart_at = Some(at);
+        self.seen = None;
+    }
+
+    /// Returns the channels to start again.
+    fn step(&mut self, active: BTreeSet<String>, now: Instant) -> BTreeSet<String> {
+        let gap = self
+            .seen
+            .replace(now)
+            .is_some_and(|at| now.saturating_duration_since(at) >= Self::GAP);
+        if gap {
+            self.restart_at = Some(now + Self::SETTLE);
+        }
+        let Some(at) = self.restart_at else {
+            self.running = active;
+            return BTreeSet::new();
+        };
+        // A session that still returns its channel would refuse the new one.
+        if now < at || (!self.running.is_disjoint(&active) && now < at + Self::PATIENCE) {
+            return BTreeSet::new();
+        }
+        self.restart_at = None;
+        let ended = &self.running - &active;
+        self.running = active;
+        ended
     }
 }
 
@@ -2515,6 +2737,112 @@ mod tests {
         assert_eq!(catalog[0]["category"], "gpu");
         assert_eq!(catalog[0]["value"], 57.0);
         assert_eq!(engine.monitoring_sensors()[0].provider, "gpu.driver");
+    }
+
+    /// Curves of the protected Windows service, with a script in its place.
+    #[test]
+    #[cfg(unix)]
+    fn quiet_mode_reaches_the_background_service() {
+        use freergb_control::channels::{ChannelBinding, ChannelRole, ElectricalMode};
+        let base = "/lpc/nct6701d/0";
+        for (accepts, name) in [(true, "engine-quiet"), (false, "engine-quiet-old")] {
+            let mut engine = Engine::new(EffectSpec::Solid { color: Rgb::BLACK }, 30);
+            engine
+                .onboarding
+                .acknowledge(crate::onboarding::SAFETY_TEXT_VERSION, true)
+                .unwrap();
+            engine.mainboard.load_for_test(&serde_json::json!({
+                "version":1,"status":"ready","message":"fixture","hardware":[{"id":base,"name":"Fixture","sensors":[
+                    {"id":format!("{base}/control/0"),"name":"Fan #1","kind":"control","value":60.0,"age_ms":0,"control_available":true},
+                    {"id":format!("{base}/fan/0"),"name":"Fan #1","kind":"fan","value":900.0,"age_ms":0,"control_available":false},
+                    {"id":"/amdcpu/0/temperature/2","name":"Tctl","kind":"temperature","value":50.0,"age_ms":0,"control_available":false}]}]
+            }));
+            let channels = engine.mainboard.channels();
+            let id = |kind: &str| channels.iter().find(|c| c.kind == kind).unwrap().id.clone();
+            let mut binding = ChannelBinding {
+                provider: channels[0].provider.to_string(),
+                device_id: channels[0].device_id.clone(),
+                control_id: id("control"),
+                tachometer_id: Some(id("fan")),
+                header: "Front".into(),
+                role: ChannelRole::Pump,
+                electrical_mode: ElectricalMode::Unknown,
+            };
+            let mut bind = |engine: &mut Engine, role| {
+                binding.role = role;
+                let mut config = freergb_control::channels::ChannelBindings::default();
+                config.bindings.push(binding.clone());
+                engine
+                    .channel_bindings
+                    .save(config, &channels)
+                    .unwrap_or_else(|_| panic!("binding"));
+            };
+            let (dir, background) = crate::background::tests::running_service(
+                name,
+                accepts,
+                &format!("{base}/control/0"),
+                "/amdcpu/0/temperature/2",
+            );
+            engine.background = background;
+            let mut now = Instant::now();
+            bind(&mut engine, ChannelRole::Pump);
+            engine.tick(now);
+            assert_eq!(engine.quiet.view()["fans"], 0, "never a pump");
+            bind(&mut engine, ChannelRole::Fan);
+            let mut tick = |engine: &mut Engine| {
+                now += Duration::from_secs(1);
+                engine.tick(now);
+            };
+            tick(&mut engine);
+            assert_eq!(engine.quiet.view()["fans"], 1);
+            engine.start_quiet().unwrap();
+            tick(&mut engine);
+            let asked = || std::fs::read_to_string(dir.join("asked")).unwrap_or_default();
+            assert!(wait_until(|| asked() == "quiet\n"));
+            if accepts {
+                std::thread::sleep(Duration::from_millis(200));
+                tick(&mut engine);
+                assert_eq!(engine.quiet.view()["active"], true);
+                engine.quiet.stop();
+                assert!(wait_until(|| {
+                    tick(&mut engine);
+                    asked() == "quiet\nnormal\n"
+                }));
+            } else {
+                assert!(wait_until(|| {
+                    tick(&mut engine);
+                    engine.quiet.view()["ended"]["reason"] == "service_refused"
+                }));
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn white_balance_dims_channels_and_white_preview_expires() {
+        let red = EffectSpec::Solid { color: Rgb::RED };
+        let mut e = Engine::new(red, 30);
+        let dev = VirtualDevice::new("v", LedLayout::strip(4));
+        let log = dev.frame_log();
+        e.add_device(Box::new(dev));
+        assert!(wait_until(
+            || e.devices()[0].status == DeviceStatus::Connected
+        ));
+        let now = Instant::now();
+        assert_eq!(next_frame(&mut e, &log, now), [Rgb::RED; 4]);
+
+        assert!(e.set_device_balance("virtual:v", [1.0, 0.8, 2.0]));
+        assert!(!e.set_device_balance("virtual:nope", [1.0; 3]));
+        e.show_white(Duration::from_secs(5));
+        assert_eq!(next_frame(&mut e, &log, now), [Rgb::new(255, 204, 255); 4]);
+        let later = now + Duration::from_secs(60);
+        assert_eq!(next_frame(&mut e, &log, later), [Rgb::RED; 4]);
+
+        // Loading a profile keeps what belongs to the hardware.
+        e.apply_state(state::State::default());
+        assert_eq!(e.devices()[0].color_balance, [1.0, 0.8, 1.0]);
+        assert!(e.set_device_balance("virtual:v", [1.0; 3]));
+        assert!(e.current_state().device_balance.is_empty());
     }
 
     #[test]
@@ -2958,6 +3286,40 @@ mod tests {
     }
 
     #[test]
+    fn drawn_effects_share_one_clock_and_survive_edits() {
+        // Red in the first half of the loop, blue in the second.
+        let drawing = |duration_ms| EffectSpec::Timeline {
+            rows: vec![[(0.0, Rgb::RED), (0.5, Rgb::BLUE)]
+                .map(|(at, color)| freergb_effects::timeline::Point { at, color })
+                .to_vec()],
+            duration_ms,
+            smooth: false,
+            direction: Default::default(),
+        };
+        let mut e = Engine::new(drawing(10_000), 30);
+        let (a, b) = (
+            VirtualDevice::new("a", LedLayout::strip(1)),
+            VirtualDevice::new("b", LedLayout::strip(1)),
+        );
+        let (a_log, b_log) = (a.frame_log(), b.frame_log());
+        e.add_device(Box::new(a));
+        e.add_device(Box::new(b));
+        assert!(wait_until(|| e
+            .devices()
+            .iter()
+            .all(|d| d.status == DeviceStatus::Connected)));
+        let later = e.started + Duration::from_secs(6);
+        assert_eq!(next_frame(&mut e, &a_log, later), [Rgb::BLUE]);
+        // An edit goes on at the same moment instead of starting over, and so
+        // does a drawing that only one device has.
+        e.set_effect(drawing(10_001));
+        assert_eq!(next_frame(&mut e, &a_log, later), [Rgb::BLUE]);
+        e.set_device_effect(change("b", None, Some(drawing(10_002))))
+            .unwrap();
+        assert_eq!(next_frame(&mut e, &b_log, later), [Rgb::BLUE]);
+    }
+
+    #[test]
     fn equal_effects_share_an_instance_and_span_decides_the_placement() {
         let gradient = EffectSpec::Gradient {
             from: Rgb::BLACK,
@@ -3113,6 +3475,32 @@ mod tests {
         assert!(slow_log.total() <= 5, "slow got {}", slow_log.total());
         assert!(e.devices()[1].dropped > 0);
         e.shutdown();
+    }
+
+    #[test]
+    fn a_suspend_restarts_the_channels_that_ran_before_it() {
+        let set = |ids: &[&str]| {
+            ids.iter()
+                .map(|id| (*id).to_owned())
+                .collect::<BTreeSet<_>>()
+        };
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        let mut live = LiveCooling::default();
+        assert!(live.step(set(&["a", "b"]), at(0)).is_empty());
+        assert!(live.step(set(&["a"]), at(1)).is_empty(), "b was stopped");
+        // An hour asleep; a survives a moment, then its lease has expired.
+        assert!(live.step(set(&["a"]), at(3600)).is_empty());
+        for s in 3601..3610 {
+            assert!(live.step(set(&[]), at(s)).is_empty());
+        }
+        assert_eq!(live.step(set(&[]), at(3610)), set(&["a"]));
+        assert!(live.step(set(&["a"]), at(3611)).is_empty());
+        // Nothing to do if every session survived.
+        assert!(live.step(set(&["a"]), at(3700)).is_empty());
+        for s in 3701..3760 {
+            assert!(live.step(set(&["a"]), at(s)).is_empty());
+        }
     }
 }
 #[test]

@@ -1,19 +1,20 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 [package]
-name="freergb-module-msi-keyboard"
-version="0.1.0"
-edition.workspace=true
-license="GPL-2.0-or-later"
-rust-version.workspace=true
-publish=false
+name = "freergb-module-msi-keyboard"
+description = "freeRGB MSI keyboard lighting module, ported from OpenRGB"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-2.0-or-later"
+rust-version.workspace = true
+publish = false
 [[bin]]
-name="freergb-module-msi-keyboard"
-path="src/main.rs"
+name = "freergb-module-msi-keyboard"
+path = "src/main.rs"
 [dependencies]
-freergb-core.workspace=true
-freergb-module-api={path="../../crates/freergb-module-api"}
-serde_json.workspace=true
+freergb-core.workspace = true
+freergb-module-api = { path = "../../crates/freergb-module-api" }
+serde_json.workspace = true
 [lints.rust]
-unsafe_code="forbid"
+unsafe_code = "forbid"
 [lints.clippy]
-all={level="warn",priority=-1}
+all = { level = "warn", priority = -1 }

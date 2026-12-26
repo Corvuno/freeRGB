@@ -1,33 +1,14 @@
 //! Per-user installation entry point: starts the daemon if needed, then the GUI.
 #![cfg_attr(windows, windows_subsystem = "windows")]
-use std::process::Command;
+use freergb_client::{mainboard::installed_library, startlog};
+use std::process::{Child, Command, ExitCode};
+use std::time::{Duration, Instant};
 
-fn installed_library(directory: &std::path::Path) -> Option<std::ffi::OsString> {
-    use std::io::Read;
-    let mut bytes = Vec::new();
-    std::fs::File::open(directory.join("mainboard-provider.json"))
-        .ok()?
-        .take(4097)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    if bytes.len() > 4096 {
-        return None;
-    }
-    let state: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    if state["version"] != 1
-        || state["enabled"] != true
-        || state["library"] != freergb_core::lhm::LIBRARY_DIRECTORY
-    {
-        return None;
-    }
-    let library = directory.join(freergb_core::lhm::LIBRARY_DIRECTORY);
-    library
-        .join("LibreHardwareMonitorLib.dll")
-        .is_file()
-        .then(|| library.into_os_string())
-}
+const PROGRAM: &str = "freergb-launcher";
 
-const AUTOSTART_DELAY: std::time::Duration = std::time::Duration::from_secs(45);
+const AUTOSTART_DELAY: Duration = Duration::from_secs(45);
+/// A window that lives this long has opened.
+const WINDOW_OPENED: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 struct Options {
@@ -86,7 +67,77 @@ fn options(args: impl Iterator<Item = std::ffi::OsString>) -> Result<Options, &'
     Ok(options)
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> ExitCode {
+    startlog::begin(PROGRAM, env!("CARGO_PKG_VERSION"));
+    let quiet = std::env::args_os().any(|arg| arg == "--daemon-only");
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            startlog::note(PROGRAM, &format!("failed: {error}"));
+            eprintln!("{PROGRAM}: {error}");
+            if !quiet {
+                tell(&error.to_string());
+            }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// This program has no window, so an error would otherwise go unnoticed.
+fn tell(error: &str) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let log = startlog::path().map(|path| path.display().to_string());
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command"])
+            .arg(
+                "Add-Type -AssemblyName System.Windows.Forms; \
+                 [void][System.Windows.Forms.MessageBox]::Show($env:FREERGB_TEXT, 'freeRGB', 'OK', 'Error')",
+            )
+            .env(
+                "FREERGB_TEXT",
+                format!(
+                    "freeRGB could not be opened.\n\n{error}\n\nLog: {}",
+                    log.unwrap_or_default()
+                ),
+            )
+            // Module folders of PowerShell 7 would hide basic commands.
+            .env_remove("PSModulePath")
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .spawn();
+    }
+    #[cfg(not(windows))]
+    let _ = error;
+}
+
+/// Whether the window crashed: a Rust panic or a Windows exception. Its own
+/// errors end with 1 after it has told the user, and Setup closes it with -1.
+fn crashed(code: Option<i32>) -> bool {
+    code.is_some_and(|code| code == 101 || (code as u32) >> 28 == 0xC)
+}
+
+/// A graphics driver can take the window down before it says anything. Then it
+/// is opened once more, drawn by the processor.
+fn watch(mut window: Child, reopen: impl FnOnce() -> std::io::Result<Child>) -> Result<(), String> {
+    let end = Instant::now() + WINDOW_OPENED;
+    while Instant::now() < end {
+        match window.try_wait() {
+            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+            Ok(Some(status)) if crashed(status.code()) => {
+                startlog::note(
+                    PROGRAM,
+                    &format!("the window crashed ({status}), trying without the graphics card"),
+                );
+                return reopen().map(drop).map_err(|error| error.to_string());
+            }
+            _ => break,
+        }
+    }
+    Ok(())
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut options = options(std::env::args_os().skip(1))?;
     let directory = std::env::current_exe()?
         .parent()
@@ -107,7 +158,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // leaves time to switch freeRGB off if it ever causes trouble.
         std::thread::sleep(AUTOSTART_DELAY);
     }
-    if freergb_client::call("daemon.version", serde_json::Value::Null).is_err() {
+    if freergb_client::call("daemon.version", serde_json::Value::Null).is_ok() {
+        // It may have been started before motherboard support was set up.
+        if options.mainboard_library.is_some() {
+            let _ = freergb_client::call("cooling.mainboard.enable", serde_json::Value::Null);
+        }
+    } else {
         let mut command = Command::new(executable("freergbd"));
         if options.demo {
             command.args(["--no-hardware", "--virtual-device"]);
@@ -126,7 +182,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
         }
-        command.spawn()?;
+        // The window can say that the service is missing and start it again.
+        match command.spawn() {
+            Ok(_) => startlog::note(PROGRAM, "service started"),
+            Err(error) if options.daemon_only => return Err(error.into()),
+            Err(error) => {
+                startlog::note(PROGRAM, &format!("the service did not start: {error}"));
+            }
+        }
     }
     // Tray icon next to the service (single instance per session; the tray
     // itself refuses a second copy). Not in the demo, which has no real service.
@@ -140,7 +203,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             "freergb-gui"
         };
-        Command::new(executable(gui)).spawn()?;
+        let path = executable(gui);
+        let window = Command::new(&path)
+            .spawn()
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        startlog::note(PROGRAM, &format!("{gui} started"));
+        watch(window, || {
+            Command::new(&path)
+                .env("FREERGB_SOFTWARE_RENDERER", "retry")
+                .spawn()
+        })?;
     }
     Ok(())
 }
@@ -148,6 +220,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_a_crash_opens_the_window_again() {
+        for closed in [Some(0), Some(1), Some(-1), None] {
+            assert!(!crashed(closed));
+        }
+        // Access violation (0xC0000005) and Rust panic.
+        assert!(crashed(Some(-1_073_741_819)) && crashed(Some(101)));
+    }
     #[test]
     fn launch_modes_are_explicit() {
         let parse = |args: &[&str]| options(args.iter().map(std::ffi::OsString::from)).unwrap();
@@ -159,38 +239,6 @@ mod tests {
         assert!(manual.daemon_only && !manual.autostart);
         let boot = parse(&["--daemon-only", "--autostart"]);
         assert!(boot.daemon_only && boot.autostart);
-    }
-    #[test]
-    fn installed_provider_requires_version_consent_fixed_path_and_runtime() {
-        let directory =
-            std::env::temp_dir().join(format!("freergb-launcher-provider-{}", std::process::id()));
-        let library = directory.join(freergb_core::lhm::LIBRARY_DIRECTORY);
-        let provider = |version: u8, enabled: bool, path: &str| {
-            serde_json::json!({"version": version, "enabled": enabled, "library": path}).to_string()
-        };
-        std::fs::create_dir_all(&library).unwrap();
-        assert!(installed_library(&directory).is_none());
-        std::fs::write(
-            library.join("LibreHardwareMonitorLib.dll"),
-            b"test fixture, never loaded",
-        )
-        .unwrap();
-        for state in [
-            provider(2, true, freergb_core::lhm::LIBRARY_DIRECTORY),
-            provider(1, false, freergb_core::lhm::LIBRARY_DIRECTORY),
-            provider(1, true, "../../elsewhere"),
-            provider(1, true, "providers/lhm-0.0.0"),
-        ] {
-            std::fs::write(directory.join("mainboard-provider.json"), state).unwrap();
-            assert!(installed_library(&directory).is_none());
-        }
-        std::fs::write(
-            directory.join("mainboard-provider.json"),
-            provider(1, true, freergb_core::lhm::LIBRARY_DIRECTORY),
-        )
-        .unwrap();
-        assert!(installed_library(&directory).is_some());
-        std::fs::remove_dir_all(directory).unwrap();
     }
     #[test]
     fn motherboard_option_is_explicit_and_cannot_enable_hardware_in_demo() {

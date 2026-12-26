@@ -29,19 +29,6 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
             }
         }
     };
-    if d.v2 {
-        // The V2 protocol needs the keyvalue_map per-LED offsets (Write calls with
-        // BEGIN/END CONFIGURE and read-back validation), not ported.
-        return Identification {
-            supported: false,
-            model: Some(d.name.into()),
-            kind: Some(DeviceKind::Keyboard),
-            reason: Some(
-                "EVision V2 detector is inventoried but its keyvalue-map protocol is not ported"
-                    .into(),
-            ),
-        };
-    }
     Identification {
         supported: true,
         model: Some(d.name.into()),
@@ -77,4 +64,18 @@ impl Default for PositionMap {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// The key table of a V2 keyboard; `None` for V1 keyboards and other devices.
+pub fn v2_keys(i: &InterfaceInfo) -> Option<&'static [crate::v2_layout::Key]> {
+    let d = DETECTORS.iter().find(|d| {
+        d.vid == i.vid
+            && d.pid == i.pid
+            && i32::from(d.interface) == i.interface
+            && d.usage_page == i.usage_page
+    })?;
+    d.v2.then(|| match d.handler {
+        "DetectEndorfyKeyboards" => &crate::v2_layout::ENDORFY[..],
+        _ => &crate::v2_layout::EVISION[..],
+    })
 }

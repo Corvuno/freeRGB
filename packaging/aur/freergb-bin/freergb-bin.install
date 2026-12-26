@@ -1,0 +1,13 @@
+post_install() {
+  udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw || true
+  cat <<'MSG'
+==> freeRGB is beta software: for testing only, at your own risk.
+==> Open freeRGB; it starts its service itself.
+==> (0.1.0-beta.9 only: first run  systemctl --user start freergbd)
+==> Motherboard fan control: sudo usermod -aG freergb "$USER", then reboot.
+MSG
+}
+
+post_upgrade() {
+  udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw || true
+}

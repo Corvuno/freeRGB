@@ -333,12 +333,17 @@ impl Running {
         self.fault.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Renders the pixels at `positions`, or all of them.
-    pub fn render(&mut self, now: Instant, positions: Option<Vec<(f32, f32)>>) {
+    /// Renders the pixels at `positions`, or all of them. `clock` is the start
+    /// of the time that drawn effects share.
+    pub fn render(&mut self, now: Instant, clock: Instant, positions: Option<Vec<(f32, f32)>>) {
         if self.error().is_some() {
             return;
         }
-        let start = *self.start.get_or_insert(now);
+        let start = if self.spec.shares_clock() {
+            clock
+        } else {
+            *self.start.get_or_insert(now)
+        };
         self.canvas.set_sparse(positions);
         self.effect
             .render(now.saturating_duration_since(start), &mut self.canvas);

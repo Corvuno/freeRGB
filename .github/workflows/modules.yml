@@ -170,6 +170,9 @@ jobs:
           scripts/release-modules.sh catalog dist "$RUNNER_TEMP/throwaway.key" "$pub" - $MODULES
           scripts/release-modules.sh catalog next "$RUNNER_TEMP/throwaway.key" "$pub" dist $MODULES
           test "$(jq .sequence next/catalog.json)" = "$((2 * $(wc -w <<< "$MODULES")))"
+          # The same versions again: nothing is new, no package is left to upload.
+          test -z "$(scripts/release-modules.sh unpublished next dist $MODULES)"
+          test -z "$(ls next/*.zip 2> /dev/null)"
 
   catalog:
     if: github.event_name != 'pull_request'
@@ -218,21 +221,12 @@ jobs:
             done < <(jq -r '.modules[] | (.artifacts[], .source) | .url' "$RUNNER_TEMP/previous/catalog.json")
             if [ "$state" = false ]; then
               # Published packages are immutable: users may be downloading them.
-              new=()
-              for id in $MODULES; do
-                published=no
-                for p in dist/freergb-module-$id-[0-9]*.zip; do
-                  if [ -e "$RUNNER_TEMP/previous/${p##*/}" ]; then published=yes; fi
-                done
-                if [ "$published" = no ]; then new+=("$id"); continue; fi
-                if [ "$MODULE" != all ]; then
-                  echo "::error::This version of $id is already published; raise it in modules/$id/Cargo.toml"; exit 1
-                fi
-                echo "::notice::$id is already published in this version and stays unchanged"
-                rm dist/freergb-module-$id-[0-9]*.zip
-              done
-              if [ "${#new[@]}" = 0 ]; then echo "::error::No module has a new version"; exit 1; fi
-              MODULES=${new[*]}
+              new=$(scripts/release-modules.sh unpublished dist "$RUNNER_TEMP/previous" $MODULES)
+              if [ "$MODULE" != all ] && [ "$(wc -w <<< "$new")" != "$(wc -w <<< "$MODULES")" ]; then
+                echo "::error::Raise the version in modules/<id>/Cargo.toml of the modules that are already published"; exit 1
+              fi
+              if [ -z "$new" ]; then echo "::error::No module has a new version"; exit 1; fi
+              MODULES=$(echo $new)
             fi
             previous=$RUNNER_TEMP/previous
           elif grep -qi 'release not found' "$RUNNER_TEMP/view.err"; then

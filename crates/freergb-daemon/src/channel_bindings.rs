@@ -25,7 +25,9 @@ fn candidates(channels: &[Channel]) -> Vec<ChannelCandidate<'_>> {
             id: &c.id,
             kind: &c.kind,
             control_available: c.control_available,
-            fresh: c.reading.age_ms <= 3000 && c.reading.value.is_some(),
+            // A hub's speeds are a snapshot from when the page was opened.
+            fresh: (c.reading.age_ms <= 3000 || c.kind == crate::link_fans::KIND)
+                && c.reading.value.is_some(),
         })
         .collect()
 }

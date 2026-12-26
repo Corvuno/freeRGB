@@ -86,4 +86,3 @@ through `freergbd`, not detection only.
   (`scripts/openrgb/compat-drift.mjs`). Porting stays a reviewed manual step.
 * Baseline 2026-10-24: 2142 device entries in 197 families; 1046 implemented,
   2 hardware-verified, 1093 not implemented (903 of them GPU I2C/PCI).
-* Agent brief for the remaining work: `docs/promts/complete-openrgb-coverage.md`.

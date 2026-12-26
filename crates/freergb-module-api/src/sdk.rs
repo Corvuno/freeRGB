@@ -19,6 +19,63 @@ pub trait Hid {
     fn send_feature(&mut self, report: &[u8]) -> Result<usize, ModuleError>;
     /// `prefix[0]` is the report ID; returns the report including the ID.
     fn get_feature(&mut self, prefix: &[u8], len: usize) -> Result<Vec<u8>, ModuleError>;
+    /// One call to a companion port (API 5); use it through [`Companion`].
+    fn companion_call(
+        &mut self,
+        _port: u8,
+        _op: Op,
+        _data: &[u8],
+        _len: usize,
+        _timeout_ms: i32,
+    ) -> Result<(usize, Vec<u8>), ModuleError> {
+        Err(ModuleError::new(
+            ErrorCode::Unsupported,
+            "transport has no companion interfaces",
+        ))
+    }
+}
+
+/// A companion interface of the assigned device, usable like the main one.
+/// The package must permit the port (see [`crate::companion`]).
+pub struct Companion<'a> {
+    hid: &'a mut dyn Hid,
+    port: u8,
+}
+
+impl<'a> Companion<'a> {
+    pub fn new(hid: &'a mut dyn Hid, port: u8) -> Self {
+        Self { hid, port }
+    }
+}
+
+impl Hid for Companion<'_> {
+    fn delay_ms(&mut self, ms: u64) -> Result<(), ModuleError> {
+        self.hid.delay_ms(ms)
+    }
+    fn write(&mut self, report: &[u8]) -> Result<usize, ModuleError> {
+        let reply = self
+            .hid
+            .companion_call(self.port, Op::Write, report, 0, 0)?;
+        Ok(reply.0)
+    }
+    fn read(&mut self, len: usize, timeout_ms: i32) -> Result<Vec<u8>, ModuleError> {
+        let reply = self
+            .hid
+            .companion_call(self.port, Op::Read, &[], len, timeout_ms)?;
+        Ok(reply.1)
+    }
+    fn send_feature(&mut self, report: &[u8]) -> Result<usize, ModuleError> {
+        let reply = self
+            .hid
+            .companion_call(self.port, Op::SendFeature, report, 0, 0)?;
+        Ok(reply.0)
+    }
+    fn get_feature(&mut self, prefix: &[u8], len: usize) -> Result<Vec<u8>, ModuleError> {
+        let reply = self
+            .hid
+            .companion_call(self.port, Op::GetFeature, prefix, len, 0)?;
+        Ok(reply.1)
+    }
 }
 
 pub trait Module {
@@ -117,6 +174,8 @@ pub struct Host<R, W> {
     pub(crate) calls: u32,
     /// Version stamped on transport calls: 1, or 3 for cooling plugins.
     version: u32,
+    /// Companion ports announced by the host; empty on hosts without API 5.
+    companions: Vec<u8>,
 }
 
 fn protocol(message: impl Into<String>) -> ModuleError {
@@ -135,6 +194,7 @@ impl<R: BufRead, W: Write> Host<R, W> {
             next_call: 0,
             calls: 0,
             version,
+            companions: Vec::new(),
         }
     }
 
@@ -173,6 +233,17 @@ impl<R: BufRead, W: Write> Host<R, W> {
         len: usize,
         timeout_ms: i32,
     ) -> Result<CallReply, ModuleError> {
+        self.call_port(0, op, data, len, timeout_ms)
+    }
+
+    fn call_port(
+        &mut self,
+        port: u8,
+        op: Op,
+        data: &[u8],
+        len: usize,
+        timeout_ms: i32,
+    ) -> Result<CallReply, ModuleError> {
         if data.len() > MAX_REPORT || len > MAX_REPORT {
             return Err(protocol("report too large"));
         }
@@ -188,6 +259,7 @@ impl<R: BufRead, W: Write> Host<R, W> {
             data: encode(data),
             len,
             timeout_ms,
+            port,
         };
         self.send_line(&call)?;
         let line = self
@@ -232,6 +304,28 @@ impl<R: BufRead, W: Write> Hid for Host<R, W> {
     fn get_feature(&mut self, prefix: &[u8], len: usize) -> Result<Vec<u8>, ModuleError> {
         let reply = self.call(Op::GetFeature, prefix, len, 0)?;
         decode(reply.data.as_deref().unwrap_or(""))
+    }
+    fn companion_call(
+        &mut self,
+        port: u8,
+        op: Op,
+        data: &[u8],
+        len: usize,
+        timeout_ms: i32,
+    ) -> Result<(usize, Vec<u8>), ModuleError> {
+        // Never emitted unless announced: an older host would ignore the port
+        // and send the report to the main interface.
+        if port == 0 || !self.companions.contains(&port) {
+            return Err(ModuleError::new(
+                ErrorCode::Unsupported,
+                "companion interface not available",
+            ));
+        }
+        let reply = self.call_port(port, op, data, len, timeout_ms)?;
+        Ok((
+            reply.len.unwrap_or(0),
+            decode(reply.data.as_deref().unwrap_or(""))?,
+        ))
     }
 }
 
@@ -311,33 +405,37 @@ pub fn serve<M: Module, R: BufRead, W: Write>(module: &mut M, input: R, output: 
                     interface,
                     zones,
                     platform,
-                } => module
-                    .initialize_with_platform(
-                        interface,
-                        zones.as_deref(),
-                        platform.as_ref(),
-                        &mut host,
-                    )
-                    .and_then(|caps| {
-                        if caps.layout.leds.is_empty() || caps.layout.leds.len() > MAX_LEDS {
-                            return Err(protocol("module reported an invalid layout"));
-                        }
-                        leds = Some(caps.layout.leds.len());
-                        modes = modes::State {
-                            catalog: module.hardware_modes(),
-                            active: None,
-                        };
-                        modes.catalog.validate()?;
-                        let mut value =
-                            serde_json::to_value(caps).map_err(|e| protocol(e.to_string()))?;
-                        if !modes.catalog.modes.is_empty() {
-                            value["hardware_modes"] = serde_json::to_value(&modes.catalog)
-                                .map_err(|e| protocol(e.to_string()))?;
-                        }
-                        value["timing"] =
-                            serde_json::json!({"v": 1, "tick_ms": module.tick_interval_ms()});
-                        Ok(value)
-                    }),
+                    companions,
+                } => {
+                    host.companions = companions.clone();
+                    module
+                        .initialize_with_platform(
+                            interface,
+                            zones.as_deref(),
+                            platform.as_ref(),
+                            &mut host,
+                        )
+                        .and_then(|caps| {
+                            if caps.layout.leds.is_empty() || caps.layout.leds.len() > MAX_LEDS {
+                                return Err(protocol("module reported an invalid layout"));
+                            }
+                            leds = Some(caps.layout.leds.len());
+                            modes = modes::State {
+                                catalog: module.hardware_modes(),
+                                active: None,
+                            };
+                            modes.catalog.validate()?;
+                            let mut value =
+                                serde_json::to_value(caps).map_err(|e| protocol(e.to_string()))?;
+                            if !modes.catalog.modes.is_empty() {
+                                value["hardware_modes"] = serde_json::to_value(&modes.catalog)
+                                    .map_err(|e| protocol(e.to_string()))?;
+                            }
+                            value["timing"] =
+                                serde_json::json!({"v": 1, "tick_ms": module.tick_interval_ms()});
+                            Ok(value)
+                        })
+                }
                 Method::HardwareModes { version, command } => (|| {
                     let n = leds.ok_or_else(|| protocol("modes before initialize"))?;
                     if *version != modes::VERSION {
@@ -495,6 +593,7 @@ mod platform_tests {
                         name: "Configured".into(),
                         leds: 3,
                     }]),
+                    companions: vec![],
                 },
                 Method::Shutdown { final_color: None },
             ];

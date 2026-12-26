@@ -12,9 +12,7 @@ pub const MODULE_ID: &str = "asus-aura-mouse";
 
 #[derive(Default)]
 pub struct M {
-    pid: u16,
-    leds: usize,
-    active: bool,
+    model: Option<&'static table::Model>,
     /// Zone colours already on a Static-mode mouse.
     sent: Vec<Rgb>,
 }
@@ -75,16 +73,14 @@ impl Module for M {
         _h: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
         let d = table::device(i).ok_or_else(|| err("unsupported ASUS Aura mouse"))?;
-        self.pid = d.pid;
-        let model = table::model(d.pid).ok_or_else(|| err("no model data"))?;
+        let model = table::model(d).ok_or_else(|| err("no model data"))?;
         if model.direct && report::led_map(d.pid).0 == 0 {
             return Err(err("no ASUS Aura Direct-mode LED map for this device"));
         }
         // upstream: RGBController_AsusAuraMouse.cpp SetupZones builds one
         // LED per zone named "<zone> LED" in zone id order; no init packets
         // exist (SendDirect works without any handshake).
-        self.leds = model.zones.len();
-        self.active = true;
+        self.model = Some(model);
         self.sent.clear();
         let leds: Vec<Led> = model
             .zones
@@ -110,16 +106,16 @@ impl Module for M {
     }
 
     fn frame(&mut self, c: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
-        if !self.active || c.len() != self.leds {
-            return Err(err("invalid ASUS Aura mouse frame"));
-        }
-        let model = table::model(self.pid).ok_or_else(|| err("no model data"))?;
+        let model = self
+            .model
+            .filter(|m| m.zones.len() == c.len())
+            .ok_or_else(|| err("invalid ASUS Aura mouse frame"))?;
         if !model.direct {
             return self.static_frame(model, c, h);
         }
         // upstream: AuraMouseController.cpp SendDirect paints every zone's
         // colour into all of its slots, then chunks 5 colours per packet.
-        let (amount, slots) = report::led_map(self.pid);
+        let (amount, slots) = report::led_map(model.pid);
         let mut colors = vec![Rgb { r: 0, g: 0, b: 0 }; amount as usize];
         for (zone_info, color) in slots.iter().zip(c.iter()) {
             for &slot in zone_info.1 {
@@ -133,7 +129,7 @@ impl Module for M {
     }
 
     fn shutdown(&mut self, _: Option<Rgb>, _: &mut dyn Hid) -> Result<(), ModuleError> {
-        self.active = false;
+        self.model = None;
         Ok(())
     }
 }

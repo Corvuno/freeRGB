@@ -7,6 +7,8 @@
 #   tables  <openrgb-checkout> <commit> <id>... generated tables are up to date
 #   pack    <target> <out-dir> <id>...          packages from target/release
 #   source  <out-dir> <id>...                   source archives, each built alone
+#   unpublished <dist> <previous-dir> <id>...   ids whose version is not in the
+#           current release; deletes the packages of all others from dist
 #   catalog <dist> <key-file> <public-key> <previous-dir|-> <id>...
 #           adds the modules, signs and verifies. previous-dir is the current
 #           release (catalog, signature, every referenced file); its other
@@ -18,12 +20,17 @@ allowlist=packaging/modules/release-allowlist.txt
 
 die() { echo "::error::$*" >&2; exit 1; }
 version() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["package"]["version"],end="")' "modules/$1/Cargo.toml"; }
+license() { python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["package"]["license"],end="")' "modules/$1/Cargo.toml"; }
 # The standalone workspace manifest. Derived from the razer-chroma one, which
 # scripts/check-release.py keeps equal to the root workspace; the copies in the
 # other modules are not maintained.
 workspace_manifest() {
   sed "s/razer-chroma/$1/g" modules/razer-chroma/source-workspace.toml |
-    if [ "$1" = razer-keyboard ]; then sed 's|"modules/razer-keyboard",|&\n    "modules/razer-chroma",|'; else cat; fi
+    case $1 in
+      razer-keyboard) sed 's|"modules/razer-keyboard",|&\n    "modules/razer-chroma",|' ;;
+      logitech-lightspeed-receiver) sed 's|"modules/logitech-lightspeed-receiver",|&\n    "modules/logitech-hidpp-mouse",|' ;;
+      *) cat ;;
+    esac
 }
 info() { jq -r "$2" "modules/$1/module-info.json" | tr -d '\r'; }
 
@@ -68,10 +75,14 @@ pack() {
     # A module that ships a read-only identity probe policy keeps it in its package (docs/HARDWARE_MODULES.md).
     local probe=()
     if [ -f "modules/$id/probe-policy.json" ]; then probe=(--probe-policy "modules/$id/probe-policy.json"); fi
-    "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license GPL-2.0-or-later \
+    # Further interfaces of the same device (API 5).
+    local companion=()
+    if [ -f "modules/$id/companion-policy.json" ]; then companion=(--companion-policy "modules/$id/companion-policy.json"); fi
+    "$tool" pack --id "$id" --version "$(version "$id")" --family "$id" --license "$(license "$id")" \
       --target "$target" --executable "$exe" --devices "$out/devices.json" \
       --file "modules/$id/COPYING" --file "modules/$id/PROVENANCE.md" \
-      "${probe[@]}" \
+      --file packaging/modules/THIRD_PARTY_NOTICES.md \
+      "${probe[@]}" "${companion[@]}" \
       --out "$out/freergb-module-$id-$(version "$id")-$target.zip"
   done
   rm "$out/devices.json"
@@ -84,10 +95,11 @@ source_archives() {
   for id in "$@"; do
     archive=$out/freergb-module-$id-$(version "$id")-source.zip
     local paths=(--path Cargo.lock --path rust-toolchain.toml --path packaging/windows/mainboard-packages.json
-      --path .cargo/config.toml --path LICENSE-MIT --path LICENSE-APACHE --path crates/freergb-core --path crates/freergb-module-api
+      --path .cargo/config.toml --path LICENSE-MIT --path LICENSE-APACHE --path packaging/modules/THIRD_PARTY_NOTICES.md --path crates/freergb-core --path crates/freergb-module-api
       --path "modules/$id" --path scripts/openrgb)
     # razer-keyboard builds on the tables and reports of razer-chroma.
     if [ "$id" = razer-keyboard ]; then paths+=(--path modules/razer-chroma); fi
+    if [ "$id" = logitech-lightspeed-receiver ]; then paths+=(--path modules/logitech-hidpp-mouse); fi
     rm -rf "$work/check"; mkdir "$work/check"
     workspace_manifest "$id" > "$work/manifest.toml"
     "$tool" source --root . --manifest "$work/manifest.toml" "${paths[@]}" --out "$archive"
@@ -100,6 +112,18 @@ source_archives() {
     "$tool" source --root "$work/check" --manifest "$work/check/Cargo.toml" "${paths[@]}" --out "$archive"
   done
   rm -rf "$work"
+}
+
+unpublished() {
+  local dist=$1 previous=$2 id v; shift 2
+  for id in "$@"; do
+    # The exact version: a pattern would also match ids that go on with a digit
+    # (hyperx-alloy-origins and hyperx-alloy-origins-60-65).
+    v=$(version "$id")
+    if [ ! -e "$previous/freergb-module-$id-$v-source.zip" ]; then echo "$id"; continue; fi
+    echo "::notice::$id $v is already published and stays unchanged" >&2
+    rm "$dist/freergb-module-$id-$v-source.zip" "$dist/freergb-module-$id-$v"-x86_64-*.zip
+  done
 }
 
 catalog() {
@@ -123,7 +147,7 @@ catalog() {
     for p in "$dist/freergb-module-$id-$v"-x86_64-*.zip; do packages+=(--package "$p"); done
     # Entries without a USB vendor id cannot be matched and are left out; they
     # would only mark further devices of that vendor as "not yet supported".
-    while IFS= read -r name; do vendors+=(--vendor "$name"); done < <(info "$id" '.vendors[] | select(contains("="))')
+    while IFS= read -r name; do vendors+=(--vendor "$name"); done < <(info "$id" '.vendors // [] | .[] | select(contains("="))')
     url=$(info "$id" '.origin.url // (if .origin.project == "OpenRGB" then "https://gitlab.com/CalcProgrammer1/OpenRGB" else empty end)')
     [ -n "$url" ] || die "$id: module-info.json has no origin.url"
     FREERGB_CATALOG_DATE=${FREERGB_CATALOG_DATE:-$(date -u +%F)} "$tool" add --catalog "$dist/catalog.json" \
@@ -141,6 +165,7 @@ case $command in
   tables) check_tables "$@" ;;
   pack) pack "$@" ;;
   source) source_archives "$@" ;;
+  unpublished) unpublished "$@" ;;
   catalog) catalog "$@" ;;
   *) die "unknown command '$command'" ;;
 esac

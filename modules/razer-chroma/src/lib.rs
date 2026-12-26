@@ -16,8 +16,10 @@
 // effect list and paired-receiver queries are not performed; matrix LEDs get
 // row-qualified names so every LED name is unique.
 
+pub mod custom;
 pub mod devices_table;
 pub mod guard;
+pub mod hanbo;
 pub mod kraken;
 pub mod report;
 pub mod table;
@@ -46,6 +48,7 @@ pub struct RazerChroma {
     target: Option<Target>,
     guard: guard::DeviceGuard,
     kraken: Option<Kraken>,
+    hanbo: bool,
 }
 
 /// Upstream SetupZones: zone name, plus " LED n" when a zone has >1 LED.
@@ -55,7 +58,7 @@ pub fn layout(device: &Device) -> (LedLayout, Vec<Zone>) {
     let mut leds = Vec::new();
     let mut zones = Vec::new();
     let mut y = 0u16;
-    for zone in device.zones {
+    for zone in device.visible_zones() {
         for row in 0..zone.rows {
             for col in 0..zone.cols {
                 let name = match (zone.rows * zone.cols, zone.rows > 1) {
@@ -76,8 +79,7 @@ pub fn layout(device: &Device) -> (LedLayout, Vec<Zone>) {
         });
     }
     let width = device
-        .zones
-        .iter()
+        .visible_zones()
         .map(|z| z.cols as u16)
         .max()
         .unwrap_or(1);
@@ -126,7 +128,8 @@ impl RazerChroma {
         target: Target,
     ) -> Result<(), ModuleError> {
         let report = match device.matrix {
-            Matrix::Standard | Matrix::Linear => {
+            Matrix::Custom if !custom::has_brightness(device) => return Ok(()),
+            Matrix::Standard | Matrix::Linear | Matrix::Custom => {
                 target.brightness_standard(device.max_brightness())
             }
             _ => target.brightness_extended(device.max_brightness()),
@@ -142,7 +145,21 @@ impl RazerChroma {
             hid.write(&kraken.colors(colors))?;
             return Ok(());
         }
+        if self.hanbo {
+            for report in hanbo::colors(colors) {
+                hid.write(&report)?;
+                ms(2);
+            }
+            return Ok(());
+        }
         let (device, target) = (self.device.unwrap(), self.target.unwrap());
+        if device.matrix == Matrix::Custom {
+            for step in custom::frame(device, target, colors) {
+                ms(step.delay_ms);
+                self.send(hid, step.report)?;
+            }
+            return Ok(());
+        }
         let cols = device.cols as usize;
         for row in 0..device.rows as usize {
             let rgb: Vec<u8> = (row * cols..(row + 1) * cols)
@@ -208,6 +225,20 @@ impl Module for RazerChroma {
                 kind: device.kind,
                 layout,
                 firmware: None,
+                restore: Restore::LastFrame,
+                zones,
+            });
+        }
+        self.hanbo = table::is_hanbo(interface);
+        if self.hanbo {
+            let firmware = hanbo::setup(hid)?;
+            self.device = Some(device);
+            let (layout, zones) = layout(device);
+            return Ok(Capabilities {
+                name: device.name.into(),
+                kind: device.kind,
+                layout,
+                firmware,
                 restore: Restore::LastFrame,
                 zones,
             });

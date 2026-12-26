@@ -126,10 +126,10 @@ function Footer() {
         {columns.map((column) => (
           <div key={column.title}>
             <h2 className="text-caption uppercase tracking-wider text-subtle-foreground">{column.title}</h2>
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-2 md:mt-4 md:space-y-3">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <a href={link.url} className="text-small text-muted-foreground transition-colors duration-fast hover:text-foreground">
+                  <a href={link.url} className="text-small text-muted-foreground transition-colors duration-fast hover:text-foreground max-md:inline-flex max-md:min-h-11 max-md:items-center">
                     {link.label}
                   </a>
                 </li>

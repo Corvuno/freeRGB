@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "interfaces": [
+    {"port": 1, "vid": 1133, "pid": 50489, "interface": 2, "usage_page": 65280, "usage": 2},
+    {"port": 1, "vid": 1133, "pid": 50490, "interface": 2, "usage_page": 65280, "usage": 2}
+  ]
+}

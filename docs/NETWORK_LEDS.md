@@ -37,13 +37,14 @@ At most 32 entries. They are stored in `network.json` next to `state.json`.
 * Only the addresses in this list. No discovery, multicast, broadcast or name lookup.
 * Only private, link-local or loopback addresses.
 * Yeelight: TCP port 55443, one light per entry. Connects, switches the light on once
-  (`set_power`), then sends `set_rgb` only when the colour changes. LAN control must be
+  (`set_power`), then sends `set_rgb` only when the colour changes,
+  at most ten times a second. If the light closes the connection, freeRGB connects again. LAN control must be
   enabled in the Yeelight app (Device, Settings, LAN Control). No SSDP discovery.
 * DDP: UDP port 4048. E1.31: UDP port 5568. WLED: `GET /json/info` on TCP port 80 for
   the LED count and white channel, then DDP.
 * LIFX: UDP port 56700, one light per entry. On connect it sends SetLightPower once
-  (switches the light on); colour changes go out as SetColor, and only when the colour
-  changes. The light's serial is not needed: messages go to its address.
+  (switches the light on); colour changes go out as SetColor. An unchanged colour is
+  repeated every five seconds, because the light does not confirm messages. The light's serial is not needed: messages go to its address.
 * Nothing while lighting is paused, while SignalRGB or iCUE runs, or with `--no-hardware`.
 * These protocols have no password or encryption. Anyone on the network can send to
   such a controller, and can read the colours.

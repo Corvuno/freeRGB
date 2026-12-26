@@ -18,6 +18,7 @@ Status: **simulated tests only.** Nothing here has been run on a real keyboard.
 | 0x014B | SK622 White   | `sk622w_device`   | startup packets, magic 0x09                                  |
 | 0x015D | SK652         | `sk652_device`    | startup packets, magic 0x0C                                  |
 | 0x01AB | SK653         | `sk653_device`    | startup packets, magic 0x0C                                  |
+| 0x0067 | MK750         | `mk750_device`    | `default` case: magic 0x0A with three `BB` bytes             |
 
 The CK552 row is listed in the compatibility matrix as "CK550 V1 / CK552". Upstream selects the V2
 protocol for PID 0x007F, which is why it is ported here and not in the V1 module.
@@ -28,6 +29,9 @@ CK530 (0x009F), CK530 V2 (0x0147), CK550 V2 (0x0145), MK730 (0x008F), SK630 (0x0
 Their upstream `Initialize` sends `SetActiveProfile` (`51 00 00 00 <id>`), which selects a profile
 stored on the keyboard. Skipping that call would mean guessing what the keyboard does without it, so these
 models are not ported and stay `not-implemented` in the matrix.
+
+The MK850 (0x0069) is also left out: upstream registers it, but its detector switch has no
+case for it, so OpenRGB never creates a controller and the path is unproven.
 
 ## Undocumented magic
 

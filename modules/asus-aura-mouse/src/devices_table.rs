@@ -212,6 +212,14 @@ pub const DETECTORS: &[Detector] = &[
         product: None,
     },
     Detector {
+        name: "ASUS ROG Strix Impact II Gundam",
+        vid: 0x0b05,
+        pid: 0x189e,
+        interface: 0,
+        usage_page: 0xff01,
+        product: None,
+    },
+    Detector {
         name: "ASUS ROG Strix Impact II Electro Punk",
         vid: 0x0b05,
         pid: 0x1956,
@@ -328,6 +336,7 @@ pub const DETECTORS: &[Detector] = &[
 pub const MODELS: &[Model] = &[
     Model {
         pid: 0x18dd,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -335,6 +344,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1845,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -342,6 +352,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1877,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -349,6 +360,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18b1,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -356,6 +368,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18cd,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: true,
@@ -363,6 +376,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x189e,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -370,6 +384,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18a0,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -377,6 +392,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x197b,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -384,6 +400,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1c8d,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -391,6 +408,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x197d,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -398,6 +416,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x197f,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -405,6 +424,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1981,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -412,6 +432,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a70,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -419,6 +440,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a72,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -426,6 +448,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18e5,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -433,6 +456,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18e3,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -440,6 +464,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1958,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -447,6 +472,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a18,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -454,6 +480,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a1a,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -461,6 +488,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1977,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -468,6 +496,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1979,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -475,6 +504,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1846,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -482,6 +512,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1906,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -489,6 +520,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1908,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -496,6 +528,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1847,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -503,6 +536,15 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x18e1,
+        interface: None,
+        direct: false,
+        brightness: 4,
+        long_static: false,
+        zones: &[0, 1, 2],
+    },
+    Model {
+        pid: 0x189e,
+        interface: Some(0),
         direct: false,
         brightness: 4,
         long_static: false,
@@ -510,6 +552,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1956,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -517,6 +560,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x19d2,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -524,6 +568,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1947,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -531,6 +576,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1949,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -538,6 +584,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a88,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -545,6 +592,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x195c,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -552,6 +600,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x195e,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -559,6 +608,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1960,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -566,6 +616,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1962,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -573,6 +624,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a66,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -580,6 +632,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a68,
+        interface: None,
         direct: true,
         brightness: 100,
         long_static: false,
@@ -587,6 +640,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1910,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,
@@ -594,6 +648,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1a9b,
+        interface: None,
         direct: false,
         brightness: 100,
         long_static: false,
@@ -601,6 +656,7 @@ pub const MODELS: &[Model] = &[
     },
     Model {
         pid: 0x1898,
+        interface: None,
         direct: false,
         brightness: 4,
         long_static: false,

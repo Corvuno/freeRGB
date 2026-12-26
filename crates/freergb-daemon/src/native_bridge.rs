@@ -45,7 +45,8 @@ pub async fn connect(
     helper: PathBuf,
     control_id: String,
 ) -> Result<NativeSessionClient<NativeBridge>, String> {
-    if !cfg!(windows) {
+    // Tests run it against a script.
+    if !cfg!(any(windows, test)) {
         return Err("Native mainboard bridge is Windows-only".into());
     }
     let helper = helper

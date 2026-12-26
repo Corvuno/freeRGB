@@ -39,6 +39,10 @@ pub fn packets(pid: u16, grb: &[u8]) -> Result<Vec<(u8, Vec<u8>)>, ModuleError> 
         0x4770 | 0x4772 => vec![chunk(0x10, 204, 60)],
         // 17 PRO: 51 bytes at offset 204.
         0x4771 => vec![chunk(0x10, 204, 51)],
+        // Dial: its four LEDs start at byte 255 (85 LEDs in). Upstream copies
+        // 63 bytes there, 51 of them past the end of its colour data; those
+        // are sent as zeros.
+        0x4720 => vec![chunk(0x10, 255, 12)],
         _ => return Err(err("GaiZhongGai PID has no direct packet layout")),
     })
 }
@@ -94,6 +98,8 @@ impl Module for GaiZhongGai {
                 ))
             }
         };
+        // The Dial's table count (89) includes 85 slots it does not have.
+        let leds = if i.pid == 0x4720 { 4 } else { leds };
         self.pid = i.pid;
         self.leds = leds;
         self.active = true;
@@ -138,7 +144,10 @@ impl Module for GaiZhongGai {
                 colors.len()
             )));
         }
-        let mut grb = Vec::with_capacity(colors.len() * 3);
+        let mut grb = Vec::with_capacity(267);
+        if self.pid == 0x4720 {
+            grb.resize(255, 0);
+        }
         for c in colors {
             grb.extend_from_slice(&[c.g, c.r, c.b]);
         }

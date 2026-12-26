@@ -3,8 +3,8 @@
 //!
 //! The five USB-HID detectors (IT8297 0x8297/0x8950/0x5702/0x5711 and
 //! Gigabyte 0xa100) are inventoried with usage-page/usage qualifications; the
-//! IT8297 protocol itself is not ported and the audited branch version sent
-//! fabricated packets. Nothing is claimed as supported.
+//! built-in freeRGB adapter drives their ARGB headers. This module claims
+//! nothing: the onboard zones stay locked, see `PROVENANCE.md`.
 pub mod devices_table;
 pub mod table;
 use freergb_module_api::sdk::Hid;
@@ -36,7 +36,7 @@ impl freergb_module_api::sdk::Module for RgbFusion2 {
         _: &mut dyn Hid,
     ) -> Result<Capabilities, ModuleError> {
         Err(err(
-            "the IT8297 protocol path is not ported; this device is unsupported",
+            "onboard zones are not ported; this module drives no device",
         ))
     }
     fn initialize(

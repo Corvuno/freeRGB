@@ -39,6 +39,7 @@ pub fn effect_label(name: &str) -> &'static str {
         "audio_pulse" => "Audio pulse",
         "audio_spectrum" => "Audio spectrum",
         "screen_ambience" => "Screen ambience",
+        "timeline" => "Drawn (timeline)",
         "layers" => "Custom (layers)",
         "marketplace" => "Marketplace effect",
         _ => "Unknown",
@@ -716,6 +717,11 @@ fn effect_params(ui: &mut Ui, spec: &mut EffectSpec) -> bool {
                 &format!("{saturation:.2}"),
             );
             ui.hint("Mirrors the primary monitor. Place devices in the Layout section to match where they sit around the screen.");
+        }
+        EffectSpec::Timeline { .. } => {
+            ui.hint(
+                "Drawn effects are edited in the freeRGB window; the Win32 GUI only plays them.",
+            );
         }
         EffectSpec::Layers { .. } => {
             ui.hint("Layer editing stays exclusive to the Classic (egui) GUI; the Win32 GUI applies layered effects but cannot edit them.");

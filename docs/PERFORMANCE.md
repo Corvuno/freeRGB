@@ -39,14 +39,55 @@ modules. Resident memory (`VmRSS`) 15 s after the window opened, three runs.
 | `freergb-gui`, default renderer on emulated graphics (llvmpipe) | 168.5-191.9 |
 
 The last row mostly measures the emulated graphics driver. The default renderer
-on a real GPU and Windows were not measured.
+on a real GPU was not measured. It was the default on every system up to beta.10,
+so do not quote the 44 MiB of the software renderer as what the window needs.
+
+### One Windows PC
+
+One reading of beta.10 on a desktop PC with an ASUS PRIME X870-P WIFI, 2026-12-23:
+the memory column of Task Manager, window open.
+
+| Process | Memory (MiB) |
+|---|---:|
+| `freergb-gui` | 133.9 |
+| `freergb-mainboard` (as SYSTEM) | 39.8 |
+| `freergbd` | 33.8 |
+| `freergb-mainboard-service` | 12.3 |
+| `freergb-mainboard` (as the user) | 9.7 |
+| five `conhost` | 4.2 |
+| `freergb-tray` | 1.6 |
+| second `freergbd` | 1.1 |
+| two hardware modules | 0.8 |
+| **All together** | **237.2** |
+
+Most of the window's memory came from drawing it with OpenGL, which loads the graphics
+driver into the process. After beta.10 the software renderer is the default on Windows
+(`FREERGB_SOFTWARE_RENDERER=0` returns to OpenGL). `scripts/smoke-gui.ps1` measures it
+on a Windows CI runner without a graphics card, with one virtual device, no modules and
+the lighting page open (private working set, 2026-12-23):
+
+| State | `freergb-gui` (MiB) | CPU (% of one core) | `freergbd` (MiB) |
+|---|---:|---:|---:|
+| open, previews at 60 pictures a second | 11.4 | 20 | 2.3 |
+| minimised | 10.8 | 0 | 2.2 |
+
+The background processes hand back the memory only their start needed, `freergbd` after
+30 s and the .NET motherboard helpers after 30 snapshots. In a test process of the
+helpers' code (`providers/mainboard/tests/BrokerTests.cs`, 300 simulated sensors, same
+runner, 2026-12-24) the working set, shared pages included, was 9.4 MB after that
+instead of 31.5 MB and stayed there for 90 more snapshots. Reserved memory hardly
+changed (28.2 instead of 29.5 MB). `freergbd` took 1.6 MiB.
+
+A PC with real devices needs more, above all in the background processes; the new
+renderer has not been measured on one yet. CI fails when the open window takes more
+than 30 MiB.
 
 ## What this does not cover
 
 - Real hardware. Simulated devices accept a frame at once, so USB/HID transfer
   time and the cost of vendor protocols and hardware modules are not included.
 - The GUI, which is a separate process (memory: see above).
-- Windows. The script reads `/proc` and runs on Linux only.
+- Windows, apart from the section above. The script reads `/proc` and runs on Linux only.
 - Audio, screen and marketplace effects.
 - Other programs. OpenRGB, SignalRGB and FanControl have not been measured here,
   so these numbers support no comparison with them.

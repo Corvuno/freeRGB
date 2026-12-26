@@ -58,6 +58,7 @@
   "setup.details.hide": "Details ausblenden",
   "setup.done.title": "freeRGB ist bereit",
   "setup.done.text": "Alles ist eingerichtet.",
+  "setup.done.opening": "Die App ist geöffnet.",
   "setup.done.open": "freeRGB öffnen",
   "setup.done.removed": "freeRGB ist entfernt",
   "setup.done.removed_text": "Deine Profile sind noch da, falls du zurückkommst.",
@@ -97,5 +98,19 @@
   "setup.mainboard.laptop": "Gibt es nicht für Laptops und unbekannte PC-Typen: Die Suche nach Lüfterchips kann Windows dort einfrieren.",
   "notice.service_removed_laptop": "Der Mainboard-Dienst wurde entfernt, weil er auf Laptops Windows einfrieren kann.",
   "notice.service_disabled": "Der Mainboard-Dienst ist abgeschaltet und startet nicht mehr mit Windows. Seine Dateien bleiben, bis du freeRGB entfernst.",
-  "notice.service_stuck": "Der Mainboard-Dienst ließ sich nicht abschalten. Bitte entferne freeRGB."
+  "notice.service_stuck": "Der Mainboard-Dienst ließ sich nicht abschalten. Bitte entferne freeRGB.",
+  "setup.mainboard.included": "Mit Mainboard-Lüftern und Sensoren. Dafür wird der Treiber PawnIO installiert.",
+  "setup.mainboard.change": "Ändern",
+  "setup.mainboard.missing": "Mainboard-Lüfter und Sensoren sind noch nicht eingerichtet.",
+  "setup.mainboard.add": "Einrichten",
+  "setup.done.wait": "Wird geöffnet …",
+  "step.open": "freeRGB wird geöffnet",
+  "notice.not_opened": "freeRGB ist installiert, aber sein Fenster ging nicht auf. Öffne es über das Startmenü. Klappt das auch nicht, schicke uns diese Datei: {name}",
+  "notice.mainboard_download": "Mainboard-Lüfter und Sensoren fehlen noch: Der Treiber ließ sich nicht herunterladen. Prüfe die Internetverbindung und starte das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.mainboard_driver": "Mainboard-Lüfter und Sensoren fehlen noch: Der Treiber PawnIO ließ sich nicht installieren. Starte Windows neu und das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.mainboard_dotnet": "Mainboard-Lüfter und Sensoren fehlen noch: Microsoft .NET Framework 4.8 ließ sich nicht installieren. Installiere es über Windows Update und starte das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.mainboard_runtime": "Mainboard-Lüfter und Sensoren fehlen noch: Die Dateien von LibreHardwareMonitor ließen sich nicht ablegen. Schließe andere Überwachungsprogramme und starte das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.mainboard_service": "Mainboard-Lüfter und Sensoren fehlen noch: Der Mainboard-Dienst von freeRGB ist nicht gestartet. Starte Windows neu und das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.mainboard_account": "Mainboard-Lüfter und Sensoren fehlen noch: Das Setup konnte nicht erkennen, wer angemeldet ist. Melde nur einen Benutzer an und starte das Setup noch einmal. Die Beleuchtung funktioniert.",
+  "notice.send_log": "Klappt es wieder nicht, schicke uns diese Datei: {name}"
 }

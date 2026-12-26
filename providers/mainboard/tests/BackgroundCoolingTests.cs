@@ -33,8 +33,54 @@ internal static class BackgroundCoolingTests
         Plausibility();
         Configuration();
         Controller();
+        Quiet();
         MaintenanceDrain();
         Console.WriteLine("PASS: background curve parity with Rust vectors, RPM plausibility, strict protected configuration and controller floors/faults. Synthetic only.");
+    }
+    // Quiet mode may lower a curve, never a floor, a pump or an emergency.
+    private static void Quiet()
+    {
+        long now = 0;
+        var quiet = new BackgroundQuiet(delegate { return now; });
+        // 30 C: 40%, 70 C: 100%.
+        var fan = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel("",40,"verified","fan")))[0],quiet);
+        var high = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel("",60,"verified","fan")))[0],quiet);
+        var pump = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(Channel(",\"pump_unlocked\":true",40,"unrestricted","pump")))[0],quiet);
+        var session = new FakeBackgroundSession { State = "active", Temperature = 50, Rpm = 900, AgeMs = 100 };
+        Func<BackgroundChannelController,int> step = delegate(BackgroundChannelController c) { Assert(c.Step(session,now),"Quiet mode ended a session."); return c.Duty; };
+        Assert(step(fan) == 70 && step(high) == 80,"The curve changed without quiet mode.");
+        quiet.Set(true);
+        Assert(step(fan) == 40 && step(high) == 60,"Quiet mode did not slow a fan to its own floor.");
+        Assert(step(pump) == 70,"Quiet mode slowed a pump.");
+        now += BackgroundQuiet.LeaseMs - 1;
+        Assert(step(fan) == 40,"The lease ended early.");
+        now += 1;
+        Assert(step(fan) == 70,"An unrenewed lease still holds the fan.");
+        // A failed or old reading asks for 100%.
+        quiet.Set(true);
+        session.AgeMs = 5000;
+        Assert(step(fan) == 100,"Quiet mode held back a fan with an old reading.");
+        session.AgeMs = 100; session.Temperature = null;
+        Assert(step(fan) == 100,"Quiet mode held back a fan without a sensor.");
+        session.Temperature = 50;
+        quiet.Set(false);
+        Assert(step(fan) == 70,"Quiet mode did not end when asked to.");
+        // Heat ends it for every channel, and cooling down does not bring it back.
+        string flat = Channel("",40,"verified","fan").Replace("\"duty_percent\":100","\"duty_percent\":60");
+        var warm = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(flat))[0],quiet);
+        quiet.Set(true);
+        session.Temperature = 79.9;
+        Assert(step(warm) == 40,"Quiet mode ended below the limit.");
+        session.Temperature = 80;
+        Assert(step(warm) == 60 && !quiet.Holds,"Quiet mode survived its temperature limit.");
+        session.Temperature = 50;
+        Assert(step(warm) > 40,"Quiet mode came back by itself.");
+        // A low critical temperature lowers the limit.
+        string cool = flat.Replace("\"critical_c\":85","\"critical_c\":75");
+        var early = new BackgroundChannelController(BackgroundChannelConfig.ParseAll(Config(cool))[0],quiet);
+        quiet.Set(true);
+        session.Temperature = 70;
+        Assert(step(early) == 60 && !quiet.Holds,"Quiet mode ignored a low critical temperature.");
     }
     // D6: an active background curve must not refuse the installer drain.
     private static void MaintenanceDrain()
@@ -153,6 +199,25 @@ internal static class BackgroundCoolingTests
         bool running = true;
         while (running && now < 30000) { running = controller.Step(session,now); now += 500; }
         Assert(!running && controller.Fault == "rpm_implausible" && session.Closed,"LHM-supported plausibility fault did not close (return) the channel.");
+
+        // A restarted session gets its settle time again instead of the old deviation.
+        controller.Restart();
+        session.Closed = false; session.Rpm = 1500; // Still spinning down from 100%.
+        now += 60000;
+        long restarted = now;
+        running = true;
+        while (running && now < restarted + 8000) { running = controller.Step(session,now); now += 500; }
+        Assert(running && controller.Fault == null,"A restarted channel was latched off by the deviation of its previous session.");
+
+        var restarts = new BackgroundRestarts();
+        for (int i = 0; i < 3; i++) Assert(restarts.Failed(5000) == BackgroundRestarts.RetryMs,"Early retry was delayed.");
+        Assert(restarts.Failed(5000) == BackgroundRestarts.BackoffMs,"A channel that fails right after every start never backed off.");
+        Assert(restarts.Failed(BackgroundRestarts.StableMs) == BackgroundRestarts.RetryMs,"A long session did not end the failure row.");
+
+        var request = new[] { "--request-control-authorization","/lpc/it8689e/0/control/1","/lpc/it8689e/0/temperature/0","/lpc/it8689e/0/fan/1","85","40" };
+        Assert(NativeControlBroker.IsAuthorizationRequest(request),"Verified authorization request refused.");
+        var tiered = new List<string>(request); tiered.Add("lhm_supported"); tiered.Add("fan");
+        Assert(NativeControlBroker.IsAuthorizationRequest(tiered.ToArray()),"Tiered authorization request refused.");
 
         var unlocked = BackgroundChannelConfig.ParseAll(Config(Channel(Bands,0,"unrestricted","fan")))[0];
         var free = new BackgroundChannelController(unlocked);

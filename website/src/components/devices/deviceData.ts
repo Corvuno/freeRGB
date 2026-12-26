@@ -1,6 +1,6 @@
 import devicesData from "virtual:devices"
 
-export type DeviceStatus = "s" | "m" | "b" | "n"
+export type DeviceStatus = "s" | "m" | "u" | "b" | "n"
 export type StatusFilter = "supported" | "unsupported" | "all"
 
 export type Device = {
@@ -27,7 +27,7 @@ const TRANSPORT_LABELS: Record<string, string> = {
 
 export const transportLabel = (transport: string) => TRANSPORT_LABELS[transport] ?? transport
 
-const STATUS_ORDER: Record<DeviceStatus, number> = { s: 0, m: 1, b: 2, n: 3 }
+const STATUS_ORDER: Record<DeviceStatus, number> = { s: 0, m: 1, u: 2, b: 3, n: 4 }
 
 // Plain code-unit comparison keeps the order identical in Node (SSR) and every browser.
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
