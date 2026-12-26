@@ -385,7 +385,7 @@ internal static class Mainboard
     private static int Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
-        if (args.Length == 6 && args[0] == "--request-control-authorization") return NativeControlBroker.RequestAuthorization(args);
+        if (NativeControlBroker.IsAuthorizationRequest(args)) return NativeControlBroker.RequestAuthorization(args);
         if ((args.Length == 1 || args.Length == 2) && args[0] == "--control-relay") return NativeControlBroker.Relay(args.Length == 2 ? args[1] : null);
         if (args.Length == 2 && args[0] == "--request-background-config") return NativeControlBroker.RequestBackgroundConfiguration(args);
         if (args.Length == 2 && args[0] == "--background") return NativeControlBroker.Background(args[1]);
@@ -440,6 +440,7 @@ internal static class Mainboard
         try
         {
             string request;
+            var memory = new MemoryUse();
             while ((request = Console.ReadLine()) != null)
             {
                 bool probe = direct && request.StartsWith("probe100 ",StringComparison.Ordinal);
@@ -459,11 +460,13 @@ internal static class Mainboard
                 {
                     Exception cause = error is TargetInvocationException && error.InnerException != null ? error.InnerException : error;
                     string detail = cause is InvalidDataException || probe ? " " + cause.Message.Substring(0,Math.Min(cause.Message.Length,256)) : "";
-                    json = Json.Serialize(Empty("faulted", "Motherboard provider failed (" + cause.GetType().Name + ")." + detail + " Verify library dependencies, protected broker access and conflicting monitoring software."));
+                    json = Json.Serialize(Empty("faulted", "Motherboard provider failed (" + cause.GetType().Name + (cause is Win32Exception ? " " + ((Win32Exception)cause).NativeErrorCode : "") + ")." + detail + " Verify library dependencies, protected broker access and conflicting monitoring software."));
                 }
                 if (Encoding.UTF8.GetByteCount(json) >= 262144) json = Json.Serialize(Empty("faulted", "Motherboard snapshot exceeds the message limit."));
                 Console.WriteLine(json);
                 Console.Out.Flush();
+                json = null;
+                memory.Snapshot();
             }
         }
         finally

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Generates modules/asus-aura-usb/src/tuf_layouts.rs by compiling OpenRGB's own
 // AsusAuraTUFKeyboardLayouts.h and printing what SetupZones reads from it.
-// The Claymore layouts are left out, the module does not drive that keyboard.
 // Usage: node scripts/openrgb/extract-asus-aura-tuf.mjs <openrgb-root>  (needs g++)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,7 +15,8 @@ const maps = ['AsusTUFK7Layouts', 'AsusROGAzothLayouts', 'AsusROGStrixScopeLayou
   'AsusROGStrixScopeIILayouts', 'AsusROGStrixScopeII96RxWirelessLayouts',
   'AsusROGStrixScopeII96WirelessLayouts', 'AsusROGStrixFlareLayouts', 'AsusROGStrixFlareIILayouts',
   'AsusROGStrixFlareIIAnimateLayouts', 'AsusFalchionLayouts', 'AsusTufK1Layouts',
-  'AsusTUFK3GamingGen2Layouts'];
+  'AsusTUFK3GamingGen2Layouts', 'AsusClaymoreNoNumpadLayouts', 'AsusClaymoreNumpadRightLayouts',
+  'AsusClaymoreNumpadLeftLayouts'];
 
 write('RGBController.h', '#pragma once\n');
 write('harness.cpp', `#include <cstdio>

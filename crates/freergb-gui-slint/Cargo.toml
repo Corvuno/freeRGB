@@ -21,6 +21,7 @@ slint = { version = "1.19.1", default-features = false, features = [
     "renderer-femtovg",
     "renderer-software",
     "accessibility",
+    "unstable-winit-030",
 ] }
 freergb-client.workspace = true
 freergb-control.workspace = true

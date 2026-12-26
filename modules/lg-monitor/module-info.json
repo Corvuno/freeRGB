@@ -1,0 +1,1 @@
+{"id":"lg-monitor","name":"LG UltraGear monitor lighting","version":"0.1.0","license":"GPL-2.0-or-later","vendors":["LG"],"devices":1,"detectors":1,"origin":{"project":"OpenRGB","url":"https://gitlab.com/CalcProgrammer1/OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

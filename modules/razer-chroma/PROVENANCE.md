@@ -37,6 +37,26 @@ and serial queries are not ported. The other Kraken controller
 (`RazerKrakenController`, 7.1 models) writes device memory addresses and is not
 ported. Simulated only.
 
+## Devices with their own colour commands
+
+`src/custom.rs` ports the `RAZER_MATRIX_TYPE_CUSTOM` branches of
+`razer_set_custom_frame` and `razer_set_mode_custom` in `RazerController.cpp`:
+Mamba 2012 (wired and wireless), DeathAdder Chroma, Naga Epic Chroma, Tartarus
+Chroma and Orbweaver Chroma. All commands name the "no save" storage.
+Upstream gives the DeathAdder Chroma's first colour, which its device table
+calls "Logo", to the scroll wheel and the second to the logo; here each LED gets
+the colour with its own name.
+
+`src/hanbo.rs` ports the lighting of the Hanbo Chroma cooler from
+`Controllers/RazerController/RazerHanboController/RazerHanboController.cpp/.h`
+and `RGBController_RazerHanbo.cpp` (firmware query, Direct mode, zone colours).
+Its pump and fan speed commands are not ported, so the module cannot change
+cooling. The serial number in the firmware answer is not looked at.
+
+`tests/data/upstream.txt` holds the reports of the original C++ code for these
+devices, recorded by `scripts/openrgb/record-upstream.mjs`; the tests compare
+every byte. Simulated only.
+
 A single-row device may now have more matrix columns than LEDs (Basilisk V3 Pro
 35K, V4 Pro); the columns without an LED are sent dark.
 
@@ -64,24 +84,28 @@ A single-row device may now have more matrix columns than LEDs (Basilisk V3 Pro
 
 ## Not ported (reported as "not yet supported", never guessed)
 
-* Devices with `RAZER_MATRIX_TYPE_CUSTOM` (per-device LED effect reports),
-  `RAZER_MATRIX_TYPE_EXTENDED_ARGB` (Chroma Addressable RGB Controller: second
-  interface with 320-byte reports) and devices with a keyboard layout map
-  (`KeyboardLayoutManager`).
-* Detectors other than `DetectRazerControllers` (Kraken, Kraken V3/V4, Hanbo,
-  ARGB controller) — separate protocols, candidates for their own modules.
+* Chroma Addressable RGB Controller (0x0F1F). Its colours go to a second
+  interface whose usage page neither OpenRGB nor openrazer documents, and that
+  is what the host needs to open it safely. The colours also depend on channel
+  sizes that upstream sends with command 0x0F:0x08; the controller can report
+  them back, so they are probably stored in it. Open until someone can check
+  both on the hardware.
+* Kraken 7.1 headsets (`DetectRazerKrakenControllers`): every colour is a write
+  to a device memory address.
+* Devices with a keyboard layout map (`KeyboardLayoutManager`): see the module
+  `razer-keyboard`.
 * Devices paired behind a wireless receiver/dock (`GetPairedDevicePIDs`,
   `SetWaitForResponse`).
 
 `freergb-module-razer-chroma --list-devices` prints exactly the supported set
-(125 of 205 upstream detector entries at the pinned commit).
+(144 of 205 upstream detector entries at the pinned commit).
 
 ## Verification status
 
 | Level | Scope |
 |---|---|
-| Ported | All 125 listed device entries (table data + the code paths above). |
-| Simulated | Byte-exact report construction and CRC (`report.rs` tests); full initialize/frame/shutdown sequence for the Razer Cobra against a simulated device; every supported layout validated; detector matching incl. wrong interface/usage. |
+| Ported | All 144 listed device entries (table data + the code paths above). |
+| Simulated | Byte-exact report construction and CRC (`report.rs` tests); full initialize/frame/shutdown sequence for the Razer Cobra against a simulated device; every report of the custom devices and the Hanbo compared with the original code; every supported layout validated; detector matching incl. wrong interface/usage. |
 | Confirmed on hardware | See `docs/HARDWARE_MODULES.md`, section "Hardware validation log". |
 
 ## Corresponding source
@@ -111,6 +135,9 @@ Scope: files named in the hand-written record.
 | `Controllers/RazerController/RazerController/RazerController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerController/RazerController.cpp) | GPL-2.0-or-later | Adam Honse (CalcProgrammer1) 22 Jan 2021 |
 | `Controllers/RazerController/RazerController/RGBController_Razer.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerController/RGBController_Razer.cpp) | GPL-2.0-or-later | Adam Honse (CalcProgrammer1) 22 Jan 2021 |
 | `Controllers/RazerController/RazerDeviceGuard.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerDeviceGuard.cpp) | GPL-2.0-or-later | Aytac Kayadelen 18 May 2024 |
+| `Controllers/RazerController/RazerHanboController/RazerHanboController.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerHanboController/RazerHanboController.cpp) | GPL-2.0-or-later | Joseph East (dripsnek) 12 Apr 2025 |
+| `Controllers/RazerController/RazerHanboController/RazerHanboController.h` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerHanboController/RazerHanboController.h) | GPL-2.0-or-later | Joseph East (dripsnek) 12 Apr 2025 |
+| `Controllers/RazerController/RazerHanboController/RGBController_RazerHanbo.cpp` | [bbc77470a7cb](https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/bbc77470a7cba56af60989e54ba910d5ac66a3ac/Controllers/RazerController/RazerHanboController/RGBController_RazerHanbo.cpp) | GPL-2.0-or-later | Joseph East (dripsnek) 12 Apr 2025 |
 
 Changes: ported to a Rust freeRGB module (process module under `modules/razer-chroma/`); behaviour changes are listed in the hand-written sections above.
 

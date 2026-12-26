@@ -105,6 +105,8 @@ internal sealed class RpmPlausibility
         }
         this.duties = duties; this.rpms = rpms;
     }
+    // A new session starts at 100%, so the fan needs its settle time again.
+    internal void Restart() { changedAt = deviatingSince = -1; lastDuty = -1; }
     // Expected RPM for a duty inside the tested range; null below/above it.
     internal double? Expected(int duty)
     {
@@ -249,14 +251,48 @@ internal interface IBackgroundSession
     void Close();
 }
 
+// Quiet mode (docs/COOLING_SAFETY.md, "Quiet mode"): caps what the curves of
+// normal fans ask for. The user-level daemon decides about the hour and has to
+// ask again before each lease ends. This side trusts it with nothing but the
+// wish: pumps, floors, critical heat and failed sensors come first here as well,
+// and one curve sensor at its limit ends the lease for every channel.
+internal sealed class BackgroundQuiet
+{
+    internal const long LeaseMs = 90000;
+    internal const int Cap = 40;
+    internal const double Limit = 80, CriticalMargin = 5;
+    private readonly object gate = new object();
+    private readonly Func<long> clock; // Monotonic.
+    private long until = -1;
+    internal BackgroundQuiet(Func<long> clock) { this.clock = clock; }
+    internal bool Holds { get { lock (gate) return clock() < until; } }
+    internal void Set(bool quiet) { lock (gate) until = quiet ? clock() + LeaseMs : -1; }
+    internal int Duty(BackgroundChannelConfig config, int requested, double? temperature)
+    {
+        if (!Holds) return requested;
+        if (temperature.HasValue && temperature.Value >= Math.Min(Limit, Math.Min(config.Critical, config.Curve.Critical) - CriticalMargin)) { Set(false); return requested; }
+        // 100% is what critical heat and a failed sensor ask for.
+        if (config.Role != "fan" || requested >= 100 || !temperature.HasValue) return requested;
+        int lowest = Math.Max(Cap, Math.Max(config.Floor, (int)Math.Ceiling(config.Curve.Minimum)));
+        return Math.Min(requested, lowest);
+    }
+}
+
 // One control step per tick. Never commands below the protected floor; any
 // non-active receipt ends the run (the worker already returned/held the channel).
 internal sealed class BackgroundChannelController
 {
     private readonly BackgroundChannelConfig config;
+    private readonly BackgroundQuiet quiet;
     internal string State = "starting", Fault, Warning;
     internal int Duty = 100;
-    internal BackgroundChannelController(BackgroundChannelConfig config) { this.config = config; }
+    internal BackgroundChannelController(BackgroundChannelConfig config, BackgroundQuiet quiet = null) { this.config = config; this.quiet = quiet; }
+    // A new worker session begins at 100%; nothing measured before still counts.
+    internal void Restart()
+    {
+        State = "starting"; Fault = Warning = null; Duty = 100;
+        if (config.Plausibility != null) config.Plausibility.Restart();
+    }
     internal bool Step(IBackgroundSession session, long now)
     {
         if (session.State != "active") { State = "faulted"; Fault = "worker:" + (session.Reason ?? session.State); return false; }
@@ -279,10 +315,26 @@ internal sealed class BackgroundChannelController
         int duty = (int)Math.Ceiling(target);
         if (duty < config.Floor) duty = config.Floor;
         if (duty > 100) duty = 100;
+        if (quiet != null) duty = quiet.Duty(config, duty, session.Temperature);
         session.SetDuty(duty);
         Duty = duty;
         State = "running";
         return true;
+    }
+}
+
+// Wait before a faulted channel is tried again: 30 s, and 10 min once more than
+// three attempts in a row failed. Only a session that lasted ends the row, not one
+// that merely started: otherwise a channel that always fails soon after its start
+// would switch its fan between 100% and firmware every 30 s forever.
+internal sealed class BackgroundRestarts
+{
+    internal const long RetryMs = 30000, BackoffMs = 600000, StableMs = 600000;
+    private int failures;
+    internal long Failed(long ranMs)
+    {
+        failures = ranMs >= StableMs ? 1 : failures + 1;
+        return failures > 3 ? BackoffMs : RetryMs;
     }
 }
 
@@ -298,15 +350,22 @@ internal sealed class BackgroundCooling : IDisposable
         internal BackgroundChannelController Controller;
         internal Thread Thread;
         internal volatile bool Suspended;
-        internal int Restarts;
-        internal long RetryAt;
+        internal volatile bool Busy; // A worker process exists.
+        internal readonly BackgroundRestarts Restarts = new BackgroundRestarts();
+        internal long RetryAt, SessionAt;
     }
     private readonly object gate = new object();
     private readonly ManualResetEvent stop = new ManualResetEvent(false);
+    private readonly BackgroundQuiet quiet;
     private readonly List<Channel> channels = new List<Channel>();
     private Thread statusThread;
     private static string Root { get { return Path.GetDirectoryName(BrokerTransport.DirectoryPath); } }
     private static string PausePath { get { return Path.Combine(Root, "mainboard-control-paused.json"); } }
+    internal BackgroundCooling()
+    {
+        var clock = Stopwatch.StartNew();
+        quiet = new BackgroundQuiet(delegate { return clock.ElapsedMilliseconds; });
+    }
     internal void Start()
     {
         BrokerService.CheckInstallation(false);
@@ -323,7 +382,7 @@ internal sealed class BackgroundCooling : IDisposable
         lock (gate)
             foreach (var config in configs)
             {
-                var channel = new Channel { Config = config, Controller = new BackgroundChannelController(config), Suspended = paused };
+                var channel = new Channel { Config = config, Controller = new BackgroundChannelController(config, quiet), Suspended = paused };
                 channel.Thread = new Thread(delegate() { Run(channel); }) { IsBackground = true, Name = "freeRGB background cooling" };
                 channels.Add(channel);
                 channel.Thread.Start();
@@ -339,15 +398,19 @@ internal sealed class BackgroundCooling : IDisposable
         if (target == null) return;
         target.Suspended = true;
         var deadline = Stopwatch.StartNew();
-        while (target.Controller.State == "running" && deadline.ElapsedMilliseconds < 5000) Thread.Sleep(50);
-        if (target.Controller.State == "running") throw new InvalidOperationException("Background channel did not release in time.");
+        // Also a worker that is still starting: it would take the channel afterwards.
+        while (target.Busy && deadline.ElapsedMilliseconds < 5000) Thread.Sleep(50);
+        if (target.Busy) throw new InvalidOperationException("Background channel did not release in time.");
     }
     // User pause (tray): every channel returns to firmware until resumed.
     private volatile bool paused;
     internal bool Paused { get { return paused; } }
+    // Never saved: a restarted service follows the plain curves.
+    internal bool Quiet(bool on) { quiet.Set(on && !paused); return quiet.Holds; }
     internal void PauseAll(bool pause)
     {
         paused = pause;
+        quiet.Set(false);
         try { NativeStateFile.Save(PausePath, pause ? new[] { "background" } : new string[0]); }
         catch (IOException) { } catch (UnauthorizedAccessException) { }
         lock (gate) foreach (var c in channels) c.Suspended = pause;
@@ -369,18 +432,38 @@ internal sealed class BackgroundCooling : IDisposable
                 stop.WaitOne(500);
                 continue;
             }
-            try { Drive(channel, clock); }
+            channel.Busy = true;
+            if (channel.Suspended) { channel.Busy = false; continue; } // Suspend() may have looked before Busy.
+            bool ended = false;
+            channel.SessionAt = -1;
+            try { ended = Drive(channel, clock); }
             catch (Exception error) { if (error is OutOfMemoryException) throw; channel.Controller.State = "faulted"; channel.Controller.Fault = error.GetType().Name; }
+            finally { channel.Busy = false; }
             // Bounded automatic restart after worker faults; plausibility faults
             // stay latched until the user re-tests and saves the channel again.
-            if (channel.Controller.Fault != "rpm_implausible")
+            if (!ended && channel.Controller.Fault != "rpm_implausible")
             {
-                channel.Restarts++;
-                channel.RetryAt = clock.ElapsedMilliseconds + (channel.Restarts > 3 ? 600000 : 30000);
+                long now = clock.ElapsedMilliseconds;
+                channel.RetryAt = now + channel.Restarts.Failed(channel.SessionAt < 0 ? 0 : now - channel.SessionAt);
             }
         }
     }
-    private void Drive(Channel channel, Stopwatch clock)
+    // Reads the worker's "ready". No fan is acquired before the pipe connects, so
+    // a stop or an interactive session may end a starting worker at once.
+    private bool Ready(Process worker, Channel channel)
+    {
+        var reply = System.Threading.Tasks.Task.Run(delegate { return BrokerTransport.ReadRecord(worker.StandardOutput.BaseStream,NativeControlBroker.StartupReadyMs,64); });
+        while (!reply.IsCompleted)
+            if (stop.WaitOne(50) || channel.Suspended)
+            {
+                try { worker.Kill(); } catch (InvalidOperationException) { } // Already gone.
+                return false;
+            }
+        if (reply.GetAwaiter().GetResult().TrimEnd('\r') != "ready") throw new InvalidDataException("Background worker not ready.");
+        return true;
+    }
+    // True when the session ended as intended (stop or suspend), false after a fault.
+    private bool Drive(Channel channel, Stopwatch clock)
     {
         string binding = Convert.ToBase64String(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(channel.Config.Binding())));
         string name = "freergb-control-worker-" + Guid.NewGuid().ToString("N");
@@ -394,18 +477,19 @@ internal sealed class BackgroundCooling : IDisposable
             worker.Start();
             try
             {
-                if (BrokerTransport.ReadRecord(worker.StandardOutput.BaseStream,10000,64).TrimEnd('\r') != "ready") throw new InvalidDataException("Background worker not ready.");
+                if (!Ready(worker, channel)) return true;
                 using (var pipe = BrokerTransport.Connect(name))
                 using (var session = NativeSessionClient.CreateProtected(pipe,(uint)worker.Id))
                 {
-                    channel.Controller.Fault = null;
-                    channel.Restarts = 0;
+                    channel.Controller.Restart();
+                    channel.SessionAt = clock.ElapsedMilliseconds;
                     var view = new SessionView(session);
                     while (!stop.WaitOne(100) && !channel.Suspended)
-                        if (!channel.Controller.Step(view, clock.ElapsedMilliseconds)) return;
+                        if (!channel.Controller.Step(view, clock.ElapsedMilliseconds)) return false;
                     // Stop/suspend: explicit close (100%, then firmware return).
                     if (view.State == "active") session.Close();
                     channel.Controller.State = channel.Suspended ? "suspended" : "stopped";
+                    return true;
                 }
             }
             finally { if (!worker.WaitForExit(2000)) { worker.Kill(); worker.WaitForExit(2000); } }

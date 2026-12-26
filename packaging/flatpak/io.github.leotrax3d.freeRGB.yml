@@ -1,0 +1,45 @@
+# Single-file bundle attached to the GitHub releases. Not for Flathub: its
+# policy does not accept AI-written manifests (docs/INSTALL.md).
+app-id: io.github.leotrax3d.freeRGB
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.llvm20
+command: freergb-gui
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  # hidraw and serial RGB controllers; access still needs the host udev rules.
+  - --device=all
+  # libudev needs the host database to list devices.
+  - --filesystem=/run/udev:ro
+  # Module and update downloads, network lamps.
+  - --share=network
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm20/bin
+  prepend-ld-library-path: /usr/lib/sdk/llvm20/lib
+  env:
+    CARGO_HOME: /run/build/freergb/cargo
+    LIBCLANG_PATH: /usr/lib/sdk/llvm20/lib
+  build-args:
+    - --share=network
+modules:
+  - name: freergb
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked -p freergb-daemon -p freergb-cli -p freergb-gui -p freergb-gui-slint -p freergb-screen --bins
+      - for b in freergbd freergb freergb-launcher freergb-gui freergb-gui-legacy freergb-screen-capture; do install -Dm755 target/release/$b /app/bin/$b; done
+      - install -Dm644 packaging/linux/60-freergb.rules /app/share/freergb/60-freergb.rules
+      - sed -e "s/^Icon=.*/Icon=$FLATPAK_ID/" packaging/linux/freergb.desktop > app.desktop
+      - install -Dm644 app.desktop /app/share/applications/$FLATPAK_ID.desktop
+      - install -Dm644 packaging/flatpak/$FLATPAK_ID.metainfo.xml /app/share/metainfo/$FLATPAK_ID.metainfo.xml
+      - install -Dm644 assets/icons/freergb-256.png /app/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png
+      - for f in LICENSE-MIT LICENSE-APACHE NOTICE THIRD_PARTY_NOTICES.md SOURCE_OFFER.md; do install -Dm644 $f /app/share/licenses/$FLATPAK_ID/$f; done
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, .git, .flatpak-builder]

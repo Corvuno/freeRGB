@@ -11,8 +11,18 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     sync::{mpsc, Arc},
-    time::Duration,
+    time::{Duration, Instant},
 };
+
+/// A child that dies again this soon after a restart is broken, not unlucky.
+const RESTART_PAUSE: Duration = Duration::from_secs(60);
+/// Longest wait for a restarted child; loading alone may take 6 s.
+const RESTART_WAIT: Duration = Duration::from_secs(20);
+
+enum Signal {
+    Restart,
+    Stop,
+}
 
 pub struct ManagedEffect {
     manager: Arc<Manager>,
@@ -20,7 +30,10 @@ pub struct ManagedEffect {
     current: ProcessEffect,
     previous: Option<ProcessEffect>,
     candidates: mpsc::Receiver<Result<ProcessEffect, String>>,
-    stop: mpsc::Sender<()>,
+    monitor: mpsc::Sender<Signal>,
+    /// The error the running restart is meant to cure, and when it began.
+    restarting: Option<(String, Instant)>,
+    restarted: Option<Instant>,
     fault: Fault,
     contract: Contract,
     context: EffectContext,
@@ -56,7 +69,7 @@ impl ManagedEffect {
         let current = ProcessEffect::load_with(&host, &bytes, &package.values, contract.clone())?;
         let mut fingerprint = Sha256::digest(&bytes);
         let (sender, candidates) = mpsc::sync_channel(1);
-        let (stop, stopping) = mpsc::channel();
+        let (signals, signal) = mpsc::channel();
         let (monitor, monitor_id, version, parameters, granted) = (
             manager.clone(),
             id.to_owned(),
@@ -67,10 +80,12 @@ impl ManagedEffect {
         std::thread::Builder::new()
             .name("effect-reload".into())
             .spawn(move || {
-                while matches!(
-                    stopping.recv_timeout(Duration::from_millis(500)),
-                    Err(mpsc::RecvTimeoutError::Timeout)
-                ) {
+                loop {
+                    let restart = match signal.recv_timeout(Duration::from_millis(500)) {
+                        Ok(Signal::Restart) => true,
+                        Err(mpsc::RecvTimeoutError::Timeout) => false,
+                        Ok(Signal::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    };
                     if !monitor.enabled(&monitor_id) {
                         break;
                     }
@@ -79,7 +94,7 @@ impl ManagedEffect {
                             .package(&monitor_id, &version, &parameters)
                             .map(|package| {
                                 let next = Sha256::digest(&package.bytes);
-                                if next == fingerprint {
+                                if next == fingerprint && !restart {
                                     return None;
                                 }
                                 // A live edit must not widen what the user agreed to.
@@ -120,7 +135,9 @@ impl ManagedEffect {
             current,
             previous: None,
             candidates,
-            stop,
+            monitor: signals,
+            restarting: None,
+            restarted: None,
             fault,
             contract,
             context: EffectContext::default(),
@@ -141,12 +158,23 @@ impl Effect for ManagedEffect {
             if let Ok(candidate) = self.candidates.try_recv() {
                 match candidate {
                     Ok(effect) => {
-                        self.previous = Some(std::mem::replace(&mut self.current, effect));
+                        let old = std::mem::replace(&mut self.current, effect);
+                        // A child that was replaced because it died is no way back.
+                        if self.restarting.take().is_none() {
+                            self.previous = Some(old);
+                        }
                     }
                     Err(error) => self
                         .manager
                         .reload_error(format!("Effect reload rejected: {error}")),
                 }
+            }
+            if let Some((error, since)) = &self.restarting {
+                // The canvas keeps the last picture meanwhile.
+                if since.elapsed() > RESTART_WAIT {
+                    *self.fault.lock().unwrap_or_else(|e| e.into_inner()) = Some(error.clone());
+                }
+                return;
             }
             let inputs = Inputs::collect(&self.context, &self.contract.permissions);
             match self.current.frame_with(time, canvas, inputs.clone()) {
@@ -164,6 +192,14 @@ impl Effect for ManagedEffect {
                                 Err(format!("{error}; previous effect failed: {previous_error}"))
                             }
                         }
+                    } else if self.restarted.is_none_or(|at| at.elapsed() > RESTART_PAUSE)
+                        && self.monitor.send(Signal::Restart).is_ok()
+                    {
+                        // A busy or just woken computer misses the frame deadline
+                        // once in a while. That must not cost the chosen effect.
+                        self.restarted = Some(Instant::now());
+                        self.restarting = Some((error, Instant::now()));
+                        Ok(())
                     } else {
                         Err(error)
                     }
@@ -177,6 +213,6 @@ impl Effect for ManagedEffect {
 }
 impl Drop for ManagedEffect {
     fn drop(&mut self) {
-        let _ = self.stop.send(());
+        let _ = self.monitor.send(Signal::Stop);
     }
 }

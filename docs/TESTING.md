@@ -266,6 +266,13 @@ profile to hardware. Formatting, Clippy with denied warnings, release build, vir
 IPC/plugin smoke and installer compilation pass. Actual focus-switch acceptance
 remains open; see APPLICATION_PROFILES.md.
 
+### Plasma on Wayland
+
+`cargo test -p freergb-desktop -- --ignored` asks a running KWin for its windows. It
+needs a Plasma session, or `dbus-run-session` with `kwin_wayland --virtual`, and
+`XDG_CURRENT_DESKTOP=KDE`. Passed on 2026-12-24 with KWin 5.27.11 and 6.6.4, both
+headless with two terminal windows; not yet on a physical desktop.
+
 ## Installer hardening — 2026-10-20
 137 Windows workspace tests, fmt/Clippy, release build and guarded IPC/plugin smoke
 pass. The guarded shutdown regression checks current executable, a different path

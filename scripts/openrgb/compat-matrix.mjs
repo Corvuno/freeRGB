@@ -56,13 +56,22 @@ const probesFor = (macro, args, ids, value) => {
   const suffix = macro.match(/DETECTOR_([IBPU]+)$/)?.[1] ?? "";
   const given = Object.fromEntries([...suffix].map((c, i) => [c, value(args[4 + i] ?? "")]));
   const out = [];
+  // DetectLightSaltControllers goes on only if the device calls itself so.
+  const product = args[1] === "DetectLightSaltControllers" ? { product: "Light&Salt" } : {};
+  // DetectAsusAuraCoreControllers tries every collection until one answers its feature
+  // report. That is the one the Strix SCAR rows of the same product ID name.
+  if (args[1]?.trim() === "DetectAsusAuraCoreControllers") Object.assign(given, { P: 0xff31, U: 0x79 });
   // REGISTER_WOOTING_DETECTOR leaves the usage page open, but DetectWootingControllers
   // selects the protocol by usage page: 0x1337 (V2) and 0xFF55 (V3). Probe both.
   const pages = given.P !== undefined ? [given.P] : [0, 1, 0xff00, ...(macro === "REGISTER_WOOTING_DETECTOR" ? [0x1337, 0xff55] : [])];
+  // addLogitechLightsyncMouse1zone/2zone open usages 1 and 2 themselves.
+  const usages = given.U !== undefined ? [given.U] : [0, 1, ...(/^DetectLogitechMouse/.test(args[1] ?? "") ? [2] : [])];
   for (const i of given.I !== undefined ? [given.I] : [0, 1, 2, 3])
     for (const page of pages)
-      for (const usage of given.U !== undefined ? [given.U] : [0, 1])
-        out.push({ vid, pid, interface: i, usage_page: page, usage });
+      // Logitech keyboards register usage page 0xFF43 without a usage and then
+      // open the collection with usage 0x0602 themselves (DetectLogitechKeyboardG815).
+      for (const usage of given.U === undefined && page === 0xff43 ? [...usages, 0x0602] : usages)
+        out.push({ vid, pid, interface: i, usage_page: page, usage, ...product });
   return out;
 };
 
@@ -130,7 +139,9 @@ for (const [key, d] of rows.entries()) {
   const ov = overrides.devices?.[d.ids] ?? null;
   const fo = familyOverride(d.family);
   const mod = modules.find(([, m]) => m.accepted.has(key))?.[0];
-  const listing = modules.filter(([, m]) => m.listed.has(d.ids));
+  // Two products can share an id (0483:5750); a module that accepts one of them
+  // does not claim the other.
+  const listing = modules.filter(([, m]) => m.listed.has(d.ids) && ![...m.accepted].some((k) => rows[k].ids === d.ids && rows[k].family !== d.family));
   const silent = listing.find(([, m]) => !m.serves)?.[0];
   const refusing = modules.find(([, m]) => m.rejected.has(key));
   if (ov) Object.assign(d, { implementation: ov.implementation, status: ov.status, functions: ov.functions ?? "", evidence: ov.evidence ?? "" });

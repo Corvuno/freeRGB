@@ -17,7 +17,7 @@ the remaining sub-controllers).
 
 | Upstream file/function | Rust file/function | Behavior transferred |
 |---|---|---|
-| `AsusAuraUSBControllerDetect.cpp :: DetectAsusAuraUSBMice` + `REGISTER_HID_DETECTOR_IP` rows | `devices_table.rs / table.rs` | 40 of 42 rows: VID `0x0B05`, interface and usage page per row |
+| `AsusAuraUSBControllerDetect.cpp :: DetectAsusAuraUSBMice` + `REGISTER_HID_DETECTOR_IP` rows | `devices_table.rs / table.rs` | 41 of 42 rows: VID `0x0B05`, interface and usage page per row |
 | `AsusAuraMouseDevices.h :: aura_mouse_devices` | `devices_table.rs :: MODELS` | Zones, maximum brightness, native Direct flag per PID |
 | `AsusAuraMouseDevices.h :: aura_mouse_led_maps` | `report.rs :: LED_MAPS` | Colour slots of the native-Direct mice |
 | `AuraMouseController.cpp :: SendDirect` | `report.rs :: direct` | `00 51 29 <count> 00 <offset>`, 5 colours per packet |
@@ -28,12 +28,15 @@ the remaining sub-controllers).
 
 | Device | Reason |
 |---|---|
-| Strix Impact II Gundam | Shares PID 0x189E with the Gladius II Wireless; the upstream model map keeps only one entry, so its zones are unknown |
 | Spatha X Dock | Shares PID 0x1979 with the mouse; no fast per-zone path |
 | Spatha (Gen1), Strix Evolve | Other upstream controller |
 
 ## Changes
 
+* Strix Impact II Gundam: it shares PID 0x189E with the Gladius II Wireless, and
+  the upstream map keeps only the Gladius entry, so upstream lights two of its
+  three zones. This module tells the two apart by interface (0 and 1) and uses
+  the Gundam's own entry in `AsusAuraMouseDevices.h`: logo, wheel, underglow.
 * No effect modes and nothing is saved on the device (`00 50 03` is never sent).
 * Unlike upstream, a Static-mode zone whose colour did not change is not sent
   again, because every packet waits for the device.

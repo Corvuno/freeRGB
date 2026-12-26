@@ -13,7 +13,7 @@ See [MAINBOARD_RGB_DEVICES.md](MAINBOARD_RGB_DEVICES.md) for the list of known U
 | --- | --- | --- | --- |
 | ASUS Aura motherboard USB | `0b05:18f3`, `0b05:1939`, `0b05:19af`, `0b05:1aa6`, `0b05:1bed` | `ff72`/`00a1` | Driven (fixed RGB, 12 V headers, up to 4 ARGB headers, Gen1 ARGB selection) |
 | Gigabyte RGB Fusion 2 USB (IT5702/IT8297) | `048d:5702`, `048d:8297` | `ff89`/`00cc` | Driven (D_LED1/D_LED2 ARGB headers) |
-| Gigabyte Fusion 2 variants | `048d:5711`, `048d:8950`, `0414:a100` | `ff89`/`00cc` | Identified only (more headers/other calibration) |
+| Gigabyte Fusion 2 variants | `048d:5711`, `048d:8950`, `0414:a100` | `ff89`/`00cc` | Driven (5711: four ARGB headers and two onboard ARGB strips; 8950: two headers; a100: one) |
 | ASUS Aura addressable controllers | `0b05:1867`, `0b05:1872`, `0b05:18a3`, `0b05:18a5` | any | Not driven by the core; the GPL module `modules/asus-aura-usb` (installed through device setup) can claim them |
 | MSI Mystic Light USB | `1462:7b00`–`1462:7eff`, `1462:1720` | any | Core identifies only; GPL module implements 112/162-byte paths; 185/761-byte paths missing (see audit below) |
 | ASRock Polychrome USB | `26ce:01a2`, `26ce:01a6` | any | Driven (per-LED; ARGB1/ARGB2/ARGB3 up to 100 LEDs each, 12 V and onboard zones as fixed LEDs) |
@@ -50,7 +50,7 @@ no hardware or bus access was performed for this audit.
 
 The generated matrix automatically promotes VID/PID matches from module tables
 to `implemented`; that is inventory evidence, not proof of a working protocol.
-In particular, its Gigabyte module claim is stale: the module refuses initialization.
+The Gigabyte module claims nothing; the built-in adapter drives those IDs.
 Its MSI family claim does not distinguish the runtime packet variants. Native
 ASUS ownership covers all five motherboard IDs despite the matrix overriding
 only `0b05:19af`. Source behavior takes precedence in the audit below.
@@ -70,20 +70,19 @@ Family totals: **4 done, 2 partial, 10 missing**.
 | `FrameworkDesktopController` | 1 | other (network/serial/OS) | **missing** | Linux cros_ec device access, Framework DMI gate and EC RGB command implementation. |
 | `GigabyteRGBFusion2SMBusController` | 1 | SMBus/I2C | **missing** | SMBus transport, board discovery and RGB Fusion 2 SMBus protocol/layout. |
 | `GigabyteRGBFusionController` | 1 | SMBus/I2C | **missing** | SMBus transport, board discovery and legacy RGB Fusion register protocol/layout. |
-| `GigabyteRGBFusion2USBController` | 5 | USB HID | **partial** | Native `gigabyte_fusion2.rs` drives 048d:5702/8297 D_LED1/D_LED2. Other variants/header calibration and complete IT8297 configuration/effect state machine remain missing; inventory module rejects initialization. |
+| `GigabyteRGBFusion2USBController` | 5 | USB HID | **partial** | Native `gigabyte_fusion2.rs` drives the ARGB headers of all five IDs. Onboard and 12 V zones stay locked: their board tables are GPL-2.0-only and the effect registers cannot be read back (`modules/gigabyte-rgbfusion2/PROVENANCE.md`). |
 | `GigabyteSuperIORGBController` | 1 | other (network/serial/OS) | **missing** | SuperIO RGB discovery, chip gates and register protocol; existing fan-control providers do not implement this RGB controller. |
 | `HPOmen30LController` | 1 | USB HID | **done** | `modules/hp-omen-30l`: seven-zone direct-colour reports. No missing baseline direct-colour piece; vendor effects are not exposed. |
 | `JGINYUEInternalUSBController` | 1 | USB HID | **missing** | HID detector/claim, V1 initialization, colour packet protocol and zone layout. |
 | `JGINYUEInternalUSBV2Controller` | 1 | USB HID | **missing** | HID detector/claim, V2 initialization, colour packet protocol and zone layout (separate from V1). |
 | `LenovoMotherboardController` | 1 | USB HID | **done** | `modules/lenovo-motherboard-led`: two LEDs via static-as-direct feature reports. No missing baseline direct-colour piece; vendor effects/DMI naming are omitted. |
-| `MSIMotherboardController` | 124 | USB HID | **partial** | `modules/msi-motherboard`: runtime 0x52 probe and 112/162-byte paths. 185/761-byte controller protocols/layouts remain missing; VID/PID alone cannot establish the runtime variant. |
+| `MSIMotherboardController` | 124 | USB HID | **partial** | `modules/msi-motherboard`: 112-, 162- and 185-byte boards (94 of 111 active detector rows). It reads and checks the settings before the first write and restores them on shutdown. The 761-byte protocol is missing; 13 rows are compiled out upstream. |
 | `MSIRGBController` | 1 | other (network/serial/OS) | **missing** | Legacy SuperIO MSI-RGB discovery, chip gates and RGB register protocol; not the USB Mystic Light controller. |
 
 Evidence: native adapters are in `crates/freergb-protocols/src/` with daemon
 selection in `crates/freergb-protocols/src/registry.rs`; daemon settings in
 `crates/freergb-daemon/src/mainboard_rgb.rs`. Module evidence is the named module's
-`src/lib.rs`, `report.rs` and detector tables. MSI's `initialize_with_zones`
-accepts 112/162-byte probes; its older table comment mentioning only 112 is stale.
+`src/lib.rs`, `report.rs` and detector tables.
 The pinned upstream `ASRockSMBusControllerDetect.cpp` dispatches to
 `ASRockASRRGBSMBusController`, `ASRockPolychromeV1SMBusController` and
 `ASRockPolychromeV2SMBusController`: each is **missing**, requiring its own
@@ -99,7 +98,7 @@ arbitrary buses or boards are supported. HID interface/usage qualifications stil
 apply (consult the upstream detector and local table); matching a VID/PID is
 insufficient. Each row inherits the concrete missing piece in the family table.
 For MSI every row stays partial because the protocol variant is discovered at
-runtime. The two native Gigabyte IDs have a working limited direct path, but
+runtime. The five native Gigabyte IDs have a limited direct path (ARGB headers), but
 remain partial against the full upstream controller behavior.
 
 | OpenRGB family | Detector name | ID | Registration | State | Missing-piece reference |
@@ -280,6 +279,8 @@ Supported controllers are detected and opened at startup like any other device.
   protocol does not report attached strip lengths, so the LED count stays a user
   setting). The modern GUI can export/import the settings as JSON (validated; the
   test pattern uses `mainboard_rgb.test {key,index}` after saving).
+- `mainboard_rgb.get.searched` is true once a device scan ran with the current settings
+  and management on. Only then does the GUI say that no controller was found.
 - `mainboard_rgb.get.fixed_headers` exposes fixed MSI zone names, types and
   counts from the connected module layout. Unsupported/offline controllers
   remain configurable from saved settings; no probing is initiated by the GUI.
@@ -420,8 +421,9 @@ skipped. No protocol logic or extra dependencies are added to either GUI.
 
 ## Evidence and acceptance
 
-Independent Rust implementation from documented wire facts; no upstream C++ code
-is incorporated. Source reference pinned to OpenRGB commit
+Own Rust implementation of wire facts read in the upstream source; no upstream C++
+code is incorporated. This is not a clean-room process
+([legal/CORE_PROVENANCE.md](legal/CORE_PROVENANCE.md)). Source reference pinned to OpenRGB commit
 `7182807a288a9e8107a84fbebc44239677f1ea24`:
 [base protocol](https://github.com/CalcProgrammer1/OpenRGB/blob/7182807a288a9e8107a84fbebc44239677f1ea24/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp),
 [mainboard protocol](https://github.com/CalcProgrammer1/OpenRGB/blob/7182807a288a9e8107a84fbebc44239677f1ea24/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraMainboardController.cpp),

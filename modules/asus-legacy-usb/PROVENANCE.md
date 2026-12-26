@@ -15,6 +15,10 @@ three detector rows are **nicht portiert** and `identify()` returns
 | ASUS Sagaris GK1100 / `AsusSagarisKeyboard` | detector table only | nicht portiert |
 | ASUS ROG Strix Claw / `AsusStrixClaw` | detector table only | nicht portiert |
 
+Why they stay out (2026-12-25): the Cerberus writes every colour into a profile
+in the keyboard. The Sagaris only offers modes with colours from its palette. The
+upstream controller of the Claw switches the light but sets no colour.
+
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
 ## Upstream attribution (generated)

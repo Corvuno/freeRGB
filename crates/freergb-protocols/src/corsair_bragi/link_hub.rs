@@ -1282,6 +1282,77 @@ mod tests {
         assert!(parse_sensor_values(&[]).is_empty());
     }
 
+    use super::super::link_hub_fans::{fans, reporting, SampleError};
+    use std::sync::atomic::Ordering;
+
+    fn hub_in(
+        mode: u8,
+    ) -> (
+        SimHub,
+        LinkHubProbe<freergb_device_api::mock::MockTransport>,
+    ) {
+        let sim = SimHub::default();
+        *sim.mode.lock().unwrap() = mode;
+        let probe = LinkHubProbe::new(sim_hub_full(sim.clone())).without_raw_log();
+        (sim, probe)
+    }
+
+    #[test]
+    fn a_sample_names_the_fans_and_returns_to_hardware_mode() {
+        let (sim, mut probe) = hub_in(1);
+        let sample = probe.sample().unwrap();
+        assert_eq!(*sim.mode.lock().unwrap(), 1);
+        let children = sample.children.clone().unwrap();
+        let slots = reporting(&sample).collect();
+        let list = fans(&sample, &children, &slots);
+        let seen: Vec<_> = list.iter().map(|f| (f.name.as_str(), f.rpm)).collect();
+        assert_eq!(
+            seen,
+            [
+                ("RX fan 1", Some(728)),
+                ("RX fan 2", Some(729)),
+                ("RX fan 3", Some(726)),
+                ("AIO pump", Some(1700))
+            ]
+        );
+        assert!(list.iter().all(|f| !f.key.contains("0100000000")));
+
+        // Plugged in another order, every fan keeps its identity.
+        let mut moved = children.clone();
+        (moved[0].slot, moved[1].slot) = (1, 0);
+        let again = fans(&sample, &moved, &slots);
+        assert_eq!((&again[0].key, &again[1].key), (&list[1].key, &list[0].key));
+
+        // A failed reading leaves the fan in the list.
+        let mut gap = sample.clone();
+        gap.rpm[2] = None;
+        assert_eq!(fans(&gap, &children, &slots)[1].rpm, None);
+        // Without a child list the speeds are still worth showing.
+        assert_eq!(fans(&sample, &[], &slots)[1].name, "LINK device 2");
+    }
+
+    #[test]
+    fn a_hub_that_another_program_controls_is_left_alone() {
+        let (sim, mut probe) = hub_in(2);
+        assert!(matches!(probe.sample(), Err(SampleError::InUse)));
+        assert_eq!(*sim.mode.lock().unwrap(), 2);
+        assert_eq!(sim.traffic.load(Ordering::SeqCst), 2, "ping and mode only");
+    }
+
+    #[test]
+    fn a_window_is_ended_with_as_many_attempts_as_it_takes() {
+        let (sim, mut probe) = hub_in(1);
+        sim.fail_restores.store(2, Ordering::SeqCst);
+        assert!(probe.sample().is_ok(), "the third attempt works");
+        assert_eq!(*sim.mode.lock().unwrap(), 1);
+
+        sim.fail_restores.store(3, Ordering::SeqCst);
+        assert!(matches!(probe.sample(), Err(SampleError::NotRestored)));
+        assert!(probe.in_software_mode().unwrap());
+        assert!(probe.end_window());
+        assert_eq!(*sim.mode.lock().unwrap(), 1);
+    }
+
     #[test]
     fn request_framing_and_response_offsets() {
         assert_eq!(

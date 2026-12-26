@@ -38,10 +38,34 @@ fn unsupported_reason(d: &Device) -> Option<&'static str> {
         Matrix::Linear => 2,
         _ => return Some("this matrix type is not ported"),
     };
-    if d.rows == 0 || d.cols == 0 || d.led_count() != (d.rows * d.cols) as usize {
+    // The keys fill whole rows; further zones follow without a gap, and the
+    // last row may be incomplete (BlackWidow V4).
+    let keys_fill_rows = d.zones.first().is_some_and(|z| z.cols == d.cols);
+    if d.rows == 0 || d.cols == 0 || !keys_fill_rows || d.led_count() > (d.rows * d.cols) as usize {
         return Some("zone table does not cover the device matrix");
     }
     (header + d.cols as usize * 3 > 80).then_some("row does not fit one report")
+}
+
+/// LEDs shown to the user: without the places that have no light.
+fn led_count(d: &Device) -> usize {
+    d.visible_zones().map(|z| (z.rows * z.cols) as usize).sum()
+}
+
+/// The colour of every matrix cell; cells without a light are dark.
+fn cells(d: &Device, colors: &[Rgb]) -> Vec<Rgb> {
+    let mut colors = colors.iter().copied();
+    let mut cells = Vec::new();
+    for zone in d.zones {
+        let leds = (zone.rows * zone.cols) as usize;
+        if zone.is_void() {
+            cells.resize(cells.len() + leds, Rgb::default());
+        } else {
+            cells.extend(colors.by_ref().take(leds));
+        }
+    }
+    cells.resize((d.rows * d.cols) as usize, Rgb::default());
+    cells
 }
 
 /// Claims only the keyboard-layout devices; everything else belongs to
@@ -103,11 +127,11 @@ impl RazerKeyboard {
         let Some((device, target)) = self.active else {
             return Err(ModuleError::new(ErrorCode::Protocol, "not initialized"));
         };
-        if colors.len() != device.led_count() {
+        if colors.len() != led_count(device) {
             return Err(ModuleError::new(ErrorCode::Protocol, "wrong frame size"));
         }
         let cols = device.cols as usize;
-        for (row, line) in colors.chunks(cols).enumerate() {
+        for (row, line) in cells(device, colors).chunks(cols).enumerate() {
             let rgb: Vec<u8> = line.iter().flat_map(|c| [c.r, c.g, c.b]).collect();
             let stop = (cols - 1) as u8;
             ms(1);
@@ -186,7 +210,7 @@ impl Module for RazerKeyboard {
     /// Nothing is saved to flash; the stored effect returns on power cycle.
     fn shutdown(&mut self, final_color: Option<Rgb>, hid: &mut dyn Hid) -> Result<(), ModuleError> {
         if let (Some(color), Some((device, _))) = (final_color, self.active) {
-            self.set_leds(hid, &vec![color; device.led_count()])?;
+            self.set_leds(hid, &vec![color; led_count(device)])?;
         }
         self.active = None;
         Ok(())

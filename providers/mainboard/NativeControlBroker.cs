@@ -20,6 +20,9 @@ internal sealed class NativeControlBroker : IDisposable
     // the configuration the user already authorized (UAC). Neither widens rights.
     internal static Action<bool> PauseBackground = null;
     internal static Func<bool> BackgroundPaused = null;
+    // Quiet mode: a short lease that can only slow normal fans down to their
+    // safe floor, and that the service ends itself (see BackgroundQuiet).
+    internal static Func<bool,bool> QuietBackground = null;
     // Listening instance; each accepted connection runs on its own thread so
     // several channels can be controlled at once (one session per channel).
     private NamedPipeServerStream pipe;
@@ -132,6 +135,13 @@ internal sealed class NativeControlBroker : IDisposable
                     BrokerTransport.Write(pipe,Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new {version=1,background_paused=paused})+"\n"));
                     return;
                 }
+                if (first == "background quiet" || first == "background normal")
+                {
+                    stage="background";
+                    bool quiet=QuietBackground != null && QuietBackground(first == "background quiet");
+                    BrokerTransport.Write(pipe,Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new {version=1,background_quiet=quiet})+"\n"));
+                    return;
+                }
                 string requested=null;
                 if (first.StartsWith("open ",StringComparison.Ordinal))
                 {
@@ -148,8 +158,8 @@ internal sealed class NativeControlBroker : IDisposable
                 var authorization=Authorization(requested);
                 stage="worker_start";
                 string controlId=(string)authorization["control_id"];
+                suspended=controlId; // Before the call: a failed suspend must also be undone.
                 if (SuspendBackground != null) SuspendBackground(controlId);
-                suspended=controlId;
                 authorization.Remove("control_id");
                 authorization.Remove("expires_utc");
                 string binding=Convert.ToBase64String(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(authorization)));
@@ -246,10 +256,10 @@ internal sealed class NativeControlBroker : IDisposable
         if (!idle.WaitOne(18000)) throw new InvalidOperationException("Native sessions still running; maintenance must remain blocked.");
     }
 
-    // Tray/daemon helper: pause, resume or query background fan control.
+    // Tray/daemon helper: pause, resume, quiet or query background fan control.
     internal static int Background(string action)
     {
-        if (action != "pause" && action != "resume" && action != "status") return 2;
+        if (action != "pause" && action != "resume" && action != "status" && action != "quiet" && action != "normal") return 2;
         using (var connection=BrokerTransport.Connect(PipeName))
         {
             var owner=(SecurityIdentifier)connection.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
@@ -304,10 +314,13 @@ internal sealed class NativeControlBroker : IDisposable
             return process.ExitCode;
         }
     }
+    // Flag, control, temperature, rpm, critical, minimum; tiered requests append tier and role.
+    internal static bool IsAuthorizationRequest(string[] args)
+    { return (args.Length == 6 || args.Length == 8) && args[0] == "--request-control-authorization"; }
     internal static int RequestAuthorization(string[] args)
     {
         // Legacy: control temperature rpm critical minimum. Tiered appends: tier role.
-        if (args.Length != 6 && args.Length != 8) return 2;
+        if (!IsAuthorizationRequest(args)) return 2;
         if (!NativeSources.IsChannel(args[1]) || !NativeSources.IsTemperatureList(args[2]) || !NativeSources.IsChannel(args[3])) return 2;
         int critical,minimum;
         if (!Int32.TryParse(args[4],out critical) || critical < 40 || critical > 100 ||

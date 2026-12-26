@@ -17,6 +17,10 @@ pub enum Family {
     ScopeTkl,
     /// `DetectAsusAuraTUFUSBKeyboard`
     Tuf,
+    /// The same controller, with its own layouts and mode changes.
+    Claymore,
+    /// See [`crate::extra`].
+    Extra(crate::extra::Extra),
 }
 /// The driven family of an interface, if any.
 pub fn family(i: &InterfaceInfo) -> Option<Family> {
@@ -27,7 +31,10 @@ pub fn family(i: &InterfaceInfo) -> Option<Family> {
         {
             Some(Family::ScopeTkl)
         }
-        _ => crate::tuf::model(i).map(|_| Family::Tuf),
+        _ if crate::tuf::is_claymore(i) => Some(Family::Claymore),
+        _ => crate::extra::controller(i)
+            .map(Family::Extra)
+            .or_else(|| crate::tuf::model(i).map(|_| Family::Tuf)),
     }
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
@@ -41,7 +48,8 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         supported: family.is_some(),
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| match family {
-            Some(Family::ScopeTkl | Family::Tuf) => DeviceKind::Keyboard,
+            Some(Family::ScopeTkl | Family::Tuf | Family::Claymore) => DeviceKind::Keyboard,
+            Some(Family::Extra(x)) => x.kind(),
             _ => DeviceKind::LightingController,
         }),
         reason: family.is_none().then(|| {

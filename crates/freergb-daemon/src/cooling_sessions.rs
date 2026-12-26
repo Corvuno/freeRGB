@@ -1,5 +1,6 @@
 //! Daemon-owned live cooling jobs. GUI only supplies explicit selection and user
 //! intent; the protected service authorizes/binds native sources and checks IO.
+use crate::quiet::{Fans, Quiet};
 use crate::{
     cooling_host::CoolingHost,
     cooling_runtime::{ControlMode, RuntimeLimits, RuntimeReport},
@@ -94,6 +95,35 @@ pub struct Plan {
     pub limits: RuntimeLimits,
     /// Bounded run time (identification); `None` runs until stopped.
     pub duration: Option<Duration>,
+}
+
+/// A continuous fan curve quiet mode can slow down. Fixed speeds are
+/// authorized with exactly their duty, and RPM targets regulate themselves.
+fn quiet_fan(plan: &Plan) -> Option<Fans> {
+    if plan.role != ChannelRole::Fan || plan.duration.is_some() {
+        return None;
+    }
+    let mode = match &plan.mode {
+        ControlMode::Shaped { inner, .. } => inner,
+        mode => mode,
+    };
+    let mut fans = Fans::default();
+    match mode {
+        ControlMode::Curve(curve) => {
+            if !crate::quiet::can_slow(curve) {
+                return None;
+            }
+        }
+        ControlMode::Composite { output, .. } => fans.outputs.push(output.clone()),
+        _ => return None,
+    }
+    fans.sensors = plan
+        .request
+        .temperature_id
+        .split(',')
+        .map(|id| (id.to_owned(), f32::from(plan.critical_c)))
+        .collect();
+    Some(fans)
 }
 
 /// How long `mode:"identify"` holds a header at 100%.
@@ -525,6 +555,54 @@ struct Board {
     jobs: std::collections::BTreeMap<u64, Status>,
 }
 type View = Arc<Mutex<Board>>;
+
+/// The protected service notes every channel here before it touches it and
+/// removes the note only after a confirmed return. Users can read the file.
+#[derive(Clone, Default)]
+struct Journal(Option<PathBuf>);
+impl Journal {
+    fn protected() -> Self {
+        let root = std::env::var_os("ProgramFiles").map(PathBuf::from);
+        Self(root.map(|root| root.join("freeRGB").join("mainboard-control-recovery.json")))
+    }
+    /// The service proves that no channel is under control. Whatever cannot be
+    /// read or understood is no proof.
+    fn clear(&self) -> bool {
+        let Some(path) = &self.0 else { return false };
+        let bytes = match std::fs::metadata(path) {
+            Ok(file) if file.len() <= 16 * 1024 => std::fs::read(path),
+            Ok(_) => return false,
+            // Written with the first channel, so without it there never was one.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return path.parent().is_some_and(|folder| folder.is_dir());
+            }
+            Err(_) => return false,
+        };
+        let value = bytes
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+        value == Some(serde_json::json!({ "version": 1, "reservation": null }))
+    }
+}
+
+/// A job ended without a report about the return of its channel. If the service
+/// holds no channel, nothing is left to inspect and the job has simply failed.
+fn lost(view: &View, journal: &Journal, id: u64, error: String) {
+    let state = if journal.clear() { "failed" } else { "blocked" };
+    update(view, id, state, None, Some(error));
+}
+
+/// The same for jobs that were blocked earlier: the service may have returned
+/// their channels since. It also checks its journal itself before every start.
+fn unblock(view: &View, journal: &Journal) {
+    let mut board = view.lock().unwrap_or_else(|e| e.into_inner());
+    if board.jobs.values().any(|job| job.state == "blocked") && journal.clear() {
+        for job in board.jobs.values_mut().filter(|j| j.state == "blocked") {
+            job.state = "failed".into();
+        }
+    }
+}
+
 enum Command {
     Start(u64, Box<Plan>),
     Stop(u64),
@@ -534,6 +612,10 @@ pub struct CoolingSessions {
     view: View,
     thread: Option<std::thread::JoinHandle<()>>,
     next: u64,
+    quiet: Quiet,
+    /// Jobs that quiet mode may hold back, with what their curves need.
+    quieted: std::collections::BTreeMap<u64, Fans>,
+    journal: Journal,
 }
 impl Default for CoolingSessions {
     fn default() -> Self {
@@ -546,6 +628,9 @@ impl Default for CoolingSessions {
             })),
             thread: None,
             next: 0,
+            quiet: Quiet::default(),
+            quieted: Default::default(),
+            journal: Journal::default(),
         }
     }
 }
@@ -576,7 +661,11 @@ impl CoolingSessions {
         if !cfg!(windows) {
             return Err("Native cooling requires Windows".into());
         }
+        Self::with_journal(helper, Journal::protected())
+    }
+    fn with_journal(helper: PathBuf, journal: Journal) -> Result<Self, String> {
         let mut result = Self::default();
+        result.journal = journal.clone();
         let (tx, rx) = mpsc::channel(QUEUE);
         let view = result.view.clone();
         result
@@ -592,7 +681,7 @@ impl CoolingSessions {
                         .enable_all()
                         .build()
                     {
-                        Ok(runtime) => runtime.block_on(worker(helper, view, rx)),
+                        Ok(runtime) => runtime.block_on(worker(helper, journal, view, rx)),
                         Err(error) => tracing::error!(%error, "cooling runtime unavailable"),
                     }
                 })
@@ -612,15 +701,34 @@ impl CoolingSessions {
         status
     }
     pub fn start(&mut self, request: StartRequest, policy: &SessionPolicy) -> Result<u64, String> {
-        let plan = request.plan(policy)?;
+        // As it was asked for: an identification runs as a flat curve.
+        let identify = request.mode == "identify";
+        let mut plan = request.plan(policy)?;
+        let mode = if identify {
+            "identify"
+        } else {
+            &plan.request.mode
+        }
+        .to_owned();
+        let quieted = quiet_fan(&plan);
+        if quieted.is_some() {
+            plan.mode = ControlMode::Quieted {
+                inner: Box::new(plan.mode),
+                quiet: self.quiet.clone(),
+            };
+        }
         let sender = self
             .sender
             .as_ref()
             .ok_or("Mainboard provider/control not enabled")?;
+        unblock(&self.view, &self.journal);
         {
             let board = self.view.lock().unwrap_or_else(|e| e.into_inner());
             if board.jobs.values().any(|j| j.state == "blocked") {
-                return Err("Native recovery inspection required before daemon restart".into());
+                return Err(
+                    "The motherboard has not confirmed the return of a fan. Restart Windows, then try again."
+                        .into(),
+                );
             }
             let active: Vec<_> = board
                 .jobs
@@ -654,7 +762,7 @@ impl CoolingSessions {
                     report: None,
                     error: None,
                     tier: Some(plan.tier.as_str()),
-                    mode: Some(plan.request.mode.clone()),
+                    mode: Some(mode),
                     control_id: Some(plan.request.control_id.clone()),
                     origin: Some(plan.request.origin.unwrap_or("api")),
                     jobs: Vec::new(),
@@ -684,7 +792,30 @@ impl CoolingSessions {
             );
             return Err("Cooling worker unavailable".into());
         }
+        if let Some(fan) = quieted {
+            self.quieted.insert(id, fan);
+        }
+        let active: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
+        self.quieted.retain(|id, _| active.contains(id));
         Ok(id)
+    }
+    /// For jobs started from now on.
+    pub fn set_quiet(&mut self, quiet: Quiet) {
+        self.quiet = quiet;
+    }
+    /// What quiet mode needs to know about the running jobs.
+    pub fn quiet_fans(&self) -> Fans {
+        let active: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
+        let mut fans = Fans {
+            key: format!("{active:?}"),
+            ..Fans::default()
+        };
+        for (_, fan) in self.quieted.iter().filter(|(id, _)| active.contains(id)) {
+            fans.count += 1;
+            fans.sensors.extend(fan.sensors.iter().cloned());
+            fans.outputs.extend(fan.outputs.iter().cloned());
+        }
+        fans
     }
     pub fn stop(&self, id: u64) -> Result<(), String> {
         let active = self
@@ -702,6 +833,32 @@ impl CoolingSessions {
             .ok_or("Cooling disabled")?
             .try_send(Command::Stop(id))
             .map_err(|_| "Cooling queue unavailable".to_owned())
+    }
+}
+#[cfg(test)]
+impl CoolingSessions {
+    /// One job that drives a channel and never confirms its return.
+    pub fn stuck_for_test() -> Self {
+        let mut sessions = Self::default();
+        let (sender, receiver) = mpsc::channel(QUEUE);
+        std::mem::forget(receiver);
+        sessions.sender = Some(sender);
+        sessions.view.lock().unwrap().jobs.insert(
+            1,
+            Status {
+                available: true,
+                job_id: Some(1),
+                state: "executing".into(),
+                report: None,
+                error: None,
+                tier: None,
+                mode: None,
+                control_id: None,
+                origin: None,
+                jobs: Vec::new(),
+            },
+        );
+        sessions
     }
 }
 impl CoolingSessions {
@@ -725,39 +882,14 @@ impl CoolingSessions {
             .cloned()
             .collect()
     }
-    /// Stop requests are not release evidence. Wait for terminal reports and fail
-    /// closed on blocked release, missing reports or a bounded drain timeout.
-    pub fn stop_all_and_drain(&self) -> Result<(), String> {
-        let ids: Vec<u64> = self.active().iter().filter_map(|j| j.job_id).collect();
-        self.stop_all()?;
-        let deadline = Instant::now() + Duration::from_secs(25);
-        loop {
-            let board = self.view.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(job) = board.jobs.values().find(|job| job.state == "blocked") {
-                return Err(job
-                    .error
-                    .clone()
-                    .unwrap_or("Cooling release blocked".into()));
-            }
-            let mut pending = false;
-            for id in &ids {
-                let job = board.jobs.get(id).ok_or("Cooling release report missing")?;
-                if job.state == "blocked" {
-                    return Err(job
-                        .error
-                        .clone()
-                        .unwrap_or("Cooling release blocked".into()));
-                }
-                pending |= ACTIVE.contains(&job.state.as_str());
-            }
-            drop(board);
-            if !pending {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
-                return Err("Cooling release timed out".into());
-            }
-            std::thread::sleep(Duration::from_millis(10));
+    /// Asks every job to stop. The result is waited for without the engine lock.
+    pub fn begin_drain(&self) -> SessionDrain {
+        unblock(&self.view, &self.journal);
+        let ids = self.active().iter().filter_map(|j| j.job_id).collect();
+        SessionDrain {
+            ids,
+            asked: self.stop_all().map(|_| ()),
+            view: self.view.clone(),
         }
     }
 
@@ -777,6 +909,25 @@ impl CoolingSessions {
         }
     }
 }
+impl CoolingSessions {
+    /// Every job returns its channel. Bounded, because an authorization prompt
+    /// may be open; the worker's lease then returns the channel.
+    pub fn shutdown(&mut self, patience: Duration) {
+        self.sender.take();
+        let Some(thread) = self.thread.take() else {
+            return;
+        };
+        let deadline = Instant::now() + patience;
+        while !thread.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if thread.is_finished() {
+            let _ = thread.join();
+        } else {
+            tracing::error!("cooling sessions did not end in time");
+        }
+    }
+}
 impl Drop for CoolingSessions {
     fn drop(&mut self) {
         self.sender.take();
@@ -786,8 +937,52 @@ impl Drop for CoolingSessions {
     }
 }
 
+/// Stop requests that were sent, but not yet confirmed.
+pub struct SessionDrain {
+    ids: Vec<u64>,
+    asked: Result<(), String>,
+    view: View,
+}
+
+impl SessionDrain {
+    /// Stop requests are not release evidence. Waits for terminal reports and
+    /// fails closed on blocked release, missing reports or at the deadline. A job
+    /// that still asks for authorization holds no channel and ends by itself.
+    pub fn wait(self, deadline: Instant) -> Result<(), String> {
+        self.asked?;
+        let blocked = |job: &Status| {
+            let error = job.error.clone();
+            error.unwrap_or("Cooling release blocked".into())
+        };
+        loop {
+            let board = self.view.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(job) = board.jobs.values().find(|job| job.state == "blocked") {
+                return Err(blocked(job));
+            }
+            let mut pending = false;
+            for id in &self.ids {
+                let job = board.jobs.get(id).ok_or("Cooling release report missing")?;
+                pending |= ACTIVE.contains(&job.state.as_str()) && job.state != "authorizing";
+            }
+            drop(board);
+            if !pending {
+                return Ok(());
+            }
+            if Instant::now() >= deadline {
+                return Err("the fans are still being returned".into());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
 /// Dispatches commands; every job runs as its own task with its own stop line.
-async fn worker(helper: PathBuf, view: View, mut commands: mpsc::Receiver<Command>) {
+async fn worker(
+    helper: PathBuf,
+    journal: Journal,
+    view: View,
+    mut commands: mpsc::Receiver<Command>,
+) {
     let mut stops: std::collections::HashMap<u64, mpsc::Sender<()>> = Default::default();
     let mut tasks = tokio::task::JoinSet::new();
     loop {
@@ -796,7 +991,8 @@ async fn worker(helper: PathBuf, view: View, mut commands: mpsc::Receiver<Comman
                 Some(Command::Start(id, plan)) => {
                     let (stop, stopped) = mpsc::channel(1);
                     stops.insert(id, stop);
-                    tasks.spawn(job(helper.clone(), view.clone(), id, *plan, stopped));
+                    let bridge = (helper.clone(), journal.clone());
+                    tasks.spawn(job(bridge, view.clone(), id, *plan, stopped));
                 }
                 Some(Command::Stop(id)) => {
                     if let Some(stop) = stops.get(&id) {
@@ -814,7 +1010,13 @@ async fn worker(helper: PathBuf, view: View, mut commands: mpsc::Receiver<Comman
     while tasks.join_next().await.is_some() {}
 }
 
-async fn job(helper: PathBuf, view: View, id: u64, plan: Plan, mut stop: mpsc::Receiver<()>) {
+async fn job(
+    (helper, journal): (PathBuf, Journal),
+    view: View,
+    id: u64,
+    plan: Plan,
+    mut stop: mpsc::Receiver<()>,
+) {
     let Plan {
         request,
         mode,
@@ -868,7 +1070,7 @@ async fn job(helper: PathBuf, view: View, id: u64, plan: Plan, mut stop: mpsc::R
                 update(&view,id,"stopping",None,None);
                 match host.prepare_maintenance(20000).await {
                     Ok(())=>update(&view,id,"completed",host.last_report().cloned(),None),
-                    Err(error)=>update(&view,id,"blocked",None,Some(error)),
+                    Err(error)=>lost(&view,&journal,id,error),
                 }
                 return;
             },
@@ -879,7 +1081,7 @@ async fn job(helper: PathBuf, view: View, id: u64, plan: Plan, mut stop: mpsc::R
                         update(&view,id,state,Some(report),None);return;
                     },
                     Ok(None)=>{},
-                    Err(error)=>{update(&view,id,"blocked",None,Some(error));return;},
+                    Err(error)=>{lost(&view,&journal,id,error);return;},
                 }
             },
             _ = stop.recv() => {
@@ -887,7 +1089,7 @@ async fn job(helper: PathBuf, view: View, id: u64, plan: Plan, mut stop: mpsc::R
                 update(&view,id,"stopping",None,None);
                 match host.prepare_maintenance(20000).await {
                     Ok(())=>update(&view,id,"stopped",host.last_report().cloned(),None),
-                    Err(error)=>update(&view,id,"blocked",None,Some(error)),
+                    Err(error)=>lost(&view,&journal,id,error),
                 }
                 return;
             }
@@ -1349,6 +1551,99 @@ mod tests {
     }
 
     #[test]
+    fn a_blocked_job_ends_only_with_proof_from_the_service() {
+        let folder = std::env::temp_dir().join(format!("freergb-journal-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("journal.json");
+        let mut sessions = CoolingSessions::default();
+        let (sender, _receiver) = mpsc::channel(8);
+        sessions.sender = Some(sender);
+        sessions.journal = Journal(Some(file.clone()));
+        let mut blocked = idle(true);
+        blocked.job_id = Some(7);
+        blocked.state = "blocked".into();
+        sessions.view.lock().unwrap().jobs.insert(7, blocked);
+        for held in [
+            r#"{"version":1,"reservation":{"id":"x"}}"#,
+            r#"{"version":2,"reservations":[{"id":"x"},{"id":"y"}]}"#,
+            r#"{"version":3,"reservation":null}"#,
+            "",
+        ] {
+            std::fs::write(&file, held).unwrap();
+            let refused = sessions.start(request(), &SessionPolicy::legacy());
+            assert!(refused.is_err(), "{held}");
+        }
+        std::fs::write(&file, r#"{"version":1,"reservation":null}"#).unwrap();
+        assert!(sessions.start(request(), &SessionPolicy::legacy()).is_ok());
+        std::fs::remove_file(&file).unwrap();
+        assert!(sessions.journal.clear(), "no channel was ever used");
+        std::fs::remove_dir(&folder).unwrap();
+        assert!(!sessions.journal.clear(), "no protected folder, no proof");
+    }
+
+    /// The service's side of two tests in a row. The worker of the second one
+    /// ends before it is ready, as it did when the sensor pipe was busy.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_identification_does_not_block_the_next_one() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("freergb-spin-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let helper = folder.join("helper.sh");
+        let script = r#"#!/bin/sh
+[ "$1" = --control-relay ] || exit 0
+cd "$(dirname "$0")" || exit 1
+echo run >> runs
+[ "$(wc -l < runs)" -eq 2 ] && exit 1
+echo '{"version":1,"reservation":{"id":"x"}}' > journal.json
+say() {
+    printf '{"version":1,"session":"%032d","ticket":"%032d","sequence":%d,"state":"%s","reason":null,"duty_percent":100,"ticket_ms":250,"lease_ms":1000,"owned":%s,"physical_write_verified":false,"firmware_return_verified":%s,"journal_cleared":%s,"telemetry":%s}\n' \
+        1 "$n" "$n" "$1" "$2" "$3" "$3" "$4"
+}
+n=0
+echo ready
+say active true false '{"sequence":1,"temperature_c":40,"rpm":900,"age_ms":0}'
+while read -r line; do
+    n=$((n + 1))
+    case "$line" in
+    *'"close"'*)
+        echo '{"version":1,"reservation":null}' > journal.json
+        say closed false true null
+        exit 0 ;;
+    esac
+    say active true false "{\"sequence\":$((n * 50)),\"temperature_c\":40,\"rpm\":$((900 + n % 3)),\"age_ms\":0}"
+done
+"#;
+        std::fs::write(&helper, script).unwrap();
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let journal = Journal(Some(folder.join("journal.json")));
+        let mut sessions = CoolingSessions::with_journal(helper, journal).unwrap();
+        let mut spin = |header: u8| {
+            let mut identify = request();
+            identify.mode = "identify".into();
+            identify.control_id = format!("/lpc/nct6701d/0/control/{header}");
+            identify.rpm_id = format!("/lpc/nct6701d/0/fan/{header}");
+            sessions.start(identify, &SessionPolicy::legacy()).unwrap();
+            let deadline = Instant::now() + Duration::from_secs(IDENTIFY_SECONDS + 20);
+            loop {
+                let status = sessions.status();
+                assert_eq!(status.mode.as_deref(), Some("identify"));
+                if !ACTIVE.contains(&status.state.as_str()) {
+                    return (status.state, status.error);
+                }
+                assert!(Instant::now() < deadline, "{}", status.state);
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        assert_eq!(spin(1), ("completed".into(), None));
+        let (state, error) = spin(2);
+        assert_eq!(state, "failed", "{error:?}");
+        assert_eq!(spin(2), ("completed".into(), None));
+        drop(sessions);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
     fn every_job_reports_who_started_it() {
         let mut sessions = CoolingSessions::default();
         let (sender, _receiver) = mpsc::channel(8);
@@ -1400,6 +1695,18 @@ mod tests {
     }
 
     #[test]
+    fn drain_does_not_wait_for_an_open_authorization_prompt() {
+        let mut sessions = CoolingSessions::default();
+        let (sender, mut receiver) = mpsc::channel(QUEUE);
+        sessions.sender = Some(sender);
+        sessions.view.lock().unwrap().available = true;
+        let id = sessions.start(request(), &SessionPolicy::legacy()).unwrap();
+        assert!(matches!(receiver.try_recv(), Ok(Command::Start(_, _))));
+        assert!(sessions.begin_drain().wait(Instant::now()).is_ok());
+        assert!(matches!(receiver.try_recv(), Ok(Command::Stop(stopped)) if stopped == id));
+    }
+
+    #[test]
     fn drain_waits_for_release_and_reports_blocked_mock_jobs() {
         for blocked in [false, true] {
             let mut sessions = CoolingSessions::default();
@@ -1408,6 +1715,7 @@ mod tests {
             sessions.view.lock().unwrap().available = true;
             let id = sessions.start(request(), &SessionPolicy::legacy()).unwrap();
             assert!(matches!(receiver.try_recv(), Ok(Command::Start(_, _))));
+            update(&sessions.view, id, "executing", None, None);
             let view = sessions.view.clone();
             let worker = std::thread::spawn(move || loop {
                 match receiver.try_recv() {
@@ -1426,7 +1734,9 @@ mod tests {
                     _ => panic!("expected stop request"),
                 }
             });
-            let result = sessions.stop_all_and_drain();
+            let result = sessions
+                .begin_drain()
+                .wait(Instant::now() + Duration::from_secs(25));
             worker.join().unwrap();
             if blocked {
                 assert_eq!(result.unwrap_err(), "mock release failed");

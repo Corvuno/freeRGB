@@ -51,15 +51,10 @@ fn every_claimed_keyboard_runs_a_full_simulated_sequence() {
         let mut hid = Fake::default();
         let caps = module.initialize(&interface, &mut hid).unwrap();
         caps.layout.validate().unwrap();
-        assert_eq!(
-            caps.layout.leds.len(),
-            device.led_count(),
-            "{}",
-            device.name
-        );
+        assert_eq!(caps.layout.leds.len(), led_count(device), "{}", device.name);
         assert_eq!(hid.sent.len(), 2, "firmware query and brightness");
         hid.sent.clear();
-        let colors = vec![Rgb { r: 1, g: 2, b: 3 }; device.led_count()];
+        let colors = vec![Rgb { r: 1, g: 2, b: 3 }; led_count(device)];
         module.frame(&colors, &mut hid).unwrap();
         assert_eq!(hid.sent.len(), device.rows as usize + 1, "{}", device.name);
         assert!(module.frame(&colors[1..], &mut hid).is_err());
@@ -98,4 +93,53 @@ fn huntsman_elite_frame_is_byte_exact() {
         [size, 0x0F, 0x03, 0, 0, 0, 0, stop, 9, 8, 7]
     );
     assert_eq!(hid.sent[1][11], 1, "second row index");
+}
+
+/// Reports recorded from the original C++ code.
+fn recorded(section: &str) -> Vec<String> {
+    include_str!("../tests/data/upstream.txt")
+        .lines()
+        .skip_while(|l| l.strip_prefix("S ") != Some(section))
+        .skip(1)
+        .take_while(|l| !l.starts_with("S "))
+        .map(|l| l.strip_prefix("F ").unwrap().to_owned())
+        .collect()
+}
+
+/// The zones of these two do not line up with the matrix rows.
+#[test]
+fn blackwidow_v4_reports_equal_the_recording() {
+    for (pid, leds, void) in [(0x0287, 156, 0), (0x028D, 176, 5)] {
+        let interface = interfaces()
+            .find(|i| i.pid == pid && identify(i).0.is_some())
+            .unwrap();
+        let mut module = RazerKeyboard::default();
+        let mut hid = Fake::default();
+        module.initialize(&interface, &mut hid).unwrap();
+        // The recording counts through the cells without a light, too.
+        let colors: Vec<_> = (0..leds + void)
+            .filter(|n| void == 0 || !(156..156 + void).contains(n))
+            .map(|n| Rgb {
+                r: (n * 7 + 1) as u8,
+                g: (n * 13 + 2) as u8,
+                b: (n * 29 + 3) as u8,
+            })
+            .collect();
+        module.frame(&colors, &mut hid).unwrap();
+        let hex = |r: &Vec<u8>| r.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let mut sent: Vec<_> = hid.sent[1..].iter().map(hex).collect();
+        let mut want = recorded(&format!("{pid:04x} mode"));
+        want.extend(recorded(&format!("{pid:04x} frame")));
+        if void > 0 {
+            // Row 6 holds the void, columns 18 to 22; dark here, so its
+            // colours and the checksum differ from upstream.
+            let (row, colors) = (1 + 6, 2 * (14 + 18 * 3)..2 * (14 + 23 * 3));
+            assert_eq!(sent[row][colors.clone()], "00".repeat(void * 3));
+            for reports in [&mut sent, &mut want] {
+                reports[row].replace_range(2 * 89..2 * 90, "");
+                reports[row].replace_range(colors.clone(), "");
+            }
+        }
+        assert_eq!(sent, want, "{pid:04x}");
+    }
 }

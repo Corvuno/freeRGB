@@ -37,11 +37,19 @@ internal static class NativeControlWorker
         var native=legacy ? NativeControl.CreateCommissioningProtected(control,minimum) : NativeControl.CreateTieredProtected(control,pump,minimum,tier,pumpUnlocked);
         var evidence=legacy ? NativeNctEvidence.Create(control) : null;
         var guard=new NativeTelemetryGuard((int)binding["critical_c"],!legacy && native.Tier == NativeTier.Unrestricted);
-        Action sample=delegate {
+        Action<bool> sample=delegate(bool first) {
             long acquired=NativeReaderTemperatures.Now;
             // Snapshot() verifies the registered SYSTEM service and protected
             // paths. No user-side telemetry or fallback LHM instance is accepted.
-            var shared=readerTemperature ? new NativeReaderTemperatures(BrokerTransport.Snapshot(),temperatures,NativeReaderTemperatures.Now) : null;
+            string snapshot=null;
+            if (readerTemperature)
+            {
+                // A missed turn at the shared pipe is no reason to stop sampling. It
+                // renews nothing, so the guard still expires if it goes on.
+                try { snapshot=BrokerTransport.Snapshot(); }
+                catch (Exception error) { if (first || !BrokerTransport.IsTransient(error)) throw; return; }
+            }
+            var shared=readerTemperature ? new NativeReaderTemperatures(snapshot,temperatures,NativeReaderTemperatures.Now) : null;
             double celsius,rpm;
             if (single && evidence != null) evidence.ReadTelemetry(control,temperatureId,rpmId,out celsius,out rpm);
             else if (single) NativeIsa.ReadTelemetry(control,temperatureId,rpmId,out celsius,out rpm);
@@ -49,13 +57,13 @@ internal static class NativeControlWorker
             if (shared == null) guard.Observe(NativeReaderTemperatures.Now,acquired,celsius,rpm);
             else guard.ObserveSharedTemperature(NativeReaderTemperatures.Now,acquired,Math.Min(acquired,shared.AcquiredMs),celsius,rpm);
         };
-        sample(); // Validated fresh data before any acquisition.
+        sample(true); // Validated fresh data before any acquisition.
         using (var stop=new ManualResetEvent(false))
         using (var journal=NativeControlJournal.CreateProtected())
         using (var pipe=BrokerTransport.CreateServer(pipeName,new SecurityIdentifier(WellKnownSidType.LocalSystemSid,null)))
         {
             var sampler=new Thread(delegate() {
-                try { while (!stop.WaitOne(100)) sample(); }
+                try { while (!stop.WaitOne(100)) sample(false); }
                 catch { /* No freshness renewal: the independent guard expires. */ }
             }) { IsBackground=true,Priority=ThreadPriority.AboveNormal,Name="freeRGB checked native telemetry" };
             sampler.Start();

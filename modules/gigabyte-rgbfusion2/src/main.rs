@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Module executable: speaks the freeRGB module protocol on stdin/stdout.
 //! `--list-devices` prints the supported device matches for the catalog
-//! (currently empty: the audited protocol paths are not ported).
+//! (empty: the module is an inventory, see `PROVENANCE.md`).
 use freergb_module_gigabyte_rgbfusion2::devices_table::DETECTORS;
 use freergb_module_gigabyte_rgbfusion2::table;
 

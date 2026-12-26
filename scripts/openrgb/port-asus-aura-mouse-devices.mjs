@@ -3,7 +3,7 @@
 //
 //   node scripts/openrgb/port-asus-aura-mouse-devices.mjs <checkout> <commit>
 //
-// Not ported: the Strix Impact II Gundam (ambiguous PID), the Spatha X Dock (shares PID 0x1979 with the mouse and has no
+// Not ported: the Spatha X Dock (shares PID 0x1979 with the mouse and has no
 // per-zone colour path fast enough) and the Gen1 mice (other controller).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +17,10 @@ const detect = strip(readFileSync(join(dir, "AsusAuraUSBControllerDetect.cpp"), 
 const pids = new Map([...header.matchAll(/#define\s+(AURA_\w+)\s+(0x[0-9A-Fa-f]+)/g)].map((m) => [m[1], Number(m[2])]));
 const zoneIds = { LOGO: 0, SCROLL: 1, UNDERGLOW: 2, ALL: 3, DOCK: 4 };
 
-// std::map keeps the first entry of a duplicated key (0x189E).
+// Upstream's std::map keeps the first entry of a duplicated key, so there the
+// Gundam (0x189E) gets the zones of the Gladius II Wireless. The interface tells
+// them apart, and the Gundam's own entry equals that of the plain Impact II.
+const GUNDAM = "AURA_ROG_STRIX_IMPACT_II_GUNDAM_PID";
 const models = new Map();
 const body = header.slice(header.indexOf("aura_mouse_devices ="));
 for (const m of body.matchAll(/(AURA_\w+?),\s*\{([^{}]*)\{([^{}]*)\},\s*\{([^{}]*)\}\s*\}/g)) {
@@ -27,8 +30,9 @@ for (const m of body.matchAll(/(AURA_\w+?),\s*\{([^{}]*)\{([^{}]*)\},\s*\{([^{}]
   const zones = m[3].split(",").map((s) => s.trim()).filter(Boolean).map((z) => zoneIds[z.replace("AURA_MOUSE_ZONE_", "")]);
   if (!m[4].trim().startsWith("AURA_MOUSE_MODE_STATIC")) throw new Error(`${m[1]}: Static is not mode 0`);
   if (pid === undefined || zones.includes(undefined)) throw new Error(`cannot read ${m[1]}`);
-  if (!models.has(pid)) {
-    models.set(pid, { pid, brightness: Number(brightnessMax), direct: direct === "true", pink: m[1] === "AURA_ROG_GLADIUS_II_ORIGIN_PNK_LTD_PID", zones });
+  const key = m[1] === GUNDAM ? GUNDAM : pid;
+  if (!models.has(key)) {
+    models.set(key, { pid, brightness: Number(brightnessMax), direct: direct === "true", pink: m[1] === "AURA_ROG_GLADIUS_II_ORIGIN_PNK_LTD_PID", zones });
   }
 }
 
@@ -36,12 +40,10 @@ const rows = [];
 for (const m of detect.matchAll(/REGISTER_HID_DETECTOR_IP\(\s*"([^"]+)",\s*DetectAsusAuraUSBMice,\s*AURA_USB_VID,\s*(\w+),\s*(\d+),\s*(0x[0-9A-Fa-f]+)\)/g)) {
   const [, name, id, iface, page] = m;
   if (id === "AURA_ROG_SPATHA_X_DOCK_PID") continue;
-  // Shares PID 0x189E with the Gladius II Wireless; upstream's model map keeps
-  // only the Gladius entry, so the Gundam's zones are unknown. Left out.
-  if (id === "AURA_ROG_STRIX_IMPACT_II_GUNDAM_PID") continue;
   const pid = pids.get(id);
-  if (!models.has(pid)) throw new Error(`no model for ${name}`);
-  rows.push({ name, pid, iface: Number(iface), page: Number(page), product: name === "Asus ROG Spatha X 2.4GHz" ? `Some(${JSON.stringify(name)})` : "None" });
+  const key = id === GUNDAM ? GUNDAM : pid;
+  if (!models.has(key)) throw new Error(`no model for ${name}`);
+  rows.push({ name, key, pid, iface: Number(iface), page: Number(page), product: name === "Asus ROG Spatha X 2.4GHz" ? `Some(${JSON.stringify(name)})` : "None" });
 }
 
 const hex = (n) => `0x${n.toString(16).padStart(4, "0")}`;
@@ -55,7 +57,7 @@ const out = [
   "];",
   "",
   "pub const MODELS: &[Model] = &[",
-  ...[...models.values()].filter((d) => rows.some((r) => r.pid === d.pid)).map((d) => `    Model { pid: ${hex(d.pid)}, direct: ${d.direct}, brightness: ${d.brightness}, long_static: ${d.pink}, zones: &[${d.zones.join(", ")}] },`),
+  ...[...models].filter(([key]) => rows.some((r) => r.key === key)).map(([key, d]) => `    Model { pid: ${hex(d.pid)}, interface: ${key === GUNDAM ? `Some(${rows.find((r) => r.key === key).iface})` : "None"}, direct: ${d.direct}, brightness: ${d.brightness}, long_static: ${d.pink}, zones: &[${d.zones.join(", ")}] },`),
   "];",
   "",
 ];

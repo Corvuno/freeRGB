@@ -133,3 +133,47 @@
     autostart entry, which works for every package and without systemd. The udev rules are
     offered with `pkexec` and only when a supported device is connected but closed. See
     INSTALL.md.
+27. **Further HID interfaces of one device (2026-12-23).** Modules may reach more
+    interfaces of the device they were assigned, and of no other. The signed package
+    lists them, the daemon finds and opens them, and anything uncertain is refused,
+    because VID and PID cannot tell two equal devices apart. This is module API 5
+    instead of an optional field, so older versions refuse such modules rather than
+    send every report to the wrong interface. Simulated tests only. See
+    HARDWARE_MODULES.md, further interfaces of the same device.
+28. **Motherboard fans preselected and visible (2026-12-23).** Supersedes "no longer
+    preselected" in no. 21; its other protections stay. The owner decided that fans and
+    sensors are a basic function, so Setup selects them on new desktop installations
+    and installs PawnIO without its own window. The Cooling page lists every
+    motherboard fan with its speed, and otherwise says why there is none and offers to
+    set it up. Pairing a control with a speed of the same name is a display, not a
+    confirmed mapping; pump and floor rules are unchanged. See SETUP_WIZARD.md.
+29. **Fans get names first (2026-12-24).** Testers could not use the Cooling page. The
+    owner decided that the first start asks for the name of every detected fan and that
+    only named fans are shown for control. Added to that: "Don't control" is a valid
+    answer, a header where nothing turns needs none, and a fan that freeRGB controls is
+    never hidden. The ready-made curves stay at or above the 40 % floor. Names are the
+    channel bindings, now also for Linux headers. On Windows, one permission covers all
+    fans of a change; fans on unverified chips are tested once before. See
+    SETUP_WIZARD.md.
+30. **Choosing is enough (2026-12-24).** From a walk through the main tasks as a first-time
+    user. Choosing an effect or loading a profile switches the light on. The GUI
+    remembers, until its window closes, the settings per effect and the colour chosen
+    last, and tiles preview exactly what a click gives. A pause by the user is shown as a
+    button where the light is missing, not as a warning on every page. A profile can be
+    saved next to the effect. Speed runs from 0 to 100 % with a separate switch for the
+    direction; the stored values and the API are unchanged.
+31. **Fans on the iCUE LINK hub are shown, not controlled (2026-12-25).** The hub gives its
+    speeds only in software mode. Every switch makes the lights flicker for a moment, which
+    the owner saw on the real hub, and holding software mode would leave fans and pump
+    without the hub's own curves. So the service reads the hub once when the Cooling page
+    or the setup is opened, at most once a minute, and the page calls the speeds a
+    snapshot. Built into the service instead of a cooling plugin, because nobody should
+    have to install something to see the fans. Live speeds, control and lighting come
+    together, as they need a session that freeRGB holds and guards. See PROTOCOLS.md.
+32. **Quiet mode (2026-12-23).** One press, one hour, no settings. The daemon caps
+    what the curves ask for instead of switching to another curve, so every existing
+    fail-safe stays in force, and a cap that is not renewed expires. It ends for good
+    on the first doubt and is never saved. The Windows service takes part through a
+    short lease without administrator consent, because it can only slow authorized
+    fans down to their floor and checks floors, pumps and heat itself. See
+    COOLING_SAFETY.md, "Quiet mode".

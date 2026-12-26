@@ -23,6 +23,7 @@ const devices = [
   ['SK622 White', 0x014B, 'sk622w_device'],
   ['SK652', 0x015D, 'sk652_device'],
   ['SK653', 0x01AB, 'sk653_device'],
+  ['MK750', 0x0067, 'mk750_device'],
 ];
 
 write('RGBController.h', `#pragma once

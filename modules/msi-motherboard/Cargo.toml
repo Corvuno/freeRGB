@@ -2,7 +2,7 @@
 [package]
 name = "freergb-module-msi-motherboard"
 description = "freeRGB MSI Mystic Light USB HID motherboard module"
-version = "0.1.0"
+version = "0.2.0"
 edition.workspace = true
 license = "GPL-2.0-or-later"
 rust-version.workspace = true

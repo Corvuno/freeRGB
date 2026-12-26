@@ -31,6 +31,41 @@ exception is a connection that has called `events.subscribe` (below).
 
 CLI client: `freergb ctl <method> [params-json]`.
 
+## Bug report
+
+`diagnostics.bug_report` returns `{title, text, url}`: version, system, devices,
+installed modules, the result of setup, the state of motherboard service and
+driver, how far its setup got, the start guard, why no fans are listed, impossible
+sensor values that were ignored, and the last log lines of the service, with user and computer
+name, paths, serial numbers, network addresses and user-chosen names removed.
+`url` is a prefilled GitHub issue with as much of the log as a link can carry.
+Nothing is sent by the service.
+
+## Settings backup
+
+One file holds lighting (profiles, layouts, own effects, keyboard and screen
+settings), cooling profiles and curves, macros, shortcuts and application rules,
+mainboard headers, network lights and the window options. `path` must be an
+absolute path to a `.json` file, because the file can exceed the request limit.
+
+| Method | Params | Result |
+|---|---|---|
+| `backup.export` | `{path, current_name?, app?}` | `{summary}`; the cooling setup in use is stored as a profile called `current_name` |
+| `backup.inspect` | `{path}` | `{summary, digest}`; changes nothing |
+| `backup.import` | `{path, digest, app?}` | `{summary, warnings, app}`; `digest` must match the inspected file |
+| `backup.undo` | – | `{warnings, app}`; takes the last load back |
+| `backup.status` | – | `{can_undo}` |
+
+`app` is `{language, theme, automatic_updates}`, carried for the window.
+A file is untrusted: at most 4 MiB, strictly parsed and validated as a whole
+before anything changes. Errors are `backup:damaged`, `backup:foreign`,
+`backup:newer`, `backup:too_large`, `backup:unreadable` and `backup:changed`.
+Cooling profiles and curves are only added, never replaced or activated, and fan
+confirmations are cleared unless the mainboard is the same. Global shortcuts and
+application rules are switched off when the file changes them or any macro.
+Consent, fan unlocks, channel roles, file sensor paths, the network source id and
+the OpenRGB switches are not part of the file.
+
 ## Methods
 | Method | Params | Result |
 |---|---|---|
@@ -56,6 +91,7 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `macros.save` / `macros.delete` | `{name,definition}` / `{name}` | Validate/store or delete |
 | `macros.run` / `macros.cancel` | `{name}` / – | Start saved definition or cancel subsequent steps |
 | `macros.status` | – | `{running,input_enabled,error}` |
+| `macros.input.enable` | `{enabled}` | `true`; whether macros may type text and press keys (off by default, saved; Windows only) |
 | `plugins.list` | – | `[{id,name,access,enabled,allowed,status,last_error,frames}]`; status null while stopped or awaiting start/conflict resolution |
 | `plugins.start` / `plugins.stop` | `{"id":"example-strip"}` | `true`; only IDs explicitly configured with `--plugin`; start occurs on next render tick |
 | `modules.status` | – | Setup state: `{first_run, cards:[{key,name,vendor,kind,phase,module,download_size,progress,error,configured,dismissed,builtin,installed,connected,engine_id,technical}], catalog, job, installed, trusted_release_key, light_test_remaining_s}`. See [hardware modules](HARDWARE_MODULES.md) |
@@ -76,9 +112,10 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `diagnostics.export` | – | Offline report version 1 with anonymous device/plugin indexes and fault flags; omits IDs/serials, paths, names, raw errors and user macro/profile contents. See `DIAGNOSTICS.md`. |
 | `screen.monitors` | – | `[{id, label, primary, x, y, width, height}]`, the monitors `screen_ambience` can capture |
 | `screen.get` / `screen.set` | `{monitor?, region?, ignore_black_bars?, fps?}` | capture settings; `set` replaces all of them (missing fields take the defaults: primary monitor, `{x:0,y:0,w:1,h:1}`, `true`, `30`), is saved and restarts a running capture. An unplugged monitor falls back to the primary one. Under Wayland the portal dialog may decide the monitor. |
-| `effects.list` | – | effect names: `solid`, `rainbow_wave`, `breathing`, `gradient`, `color_cycle`, `radial_rainbow`, `scanner`, `twinkle`, `audio_pulse`, `audio_spectrum`, `screen_ambience`, `layers` (audio/screen effects start the respective capture only while active) |
+| `effects.list` | – | effect names: `solid`, `rainbow_wave`, `breathing`, `gradient`, `color_cycle`, `radial_rainbow`, `scanner`, `twinkle`, `audio_pulse`, `audio_spectrum`, `screen_ambience`, `timeline`, `layers` (audio/screen effects start the respective capture only while active) |
 | `effects.default` | `{"name": "scanner"}` | default `EffectSpec` for that effect (use it as a template for `effects.set`) |
 | `effects.set` with `{"type":"layers","layers":[…]}` | each layer: `{"effect": EffectSpec, "blend": "normal|add|multiply|screen|max", "opacity": 0..1, "region": {x,y,w,h}?}`, 1–8 layers, no nesting | custom effect from the editor (validated, `-32602` on errors) |
+| `effects.set` with `{"type":"timeline",…}` | `{"rows": [[{"at": 0..1, "color": {r,g,b}}, …], …], "duration_ms": 100..600000, "smooth"?: true, "direction"?: "across" or "down"}`, 1–6 rows of 1–64 points in ascending order | effect drawn by the user, see [Drawn effects](#drawn-effects) |
 | `custom_effects.list` | – | names of saved custom effects |
 | `custom_effects.save` | `{"name": "…", "effect": EffectSpec}` | `true` (validated) |
 | `custom_effects.get` | `{"name": "…"}` | the saved `EffectSpec` |
@@ -96,7 +133,10 @@ CLI client: `freergb ctl <method> [params-json]`.
 | `layouts.list` | none | names of saved layouts |
 | `layouts.save` / `layouts.load` / `layouts.delete` | `{"name": "…"}` | `true`; a layout is the region and orientation of every device, without effect or brightness. Loading replaces all placements |
 | `devices.set_brightness` | `{"id": "hid:1b1c:1bfd:…", "value": 0.0..=1.0}` | `true`; per-device brightness, multiplied with the global one, persisted |
+| `devices.set_color_balance` | `{"id": "…", "gain": [r, g, b]}`, each `0.0..=1.0` | `true`; white balance applied after the effect, persisted and not changed by profiles; `[1, 1, 1]` removes it. `devices.list` reports it as `color_balance` |
+| `devices.show_white` | `{"seconds": 0..=30}` | `true`; every device shows white for that long (to match their colours), `0` ends it |
 | `automation.get` | – | `{app_rules:{supported,reason,enabled,active,rules,foreground,error}, hotkeys:{supported,reason,enabled,active,bindings,error}, profile_revision}`; `profile_revision` rises when the service loads a lighting profile |
+| `automation.programs` | – | `[{name,executable,running}]`, programs with a window first, then those in the start menu; file names only, no paths or window titles. Starters whose real program is unknown (scripts, Flatpak, `Update.exe`) appear only while the program runs |
 | `automation.app_rules.save` | `{rules:[{executable,profile,cooling_profile?}]}` | `true`; see `APPLICATION_PROFILES.md` |
 | `automation.hotkeys.save` | `{bindings:[{function_key,alt,shift,macro_name,cooling_profile?}]}` | `true`; Ctrl plus Alt and/or Shift with F6–F10 |
 | `automation.app_rules.enable` / `automation.hotkeys.enable` | `{enabled}` | `true`; consent is persisted; enabling fails if unsupported or a referenced profile/macro is missing |
@@ -178,6 +218,20 @@ returns everything to one effect.
 - **Limits.** 32 zones per device, 64 different effects and 4 different
   marketplace effects over all devices.
 
+### Drawn effects
+
+`timeline` plays colours that the user painted along a time axis. `at` is a
+fraction of `duration_ms`; the end continues at the start without a seam.
+
+- **`smooth`** (default `true`) fades from point to point and from row to row.
+  With `false` each colour stays until the next point, and rows have hard borders.
+- **`direction`** places the rows on the canvas: `across` (default) from left to
+  right, `down` from top to bottom.
+- **Clock.** All drawn effects follow the service's own clock, `uptime_s` in
+  `diagnostics.get`. The position in the drawing is `uptime_s` modulo the
+  duration. They therefore run in step on all devices, and changing a drawing
+  does not start it over.
+
 ## Errors
 
 `modules.*` returns -32006 when the service runs with `--no-modules`.
@@ -245,7 +299,13 @@ install/start a driver or issue hardware writes:
   `age_ms:number|null`, `board:null|{manufacturer,product,bios_version}` (public
   SMBIOS strings, at most 128 characters each). Status values: `disabled`, `starting`, `ready`,
   `missing_library`, `missing_driver`, `permission_denied`, `no_supported_hardware`,
-  `faulted`, `stale`. `age_ms` is elapsed time since the cached request began.
+  `faulted`, `stale`. `reason` names why `mainboard.lhm` has no readings: `not_set_up`,
+  `waiting` (Windows has just started), `library`, `driver`, `service`, `portable`,
+  `no_channels`, `blocked` (Windows did not survive the last start), `error`, `unavailable`
+  (other system or no hardware access), or empty when it is ready.
+  `mainboard.hwmon` uses `not_set_up` when a desktop computer has no fan chip driver loaded.
+  `corsair.link` is listed only while an iCUE LINK hub is attached; `in_use` (status `busy`)
+  means that another program controls it. `age_ms` is elapsed time since the cached request began.
 * `cooling.channels.list` returns cached mainboard fan-RPM and control-percentage
   channels. Each item: `provider`, `id`, `device_id`, `name`, `kind` (`fan` or
   `control`), `reading` (unchanged `SensorReading` shape), `control_available:bool`,
@@ -261,6 +321,11 @@ install/start a driver or issue hardware writes:
   `id` is a JSON-encoded `[native_hardware_id,native_sensor_id]` string. A control
   object does not establish safe writes or pairing with an RPM sensor. No setter
   is exposed. Missing/unavailable providers return an empty array.
+  Fans behind an iCUE LINK hub have `provider:"corsair.link"`, `kind:"monitor"` and
+  `control_available:false`: they can be named (`control_id` is the channel's `id`, without
+  a tachometer), but not controlled. The first requests make the service read the hub
+  once; while they continue it is not read again, so `reading.age_ms` grows. After a
+  pause of the requests the next ones read it again, at most once a minute.
 * `monitoring.sensors.list` returns cached readings across existing RGB devices and
   the optional provider. Each item: `provider` (`device` or `mainboard.lhm`),
   `device_id`, `device_name`, `sensor` (unchanged `SensorReading`). Native mainboard
@@ -269,6 +334,11 @@ install/start a driver or issue hardware writes:
   return null sensor values. Mainboard readings older than 5000 ms return null
   values with their increasing age; faults clear the mainboard inventory. Existing
   `devices.list`, `SensorReading` and `Diagnostics` are unchanged.
+
+`cooling.mainboard.enable` (no parameters) connects a running daemon to the motherboard
+service that Setup has just installed next to it, so nothing has to be restarted. It fails
+with `-32006` when nothing is set up or the daemon runs with `--no-hardware`. It neither
+installs anything nor asks for elevation.
 
 Mainboard Celsius readings also join `cooling.sensors.sources` and derived graph
 inputs; the graph's stricter 3000 ms freshness bound still applies. API version
@@ -362,7 +432,7 @@ to `is_setter()`.
   `state` (`unavailable`, `identity_mismatch`, `incompatible_channel`, `stale`,
   `user_assigned`), `hardware_verified:false`, `writable:false`.
 * `cooling.bindings.save` takes `{config}` and replaces the complete set, returning
-  `true`. Each binding has `provider:"mainboard.lhm"`, `device_id`, `control_id`,
+  `true`. Each binding has `provider:"mainboard.lhm"|"mainboard.hwmon"`, `device_id`, `control_id`,
   optional nullable `tachometer_id`, `header`, `role:"fan"|"pump"`, and optional
   `electrical_mode:"unknown"|"pwm"|"dc"` (default `unknown`). Unknown fields are
   ignored. Version and other fields are required. Maximum 128 bindings/256 KiB;
@@ -373,6 +443,8 @@ to `is_setter()`.
   capability in cached inventory. Missing/stale references may be saved offline.
   Invalid input or available identity/kind/capability conflicts: `-32602`;
   persistence failure: `-32000`. Either leaves active configuration unchanged.
+  A Linux header (`mainboard.hwmon`) that is bound as a pump runs at 100 % from then
+  on, if freeRGB controls it at all.
 
 Get resolves cached readings only; missing values/age >3000 ms yield `stale`
 after identity/kind/availability checks. User annotations never enable writes,
@@ -536,8 +608,11 @@ started. `failed` covers authorization/pre-start failure. `faulted` (lower tiers
 only) means supervision or the worker ended the run and the channel was returned
 to its captured firmware mode with a cleared journal; new starts remain possible.
 `blocked` means uncertain
-native execution/return: inspect protected recovery state before daemon restart;
-new starts are refused. No failed outcome is evidence of successful return.
+native execution/return, and new starts are refused. A job that is lost without a
+report becomes `blocked` only while the protected service still has a channel in its
+recovery journal, or the journal cannot be read; with an empty journal it is
+`failed`. The journal is read again at each start, so a channel that the service has
+returned since does not need a daemon restart. No failed outcome is evidence of successful return.
 
 `cooling.sessions.stop` requires `job_id` as u64 matching the active job. It returns
 `true` when queued, not when released. It may be repeated while active. During
@@ -580,7 +655,8 @@ GUI or daemon (`COOLING_BROAD_SUPPORT_PLAN.md`, work package 4).
   only with channel-test evidence. The helper asks for UAC and the service's
   `--configure-cooling` re-validates and writes the protected
   `mainboard-control-channels.json`, then reloads (service command 130). An empty
-  list disables background control.
+  list disables background control. If Windows or the user refuses the change,
+  `saved` returns to the set the service still runs.
 
 ## Guided channel test and channel evidence (additive, 2026-10-22)
 
@@ -765,8 +841,9 @@ is non-zero on any daemon error.
   `{paused, released}`. Pausing hands every real device back to hardware mode
   (as with conflicting RGB software); `diagnostics.get` lists `"Paused by you"`
   under `conflicts` meanwhile.
-* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops an active interactive
-  session and pauses/resumes all background channels in the protected service
+* `cooling.fans.pause {paused:bool}` -> `{paused}`: stops every interactive
+  session and cooling plugin (resuming starts them again), hwmon and GPU fans, and
+  pauses/resumes all background channels in the protected service
   (`freergb-mainboard.exe --background pause|resume|status`, broker pipe
   records `background pause|resume|status`). The service status file reports
   `paused`.
@@ -798,11 +875,27 @@ completion, ABI, installation, permissions and error behavior.
 
 ## Linux hwmon fan control (additive, 2026-10-24)
 
-`cooling.hwmon.get`, `cooling.hwmon.set` and `cooling.hwmon.release` control
+`cooling.hwmon.get`, `cooling.hwmon.set`, `cooling.hwmon.release` and
+`cooling.hwmon.identify` control
 motherboard fan headers through the Linux kernel hwmon drivers. Parameters,
 limits and recovery behaviour: [COOLING_LINUX_HWMON.md](COOLING_LINUX_HWMON.md).
 The provider `mainboard.hwmon` is appended to `cooling.providers.list`, its
 channels to `cooling.channels.list` and its readings to `monitoring.sensors.list`.
+
+## Quiet mode (additive, 2026-12-23)
+
+`cooling.quiet.get`, `cooling.quiet.start` and `cooling.quiet.stop` take no
+parameters and return the same object. Rules and limits:
+[COOLING_SAFETY.md](COOLING_SAFETY.md), "Quiet mode".
+
+`{active, holding, remaining_s, duration_s, fans, refusal, ended, ended_ago_s}`:
+`holding` is false while the daemon could not check the temperatures for a moment,
+`fans` counts the fans quiet mode may slow down, `refusal` says why it could not
+start now and `ended` why the last run ended (both `null` or `{reason, ...}`).
+Reasons: `time_over`, `stopped`, `too_warm {sensor, celsius, limit_c}`,
+`sensor_lost {sensor}`, `fans_changed`, `interrupted`, `service_refused`, `no_fans`,
+`no_temperature`.
+A refused start returns `-32006`. Starting again restarts the hour.
 
 ## Job origin and calibration fixes (additive, 2026-11-05)
 

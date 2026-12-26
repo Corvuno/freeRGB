@@ -23,6 +23,16 @@ impl CompositeFeed {
         }
     }
 
+    /// Whether `output` currently has a duty that rests on real readings.
+    pub fn trusted(&self, output: &str, now: Instant) -> bool {
+        self.0.lock().is_ok_and(|feed| {
+            feed.as_ref().is_some_and(|(at, outputs)| {
+                now.saturating_duration_since(*at) <= MAX_AGE
+                    && outputs.get(output).is_some_and(|o| !o.failsafe)
+            })
+        })
+    }
+
     /// Duty for `output` at `now`, or 100% when it cannot be trusted.
     pub fn duty(&self, output: &str, now: Instant) -> f32 {
         let Ok(feed) = self.0.lock() else {

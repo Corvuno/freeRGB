@@ -15,11 +15,9 @@ pub struct Detector {
 }
 
 /// PIDs whose colour packets are ported from upstream `SendColors`.
-/// Dial is left out: upstream sends 63 bytes for a 4-LED tail, so the bytes
-/// past the real LEDs are uninitialised memory upstream and cannot be copied.
 /// LightBoard and RGB HUB need flash reads and channel-length writes, which
 /// this module never does.
-pub const DIRECT_PIDS: &[u16] = &[0x4700, 0x4701, 0x4770, 0x4771, 0x4772];
+pub const DIRECT_PIDS: &[u16] = &[0x4700, 0x4701, 0x4720, 0x4770, 0x4771, 0x4772];
 
 fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
     DETECTORS

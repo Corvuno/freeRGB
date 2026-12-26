@@ -4,21 +4,20 @@ import data, { type ReleaseAsset } from "virtual:release"
 import { AssetTable } from "@/components/download/AssetTable"
 import { CodeBlock } from "@/components/download/CodeBlock"
 import { useDetectedOs } from "@/components/download/useDetectedOs"
-import { PageHeader } from "@/components/site/Section"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { blob, download } from "@/content/site"
+import { blob, download, linuxCommands } from "@/content/site"
 import { cn } from "@/lib/utils"
 import { formatBytes, formatDate } from "@/lib/paths"
 
 // Copy used only on this page (rules: header of src/content/site.ts).
 const copy = {
   windows: "Windows 10 and 11, 64-bit",
-  linux: "Ubuntu 24.04, Debian 13 or newer",
+  linux: ".deb for Ubuntu 24.04, Debian 13 or newer",
   downloadWindows: "Download for Windows",
   downloadDeb: "Download .deb",
-  appImage: "or take the AppImage",
+  appImage: "AppImage for Arch, CachyOS, Fedora and others",
   sourceBuild: "Build from source",
   noInstaller: "This release has no Windows installer.",
   noPackages: "This release has no Linux packages.",
@@ -31,15 +30,11 @@ const copy = {
   verifyTitle: "Check the download",
   verifyText: "Compare the SHA-256 checksum of your file with the value here.",
   sigText: "The .sig file is for the built-in updater. You do not need it for a manual install.",
-  appImageTitle: "AppImage: device permissions",
-  appImageText: "The .deb sets up device permissions. With the AppImage, run these commands in a clone of the repository:",
+  appImageTitle: "AppImage: starting it and device access",
+  appImageText: "Allow the file to run (file manager, Properties, or chmod +x) and open it. freeRGB offers to set up access to your devices.",
   sourceTitle: "Source code",
   filesTitle: "All files in this release",
 }
-
-// Copied from docs/INSTALL.md, "Device permissions (udev)".
-const UDEV_COMMANDS = `sudo install -m 0644 packaging/linux/60-freergb.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules && sudo udevadm trigger`
 
 const CLONE_COMMAND = "git clone https://github.com/leotrax3d/freeRGB.git"
 
@@ -102,7 +97,10 @@ export function DownloadPage() {
   const os = useDetectedOs()
   return (
     <>
-      <PageHeader title={download.title} lead={download.lead} />
+      <div data-reveal="" className="container max-w-3xl pb-10 pt-16 md:pt-24">
+        <h1 className="text-h1">{download.title}</h1>
+        <p className="mt-5 text-lead text-muted-foreground">{download.lead}</p>
+      </div>
 
       <div className="container max-w-3xl pb-16 md:pb-24">
         {release ? (
@@ -131,6 +129,9 @@ export function DownloadPage() {
                 {appImage ? copy.appImage : copy.sourceBuild}
               </a>
             </p>
+            {linuxCommands.map((item) => (
+              <CodeBlock key={item.label} wrap className="mt-4 w-full" caption={item.label} code={item.command} copyLabel={`Copy command for ${item.label}`} />
+            ))}
           </PlatformCard>
         </div>
 
@@ -160,7 +161,6 @@ export function DownloadPage() {
           </Item>
           <Item value="appimage" title={copy.appImageTitle}>
             <p>{copy.appImageText}</p>
-            <CodeBlock wrap code={UDEV_COMMANDS} copyLabel="Copy udev commands" />
           </Item>
           <Item value="source" title={copy.sourceTitle}>
             <CodeBlock wrap code={CLONE_COMMAND} copyLabel="Copy git clone command" />

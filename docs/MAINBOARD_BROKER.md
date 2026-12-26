@@ -61,6 +61,18 @@ handle; failed cancellation stops the broker. A stalled reader does not extend t
 request deadline by sending one byte at a time. EOF, invalid UTF-8, oversized or
 unterminated replies fail closed; replies are bounded to 256 KiB.
 
+Two kinds of client share the one instance: the daemon's helper asks about once a
+second, and a control worker whose temperature comes from the CPU or GPU up to ten
+times a second. A client that finds the pipe busy (error 231) waits up to 2 seconds
+for its turn; any other error ends the wait at once. A worker that still misses its
+turn asks again at its next sample. That renews no reading, so its independent guard
+still requests 100 % once temperature or RPM are older than 7 seconds. Earlier
+versions did not wait: a collision ended the helper session, which hid the fans for
+several seconds, and ended the sampling of a worker for good, so the guard stopped a
+running curve or test at 100 %. The daemon keeps the last readings after one failed
+request, with their real age, and tries again after half a second; it reports the
+failure once they are older than 5 seconds.
+
 Before sending a request the client verifies SYSTEM pipe ownership, binds its PID
 via `GetNamedPipeServerProcessId` to the running service reported by SCM, and checks
 SCM's exact quoted image path, own-process type and LocalSystem account. It also
@@ -68,7 +80,7 @@ verifies that image and its parent installation are protected. This works when a
 standard user cannot query the SYSTEM process image directly. The extra pipe
 READ_CONTROL right is only for checking ownership, not modifying its ACL. An identically
 named pipe from another executable is not trusted. No service means the old reader
-prerequisite behavior; access denial, a busy/spoofed server or transport faults do
+prerequisite behavior; access denial, a spoofed or lastingly busy server and transport faults do
 not silently bypass the broker. There is no automatic elevation.
 
 Cached upstream `age_ms` is increased using a monotonic clock from the original

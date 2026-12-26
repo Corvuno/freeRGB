@@ -18,16 +18,13 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
     Identification {
-        // Detector inventory is not a protocol implementation: the IT8297
-        // protocol is an 11k-line controller with config/flash state, feature
-        // reports and per-zone registers; the audited branch version sent
-        // fabricated packets. Also, this family carries mixed "HID + other"
-        // transport detectors elsewhere in the upstream folder.
+        // Inventory only: the built-in adapter drives the ARGB headers, and the
+        // onboard zones stay locked. PROVENANCE.md has the reasons.
         supported: false,
         model: d.map(|x| x.name.into()),
         kind: d.map(|_| DeviceKind::LightingController),
         reason: Some(if d.is_some() {
-            "Gigabyte RGB Fusion 2 USB detector is inventoried but its IT8297 protocol is not ported"
+            "the ARGB headers are driven by freeRGB itself; onboard zones are not ported (see PROVENANCE.md)"
                 .into()
         } else {
             "no Gigabyte RGB Fusion 2 USB HID detector for this interface".into()

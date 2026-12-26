@@ -135,7 +135,9 @@ in `cooling.channels.list` with `provider:"plugin"` and
   hardware mode; the policy allows exactly those nine packets plus reads, and
   its fail-safe is the hardware-mode write. Simulation-tested only. The
   built-in LINK adapter is opt-in (`enable_link_hub`); while it is active the
-  plugin does not get the hub.
+  plugin does not get the hub. The service shows the hub's speeds without this
+  plugin (`link_fans.rs`); an enabled plugin takes precedence. It samples every
+  2 s, which made the lights flicker on real hardware (DEVICES.md, 14).
 
 ## Verification
 

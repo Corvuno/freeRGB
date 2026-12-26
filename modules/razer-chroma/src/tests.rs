@@ -132,3 +132,120 @@ fn every_supported_single_row_device_has_room_for_its_leds() {
     assert!(basilisk.unsupported_reason().is_none());
     assert!(basilisk.led_count() < basilisk.cols as usize);
 }
+
+/// Replays the original C++ code: every report has to match, and reads get the
+/// recorded answers.
+struct Replay {
+    steps: std::vec::IntoIter<(char, String)>,
+}
+
+impl Replay {
+    fn section(name: &str) -> Self {
+        let steps: Vec<_> = include_str!("../tests/data/upstream.txt")
+            .lines()
+            .skip_while(|l| l.strip_prefix("S ") != Some(name))
+            .skip(1)
+            .take_while(|l| !l.starts_with("S "))
+            .filter(|l| !l.starts_with("T "))
+            .map(|l| (l.chars().next().unwrap(), l[2..].to_owned()))
+            .collect();
+        Self {
+            steps: steps.into_iter(),
+        }
+    }
+
+    fn send(&mut self, kind: char, report: &[u8]) -> Result<usize, ModuleError> {
+        let hex: String = report.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(self.steps.next(), Some((kind, hex)));
+        Ok(report.len())
+    }
+}
+
+impl Hid for Replay {
+    fn write(&mut self, report: &[u8]) -> Result<usize, ModuleError> {
+        self.send('W', report)
+    }
+    fn read(&mut self, len: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        let (kind, hex) = self.steps.next().unwrap();
+        assert_eq!((kind, hex.len()), ('R', len * 2));
+        Ok((0..len)
+            .map(|n| u8::from_str_radix(&hex[n * 2..n * 2 + 2], 16).unwrap())
+            .collect())
+    }
+    fn send_feature(&mut self, report: &[u8]) -> Result<usize, ModuleError> {
+        self.send('F', report)
+    }
+    fn get_feature(&mut self, _: &[u8], _: usize) -> Result<Vec<u8>, ModuleError> {
+        panic!("not in these recordings")
+    }
+}
+
+/// The colours the recording used.
+fn pattern(leds: usize) -> Vec<Rgb> {
+    (0..leds)
+        .map(|n| Rgb {
+            r: (n * 7 + 1) as u8,
+            g: (n * 13 + 2) as u8,
+            b: (n * 29 + 3) as u8,
+        })
+        .collect()
+}
+
+fn interface(pid: u16) -> InterfaceInfo {
+    let d = devices_table::DETECTORS
+        .iter()
+        .find(|d| d.pid == pid)
+        .unwrap();
+    InterfaceInfo {
+        vid: d.vid,
+        pid,
+        interface: d.interface.unwrap_or(0),
+        usage_page: d.usage_page.unwrap_or(0),
+        usage: d.usage.unwrap_or(0),
+        product: None,
+    }
+}
+
+#[test]
+fn custom_devices_send_exactly_the_recorded_reports() {
+    for (pid, leds) in [
+        (0x0043, 2),
+        (0x003E, 2),
+        (0x0024, 1),
+        (0x0025, 1),
+        (0x0208, 1),
+        (0x0207, 20),
+    ] {
+        let mut module = RazerChroma::default();
+        let mut hid = FakeCobra::default();
+        let caps = module.initialize(&interface(pid), &mut hid).unwrap();
+        assert_eq!(caps.layout.leds.len(), leds, "{pid:04x}");
+        // The recording starts after the firmware query.
+        let mut replay = Replay::section(&format!("{pid:04x} mode"));
+        for report in &hid.sent[1..] {
+            replay.send('F', report).unwrap();
+        }
+        assert_eq!(replay.steps.next(), None);
+
+        let mut colors = pattern(leds);
+        if pid == 0x0043 {
+            // Upstream gives the first colour, named "Logo", to the wheel.
+            colors.swap(0, 1);
+        }
+        let mut replay = Replay::section(&format!("{pid:04x} frame"));
+        module.frame(&colors, &mut replay).unwrap();
+        assert_eq!(replay.steps.next(), None);
+    }
+}
+
+#[test]
+fn hanbo_sends_exactly_the_recorded_reports() {
+    let mut module = RazerChroma::default();
+    let mut replay = Replay::section("0f35 mode");
+    let caps = module.initialize(&interface(0x0F35), &mut replay).unwrap();
+    assert_eq!(replay.steps.next(), None);
+    assert_eq!(caps.firmware.as_deref(), Some("1.2.3"));
+    let mut replay = Replay::section("0f35 frame");
+    module.frame(&pattern(70), &mut replay).unwrap();
+    assert_eq!(replay.steps.next(), None);
+}

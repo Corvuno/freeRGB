@@ -1,5 +1,5 @@
 # Provenance
-Upstream OpenRGB commit bbc77470a7cba56af60989e54ba910d5ac66a3ac. Direct-only ASUS Aura Monitor: BeginUpdate combo `03 02 A1 80 20/30` (for PG32UQ/XG32VC only), per-LED triplet feature writes, ApplyChanges `03 02 A1 80 A0 01`. 3 LEDs. Test status: simuliert geprüft, nicht auf Hardware bestätigt.
+Upstream OpenRGB commit bbc77470a7cba56af60989e54ba910d5ac66a3ac. Direct-only ASUS Aura Monitor: BeginUpdate combo `03 02 A1 80 20/30` (for PG32UQ/XG32VC only), per-LED triplet feature writes, ApplyChanges `03 02 A1 80 A0 01`. 3 LEDs. XG27AQ, XG27AQM and XG27W use the same path as upstream (offset 16, no BeginUpdate). Test status: simuliert geprüft, nicht auf Hardware bestätigt.
 
 Upstream files (`Controllers/AsusAuraUSBController`): `AsusAuraUSBControllerDetect.cpp`, `AsusAuraMonitorController.cpp`, `AsusAuraMonitorController.h`, `RGBController_AsusAuraMonitor.cpp`, `RGBController_AsusAuraMonitor.h`.
 
