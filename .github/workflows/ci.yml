@@ -47,7 +47,9 @@ jobs:
           changed=$(git diff --name-only "$BASE"...HEAD)
           echo "$changed"
           # Anything outside docs/, *.md and the website (own workflow) is code.
-          if echo "$changed" | grep -Ev '^(docs/|website/)|\.md$' | grep -q .; then
+          # No pipe here: with pipefail, `grep -q` closing it early on a long list
+          # counted as "no code" and skipped every test.
+          if grep -qEv '^(docs/|website/)|\.md$' <<< "$changed"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
