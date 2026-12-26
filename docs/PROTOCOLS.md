@@ -141,6 +141,33 @@ second run. Child list read live matches the logged packet slot for slot.
   idx 1–3, Titan AIO in slot 3 → idx 4 = pump rpm / coolant temperature) [P].
 * Error 3 on `OpenEndpoint` in hardware mode; in software mode all three open [C].
 
+### Fans in the service (2026-12-25)
+Implementation: `link_hub_fans.rs` (one window, names, stable identities) and
+`freergb-daemon/src/link_fans.rs` (when to read).
+
+* Read again on the owner's hub with `freergb link-probe --software-window`, same firmware
+  and same chain [C]: idx 1–3 = 1049/1049/1042 rpm, idx 4 = 1972 rpm (AIO pump), idx 14 =
+  1240 rpm. Slot 13 is the LX fan, so `index = slot + 1` fits all five. 20 more runs, 5 s
+  apart, all ended in hardware mode; each took about 0.6 s including program start.
+* The owner saw the lights flicker slightly during these runs and heard no change in the
+  fans [C]. Whether the switch or its length causes it is not known.
+* The two Commander DUO entries report a temperature but no speed.
+* Type numbers other than 1, 2, 6, 15, 17 and 27 are taken from the device table of
+  OpenLinkHub (GPL-3.0, facts only, no code) and were never seen here [P].
+* The service itself has been tested with a simulated hub only.
+
+Needed before speeds can be set or shown live, in this order:
+1. A software session that the service holds: keepalive, watchdog on the speeds, return to
+   hardware mode on every exit, and a separate process that does it if the service dies
+   (as the fan guard does for Linux headers).
+2. The duty endpoint: candidate `0x18`, type `0x0007`, records of channel, mode, duty (see
+   COOLING_VALIDATION.md). Never sent by freeRGB. To be proven per firmware on one RX fan
+   first. The pump stays at the hub's own setting or 100 %.
+3. What fans and pump do in software mode while nobody sends a speed, over hours and under
+   load. Only 15 minutes without load were observed (2026-10-18).
+4. Lighting in the same session: it exists (`--enable-link-hub`), and without it the
+   lights would stay without an effect while the session is held [P].
+
 ### Lighting (2026-10-18) [C for RX fans, Titan pump head, LCD ring]
 Implementation: `link_hub::{known_lighting_prefix, encode_lighting, lighting_packets,
 LinkHubProbe::lighting_test}`, CLI `freergb link-light-test --seconds N` (user-approved).
@@ -221,6 +248,27 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
   to direct mode may not be reversible without Armoury Crate or a reboot. Before any write
   test: read-only probe (`0x82`, `0xB0`), find out how to read and restore the current mode,
   and ask the user.
+
+## Corsair wireless receivers and K70 CORE RGB TKL (OpenRGB port) [P]
+
+* Source: OpenRGB `CorsairPeripheralV2Controller`, commit `bbc77470`. Module
+  `corsair-peripheral-v2`; details in its `PROVENANCE.md`.
+* Receivers `1b1c:1ba6`, `1b66`, `1b65`, `1bdc`, `2b00`: `08 02 12` returns the receiver's
+  product ID, `09 02 12` that of the paired device. Everything after that uses `09`.
+* K70 CORE RGB TKL `1b1c:2b01`: the Bragi packets above, with every packet acknowledged as on
+  the full-size keyboard. That it needs this is an assumption.
+* Tests: simulated devices and a byte comparison with the compiled OpenRGB code. No hardware.
+
+## ASUS laptops and Claymore (OpenRGB port) [P]
+
+* Source: OpenRGB `AsusAuraCoreController` and `AsusAuraTUFKeyboardController`, commit
+  `bbc77470`. Modules `asus-aura-core` and `asus-aura-usb`.
+* Laptops (usage `FF31:0079`, feature report `0x5D`): `B3` sets a zone, `B5` shows it, `BC`
+  sends single keys, `BA C5 C4` the brightness, `05 20 31 00 10` asks for the layout.
+  `B4` (store) and `BD` (light while booting and sleeping) are never sent.
+* Claymore `0b05:184d`: `40 60` asks for the number pad, `41 01` and `41 03` allow remote
+  control, `41 00` ends it, `C0 81` sends keys. `50 55` (store) is never sent.
+* Tests: simulated devices and a byte comparison with the compiled OpenRGB code. No hardware.
 
 ## OpenRGB network SDK (client)
 

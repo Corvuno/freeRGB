@@ -39,6 +39,7 @@ internal static class BrokerTransport
 {
     internal const string PipeName = "freergb-mainboard-v1";
     internal const int Limit = 262144;
+    internal const int PipeBusy = 231, SnapshotWaitMs = 2000;
     // GENERIC_WRITE also grants FILE_CREATE_PIPE_INSTANCE. Deliberately omit it.
     internal const uint ClientRights = 0x00120083;
     internal static readonly string DirectoryPath = Path.Combine(
@@ -340,6 +341,28 @@ internal static class BrokerTransport
         finally { Marshal.FreeHGlobal(descriptor); }
     }
 
+    // The snapshot pipe has one instance, and the daemon's helper and every control
+    // worker read from it. A busy instance is therefore normal: wait for the next
+    // turn instead of reporting a failure. Every other error ends the wait at once.
+    internal static NamedPipeClientStream Connect(string name, int waitMs)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            try { return Connect(name); }
+            catch (Win32Exception error) { if (error.NativeErrorCode != PipeBusy || clock.ElapsedMilliseconds >= waitMs) throw; }
+            Thread.Sleep(10);
+        }
+    }
+
+    // Another client was served or the exchange was cut off; the next one may work.
+    // Rejected servers and invalid replies are not in this list.
+    internal static bool IsTransient(Exception error)
+    {
+        var native = error as Win32Exception;
+        return native != null ? native.NativeErrorCode == PipeBusy : error is TimeoutException || error is IOException;
+    }
+
     internal static NamedPipeClientStream Connect(string name)
     {
         // Overlapped + SECURITY_SQOS_PRESENT / SECURITY_IDENTIFICATION: even a
@@ -418,7 +441,8 @@ internal static class BrokerTransport
 
     internal static string Snapshot()
     {
-        using (NamedPipeClientStream pipe = Connect(PipeName))
+        // Wait plus reply stay below the daemon's 6 s deadline.
+        using (NamedPipeClientStream pipe = Connect(PipeName, SnapshotWaitMs))
         {
             var owner = (SecurityIdentifier)pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
             if (!owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || !IsServiceServer(pipe))

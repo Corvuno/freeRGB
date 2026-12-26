@@ -72,3 +72,8 @@ iCUE LINK hub, 2026-10-18, SignalRGB stopped, each step approved by the user:
     auto gain floored at 5 % of the loudest band); user: "movement everywhere" on K70 and fans.
     `screen_ambience` (saturation 1.6): user confirmed keyboard and fans follow the screen.
     Daemon at ~59 FPS; both devices back in mode 1 after shutdown.
+14. 2026-12-25, beta.12 candidate, hub still on FW 4.1.144: `link-probe --software-window` once and
+    then 20 times, 5 s apart, with the owner's approval. Same 8 children as in October, speeds
+    of three RX fans, the AIO pump and the LX fan, hardware mode verified after every run. The
+    owner saw a slight flicker of the lights and heard no change in the fans. The display of
+    these fans in the service and the window has only been tested with a simulated hub.

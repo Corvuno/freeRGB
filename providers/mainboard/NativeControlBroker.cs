@@ -20,6 +20,9 @@ internal sealed class NativeControlBroker : IDisposable
     // the configuration the user already authorized (UAC). Neither widens rights.
     internal static Action<bool> PauseBackground = null;
     internal static Func<bool> BackgroundPaused = null;
+    // Quiet mode: a short lease that can only slow normal fans down to their
+    // safe floor, and that the service ends itself (see BackgroundQuiet).
+    internal static Func<bool,bool> QuietBackground = null;
     // Listening instance; each accepted connection runs on its own thread so
     // several channels can be controlled at once (one session per channel).
     private NamedPipeServerStream pipe;
@@ -130,6 +133,13 @@ internal sealed class NativeControlBroker : IDisposable
                     if (first != "background status" && PauseBackground != null) PauseBackground(first == "background pause");
                     bool paused=BackgroundPaused != null && BackgroundPaused();
                     BrokerTransport.Write(pipe,Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new {version=1,background_paused=paused})+"\n"));
+                    return;
+                }
+                if (first == "background quiet" || first == "background normal")
+                {
+                    stage="background";
+                    bool quiet=QuietBackground != null && QuietBackground(first == "background quiet");
+                    BrokerTransport.Write(pipe,Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new {version=1,background_quiet=quiet})+"\n"));
                     return;
                 }
                 string requested=null;
@@ -246,10 +256,10 @@ internal sealed class NativeControlBroker : IDisposable
         if (!idle.WaitOne(18000)) throw new InvalidOperationException("Native sessions still running; maintenance must remain blocked.");
     }
 
-    // Tray/daemon helper: pause, resume or query background fan control.
+    // Tray/daemon helper: pause, resume, quiet or query background fan control.
     internal static int Background(string action)
     {
-        if (action != "pause" && action != "resume" && action != "status") return 2;
+        if (action != "pause" && action != "resume" && action != "status" && action != "quiet" && action != "normal") return 2;
         using (var connection=BrokerTransport.Connect(PipeName))
         {
             var owner=(SecurityIdentifier)connection.GetAccessControl().GetOwner(typeof(SecurityIdentifier));

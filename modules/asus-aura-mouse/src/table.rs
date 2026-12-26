@@ -19,6 +19,9 @@ pub struct Detector {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Model {
     pub pid: u16,
+    /// Only on this interface: the Strix Impact II Gundam (interface 0) shares
+    /// PID 0x189E with the Gladius II Wireless (interface 1).
+    pub interface: Option<i32>,
     /// Native Direct mode. Without it the Static mode is used per zone, which
     /// is what upstream offers as "Direct" for these mice.
     pub direct: bool,
@@ -28,8 +31,13 @@ pub struct Model {
     pub zones: &'static [u8],
 }
 
-pub fn model(pid: u16) -> Option<&'static Model> {
-    MODELS.iter().find(|m| m.pid == pid)
+pub fn model(d: &Detector) -> Option<&'static Model> {
+    let own = |interface| {
+        MODELS
+            .iter()
+            .find(|m| m.pid == d.pid && m.interface == interface)
+    };
+    own(Some(d.interface)).or_else(|| own(None))
 }
 
 /// Upstream zone names from `RGBController_AsusAuraMouse.cpp`.

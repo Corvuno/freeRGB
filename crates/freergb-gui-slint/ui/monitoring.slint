@@ -103,14 +103,16 @@ component SensorTile inherits Card {
             Path {
                 width: 100%; height: 100%;
                 viewbox-width: plot.width / 1px; viewbox-height: plot.height / 1px;
-                fill: Theme.primary.with-alpha(0.08);
+                // Opaque: the software renderer may paint a part twice, which shows
+                // as a darker patch with a translucent colour.
+                fill: Theme.card.mix(Theme.primary, 0.92);
                 commands: Monitoring.graph(root.data.key, plot.width / 1px, plot.height / 1px, true, Monitoring.revision);
             }
             Path {
                 // A stroked path is shrunk by its stroke; this keeps the scale at 1.
                 x: -0.75px; y: -0.75px; width: plot.width + 1.5px; height: plot.height + 1.5px;
                 viewbox-width: plot.width / 1px; viewbox-height: plot.height / 1px;
-                stroke: Theme.primary.with-alpha(0.8); stroke-width: 1.5px;
+                stroke: Theme.card.mix(Theme.primary, 0.2); stroke-width: 1.5px;
                 commands: Monitoring.graph(root.data.key, plot.width / 1px, plot.height / 1px, false, Monitoring.revision);
             }
         }

@@ -12,6 +12,7 @@ mod ctx;
 mod devices;
 mod dialog;
 mod effect_texts;
+mod fit;
 mod headers;
 mod i18n;
 mod keyboard;
@@ -34,6 +35,7 @@ mod settings;
 mod startup;
 mod strips;
 mod targets;
+mod timeline;
 mod tour;
 
 #[allow(unsafe_code, clippy::all)]
@@ -104,6 +106,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     }
     ctx.set_page(shell.get_page());
     startup::watch(software);
+    fit::watch(&ui).map_err(|error| slint::PlatformError::Other(error.to_string()))?;
     ui.run()
 }
 

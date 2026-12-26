@@ -15,6 +15,7 @@
 pub mod device;
 pub mod link_hub;
 pub mod link_hub_device;
+pub mod link_hub_fans;
 pub mod packet;
 
 pub use device::{BragiDevice, BragiModel, LightingScheme};

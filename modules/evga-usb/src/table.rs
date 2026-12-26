@@ -24,7 +24,7 @@ fn detector(i: &InterfaceInfo) -> Option<&'static Detector> {
 }
 pub fn identify(i: &InterfaceInfo) -> Identification {
     let d = detector(i);
-    let supported = d.is_some_and(|d| d.protocol == "keyboard");
+    let supported = d.is_some_and(|d| matches!(d.protocol, "keyboard" | "x12"));
     Identification {
         supported,
         model: d.map(|x| x.name.into()),
@@ -37,7 +37,7 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
         }),
         reason: (!supported).then(|| {
             if d.is_some() {
-                "the EVGA mouse protocols are not ported".into()
+                "the EVGA X20 saves every change to the mouse".into()
             } else {
                 "no EVGA HID detector for this interface".into()
             }

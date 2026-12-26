@@ -188,9 +188,11 @@ fn chord_with(keys: &[String], change: &str, on: bool) -> Vec<String> {
     next
 }
 
-/// Effects offered for a step; custom layers cannot be built here.
+/// Effects offered for a step; layers and drawings cannot be made here.
 fn step_effects() -> impl Iterator<Item = &'static str> {
-    EffectSpec::NAMES.into_iter().filter(|n| *n != "layers")
+    EffectSpec::NAMES
+        .into_iter()
+        .filter(|n| !["layers", "timeline"].contains(n))
 }
 
 fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {

@@ -5,7 +5,9 @@
 // Modified for freeRGB: Rust types; explicit list of upstream code paths this
 // port does not carry yet, so such devices are reported as unsupported
 // instead of being driven incorrectly.
+use crate::custom;
 use crate::devices_table::{DETECTORS, DEVICES};
+use crate::hanbo;
 use crate::kraken::Kraken;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 
@@ -34,6 +36,12 @@ pub struct ZoneDef {
     pub kind: ZoneType,
     pub rows: u32,
     pub cols: u32,
+}
+
+impl ZoneDef {
+    pub fn is_void(&self) -> bool {
+        self.name == "Void"
+    }
 }
 
 #[derive(Debug)]
@@ -69,6 +77,8 @@ pub const CHROMA_MUG: u16 = 0x0F07;
 pub const FIREFLY_HYPERFLUX: u16 = 0x0068;
 pub const DEATHADDER_ESSENTIAL_V2: u16 = 0x0098;
 
+const HANBO: &str = "DetectRazerHanboControllers";
+
 impl Detector {
     /// Same rule as OpenRGB's REGISTER_HID_DETECTOR_{IPU,PU,I}: every given
     /// criterion must match.
@@ -91,9 +101,11 @@ impl Device {
         match self.matrix {
             Matrix::Standard | Matrix::Extended | Matrix::Linear => {}
             Matrix::ExtendedArgb => {
-                return Some("addressable ARGB channel reports are not ported yet")
+                return Some("the ARGB controller's second interface is not documented well enough")
             }
-            Matrix::Custom => return Some("per-device custom LED reports are not ported yet"),
+            Matrix::Custom => {
+                return (!custom::supported(self)).then_some("custom LED reports are not ported")
+            }
             Matrix::None => return Some("device has no RGB matrix"),
         }
         if self.keyboard_layout {
@@ -119,6 +131,12 @@ impl Device {
             return Some("row does not fit one report");
         }
         None
+    }
+
+    /// Without the zone that upstream calls "Void": places in the colour data
+    /// that have no light.
+    pub fn visible_zones(&self) -> impl Iterator<Item = &'static ZoneDef> {
+        self.zones.iter().filter(|z| !z.is_void())
     }
 
     pub fn report_index(&self) -> u8 {
@@ -152,6 +170,14 @@ pub fn kraken(interface: &InterfaceInfo) -> Option<Kraken> {
     Kraken::of(detector.function, device.pid, device.transaction_id)
 }
 
+/// Whether the interface belongs to the Hanbo cooler, which has its own protocol.
+pub fn is_hanbo(interface: &InterfaceInfo) -> bool {
+    DETECTORS
+        .iter()
+        .find(|d| d.matches(interface))
+        .is_some_and(|d| d.function == HANBO)
+}
+
 pub fn device(pid: u16) -> Option<&'static Device> {
     // Upstream keeps the last match ("for all ... if pid == ... index = i").
     DEVICES.iter().rev().find(|d| d.pid == pid)
@@ -176,6 +202,10 @@ pub fn identify(interface: &InterfaceInfo) -> (Option<&'static Device>, Identifi
     let reason = if let (Some(kraken), Some(d)) = (kraken, device) {
         (d.led_count() == 0 || d.led_count() > kraken.max_leds() as usize)
             .then(|| "LED count does not fit one Kraken report".to_owned())
+    } else if detector.function == HANBO {
+        device
+            .is_none_or(|d| d.led_count() != hanbo::LEDS)
+            .then(|| "device table does not match the Hanbo zones".to_owned())
     } else if detector.function != "DetectRazerControllers" {
         Some(format!(
             "uses upstream {} which is not ported yet",

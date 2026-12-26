@@ -2,7 +2,7 @@
 [package]
 name = "freergb-module-asus-aura-usb"
 description = "freeRGB ASUS Aura USB HID module"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 license = "GPL-2.0-or-later"
 rust-version.workspace = true

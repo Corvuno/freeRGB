@@ -53,11 +53,9 @@ fn inventory_is_complete() {
     // aura_mouse_led_maps entry; the Spatha X Dock product on 0x1979 stays
     // excluded because its direct=false.
     use crate::devices_table::{DETECTORS, MODELS};
-    assert_eq!(DETECTORS.len(), 40);
+    assert_eq!(DETECTORS.len(), 41);
     assert!(DETECTORS.iter().all(|d| d.vid == 0x0b05));
-    assert!(DETECTORS
-        .iter()
-        .all(|d| crate::table::model(d.pid).is_some()));
+    assert!(DETECTORS.iter().all(|d| crate::table::model(d).is_some()));
     // every native-Direct model has a slot map covering its zones
     for m in MODELS.iter().filter(|m| m.direct) {
         let (_, slots) = crate::report::led_map(m.pid);
@@ -260,4 +258,32 @@ fn layouts_are_valid() {
     }
     assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 2], &mut h).is_ok());
     assert!(m.frame(&[Rgb { r: 0, g: 0, b: 0 }; 1], &mut h).is_err());
+}
+
+#[test]
+fn gundam_and_gladius_share_a_pid_but_not_their_interface() {
+    let gladius = info_for(0x189e);
+    assert_eq!((gladius.interface, gladius.usage_page), (1, 0xff13));
+    let gundam = InterfaceInfo {
+        interface: 0,
+        usage_page: 0xff01,
+        ..gladius.clone()
+    };
+    for (info, name) in [
+        (&gladius, "ASUS ROG Gladius II Wireless"),
+        (&gundam, "ASUS ROG Strix Impact II Gundam"),
+    ] {
+        let mut m = crate::M::default();
+        let mut h = Quiet::default();
+        let caps = m.initialize(info, &mut h).unwrap();
+        assert_eq!(caps.name, name);
+        let colors = vec![Rgb { r: 1, g: 2, b: 3 }; caps.layout.leds.len()];
+        m.frame(&colors, &mut h).unwrap();
+        assert!(h.0.iter().all(|p| p[1..3] == [0x51, 0x28]));
+        if info.interface == 0 {
+            // Logo, scroll wheel, underglow at brightness 4, as on the Impact II.
+            assert_eq!(h.0.len(), 3);
+            assert_eq!(h.0[2][..10], [0, 0x51, 0x28, 2, 0, 0, 4, 1, 2, 3]);
+        }
+    }
 }

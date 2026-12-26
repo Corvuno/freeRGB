@@ -70,8 +70,16 @@ fn wanted(page: i32) -> &'static [&'static str] {
             "curve_set",
             "curve_set_values",
             "hwmon",
+            "cooling_quiet",
         ],
-        4 => &["monitoring_sensors", "providers", "sensor_values"],
+        4 => &[
+            "monitoring_sensors",
+            "providers",
+            "sensor_values",
+            // Names of the fans.
+            "cooling_channels",
+            "cooling_bindings",
+        ],
         5 => &[
             "macros",
             "macro_status",

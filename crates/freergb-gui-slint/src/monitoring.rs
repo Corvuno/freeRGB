@@ -4,6 +4,7 @@
 mod alerts;
 mod history;
 
+use crate::cooling::sensor_names;
 use crate::ctx::{error_text, on_ui, Ctx};
 use crate::i18n::{t, tf};
 use crate::models::set_model;
@@ -50,7 +51,20 @@ fn collect(ctx: &Ctx) -> Vec<Sensor> {
     } else {
         Value::Null
     };
-    sensors::collect(&ctx.slice("devices"), &providers)
+    let mut all = sensors::collect(&ctx.slice("devices"), &providers);
+    if !providers.is_null() {
+        let names = sensor_names(
+            &ctx.slice("cooling_channels"),
+            &ctx.slice("cooling_bindings"),
+        );
+        for (device, id, name) in names {
+            let mut own = all.iter_mut();
+            if let Some(sensor) = own.find(|s| s.device_id == device && s.id == id) {
+                sensor.name = name;
+            }
+        }
+    }
+    all
 }
 
 /// Custom temperature sources as `(name, value, error)`.

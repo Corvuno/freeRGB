@@ -4,7 +4,8 @@
 //! Ported from OpenRGB `FnaticStreakController.cpp` and
 //! `RGBController_FnaticStreak.cpp` at the pinned commit: colour frames use the
 //! fragmented `0F 03` request, and a `07` keepalive is sent when no frame has
-//! arrived for a tick. Streak65 is listed but not claimed.
+//! arrived for a tick. Streak65 takes one colour for the whole
+//! keyboard.
 pub mod devices_table;
 pub mod layout;
 pub mod report;
@@ -55,6 +56,26 @@ impl freergb_module_api::sdk::Module for A {
             return Err(err("this Fnatic Streak variant is not supported"));
         }
         // upstream GetLEDCount: miniStreak 106, Streak 124; LED value = index.
+        if id.model.as_deref() == Some("Fnatic Streak65") {
+            self.leds = 1;
+            self.active = true;
+            self.frame_seen = false;
+            return Ok(Capabilities {
+                name: "Fnatic Streak65".into(),
+                kind: DeviceKind::Keyboard,
+                layout: LedLayout {
+                    width: 1,
+                    height: 1,
+                    leds: vec![Led {
+                        name: "Keyboard".into(),
+                        pos: (0, 0),
+                    }],
+                },
+                firmware: None,
+                restore: Restore::LastFrame,
+                zones: vec![],
+            });
+        }
         let mini = id.model.as_deref() == Some("Fnatic miniStreak");
         self.leds = if mini { 106 } else { 124 };
         self.active = true;
@@ -111,6 +132,12 @@ impl freergb_module_api::sdk::Module for A {
     fn frame(&mut self, c: &[Rgb], h: &mut dyn Hid) -> Result<(), ModuleError> {
         if !self.active || c.len() != self.leds {
             return Err(err("invalid Fnatic Streak frame"));
+        }
+        if self.leds == 1 {
+            h.write(&report::direct_65([c[0].r, c[0].g, c[0].b]))
+                .map_err(err)?;
+            self.frame_seen = true;
+            return Ok(());
         }
         let mut buf = Vec::with_capacity(self.leds * 3);
         for color in c {

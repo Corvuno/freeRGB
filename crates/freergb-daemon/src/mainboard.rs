@@ -14,6 +14,8 @@ const MAX_MESSAGE: usize = 256 * 1024;
 const STALE_MS: u64 = 5000;
 /// Pause before a new helper session after the provider was unavailable or failed.
 const RETRY: Duration = Duration::from_secs(5);
+/// The same after a failure while the last readings are still valid.
+const QUICK_RETRY: Duration = Duration::from_millis(500);
 
 /// Protected inventory of what a control can reach (no I/O performed for it).
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -232,6 +234,43 @@ struct Cache {
     snapshot: Option<(Snapshot, Instant)>,
 }
 
+impl Cache {
+    /// Ready, and the readings are not older than the limit for any other reading.
+    fn valid(&self) -> bool {
+        self.status == "ready"
+            && (self.snapshot.as_ref()).is_some_and(|(_, at)| elapsed_ms(*at) <= STALE_MS)
+    }
+
+    /// One failed request does not make the fans disappear: readings that are still
+    /// valid stay, with their age, until they expire or the next session answers.
+    fn fail(&mut self, status: &str, message: String) {
+        if status == "faulted" && self.valid() {
+            return;
+        }
+        self.status = status.into();
+        self.message = message;
+        self.snapshot = None;
+    }
+
+    fn store(&mut self, reply: Snapshot, request_at: Instant) {
+        if reply.status != "ready" {
+            return self.fail(&reply.status, reply.message);
+        }
+        self.status = reply.status.clone();
+        self.message = reply.message.clone();
+        // Anchor before the request: native latency must not manufacture freshness.
+        self.snapshot = Some((reply, request_at));
+    }
+
+    fn pause(&self) -> Duration {
+        if self.valid() {
+            QUICK_RETRY
+        } else {
+            RETRY
+        }
+    }
+}
+
 pub struct MainboardProvider {
     cache: Arc<Mutex<Cache>>,
     stop: Arc<(Mutex<bool>, Condvar)>,
@@ -296,18 +335,19 @@ impl MainboardProvider {
                 .name("mainboard-sensors".into())
                 .spawn(move || loop {
                     let result = Session::run(helper.clone(), library.clone(), &cache, &stop);
-                    if let Err(error) = result {
+                    let pause = {
                         let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
-                        cache.status = "faulted".into();
-                        cache.message = error;
-                        cache.snapshot = None;
-                    }
+                        if let Err(error) = result {
+                            cache.fail("faulted", error);
+                        }
+                        cache.pause()
+                    };
                     // The protected broker may start after the daemon (installer,
                     // boot): retry unavailable or failed sessions until stopped.
                     let guard = stop.0.lock().unwrap_or_else(|e| e.into_inner());
                     let (guard, _) = stop
                         .1
-                        .wait_timeout_while(guard, RETRY, |stop| !*stop)
+                        .wait_timeout_while(guard, pause, |stop| !*stop)
                         .unwrap_or_else(|e| e.into_inner());
                     if *guard {
                         return;
@@ -532,13 +572,10 @@ impl Session {
             };
             initial = false;
             let ready = reply.status == "ready";
-            {
-                let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
-                cache.status = reply.status.clone();
-                cache.message = reply.message.clone();
-                // Anchor before the request: native latency must not manufacture freshness.
-                cache.snapshot = ready.then_some((reply, request_at));
-            }
+            cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .store(reply, request_at);
             if !ready {
                 return Ok(());
             }
@@ -660,6 +697,46 @@ mod tests {
             .channels()
             .iter()
             .all(|c| c.reading.value.is_none()));
+    }
+
+    #[test]
+    fn a_short_failure_keeps_valid_readings_and_a_lasting_one_is_shown() {
+        let ready = || Snapshot::parse(fixture().to_string().as_bytes()).unwrap();
+        let reply = |status: &str| {
+            let reply =
+                json!({"version": 1, "status": status, "message": "broken", "hardware": []});
+            Snapshot::parse(reply.to_string().as_bytes()).unwrap()
+        };
+        let provider = MainboardProvider::default();
+        let cache = || provider.cache.lock().unwrap();
+        // Nothing read yet: the failure is shown at once.
+        cache().store(reply("faulted"), Instant::now());
+        assert_eq!(provider.summary().reason, "error");
+        assert_eq!(cache().pause(), RETRY);
+
+        let at = Instant::now() - Duration::from_secs(2);
+        cache().store(ready(), at);
+        cache().store(reply("faulted"), Instant::now());
+        cache().fail("faulted", "helper ended".into());
+        assert_eq!(provider.summary().status, "ready");
+        assert!(!provider.channels().is_empty());
+        assert!(
+            provider.summary().age_ms.unwrap() >= 2000,
+            "a failure must not make readings younger"
+        );
+        assert_eq!(cache().pause(), QUICK_RETRY);
+
+        // Too old: the same failure now counts.
+        cache().store(ready(), Instant::now() - Duration::from_secs(6));
+        cache().store(reply("faulted"), Instant::now());
+        assert_eq!(provider.summary().reason, "error");
+        assert!(provider.channels().is_empty());
+
+        // Any other answer is a statement about the PC, not a failed request.
+        cache().store(ready(), Instant::now());
+        cache().store(reply("missing_driver"), Instant::now());
+        assert_eq!(provider.summary().reason, "driver");
+        assert!(provider.channels().is_empty());
     }
 
     #[test]

@@ -59,23 +59,9 @@ impl Rig {
         for fan in ["fan0", "fan1"] {
             std::fs::write(root.join("gpu").join(fan), "auto").unwrap();
         }
-        let daemon = Command::new(env!("CARGO_BIN_EXE_freergbd"))
-            .arg("--no-modules")
-            .env("XDG_RUNTIME_DIR", root.join("run"))
-            .env("XDG_CONFIG_HOME", root.join("config"))
-            .env("XDG_DATA_HOME", root.join("data"))
-            .env("FREERGB_HWMON_ROOT", root.join("class"))
-            .env("FREERGB_SIM_GPU_DIR", root.join("gpu"))
-            .stdin(Stdio::null())
-            .spawn()
-            .unwrap();
+        let daemon = spawn_daemon(&root);
         let mut rig = Self { root, daemon };
-        assert!(
-            wait(Duration::from_secs(30), || rig
-                .try_call("daemon.version", json!(null))
-                .is_some()),
-            "daemon did not start"
-        );
+        rig.wait_started();
         let version = rig.call("onboarding.get", json!(null))["safety_text_version"].clone();
         rig.call(
             "safety.acknowledge",
@@ -98,6 +84,32 @@ impl Rig {
         }
         rig.assert_controlled();
         rig
+    }
+
+    fn wait_started(&mut self) {
+        assert!(
+            wait(Duration::from_secs(30), || self
+                .try_call("daemon.version", json!(null))
+                .is_some()),
+            "daemon did not start"
+        );
+    }
+    /// Starts quiet mode; every call here is a client that disconnects again.
+    fn start_quiet(&mut self) {
+        assert!(
+            wait(Duration::from_secs(10), || self
+                .try_call("cooling.quiet.start", json!(null))
+                .is_some_and(|r| r["result"]["active"] == true)),
+            "quiet mode did not start: {}",
+            self.call("cooling.quiet.get", json!(null))
+        );
+        assert!(
+            wait(Duration::from_secs(5), || self.quiet()),
+            "fans are not at the 40% floor"
+        );
+    }
+    fn quiet(&self) -> bool {
+        self.read("class/hwmon0/pwm1") == "102" && self.read("gpu/fan0") == "manual 40"
     }
 
     fn try_call(&mut self, method: &str, params: Value) -> Option<Value> {
@@ -189,6 +201,19 @@ impl Drop for Rig {
         }
         let _ = std::fs::remove_dir_all(&self.root);
     }
+}
+
+fn spawn_daemon(root: &Path) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_freergbd"))
+        .arg("--no-modules")
+        .env("XDG_RUNTIME_DIR", root.join("run"))
+        .env("XDG_CONFIG_HOME", root.join("config"))
+        .env("XDG_DATA_HOME", root.join("data"))
+        .env("FREERGB_HWMON_ROOT", root.join("class"))
+        .env("FREERGB_SIM_GPU_DIR", root.join("gpu"))
+        .stdin(Stdio::null())
+        .spawn()
+        .unwrap()
 }
 
 fn wait(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
@@ -346,4 +371,58 @@ fn orderly_stop_returns_fans_and_ends_the_guard() {
     for journal in ["hwmon-control-journal.json", "gpu-control-journal.json"] {
         assert!(!rig.root.join("config/freergb").join(journal).exists());
     }
+}
+
+#[test]
+fn quiet_mode_outlives_its_client_and_ends_with_heat_or_a_lost_sensor() {
+    let mut rig = Rig::new("quiet-end");
+    let sensor = rig.root.join("class/hwmon1/temp1_input");
+    for (value, reason) in [("81000\n", "too_warm"), ("error\n", "sensor_lost")] {
+        rig.start_quiet();
+        // No client is connected for longer than any staleness limit.
+        std::thread::sleep(Duration::from_secs(5));
+        assert!(rig.quiet(), "stopped without a client");
+        std::fs::write(&sensor, value).unwrap();
+        let incident = Instant::now();
+        assert!(wait(LIMIT, || rig.read("class/hwmon0/pwm1") != "102"
+            && rig.read("gpu/fan0") != "manual 40"));
+        println!("{reason}: normal speed after {:?}", incident.elapsed());
+        let view = rig.call("cooling.quiet.get", json!(null));
+        assert_eq!(view["active"], false);
+        assert_eq!(view["ended"]["reason"], reason);
+        std::fs::write(&sensor, "50000\n").unwrap();
+        rig.assert_controlled();
+    }
+}
+
+#[test]
+fn daemon_killed_in_quiet_mode_returns_fans_and_restarts_with_normal_speed() {
+    let mut rig = Rig::new("quiet-kill");
+    rig.start_quiet();
+    let incident = Instant::now();
+    rig.signal("KILL");
+    rig.assert_returned_since(incident, "kill in quiet mode");
+    rig.daemon.wait().unwrap();
+    assert!(wait(LIMIT, || rig.guard().is_none()));
+    rig.daemon = spawn_daemon(&rig.root);
+    rig.wait_started();
+    assert_eq!(rig.call("cooling.quiet.get", json!(null))["active"], false);
+    // The saved motherboard settings are back, at their own speed.
+    assert!(wait(Duration::from_secs(10), || rig
+        .read("class/hwmon0/pwm1")
+        == "115"));
+}
+
+#[test]
+fn daemon_frozen_in_quiet_mode_returns_fans_and_ends_it() {
+    let mut rig = Rig::new("quiet-freeze");
+    rig.start_quiet();
+    let incident = Instant::now();
+    rig.signal("STOP");
+    rig.assert_returned_since(incident, "freeze in quiet mode");
+    std::thread::sleep(Duration::from_secs(11).saturating_sub(incident.elapsed()));
+    rig.signal("CONT");
+    rig.assert_controlled();
+    let view = rig.call("cooling.quiet.get", json!(null));
+    assert_eq!(view["ended"]["reason"], "interrupted");
 }

@@ -58,7 +58,61 @@ guard is needed in every mode, not only with `--cooling-service`.
 Not covered: Windows motherboard channels (own worker leases), cooling plugins
 and the iCUE LINK hub. Real drivers have not been tested with the guard.
 
+freeRGB sends no speed to an iCUE LINK hub. Reading it takes a software window of a fraction
+of a second, in which the hub's own curves may pause. The window is only opened from hardware
+mode, its end is read back and repeated until the hub confirms it, and the file
+`link-hub-window` in the state directory lets the next start end a window that a killed
+service left open. Without a next start the hub stays in software mode until
+`freergb link-restore` runs or the computer loses power.
+
 `cargo test -p freergb-daemon --features cooling-fixture --test fan_guard_process --locked`
+
+## Quiet mode
+
+One press runs the fans as quietly as the normal safety rules allow for one hour
+(`cooling.quiet.*` in [LOCAL_API.md](LOCAL_API.md)). The daemon alone decides; an
+app that closes changes nothing. Rules: `freergb_control::quiet`; state:
+`freergb-daemon/src/quiet.rs`.
+
+* It can only **lower** a request, to 40 % or to the higher minimum of the curve
+  or driver. A request of 100 % is never lowered, because lost sensors, critical
+  temperatures and the manual interlock ask for exactly that. The fan guard, the
+  floors and the stall check work as before.
+* It never touches pumps, plugin channels not declared as a fan, or a fan the user
+  fixed at 100 %.
+* The engine checks once a second. Without a check for 3 s the fans follow their
+  normal curves again; after 10 s quiet mode is over.
+
+| It ends when | Detail |
+|---|---|
+| A temperature reaches its limit | CPU, GPU core and the sensors of the curves 80 °C, or 5 °C below the critical temperature of the curve if that is lower; NVMe 70 °C, other drives 55 °C, coolant 50 °C. GPU hot spot and memory are not watched unless a curve uses them |
+| A watched sensor or composite curve stops reporting | A missing value counts at the next check, a value that is only old after 10 s; curves go to 100 % on their own rules |
+| The hour is over | Counted on the monotonic clock, so setting the clock back does not extend it |
+| The computer slept, or the clock jumped forward by more than 30 s | |
+| Any fan assignment changes, control is paused, or a fan faults | |
+| The daemon restarts | The state is never saved |
+
+It never starts again by itself. It does not start within 5 °C of a limit, without
+a temperature to watch, or before the safety notice is accepted.
+
+The curves of the protected Windows service take part through a lease of 90 s that the
+daemon renews every 30 s with `freergb-mainboard.exe --background quiet`. This needs no
+administrator consent, because it can only slow a fan that is already authorized, and
+never below 40 %, its floor or the minimum of its curve. The service trusts the daemon
+with nothing else (`BackgroundQuiet` in `BackgroundCooling.cs`): it leaves pumps alone,
+keeps 100 % requests, and ends the lease for all channels when one curve sensor reaches
+80 °C or 5 °C below its critical temperature. If the daemon is gone, the fans are back at
+their normal speed after at most 90 s. An older service refuses, and quiet mode ends with
+a message.
+
+Not covered: fixed speeds and closed-loop RPM targets of Windows motherboard sessions, and lighting hubs that regulate their
+own fans. They keep their normal speed.
+
+Evidence is simulated only: unit tests in `quiet.rs` (both), `hwmon.rs`,
+`gpu_cooling.rs`, `cooling_runtime.rs`, `background.rs` and
+`BackgroundCoolingTests.cs`, and real processes with simulated fans in
+`tests/fan_guard_process.rs` (client gone, heat, lost sensor, daemon killed or
+frozen). The limits are chosen conservatively, not measured on hardware.
 
 ## Never freeze the computer on every start
 

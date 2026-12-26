@@ -28,6 +28,8 @@ export global Onboarding {
     in-out property <bool> waiting;
     // 0 devices, 1 light test, 2 effect, 3 fans
     in-out property <int> step;
+    // Only the fans, after an update of a finished setup.
+    in-out property <bool> alone;
 
     in property <[WizardDevice]> devices;
     in property <string> unsupported;
@@ -262,7 +264,11 @@ component EffectStep inherits VerticalLayout {
         pad-top: 28px;
         vertical-stretch: 1;
         Title { text: Tr.t("tour.effects.title"); }
-        TileGrid { tiles: Onboarding.effects; picked(name) => { Lighting.select-effect(name); } }
+        TileGrid { tiles: Onboarding.effects; picked(name) => {
+            // A device with an effect of its own would not show the choice.
+            Lighting.same-everywhere();
+            Lighting.select-effect(name);
+        } }
     }
     Footer {
         Button { variant: primary; text: Tr.t("onboarding.continue"); clicked => { Onboarding.next(); } }
@@ -279,7 +285,7 @@ component FansStep inherits VerticalLayout {
     }
     Footer {
         if FanList.moving.length > 0: Muted { text: FanList.answered + " / " + FanList.moving.length; vertical-alignment: center; }
-        Button { variant: primary; enabled: FanList.ready; text: Tr.t("onboarding.summary.open"); clicked => { Onboarding.next(); } }
+        Button { variant: primary; enabled: FanList.ready; text: Onboarding.alone ? Tr.t("common.done") : Tr.t("onboarding.summary.open"); clicked => { Onboarding.next(); } }
     }
 }
 
@@ -321,7 +327,7 @@ export component OnboardingPage inherits Rectangle {
         if Onboarding.known && Onboarding.step == 3: FansStep { vertical-stretch: 1; }
     }
     // How far it is, in the middle of the top bar.
-    if Onboarding.known: HorizontalLayout {
+    if Onboarding.known && !Onboarding.alone: HorizontalLayout {
         x: (parent.width - self.width) / 2;
         y: 30px;
         width: 156px;

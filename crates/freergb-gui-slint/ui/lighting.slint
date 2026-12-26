@@ -1,7 +1,7 @@
 import { Theme, Tr } from "@freergb/theme.slint";
 import { Icons } from "@freergb/icons.slint";
 import { Icon, Txt, Muted, Button, ButtonVariant, Card, Section, SliderField, Slider, Switch, SwitchRow, Select, Input,
-    ColorField, PageHeader, Scroll, DeleteButton, FocusRing, Badge, Tone, Separator, EmptyState } from "@freergb/kit.slint";
+    ColorField, PageHeader, Scroll, DeleteButton, FocusRing, Badge, Tone, Separator, EmptyState, Chip, Presets } from "@freergb/kit.slint";
 import { TourSpot, TourTarget } from "tour.slint";
 import { Profiles } from "profiles.slint";
 
@@ -12,14 +12,15 @@ export struct StageDevice {
     online: bool,
     // Room for the name.
     label: float,
-    // Has an effect of its own.
-    own: bool,
 }
 export struct EffectTile { name: string, label: string, hint: string, preview: image, active: bool }
 export struct Field {
     key: string, label: string, is-color: bool, is-switch: bool, on: bool,
     value: float, minimum: float, maximum: float, step: float, text: string, color: color,
 }
+// One colour on the time axis of a drawn effect, and one row of them.
+export struct DrawnPoint { at: float, color: color, selected: bool }
+export struct DrawnRow { image: image, points: [DrawnPoint] }
 export struct LayerRow { label: string, blend: string }
 
 export global Lighting {
@@ -39,7 +40,7 @@ export global Lighting {
     in property <float> tile-shape: 0.4;
     // Reported by the page, so that the pictures have exactly this size.
     in-out property <length> tile-width;
-    in property <[string]> saved;
+    in property <[EffectTile]> saved;
     in property <string> current-label;
     in property <bool> mirrors-screen;
     in property <[Field]> fields;
@@ -71,6 +72,35 @@ export global Lighting {
     in property <float> layer-opacity;
     in property <bool> layer-limited;
     in property <[Field]> layer-area;
+
+    // The drawing board, shown while the effect or the chosen layer is drawn.
+    in property <bool> drawing;
+    in property <[DrawnRow]> drawn-rows;
+    in property <color> draw-brush;
+    in property <bool> draw-can-undo;
+    in-out property <bool> draw-smooth;
+    in-out property <int> draw-direction;
+    in property <float> draw-seconds: 1;
+    // Where the devices are, 0..1.
+    in property <float> draw-now;
+    // Reported by a row: its size, so that its lights lie on whole pixels.
+    in-out property <float> draw-width;
+    out property <float> draw-height: 30;
+    // Row, place, and how far from a point still counts as on it.
+    callback draw-press(int, float, float);
+    callback draw-move(float, bool);
+    callback draw-release();
+    callback draw-color(color);
+    callback draw-step(int, int);
+    callback draw-nudge(float);
+    callback draw-add(int, float);
+    callback draw-remove();
+    callback draw-undo();
+    callback draw-clear();
+    callback draw-add-row();
+    callback draw-remove-row(int);
+    callback draw-set-smooth(bool);
+    callback draw-set-direction(int);
 
     callback select-effect(string);
     callback select-installed(string);
@@ -173,7 +203,7 @@ export component Stage inherits Rectangle {
             y: parent.height + 11px;
             width: device.label * root.unit;
             x: (parent.width - self.width) / 2;
-            text: device.own ? "●  " + device.name : device.name;
+            text: device.name;
             color: chosen ? #fafafa : #a1a1aa;
             font-size: Theme.text-xs;
             font-weight: chosen ? Theme.medium : 400;
@@ -200,36 +230,12 @@ export component Stage inherits Rectangle {
     }
 }
 
-// One saved effect: a click uses it.
-component SavedRow inherits Card {
-    in property <string> name;
-    height: 48px;
-    background: touch.has-hover ? Theme.muted : Theme.card;
-    accessible-role: button;
-    accessible-label: name;
-    accessible-action-default => { Lighting.apply-saved(root.name); }
-    touch := TouchArea { mouse-cursor: pointer; clicked => { Lighting.apply-saved(root.name); } }
-    scope := FocusScope {
-        focus-on-click: false;
-        key-pressed(event) => {
-            if (event.text == " " || event.text == Key.Return) { Lighting.apply-saved(root.name); return accept; }
-            reject
-        }
-    }
-    HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 8px;
-        spacing: 8px;
-        Txt { text: root.name; horizontal-stretch: 1; overflow: elide; }
-        VerticalLayout { alignment: center; DeleteButton { question: Tr.t("common.deleteConfirm"); label: Tr.named("lighting.custom.delete", root.name); clicked => { Lighting.delete-saved(root.name); } } }
-    }
-    FocusRing { shown: scope.has-focus; radius: Theme.radius-card; }
-}
-
 // An LED panel that plays the effect, and its name.
 component Tile inherits Rectangle {
     in property <EffectTile> data;
+    in property <bool> removable;
     callback clicked;
+    callback removed;
     height: plate.height + 28px;
     accessible-role: button;
     accessible-label: data.label;
@@ -265,7 +271,7 @@ component Tile inherits Rectangle {
     Text {
         x: 2px;
         y: plate.height + 7px;
-        width: parent.width - 4px;
+        width: parent.width - (root.removable ? 34px : 4px);
         text: root.data.label;
         color: root.data.active || touch.has-hover ? Theme.foreground : Theme.muted-foreground;
         font-size: Theme.text-sm;
@@ -285,12 +291,21 @@ component Tile inherits Rectangle {
         }
     }
     FocusRing { shown: scope.has-focus; }
+    if root.removable: DeleteButton {
+        x: root.width - self.width;
+        y: root.height - self.height + 5px;
+        question: Tr.t("common.deleteConfirm");
+        label: Tr.named("lighting.custom.delete", root.data.label);
+        clicked => { root.removed(); }
+    }
 }
 
 // Tiles in equal columns that follow the available width.
 export component TileGrid inherits Rectangle {
     in property <[EffectTile]> tiles;
+    in property <bool> removable;
     callback picked(string);
+    callback removed(string);
     property <int> columns: max(2, Math.floor((self.width + 12px) / 162px));
     property <length> cell: Math.floor((self.width - (columns - 1) * 12px) / columns / 1px) * 1px;
     init => { Lighting.tile-width = root.cell; }
@@ -303,7 +318,9 @@ export component TileGrid inherits Rectangle {
         y: Math.floor(i / root.columns) * root.pitch;
         width: root.cell;
         data: tile;
+        removable: root.removable;
         clicked => { root.picked(tile.name); }
+        removed => { root.removed(tile.name); }
     }
 }
 
@@ -327,6 +344,165 @@ component Fields inherits VerticalLayout {
             step: field.step;
             changed(v) => { Lighting.set-number(field.key, v); }
         }
+    }
+}
+
+// One row of the drawing: click or drag to paint, drag a point to move it.
+component DrawnLine inherits Rectangle {
+    in property <DrawnRow> data;
+    in property <int> index;
+    // Half a point, so that the first and last one lie on the row completely.
+    in property <length> inset;
+    property <length> span: self.width - 2 * inset;
+    height: Lighting.draw-height * 1px;
+    accessible-role: groupbox;
+    accessible-label: Tr.named("lighting.draw.row", root.index + 1);
+    init => { Lighting.draw-width = self.width / 1px; }
+    changed width => { Lighting.draw-width = self.width / 1px; }
+    Rectangle {
+        border-radius: Theme.radius-sm;
+        clip: true;
+        Image { width: 100%; height: 100%; source: root.data.image; image-fit: fill; }
+    }
+    // Keeps the dark row apart from the dark card.
+    Rectangle { border-radius: Theme.radius-sm; border-width: Theme.dark ? 1px : 0; border-color: #ffffff1a; }
+    // The points of the row, while the pointer or the keyboard is on it.
+    for point in root.data.points: Rectangle {
+        x: Math.round((root.inset + point.at * root.span - self.width / 2) / 1px) * 1px;
+        y: (root.height - self.height) / 2;
+        width: 10px;
+        height: 20px;
+        border-radius: 3px;
+        background: point.color;
+        border-width: 2px;
+        border-color: white;
+        opacity: touch.has-hover || touch.pressed || scope.has-focus || point.selected ? 1 : 0;
+        animate opacity { duration: Theme.fast; }
+        if point.selected: Rectangle {
+            x: -3px;
+            y: -3px;
+            width: parent.width + 6px;
+            height: parent.height + 6px;
+            border-radius: 5px;
+            border-width: 2px;
+            border-color: #0d0d10;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: crosshair;
+        function place(x: length) -> float { return (x - root.inset) / root.span; }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                scope.focus();
+                Lighting.draw-press(root.index, self.place(self.mouse-x), 9px / root.span);
+            } else if ((event.button == PointerEventButton.left && event.kind == PointerEventKind.up) || event.kind == PointerEventKind.cancel) {
+                Lighting.draw-release();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                Lighting.draw-move(self.place(self.mouse-x), self.mouse-y < -26px || self.mouse-y > root.height + 26px);
+            }
+        }
+    }
+    scope := FocusScope {
+        // Only the keyboard shows the ring.
+        property <bool> typed;
+        focus-on-click: false;
+        changed has-focus => { if (!self.has-focus) { self.typed = false; } }
+        key-pressed(event) => {
+            self.typed = true;
+            if (event.modifiers.control && event.text == "z") { Lighting.draw-undo(); return accept; }
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                if (event.modifiers.shift) { Lighting.draw-nudge(event.text == Key.LeftArrow ? -0.01 : 0.01); }
+                else { Lighting.draw-step(root.index, event.text == Key.LeftArrow ? -1 : 1); }
+                return accept;
+            }
+            if (event.text == Key.Delete || event.text == Key.Backspace) { Lighting.draw-remove(); return accept; }
+            if (event.text == Key.Return || event.text == " ") { Lighting.draw-add(root.index, Lighting.draw-now); return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: scope.has-focus && (scope.typed || !touch.has-hover); radius: Theme.radius-sm; }
+}
+
+component DrawingBoard inherits Card {
+    property <length> inset: 8px;
+    property <length> side: 30px;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 14px;
+        padding-right: 8px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 9px;
+            for preset[i] in Presets.colors: VerticalLayout {
+                alignment: center;
+                Chip { width: 24px; height: 24px; ink: preset; label: Tr.t("lighting.f.colour") + " " + (i + 1); chosen: Lighting.draw-brush == preset; clicked => { Lighting.draw-color(preset); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Chip { width: 24px; height: 24px; ink: black; label: Tr.t("lighting.f.colour") + " 9"; chosen: Lighting.draw-brush == black; clicked => { Lighting.draw-color(black); } }
+            }
+            ColorField { width: 64px; compact: true; label: Tr.t("lighting.f.colour"); value: Lighting.draw-brush; changed(c) => { Lighting.draw-color(c); } }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.undo-2; label: Tr.t("lighting.draw.undo"); enabled: Lighting.draw-can-undo; clicked => { Lighting.draw-undo(); } } }
+            VerticalLayout { alignment: center; Button { small: true; variant: ghost; icon: Icons.eraser; label: Tr.t("lighting.draw.clear"); clicked => { Lighting.draw-clear(); } } }
+        }
+        Rectangle {
+            VerticalLayout {
+                spacing: 5px;
+                for row[i] in Lighting.drawn-rows: HorizontalLayout {
+                    spacing: 6px;
+                    DrawnLine { horizontal-stretch: 1; data: row; index: i; inset: root.inset; }
+                    VerticalLayout {
+                        width: root.side;
+                        alignment: center;
+                        if Lighting.drawn-rows.length > 1: Button { small: true; variant: ghost; icon: Icons.x; label: Tr.t("lighting.draw.row.remove"); clicked => { Lighting.draw-remove-row(i); } }
+                    }
+                }
+            }
+            // Where the devices are right now.
+            Rectangle {
+                x: root.inset + Lighting.draw-now * (parent.width - root.side - 6px - 2 * root.inset) - 2px;
+                y: -3px;
+                width: 4px;
+                height: parent.height + 6px;
+                border-radius: 2px;
+                background: white;
+                border-width: 1px;
+                border-color: #000000b0;
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                horizontal-stretch: 1;
+                for i in 5: Muted {
+                    property <length> middle: root.inset + i / 4 * (parent.width - 2 * root.inset);
+                    x: clamp(middle - self.width / 2, 0px, parent.width - self.width);
+                    text: Math.round(Lighting.draw-seconds * i / 4 * 10) / 10 + " s";
+                    font-size: Theme.text-xs;
+                }
+            }
+            Rectangle {
+                width: root.side;
+                height: 28px;
+                Button { height: 28px; small: true; variant: ghost; icon: Icons.plus; label: Tr.t("lighting.draw.row.add"); enabled: Lighting.drawn-rows.length < 6; clicked => { Lighting.draw-add-row(); } }
+            }
+        }
+    }
+}
+
+// What else a drawing has besides its colours.
+component DrawingOptions inherits VerticalLayout {
+    spacing: 14px;
+    SwitchRow { title: Tr.t("lighting.draw.smooth"); checked <=> Lighting.draw-smooth; toggled(v) => { Lighting.draw-set-smooth(v); } }
+    if Lighting.drawn-rows.length > 1: Select {
+        label: Tr.t("lighting.draw.direction");
+        options: [Tr.t("lighting.draw.across"), Tr.t("lighting.draw.down")];
+        selected <=> Lighting.draw-direction;
+        picked(i) => { Lighting.draw-set-direction(i); }
     }
 }
 
@@ -470,7 +646,7 @@ export component LightingPage inherits VerticalLayout {
                 padding-left: 28px;
                 padding-right: 28px;
                 Stage {
-                    min-height: 200px;
+                    min-height: Lighting.drawing ? 100px : 200px;
                     preferred-height: 200px;
                     max-height: 640px;
                     vertical-stretch: 1;
@@ -478,16 +654,23 @@ export component LightingPage inherits VerticalLayout {
                     TourSpot { target: TourTarget.stage; }
                 }
             }
+            if Lighting.drawing: HorizontalLayout {
+                padding-left: 28px;
+                padding-right: 28px;
+                vertical-stretch: 0;
+                DrawingBoard { }
+            }
             // Shares the height evenly with the stage.
             Rectangle {
+                min-height: 100px;
                 preferred-height: 200px;
                 vertical-stretch: 1;
                 Scroll {
                     TileGrid { tiles: Lighting.effects; picked(name) => { Lighting.select-effect(name); } }
+                    if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
+                    if Lighting.saved.length > 0: TileGrid { tiles: Lighting.saved; removable: true; picked(name) => { Lighting.apply-saved(name); } removed(name) => { Lighting.delete-saved(name); } }
                     if Lighting.installed.length > 0: Txt { text: Tr.t("lighting.installed"); font-weight: Theme.medium; }
                     if Lighting.installed.length > 0: TileGrid { tiles: Lighting.installed; picked(name) => { Lighting.select-installed(name); } }
-                    if Lighting.saved.length > 0: Txt { text: Tr.t("lighting.custom"); font-weight: Theme.medium; }
-                    for name in Lighting.saved: SavedRow { name: name; }
                 }
                 TourSpot { x: 18px; width: parent.width - 36px; target: TourTarget.effects; }
             }
@@ -513,6 +696,7 @@ export component LightingPage inherits VerticalLayout {
                     if Lighting.layered: LayerEditor { }
                     if Lighting.mirrors-screen: ScreenSource { }
                     Fields { fields: Lighting.fields; }
+                    if Lighting.drawing: DrawingOptions { }
                     if Lighting.own && Lighting.can-flow: SwitchRow { title: Tr.t("lighting.target.flow"); checked <=> Lighting.flow; toggled(v) => { Lighting.set-flow(v); } }
                     Separator { }
                     if root.naming == Naming.nothing && Profiles.available: Button { icon: Icons.bookmark; text: Tr.t("profileview.submit"); clicked => { root.naming = Naming.profile; } }

@@ -30,7 +30,8 @@ export global Marketplace {
     in property <[EffectCard]> cards;
     in property <bool> busy;
     in property <bool> checking;
-    in property <string> error;
+    in property <bool> failed;
+    in property <bool> can-retry;
     in property <string> runtime-error;
     in-out property <string> query;
     in-out property <int> filter;
@@ -59,13 +60,14 @@ component ErrorBox inherits Rectangle {
     HorizontalLayout {
         padding: 12px;
         spacing: 10px;
-        VerticalLayout { alignment: start; Icon { source: Icons.triangle-alert; color: Theme.danger; } }
+        VerticalLayout { alignment: root.hint == "" ? center : start; Icon { source: Icons.triangle-alert; color: Theme.danger; } }
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 2px;
             Txt { text: root.text; font-size: Theme.text-sm; wrap: word-wrap; accessible-role: AccessibleRole.text; }
-            Muted { text: root.hint; wrap: word-wrap; font-size: Theme.text-xs; }
+            if root.hint != "": Muted { text: root.hint; wrap: word-wrap; font-size: Theme.text-xs; }
         }
+        @children
     }
 }
 
@@ -198,7 +200,13 @@ export component MarketplacePage inherits VerticalLayout {
         if !Marketplace.connected: EmptyState { icon: Icons.plug; title: Tr.t("shell.offline.title"); }
         if Marketplace.connected && Marketplace.loading: EmptyState { icon: Icons.store; title: Tr.t("market.connecting"); }
         if Marketplace.connected && !Marketplace.loading && !Marketplace.available: EmptyState { icon: Icons.triangle-alert; title: Tr.t("market.unavailable"); }
-        if Marketplace.available && Marketplace.error != "": ErrorBox { text: Marketplace.error; hint: Tr.t("market.err.package"); }
+        if Marketplace.available && Marketplace.failed: ErrorBox {
+            text: Tr.t("market.err.package");
+            if Marketplace.can-retry: VerticalLayout {
+                alignment: center;
+                Button { small: true; icon: Icons.rotate-ccw; text: Tr.t("setup.card.retry"); clicked => { Marketplace.refresh(); } }
+            }
+        }
         if Marketplace.available && Marketplace.runtime-error != "": ErrorBox { text: Marketplace.runtime-error; hint: Tr.t("market.err.runtime"); }
         if Marketplace.available && Marketplace.cards.length == 0: EmptyState {
             property <bool> searched: Marketplace.query != "" || Marketplace.filter == 0;

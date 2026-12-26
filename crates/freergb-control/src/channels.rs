@@ -44,7 +44,9 @@ impl Default for ChannelBindings {
     }
 }
 /// Providers whose fans can be named.
-const PROVIDERS: [&str; 2] = ["mainboard.lhm", "mainboard.hwmon"];
+const PROVIDERS: [&str; 3] = ["mainboard.lhm", "mainboard.hwmon", LINK_HUB];
+/// Fans behind a Corsair iCUE LINK hub: named like the others, but only shown.
+pub const LINK_HUB: &str = "corsair.link";
 fn text(value: &str, maximum: usize) -> bool {
     !value.trim().is_empty() && value.len() <= maximum && !value.chars().any(char::is_control)
 }
@@ -117,7 +119,11 @@ impl ChannelBinding {
             if control.device_id != self.device_id {
                 return BindingState::IdentityMismatch;
             }
-            if control.kind != "control" || !control.control_available {
+            // A speed without a control can be named, never paired or steered.
+            let shown = self.provider == LINK_HUB
+                && control.kind == "monitor"
+                && self.tachometer_id.is_none();
+            if !shown && (control.kind != "control" || !control.control_available) {
                 return BindingState::IncompatibleChannel;
             }
         }
@@ -199,6 +205,33 @@ mod tests {
         assert!(config.validate().is_err());
         config.bindings.pop();
         assert!(config.validate().is_ok());
+    }
+    #[test]
+    fn a_fan_behind_a_link_hub_can_be_named_but_not_paired() {
+        let mut b = ChannelBinding {
+            provider: LINK_HUB.into(),
+            tachometer_id: None,
+            ..binding()
+        };
+        let mut fan = ChannelCandidate {
+            provider: LINK_HUB,
+            device_id: "board",
+            id: "pwm-7",
+            kind: "monitor",
+            control_available: false,
+            fresh: true,
+        };
+        assert_eq!(b.resolve(&[fan]), BindingState::UserAssigned);
+        fan = ChannelCandidate {
+            provider: "mainboard.lhm",
+            device_id: "board",
+            id: "pwm-7",
+            kind: "monitor",
+            control_available: false,
+            fresh: true,
+        };
+        b.provider = "mainboard.lhm".into();
+        assert_eq!(b.resolve(&[fan]), BindingState::IncompatibleChannel);
     }
     #[test]
     fn pairing_is_by_explicit_identity_and_never_implies_validation() {

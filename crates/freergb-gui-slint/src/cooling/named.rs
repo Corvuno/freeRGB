@@ -4,7 +4,10 @@
 
 use super::curve::saved;
 use super::fans::temperatures;
-use freergb_control::channels::{ChannelBinding, ChannelBindings, ChannelRole, ElectricalMode};
+use crate::i18n::t;
+use freergb_control::channels::{
+    ChannelBinding, ChannelBindings, ChannelRole, ElectricalMode, LINK_HUB,
+};
 use freergb_control::{CurveInterpolation, CurvePoint, FanCurve};
 use serde_json::{json, Value};
 
@@ -77,6 +80,9 @@ pub struct Fan {
     pub label: String,
     /// Speed sensor: identity in bindings and for fan calls.
     pub tach: Option<(String, String)>,
+    /// The turning speed sensor that belongs to this output, if the bindings
+    /// name another one. Then `speed` is that of another fan.
+    pub right_tach: Option<String>,
     pub speed: Option<f64>,
     pub duty: Option<f64>,
     pub name: Option<String>,
@@ -111,6 +117,10 @@ impl Fan {
     }
     pub fn kernel(&self) -> bool {
         self.provider == KERNEL
+    }
+    /// Sits on a hub that controls it; freeRGB only shows it.
+    pub fn read_only(&self) -> bool {
+        self.provider == LINK_HUB
     }
 }
 
@@ -178,6 +188,12 @@ fn service_run(facts: &Facts, id: &str) -> (Run, String) {
         .as_ref()
         .map(|c| text(&c["fault"]).to_owned())
         .unwrap_or_default();
+    let blocked = jobs(facts.sessions).any(|j| j["control_id"] == id && j["state"] == "blocked");
+    let fault = if fault.is_empty() && blocked {
+        t("cooling.support.heldAt100AfterAWorkerCrash")
+    } else {
+        fault
+    };
     let session = jobs(facts.sessions).any(|job| {
         running(job)
             && job["control_id"] == id
@@ -195,8 +211,45 @@ fn service_run(facts: &Facts, id: &str) -> (Run, String) {
     (run, fault)
 }
 
-/// Every fan output of the motherboard, in the order of the chip.
+/// Every fan output of the motherboard, in the order of the chip, then the fans
+/// behind a hub.
 pub fn fans(facts: &Facts) -> Vec<Fan> {
+    let mut fans = board(facts);
+    fans.extend(hub(facts));
+    fans
+}
+
+fn hub<'a>(facts: &'a Facts) -> impl Iterator<Item = Fan> + 'a {
+    items(facts.channels)
+        .filter(|c| c["provider"] == LINK_HUB && c["kind"] == "monitor")
+        .map(|c| {
+            let id = text(&c["id"]);
+            let mut bindings = facts.bindings.bindings.iter();
+            let bound = bindings.find(|b| b.control_id == id);
+            Fan {
+                id: id.to_owned(),
+                native: id.to_owned(),
+                provider: LINK_HUB.to_owned(),
+                device: text(&c["device_id"]).to_owned(),
+                label: text(&c["name"]).to_owned(),
+                tach: None,
+                right_tach: None,
+                speed: c["reading"]["value"].as_f64(),
+                duty: None,
+                name: bound
+                    .map(|b| b.header.trim().to_owned())
+                    .filter(|name| !name.is_empty()),
+                pump: bound.is_some_and(|b| b.role == ChannelRole::Pump),
+                run: Run::Board,
+                writable: false,
+                identifying: false,
+                needs_test: false,
+                fault: String::new(),
+            }
+        })
+}
+
+fn board(facts: &Facts) -> Vec<Fan> {
     let foreign = |channel: &Value| {
         // Graphics cards and the like are no motherboard fans.
         items(&facts.hwmon["chips"]).any(|chip| {
@@ -226,14 +279,22 @@ pub fn fans(facts: &Facts) -> Vec<Fan> {
             let paired = id
                 .rsplit_once("/pwm")
                 .map(|(chip, index)| format!("{chip}/fan{index}"));
-            let tach =
-                speeds
-                    .iter()
-                    .find(|fan| match bound.and_then(|b| b.tachometer_id.as_deref()) {
-                        Some(id) => same(id, fan),
-                        None if kernel => paired.as_deref().is_some_and(|id| fan["id"] == id),
-                        None => fan["device_id"] == c["device_id"] && fan["name"] == c["name"],
-                    });
+            let own = speeds.iter().find(|fan| {
+                if kernel {
+                    paired.as_deref().is_some_and(|id| fan["id"] == id)
+                } else {
+                    fan["device_id"] == c["device_id"] && fan["name"] == c["name"]
+                }
+            });
+            let tach = match bound.and_then(|b| b.tachometer_id.as_deref()) {
+                Some(id) => speeds.iter().find(|fan| same(id, fan)),
+                None => own,
+            };
+            // One that shows no speed may have been replaced for a reason.
+            let right_tach = own
+                .filter(|own| tach.is_none_or(|tach| tach["id"] != own["id"]))
+                .filter(|own| own["reading"]["value"].as_f64().is_some_and(|v| v > 0.0))
+                .map(|own| text(&own["id"]).to_owned());
             let (run, fault) = if kernel {
                 kernel_run(facts.hwmon, id)
             } else {
@@ -251,6 +312,7 @@ pub fn fans(facts: &Facts) -> Vec<Fan> {
                         text(&fan["reading"]["id"]).to_owned(),
                     )
                 }),
+                right_tach,
                 speed: tach.and_then(|fan| fan["reading"]["value"].as_f64()),
                 duty: c["reading"]["value"].as_f64(),
                 name: bound
@@ -270,6 +332,33 @@ pub fn fans(facts: &Facts) -> Vec<Fan> {
             })
         })
         .collect()
+}
+
+/// Names the user gave to fans, for their speed and their control sensor:
+/// device and sensor identity as in `monitoring.sensors.list`, then the name.
+pub fn sensor_names(channels: &Value, bindings: &Value) -> Vec<(String, String, String)> {
+    let bindings = serde_json::from_value(bindings["config"].clone()).unwrap_or_default();
+    let facts = Facts {
+        channels,
+        bindings: &bindings,
+        hwmon: &Value::Null,
+        background: &Value::Null,
+        sessions: &Value::Null,
+        support: &Value::Null,
+    };
+    let mut out = Vec::new();
+    for fan in fans(&facts) {
+        let Some(name) = fan.name else { continue };
+        if let Some((id, sensor)) = fan.tach {
+            // Usually on the same chip, but the user may choose another one.
+            let device = items(channels)
+                .find(|c| c["id"] == id.as_str())
+                .map_or(fan.device.as_str(), |c| text(&c["device_id"]));
+            out.push((device.to_owned(), sensor, name.clone()));
+        }
+        out.push((fan.device, fan.native, name));
+    }
+    out
 }
 
 /// The processor's temperature. A guess at any other sensor would be worse
@@ -436,7 +525,8 @@ pub fn sounds_like_pump(name: &str, pump: &str) -> bool {
         .any(|word| !word.is_empty() && name.contains(word))
 }
 
-/// The settings with a new name and role for one fan, or without it.
+/// The settings with a new name and role for one fan, or without it. The fan
+/// also gets its own speed sensor back if the settings named another one.
 pub fn rename(config: &mut ChannelBindings, fan: &Fan, name: Option<&str>, pump: bool) {
     let at = config
         .bindings
@@ -456,6 +546,16 @@ pub fn rename(config: &mut ChannelBindings, fan: &Fan, name: Option<&str>, pump:
     if let Some(at) = at {
         config.bindings[at].header = name.to_owned();
         config.bindings[at].role = role;
+        if let Some(tach) = &fan.right_tach {
+            // No two entries may have the same one; without an entry each fan
+            // gets its own.
+            for other in &mut config.bindings {
+                if other.tachometer_id.as_ref() == Some(tach) {
+                    other.tachometer_id = None;
+                }
+            }
+            config.bindings[at].tachometer_id = Some(tach.clone());
+        }
         return;
     }
     // Another fan may have been given this speed sensor by hand.
@@ -570,6 +670,27 @@ mod tests {
     }
 
     #[test]
+    fn fans_behind_a_hub_can_be_named_but_not_controlled() {
+        let mut rig = Rig::windows();
+        let list = rig.channels.as_array_mut().unwrap();
+        for (id, name, rpm) in [("h/a", "RX fan 1", 1045.0), ("h/b", "AIO pump", 1972.0)] {
+            let mut fan = channel(LINK_HUB, "monitor", id, name, rpm);
+            fan["writable"] = json!(false);
+            list.push(fan);
+        }
+        let fans = rig.fans();
+        assert_eq!(fans.len(), 4, "after those of the motherboard");
+        assert!(fans[2].read_only() && fans[2].spinning() && !fans[2].listed());
+        assert!(!fans[2].writable && !fans[1].read_only());
+        rename(&mut rig.bindings, &fans[2], Some("Vorne"), false);
+        rename(&mut rig.bindings, &fans[3], Some("Pumpe"), true);
+        rig.bindings.validate().unwrap();
+        let fans = rig.fans();
+        assert_eq!(fans[2].title(), "Vorne");
+        assert!(fans[3].pump && fans[3].listed());
+    }
+
+    #[test]
     fn a_controlled_fan_without_a_name_stays_visible() {
         let mut rig = Rig::linux();
         rig.hwmon["assignments"] =
@@ -588,6 +709,19 @@ mod tests {
     }
 
     #[test]
+    fn a_name_belongs_to_both_sensors_of_a_fan() {
+        for mut rig in [Rig::linux(), Rig::windows()] {
+            assert!(sensor_names(&rig.channels, &Value::Null).is_empty());
+            let fan = rig.fans()[0].clone();
+            rename(&mut rig.bindings, &fan, Some("Vorne"), false);
+            let names = sensor_names(&rig.channels, &json!({ "config": rig.bindings }));
+            let ids: Vec<&str> = names.iter().map(|(_, id, _)| id.as_str()).collect();
+            assert_eq!(ids, [fan.tach.unwrap().1, fan.native]);
+            assert!(names.iter().all(|(d, _, n)| d == "board" && n == "Vorne"));
+        }
+    }
+
+    #[test]
     fn a_name_can_be_given_changed_and_taken_away() {
         let mut rig = Rig::linux();
         let fan = rig.fans()[0].clone();
@@ -599,6 +733,48 @@ mod tests {
         assert!(rig.fans()[0].pump);
         rename(&mut rig.bindings, &fan, None, false);
         assert!(!rig.fans()[0].listed());
+    }
+
+    #[test]
+    fn a_new_name_brings_the_right_speed_sensor_back() {
+        let mut rig = Rig::windows();
+        let fans = rig.fans();
+        assert!(fans.iter().all(|fan| fan.right_tach.is_none()));
+        rename(&mut rig.bindings, &fans[0], Some("Pumpe"), true);
+        rename(&mut rig.bindings, &fans[1], Some("Vorne"), false);
+        // Both the wrong way round, as only the expert page allows it.
+        rig.bindings.bindings[0].tachometer_id = Some("/lpc/n/0/fan/1".into());
+        rig.bindings.bindings[1].tachometer_id = Some("/lpc/n/0/fan/0".into());
+        let fan = rig.fans()[1].clone();
+        assert_eq!(fan.speed, Some(900.0), "that of the pump");
+        rename(&mut rig.bindings, &fan, Some("Hinten"), false);
+        rig.bindings.validate().unwrap();
+        let fans = rig.fans();
+        assert_eq!((fans[0].speed, fans[1].speed), (Some(900.0), Some(700.0)));
+        assert!(fans.iter().all(|fan| fan.right_tach.is_none()));
+
+        // A dead sensor may have been replaced on purpose.
+        let mut rig = Rig::linux();
+        let fan = rig.fans()[1].clone();
+        rename(&mut rig.bindings, &fan, Some("Vorne"), false);
+        rig.bindings.bindings[0].tachometer_id = Some("nct@x/fan1".into());
+        assert_eq!(rig.fans()[1].right_tach, None);
+    }
+
+    #[test]
+    fn only_a_turning_fan_without_a_name_asks_for_one() {
+        let mut rig = Rig::linux();
+        let ask = |rig: &Rig| {
+            let bindings = json!({ "config": rig.bindings });
+            super::super::unnamed_fan(&rig.channels, &bindings, &rig.hwmon)
+        };
+        assert!(ask(&rig));
+        let fan = rig.fans()[0].clone();
+        rename(&mut rig.bindings, &fan, Some("Vorne"), false);
+        assert!(!ask(&rig), "the other header stands still");
+        rig.channels = json!([]);
+        rig.bindings = ChannelBindings::default();
+        assert!(!ask(&rig));
     }
 
     #[test]

@@ -41,14 +41,15 @@ English texts live in its own `locales/`.
 - **Afterwards** the app opens by itself as the signed-in user without administrator
   rights: the running desktop is asked to start it, then Task Scheduler
   (`open-app.ps1`; starting `explorer.exe` with a file name did nothing on a real
-  PC). Setup waits for the window and says so if none appears. It closes a moment
-  later unless it has something to say. Silent runs never open the app, and on
+  PC). Setup waits for the window as long as freeRGB is still starting (at most
+  three minutes; Windows may check each new program first, which took 28 seconds
+  on a real PC) and says so if none appears. It closes a moment later unless it has something to say. Silent runs never open the app, and on
   Linux an installation as root does not either.
 - **Rendering** is software only, so the window needs no graphics driver.
 - `FREERGB_SETUP_PREVIEW=<page>` shows sample pages in debug builds.
 
 Tested by `scripts/test-installer.ps1` on a disposable Windows runner with a
-synthetic service; `test-open-app.ps1`, `test-pawnio-silent.ps1` and
+synthetic service; `test-open-app.ps1`, `test-open-app-slow.ps1` (stand-ins), `test-pawnio-silent.ps1` and
 `test-mainboard-setup.ps1` use the real programs there. A start in real safe mode
 and the UAC prompt have not been tested on a real PC.
 
@@ -69,6 +70,11 @@ the setup, and Settings opens it again.
    step says why there are none and offers the motherboard setup; it is never skipped
    silently.
 
+A setup finished before step 4 existed shows this step alone, once, when the window
+starts: only if a turning fan has no name yet, and only within the first half minute,
+so that it does not interrupt anyone later. `fans-asked.json` in the settings folder
+remembers that the user has seen the step.
+
 Then the tour starts (`src/tour.rs`, `ui/tour.slint`): five one-line notes over the
 real pages, each next to the control it is about. Everything else is dimmed, the
 control itself can be used. Escape or the cross ends it, Settings starts it again.
@@ -88,6 +94,10 @@ The Cooling page then lists only the named fans, one line each, with four choice
 (automatic, quiet, balanced, strong) or an own curve. A fan that freeRGB controls is
 always listed, even without a name. All headers with every setting are on the expert
 page. Pumps have no curve.
+
+Fans behind an iCUE LINK hub are named in the same step. They show "display only" instead of
+a choice, because the hub controls them, and have no "Spin faster". Their speeds are those
+from when the page was opened (DECISIONS.md no. 31).
 
 Tested with a simulated service only, not on a real PC.
 

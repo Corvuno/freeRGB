@@ -15,6 +15,8 @@ export struct FanRow {
     name: string,
     speed: string,
     pump: bool,
+    // A hub controls it, freeRGB shows it.
+    read-only: bool,
     // The BIOS keeps it and freeRGB hides it.
     skipped: bool,
     open: bool,
@@ -51,6 +53,9 @@ export global FanList {
     in property <bool> any;
     in property <bool> searching;
     in property <bool> kernel;
+    // Another program has the iCUE LINK Hub; its speeds are in the list.
+    in property <bool> hub-in-use;
+    in property <bool> hub-shown;
     callback typed(string, string);
     callback next(string);
     callback suggest(string, string);
@@ -149,7 +154,7 @@ component NamingRow inherits Rectangle {
             }
             HorizontalLayout {
                 spacing: 8px;
-                Button {
+                if !root.data.read-only: Button {
                     icon: Icons.gauge;
                     enabled: root.data.can-identify && !root.data.identifying;
                     text: root.data.identifying ? Tr.t("cooling.fanCard.spinningUp") : Tr.t("cooling.simple.faster");
@@ -178,6 +183,7 @@ export component FanNaming inherits VerticalLayout {
     spacing: 14px;
     if Access.fans != "" && Access.available: AccessBanner { }
     if Board.reason != "": BoardNotice { }
+    if FanList.hub-in-use: Notice { text: Tr.t("cooling.simple.hubInUse"); }
     if FanList.moving.length > 0: NamingCard { fans: FanList.moving; }
     if FanList.still.length > 0: Disclosure {
         title: Tr.t("cooling.simple.still") + " (" + FanList.still.length + ")";
@@ -215,7 +221,7 @@ component FanLine inherits Rectangle {
                 enabled: !root.data.busy;
                 edited(i) => { FanList.choose(root.data.id, i); }
             }
-            if root.data.options.length <= 1: Muted { text: Tr.t("cooling.simple.auto"); horizontal-alignment: right; }
+            if root.data.options.length <= 1: Muted { text: root.data.read-only ? Tr.t("cooling.simple.hubShown") : Tr.t("cooling.simple.auto"); horizontal-alignment: right; }
         }
         VerticalLayout { alignment: center; Button { variant: ghost; icon: Icons.pencil; label: Tr.t("cooling.sourcesSection.name") + ": " + root.data.title; clicked => { FanList.edit(root.data.id); } } }
     }
@@ -226,6 +232,7 @@ export component FanControl inherits VerticalLayout {
     if Access.fans != "" && Access.available: AccessBanner { }
     if Board.reason != "": BoardNotice { }
     if Fans.hwmon-paused: Notice { text: Tr.t("cooling.hwmonSection.fanControlIsPausedAllHeadersFollow"); }
+    if FanList.hub-in-use: Notice { text: Tr.t("cooling.simple.hubInUse"); }
     if FanList.progress != "": Notice { tone: Tone.neutral; text: FanList.progress; }
     if FanList.show-common: HorizontalLayout {
         padding-left: 16px;
@@ -247,6 +254,7 @@ export component FanControl inherits VerticalLayout {
             }
         }
     }
+    if FanList.hub-shown: Muted { text: "iCUE LINK: " + Tr.t("cooling.simple.hubSnapshot"); wrap: word-wrap; }
     if FanList.rows.length == 0: EmptyState { icon: Icons.fan; title: Tr.t("cooling.simple.none"); }
     HorizontalLayout {
         alignment: FanList.rows.length == 0 ? center : start;

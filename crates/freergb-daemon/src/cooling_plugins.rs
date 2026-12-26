@@ -17,9 +17,10 @@
 //!   [`MAX_CONSECUTIVE_FAILURES`] until the plugin is re-enabled.
 use crate::composite_feed::CompositeFeed;
 use crate::mainboard::{Channel, SensorEntry};
+use crate::quiet::{Fans, Quiet};
 use freergb_device_api::{HidTransport, SensorReading};
 use freergb_hid::{HidInterfaceInfo, HidapiTransport};
-use freergb_module_api::cooling::{Io, Policy, Unit};
+use freergb_module_api::cooling::{Io, Policy, Role, Unit};
 use freergb_modules::cooling_host::{CoolingPlugin, PluginReading, PluginStatus};
 use freergb_modules::host::MAX_CONSECUTIVE_FAILURES;
 use freergb_modules::store::Store;
@@ -95,6 +96,7 @@ struct Inner {
     faults: BTreeMap<String, String>,
     /// Composite outputs referenced by assignments, from the engine tick.
     feed: BTreeMap<String, f32>,
+    quiet: Quiet,
     /// Every channel is with the firmware; assignments wait.
     paused: bool,
     stop: bool,
@@ -295,6 +297,35 @@ impl CoolingPlugins {
         PluginDrain(self.inner.clone())
     }
 
+    pub fn set_quiet(&self, quiet: Quiet) {
+        lock(&self.inner).quiet = quiet;
+    }
+
+    /// What quiet mode needs to know. Only channels the plugin declares as a
+    /// fan may be slowed down.
+    pub fn quiet_fans(&self) -> Fans {
+        let inner = lock(&self.inner);
+        let mut fans = Fans {
+            key: json!(inner.assignments.values().collect::<Vec<_>>()).to_string(),
+            ..Fans::default()
+        };
+        for a in inner.assignments.values() {
+            let fan = inner
+                .slots
+                .get(&a.plugin)
+                .and_then(|s| s.policy.as_ref()?.channel(&a.channel))
+                .is_some_and(|c| c.role == Role::Fan);
+            match &a.mode {
+                _ if !fan => continue,
+                PluginMode::Manual { percent } if *percent >= 100.0 => continue,
+                PluginMode::Manual { .. } => {}
+                PluginMode::Composite { output } => fans.outputs.push(output.clone()),
+            }
+            fans.count += 1;
+        }
+        fans
+    }
+
     /// Called every engine sensor tick with the shared composite feed.
     pub fn feed(&self, feed: &CompositeFeed, now: Instant) {
         let mut inner = lock(&self.inner);
@@ -340,6 +371,18 @@ impl CoolingPlugins {
                 .cloned();
             inner.slots.entry(manifest.id.clone()).or_default().device = found;
         }
+    }
+
+    /// Paths of the interfaces that belong to enabled plugins.
+    pub fn devices(&self) -> Vec<String> {
+        let inner = lock(&self.inner);
+        let enabled = inner
+            .slots
+            .iter()
+            .filter(|(id, _)| inner.enabled.contains(*id));
+        enabled
+            .filter_map(|(_, slot)| Some(slot.device.as_ref()?.path.clone()))
+            .collect()
     }
 
     pub fn sensors(&self) -> Vec<SensorEntry> {
@@ -510,7 +553,7 @@ fn supervise(shared: &Mutex<Inner>) {
 
 fn step(shared: &Mutex<Inner>, id: &str, now: Instant) {
     // Phase 1 (locked): decide and take the plugin out.
-    let (mut plugin, assignments, feed, start, store) = {
+    let (mut plugin, assignments, feed, quiet, start, store) = {
         let mut inner = lock(shared);
         let enabled = inner.enabled.contains(id);
         let store = inner.store.clone();
@@ -521,6 +564,7 @@ fn step(shared: &Mutex<Inner>, id: &str, now: Instant) {
             .cloned()
             .collect();
         let feed = inner.feed.clone();
+        let quiet = inner.quiet.clone();
         let slot = inner.slots.entry(id.to_owned()).or_default();
         if slot.busy {
             return;
@@ -554,6 +598,7 @@ fn step(shared: &Mutex<Inner>, id: &str, now: Instant) {
             slot.plugin.take(),
             assignments,
             feed,
+            quiet,
             start.then_some(device),
             store,
         )
@@ -612,6 +657,15 @@ fn step(shared: &Mutex<Inner>, id: &str, now: Instant) {
                     PluginMode::Composite { output } => feed.get(output).copied().unwrap_or(100.0),
                 };
                 let floor = p.floor(&a.channel);
+                let fan = p
+                    .policy()
+                    .channel(&a.channel)
+                    .is_some_and(|c| c.role == Role::Fan);
+                let wanted = if fan {
+                    quiet.duty(wanted, f32::from(floor))
+                } else {
+                    wanted
+                };
                 let duty = (wanted.ceil().clamp(0.0, 100.0) as u8).clamp(floor, 100);
                 if let Err(error) = p.set_duty(&a.channel, duty, now) {
                     // A refused reduction is not a reason to lose control: full speed.

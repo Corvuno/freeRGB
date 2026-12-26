@@ -206,6 +206,45 @@ internal static class BrokerTests
             }
             Assert(serving.Wait(4000), "Persistent server did not finish.");
         }
+        // The daemon's helper and a fan control worker ask at the same time: both must
+        // get their reply, and a pipe that stays busy must still fail in time.
+        using (var server = BrokerTransport.CreateServer(name, user))
+        {
+            const int clients = 3, requests = 20;
+            object gate = new object();
+            Task serving = Task.Run(delegate
+            {
+                for (int i = 0; i < clients * requests; i++) { server.WaitForConnection(); BrokerTransport.ServeClient(server, delegate { Thread.Sleep(5); return Sample; }, gate); }
+            });
+            var asking = new Task[clients];
+            for (int c = 0; c < clients; c++)
+                asking[c] = Task.Run(delegate
+                {
+                    for (int i = 0; i < requests; i++)
+                        using (var client = BrokerTransport.Connect(name, 5000))
+                        {
+                            BrokerTransport.Write(client, Encoding.ASCII.GetBytes("snapshot\n"));
+                            Assert(BrokerTransport.ReadReply(client, 2000) == Sample, "Competing client got no reply.");
+                            BrokerTransport.Write(client, new byte[] { 6 });
+                        }
+                });
+            Assert(Task.WaitAll(asking, 30000), "Competing clients did not finish.");
+            Assert(serving.Wait(4000), "Server of competing clients did not finish.");
+        }
+        using (var server = BrokerTransport.CreateServer(name, user))
+        using (var holder = BrokerTransport.Connect(name))
+        {
+            var clock = Stopwatch.StartNew(); Exception refused = null;
+            try { using (BrokerTransport.Connect(name, 300)) { } } catch (Win32Exception error) { refused = error; }
+            Assert(refused != null && BrokerTransport.IsTransient(refused), "Busy pipe was not reported as busy.");
+            Assert(clock.ElapsedMilliseconds >= 290 && clock.ElapsedMilliseconds < 2000, "Wait for a busy pipe not bounded.");
+        }
+        {
+            var clock = Stopwatch.StartNew(); Exception missing = null;
+            try { using (BrokerTransport.Connect(name, 3000)) { } } catch (Win32Exception error) { missing = error; }
+            Assert(missing != null && !BrokerTransport.IsTransient(missing) && clock.ElapsedMilliseconds < 1000, "Missing pipe must fail at once.");
+            Assert(!BrokerTransport.IsTransient(new InvalidDataException()), "An invalid reply must not count as transient.");
+        }
         // A client that takes its reply but never acknowledges and never closes
         // must not keep the single instance busy: the next client gets in.
         using (var server = BrokerTransport.CreateServer(name, user))

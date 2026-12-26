@@ -460,7 +460,7 @@ internal static class Mainboard
                 {
                     Exception cause = error is TargetInvocationException && error.InnerException != null ? error.InnerException : error;
                     string detail = cause is InvalidDataException || probe ? " " + cause.Message.Substring(0,Math.Min(cause.Message.Length,256)) : "";
-                    json = Json.Serialize(Empty("faulted", "Motherboard provider failed (" + cause.GetType().Name + ")." + detail + " Verify library dependencies, protected broker access and conflicting monitoring software."));
+                    json = Json.Serialize(Empty("faulted", "Motherboard provider failed (" + cause.GetType().Name + (cause is Win32Exception ? " " + ((Win32Exception)cause).NativeErrorCode : "") + ")." + detail + " Verify library dependencies, protected broker access and conflicting monitoring software."));
                 }
                 if (Encoding.UTF8.GetByteCount(json) >= 262144) json = Json.Serialize(Empty("faulted", "Motherboard snapshot exceeds the message limit."));
                 Console.WriteLine(json);

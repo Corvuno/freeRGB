@@ -22,8 +22,11 @@ impl Hid for Fake {
         self.writes.push(b.to_vec());
         Ok(b.len())
     }
-    fn read(&mut self, len: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+    fn read(&mut self, len: usize, timeout: i32) -> Result<Vec<u8>, ModuleError> {
         self.reads += 1;
+        if timeout == 0 {
+            return Ok(vec![]); // nothing left over
+        }
         let mut reply = vec![0; len];
         match self.writes.last().map(|w| w[1]) {
             Some(0x82) => reply[1] = 0x02,
@@ -31,7 +34,7 @@ impl Hid for Fake {
                 reply[1] = 0x30;
                 reply[6] = self.headers;
             }
-            Some(0x12) => reply[4..6].copy_from_slice(&self.layout),
+            Some(0x12 | 0x40) => reply[4..6].copy_from_slice(&self.layout),
             _ => {}
         }
         Ok(reply)
@@ -57,8 +60,11 @@ fn only_ported_controllers_are_supported() {
     for pid in [0x1867, 0x1889, 0x190c, 0x1a05] {
         assert!(table::identify(&iface(pid)).supported, "{pid:04x}");
     }
-    // The Claymore stays unported.
-    assert!(!table::identify(&iface(0x184d)).supported);
+    // The Cerberus and the Sagaris only take saved settings.
+    for (vid, pid) in [(0x195d, 0x2047), (0x0b05, 0x1835)] {
+        let i = InterfaceInfo { vid, ..iface(pid) };
+        assert!(!table::identify(&i).supported, "{pid:04x}");
+    }
     let mut other = iface(0x190c);
     other.interface = 0;
     let mut hid = Fake::default();
@@ -163,6 +169,9 @@ fn every_tuf_layout_is_usable() {
         t::FALCHION,
         t::TUF_K1,
         t::TUFK3_GAMING_GEN2,
+        t::CLAYMORE_NO_NUMPAD,
+        t::CLAYMORE_NUMPAD_RIGHT,
+        t::CLAYMORE_NUMPAD_LEFT,
     ] {
         for l in layouts {
             assert!(l
@@ -236,4 +245,28 @@ fn lc_iii_without_a_configuration_table_is_refused() {
     assert!(module
         .initialize(&at(0x1b29, 0, 0xff72, 0xa1), &mut hid)
         .is_err());
+}
+
+#[test]
+fn claymore_takes_and_returns_control_and_never_saves() {
+    for (answer, leds) in [([0, 0], 88), ([0, 1], 105), ([1, 1], 105)] {
+        let mut m = AsusAuraUsb::default();
+        let mut h = Fake {
+            layout: answer,
+            ..Fake::default()
+        };
+        let caps = m.initialize(&iface(0x184d), &mut h).unwrap();
+        caps.layout.validate().unwrap();
+        assert_eq!(caps.layout.leds.len(), leds, "{answer:?}");
+        let start: Vec<_> = h.writes.iter().map(|w| [w[0], w[1], w[2]]).collect();
+        assert_eq!(start, [[0, 0x40, 0x60], [0, 0x41, 1], [0, 0x41, 3]]);
+        h.writes.clear();
+        m.frame(&vec![Rgb { r: 9, g: 8, b: 7 }; leds], &mut h)
+            .unwrap();
+        assert!(h.writes.iter().all(|w| w[1..3] == [0xc0, 0x81]));
+        h.writes.clear();
+        m.shutdown(None, &mut h).unwrap();
+        assert_eq!(h.writes.len(), 1);
+        assert_eq!(h.writes[0][..4], [0, 0x41, 0, 0]);
+    }
 }

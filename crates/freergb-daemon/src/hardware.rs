@@ -13,7 +13,7 @@ use freergb_protocols::corsair_bragi::{BragiDevice, BragiModel};
 use freergb_protocols::descriptions::{self, DeviceDescription};
 use freergb_protocols::registry::{self, SupportLevel};
 
-use freergb_protocols::gigabyte_fusion2::Fusion2Device;
+use freergb_protocols::gigabyte_fusion2::{header_count, Fusion2Device};
 
 /// Builds a device for an opened interface (transport, serial).
 type DeviceFactory = Box<dyn FnOnce(HidapiTransport, Option<String>) -> Box<dyn RgbDevice>>;
@@ -81,6 +81,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     };
     if !conflicts.is_empty() || lock(engine).has_hardware_plugins() {
         // Setup still shows what is attached; nothing is opened.
+        let others = conflicts
+            .iter()
+            .any(|c| *c != crate::engine::PAUSED_BY_USER);
+        lock(engine).link_fans.release(&list, others);
         crate::modules::scan(engine, &list, &Default::default(), false);
         return 0;
     }
@@ -162,6 +166,10 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
             }
             "gigabyte-fusion2-usb" => {
                 let (counts, names) = mainboard.headers::<6>(vid, pid);
+                // Older GUIs offered a second header on 0414:a100, which has one.
+                // A saved count for it must not block the whole controller.
+                let mut counts = counts.to_vec();
+                counts.truncate(header_count(vid, pid).unwrap_or(0));
                 (
                     DeviceId(format!("hid:{vid:04x}:{pid:04x}:{serial}")),
                     Box::new(move |transport, serial| {
@@ -204,6 +212,9 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         }
     }
     crate::modules::scan(engine, &list, &builtin, true);
+    if vendors.is_empty() {
+        lock(engine).mainboard_rgb.set_searched(&mainboard);
+    }
     let configured = lock(engine)
         .modules
         .as_ref()
@@ -211,15 +222,22 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         .unwrap_or_default();
     if share.active() {
         // As with any other running RGB software: cooling plugins keep the
-        // device they have and take no new one.
+        // device they have and take no new one. The LINK hub is left alone.
+        lock(engine).link_fans.release(&list, true);
         return added;
     }
-    lock(engine).cooling_plugins.scan(&list, &|info| {
+    let claimed = |info: &freergb_hid::HidInterfaceInfo| {
         builtin.contains_key(&info.path)
             || configured.contains_key(&freergb_modules::setup::device_key(
                 &crate::modules::interface(info),
             ))
-    });
+    };
+    let mut engine = lock(engine);
+    engine.cooling_plugins.scan(&list, &claimed);
+    let plugins = engine.cooling_plugins.devices();
+    engine
+        .link_fans
+        .scan(&list, &|info| claimed(info) || plugins.contains(&info.path));
     added
 }
 

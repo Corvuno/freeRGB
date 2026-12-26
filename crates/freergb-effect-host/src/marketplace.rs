@@ -763,6 +763,10 @@ impl Manager {
         Ok(())
     }
     fn finish(&self, result: Result<()>) {
+        if let Err(error) = &result {
+            // The GUI only says that it failed; the cause is found here.
+            tracing::warn!(%error, "marketplace operation failed");
+        }
         let mut s = self.lock();
         s.error = result.err();
         s.failure = s.error.as_ref().map(|_| {
@@ -796,9 +800,13 @@ impl Manager {
             .name("effect-catalog".into())
             .spawn(move || {
                 let result = (|| {
-                    let bytes = Fetcher::new(manager.source.clone())
-                        .small("catalog.json", 256 * 1024)
-                        .map_err(|e| e.to_string())?;
+                    let fetched =
+                        Fetcher::new(manager.source.clone()).small("catalog.json", 256 * 1024);
+                    let bytes = match fetched {
+                        // No list is published yet: nothing new, not a failure.
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+                        fetched => fetched.map_err(|e| e.to_string())?,
+                    };
                     let proof = if manager.bundled {
                         let signature = Fetcher::new(manager.source.clone())
                             .small("catalog.sig", 256)

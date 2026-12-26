@@ -9,8 +9,11 @@ mod expert;
 mod fans;
 mod import;
 mod named;
+mod quiet;
 mod safety;
 mod simple;
+
+pub use named::sensor_names;
 
 use crate::ctx::Ctx;
 use crate::i18n::t;
@@ -111,6 +114,21 @@ impl Default for State {
             notice_checked: Default::default(),
         }
     }
+}
+
+/// Whether a motherboard fan turns that has no name yet.
+pub fn unnamed_fan(channels: &Value, bindings: &Value, hwmon: &Value) -> bool {
+    let bindings = serde_json::from_value(bindings["config"].clone()).unwrap_or_default();
+    let facts = named::Facts {
+        channels,
+        bindings: &bindings,
+        hwmon,
+        background: &Value::Null,
+        sessions: &Value::Null,
+        support: &Value::Null,
+    };
+    let fans = named::fans(&facts);
+    fans.iter().any(|fan| fan.spinning() && fan.name.is_none())
 }
 
 fn connected(ctx: &Ctx) -> bool {
@@ -281,6 +299,7 @@ pub fn init(ctx: &Ctx) {
     expert::init(ctx, &shared);
     import::init(ctx, &shared);
     init_notice(ctx, &shared);
+    quiet::init(ctx);
     let (c, s) = (ctx.clone(), shared.clone());
     g.on_answer(move |yes| answer(&c, &s, yes));
     refresh(ctx, &mut shared.borrow_mut());

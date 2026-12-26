@@ -38,6 +38,10 @@ pub const CMD_STOP_TX: u8 = 0x05;
 pub const CMD_BLK_W1: u8 = 0x06;
 pub const CMD_BLK_WN: u8 = 0x07;
 pub const CMD_START_TX: u8 = 0x0D;
+/// Asks whether a handle is open; not used by OpenRGB (`docs/PROTOCOLS.md`).
+pub const CMD_CHECK_HANDLE: u8 = 0x09;
+/// Keepalive; not used by OpenRGB (`docs/PROTOCOLS.md`).
+pub const CMD_PING: u8 = 0x12;
 
 /// Address used by `LightingControl(0x5F)` in the hardware controller constructor.
 pub const ADDR_LIGHTING_HW: u8 = 0x5F;
@@ -86,6 +90,14 @@ pub fn stop_transaction(write_cmd: u8, opt1: u8) -> Packet {
     p
 }
 
+pub fn check_handle(write_cmd: u8, handle: u8) -> Packet {
+    packet(write_cmd, CMD_CHECK_HANDLE, handle)
+}
+
+pub fn ping(write_cmd: u8) -> Packet {
+    packet(write_cmd, CMD_PING, 0)
+}
+
 /// `SetLEDs(data)`: the transaction framing for a block of colour bytes.
 ///
 /// Sequence: start transaction (opt 0, endpoint `light_ctrl`), first block packet
@@ -93,16 +105,21 @@ pub fn stop_transaction(write_cmd: u8, opt1: u8) -> Packet {
 /// continuation packets (`CMD_BLK_WN`, up to 61 data bytes at 4, the last one
 /// zero-padded to 65 bytes), then stop transaction (opt 0).
 pub fn set_leds(write_cmd: u8, light_ctrl: u8, data: &[u8]) -> Vec<Packet> {
-    let mut out = Vec::new();
-    out.push(start_transaction(write_cmd, 0, light_ctrl));
+    let mut out = vec![start_transaction(write_cmd, 0, light_ctrl)];
+    out.extend(block_packets(write_cmd, data));
+    out.push(stop_transaction(write_cmd, 0));
+    out
+}
 
+/// The colour packets of `SetLEDs`, without the transaction around them.
+pub fn block_packets(write_cmd: u8, data: &[u8]) -> Vec<Packet> {
     let len = data.len();
     let mut first = packet(write_cmd, CMD_BLK_W1, 0);
     first[4] = (len & 0xFF) as u8;
     first[5] = (len >> 8) as u8;
     let n1 = len.min(WRITE_SIZE - 8);
     first[8..8 + n1].copy_from_slice(&data[..n1]);
-    out.push(first);
+    let mut out = vec![first];
 
     let mut index = n1;
     while index < len {
@@ -112,8 +129,6 @@ pub fn set_leds(write_cmd: u8, light_ctrl: u8, data: &[u8]) -> Vec<Packet> {
         out.push(p);
         index += n;
     }
-
-    out.push(stop_transaction(write_cmd, 0));
     out
 }
 

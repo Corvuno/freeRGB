@@ -25,6 +25,7 @@ pub struct Reply {
 fn board_channels(engine: &crate::engine::Engine) -> Vec<crate::mainboard::Channel> {
     let mut channels = engine.mainboard.channels();
     channels.extend(engine.hwmon.channels());
+    channels.extend(engine.link_fans.channels());
     channels
 }
 
@@ -574,6 +575,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             if engine.hwmon.started() {
                 providers.push(engine.hwmon.summary());
             }
+            providers.extend(engine.link_fans.summary());
             Ok(json!(providers))
         }
         // No path comes from the caller: only what Setup installed beside this program.
@@ -589,6 +591,8 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             let mut channels = engine.mainboard.channels();
             channels.extend(engine.hwmon.channels());
             channels.extend(engine.cooling_plugins.channels());
+            engine.link_fans.ask();
+            channels.extend(engine.link_fans.channels());
             Ok(json!(channels))
         }
         "cooling.hwmon.get" => Ok(lock(engine).hwmon.view()),
@@ -706,6 +710,19 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 .release_and_forget(fan)
                 .map(|released| json!({"released": released}))
                 .map_err(|e| (-32006, e))
+        }
+        "cooling.quiet.get" => Ok(lock(engine).quiet.view()),
+        "cooling.quiet.start" => {
+            let mut engine = lock(engine);
+            engine
+                .start_quiet()
+                .map(|()| engine.quiet.view())
+                .map_err(|e| (-32006, e))
+        }
+        "cooling.quiet.stop" => {
+            let engine = lock(engine);
+            engine.quiet.stop();
+            Ok(engine.quiet.view())
         }
         "cooling.sessions.status" => Ok(json!(lock(engine).cooling_sessions.status())),
         "cooling.sessions.start" => serde_json::from_value(params.clone())

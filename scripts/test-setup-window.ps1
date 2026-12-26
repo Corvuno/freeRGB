@@ -2,16 +2,24 @@
 # Without -From it is a new installation whose first attempt to open the app is
 # made to fail, so that "Open" has to be pressed. With -From the setup updates
 # that published version while its app is running, and must open the new one.
+# The new installation then goes through the first start of the app: setup, tour
+# and Cooling page. From beta.11 the motherboard programs are updated as well.
 # The virtual machine has no RGB or fan hardware.
-param([ValidateSet('','0.1.0-beta.10')][string]$From = '', [string]$Installer)
+param([ValidateSet('','0.1.0-beta.10','0.1.0-beta.11')][string]$From = '', [string]$Installer)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) { throw 'This test runs only on an ephemeral GitHub Windows runner.' }
 $workspace = (Resolve-Path "$PSScriptRoot/..").Path
 if (-not $Installer) { $Installer = (Get-ChildItem "$workspace/target/dist/freeRGB-*-windows-x86_64-setup.exe" | Select-Object -First 1).FullName }
 $version = [regex]::Match((Split-Path $Installer -Leaf), '^freeRGB-(.+)-windows').Groups[1].Value
 $text = Get-Content -LiteralPath "$workspace/crates/freergb-installer/locales/en.json" -Raw | ConvertFrom-Json -AsHashtable
+$ui = Get-Content -LiteralPath "$workspace/crates/freergb-gui/locales/en.json" -Raw | ConvertFrom-Json -AsHashtable
 $logs = (New-Item -ItemType Directory -Force "$workspace/target/installer-acceptance").FullName
 $name = if ($From) { "window-from-$From" } else { 'window-new' }
+$hashes = @{
+    '0.1.0-beta.10' = 'b1b33de09fa591577e5a0356a2d28f73232ce7a25701003193dfd3fba660d35e'
+    '0.1.0-beta.11' = 'f63958978c2c903bf74c1229cf96dfb288d820a913cbf178ee1dce31f3e67130'
+}
+$mainboard = $From -eq '0.1.0-beta.11'
 $app = Join-Path $env:ProgramFiles 'freeRGB'
 $service = 'HKLM:\SYSTEM\CurrentControlSet\Services\freeRGBMainboard'
 $block = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\freergb-launcher.exe'
@@ -86,6 +94,63 @@ function Click([System.Diagnostics.Process]$Process, [string]$Name, [int]$Second
 }
 function Get-AppWindow { Get-Process freergb-gui -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app\*" -and $_.MainWindowHandle -ne 0 } }
 function Get-DaemonVersion { (& "$app\freergb.exe" ctl daemon.version 2>&1 | Out-String).Trim() }
+# The protected copy that the service runs, not the one in the program folder.
+function Get-ServiceFile {
+    $path = (Get-CimInstance Win32_Service -Filter "Name='freeRGBMainboard'").PathName
+    if ($path -notmatch '^"?(.+?\.exe)') { throw "The motherboard service is missing: $path" }
+    $Matches[1]
+}
+function Wait-Any([System.Diagnostics.Process]$Process, [string[]]$Names, [int]$Seconds = 30) {
+    $end = [DateTime]::UtcNow.AddSeconds($Seconds)
+    do {
+        $there = Get-Names $Process.Id
+        foreach ($name in $Names) { if ($there -contains $name) { return $name } }
+        Start-Sleep -Milliseconds 300
+    } while ([DateTime]::UtcNow -lt $end)
+    Save-Screen 'missing'
+    throw "None of '$($Names -join "', '")' appeared. The window shows: $($there -join ' | ')"
+}
+# Like scripts/walk-first-start.py on Linux. The virtual machine has neither
+# devices nor fans, so the steps are the ones a PC without any of them shows.
+function Step-FirstStart([System.Diagnostics.Process]$Window) {
+    $steps = @{
+        $ui['setup.wizard.title'] = $ui['onboarding.continue']
+        $ui['onboarding.test.title'] = $ui['cooling.profileService.yes']
+        $ui['tour.effects.title'] = $ui['onboarding.continue']
+        $ui['cooling.simple.title'] = $ui['onboarding.summary.open']
+        $ui['cooling.fanOverview.fans'] = $ui['onboarding.summary.open']
+    }
+    $number = 0
+    do {
+        $title = Wait-Any $Window @($steps.Keys) 60
+        Start-Sleep 1
+        $number++
+        Write-Host "step $number '$title': $((Get-Names $Window.Id) -join ' | ')"
+        Save-Screen "step-$number"
+        Click $Window $steps[$title] 60 -Stays
+        $end = [DateTime]::UtcNow.AddSeconds(15)
+        while ((Get-Names $Window.Id) -contains $title -and [DateTime]::UtcNow -lt $end) { Start-Sleep -Milliseconds 300 }
+        if ((Get-Names $Window.Id) -contains $title) { Save-Screen 'ignored'; throw "The step '$title' does not end. The window shows: $((Get-Names $Window.Id) -join ' | ')" }
+    } until ($steps[$title] -eq $ui['onboarding.summary.open'] -or $number -ge 8)
+    foreach ($note in 1..8) {
+        $button = Wait-Any $Window @($ui['common.next'], $ui['common.done'])
+        Click $Window $button -Stays
+        Start-Sleep 1
+        if ($button -eq $ui['common.done']) { break }
+    }
+    Click $Window $ui['nav.cooling'] -Stays
+    Start-Sleep 4
+    Save-Screen 'cooling'
+    $page = Get-Names $Window.Id
+    Write-Host "Cooling page: $($page -join ' | ')"
+    # Fans, or a sentence that says why there are none.
+    $reasons = $ui.Keys | Where-Object { $_ -match '^cooling\.(board|simple\.none|simple\.all|fanOverview\.noControllable|hwmonSection)' } | ForEach-Object { ($ui[$_] -split '\{')[0] } | Where-Object { $_ }
+    if (-not ($page | Where-Object { $line = $_; $reasons | Where-Object { $line.Contains($_) } })) { throw 'The Cooling page shows neither fans nor why there are none.' }
+    foreach ($item in 'nav.lighting','nav.devices','nav.monitoring','nav.settings') { Click $Window $ui[$item] -Stays; Start-Sleep 1 }
+    Save-Screen 'settings'
+    if (-not (Get-DaemonVersion).Contains($version)) { throw 'The background service stopped answering.' }
+    Write-Host "first start: $number steps, tour and Cooling page"
+}
 function Show-Log { Get-Content "$app\setup.log" -ErrorAction SilentlyContinue | Where-Object { $_ -notlike 'Unpacking*' } | Out-Host }
 function Invoke-Silent([string]$File, [string[]]$Arguments) {
     $process = Start-Process $File -ArgumentList $Arguments -PassThru
@@ -98,8 +163,9 @@ try {
     if ($From) {
         $old = Join-Path $env:RUNNER_TEMP "freeRGB-$From-setup.exe"
         Invoke-WebRequest -Uri "https://github.com/leotrax3d/freeRGB/releases/download/v$From/freeRGB-$From-windows-x86_64-setup.exe" -OutFile $old
-        if ((Get-FileHash $old -Algorithm SHA256).Hash -ne 'b1b33de09fa591577e5a0356a2d28f73232ce7a25701003193dfd3fba660d35e') { throw "The published $From setup has an unexpected checksum." }
-        Invoke-Silent $old @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
+        if ((Get-FileHash $old -Algorithm SHA256).Hash -ne $hashes[$From]) { throw "The published $From setup has an unexpected checksum." }
+        Invoke-Silent $old (@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') + @(if ($mainboard) { '/WITHMAINBOARD' }))
+        if ($mainboard) { $oldService = (Get-FileHash (Get-ServiceFile)).Hash }
         Start-Process "$app\freergbd.exe" -ArgumentList '--no-hardware','--virtual-device' -WindowStyle Hidden
         Start-Sleep 3
         Start-Process "$app\freergb-gui.exe"
@@ -138,6 +204,18 @@ try {
     Write-Host "the app shows: $($shown -join ' | ')"
     if ($shown.Count -lt 3) { throw 'The app window is empty.' }
     if (-not $From -and -not (Test-Path $service)) { throw 'Motherboard support was preselected but is not installed.' }
+    if ($mainboard) {
+        $file = Get-ServiceFile
+        $state = (Get-Service freeRGBMainboard).Status
+        $now = (Get-FileHash $file).Hash
+        Write-Host "motherboard service: $state, $file, $((Get-Item $file).VersionInfo.ProductVersion)"
+        # The diagnosis the owner of a PC without visible fans is asked to run.
+        & "$PSScriptRoot/diagnose-fans.ps1"
+        if ($state -ne 'Running') { throw 'The motherboard service does not run after the update.' }
+        if ($now -eq $oldService) { throw 'The motherboard service still runs the program of the old version.' }
+        if ($now -ne (Get-FileHash (Join-Path $app (Split-Path $file -Leaf))).Hash) { throw 'The motherboard service does not run the program of the new version.' }
+    }
+    if (-not $From) { Step-FirstStart $window[0] }
     "PASS: $version $(if ($From) { "updates the running $From" } else { 'installs' }) by mouse, and its window opens."
 } finally {
     Show-Log

@@ -60,6 +60,8 @@ export component BoardFans inherits VerticalLayout {
 }
 
 export component BoardNotice inherits VerticalLayout {
+    // Also what exactly failed, in the words of the service.
+    in property <bool> technical;
     spacing: 6px;
     Notice {
         tone: Board.bad ? Tone.warning : Tone.neutral;
@@ -69,5 +71,5 @@ export component BoardNotice inherits VerticalLayout {
             Button { small: true; enabled: !Board.busy; text: Board.busy ? Tr.t("cooling.board.settingUp") : Tr.t("setup.panel.setUp"); clicked => { Board.set-up(); } }
         }
     }
-    if Board.message != "": Muted { text: Board.message; wrap: word-wrap; }
+    if root.technical && Board.message != "": Muted { text: Board.message; wrap: word-wrap; }
 }

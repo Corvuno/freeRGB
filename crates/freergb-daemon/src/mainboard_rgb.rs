@@ -268,6 +268,8 @@ pub struct MainboardRgb {
     /// Header tables the adapters read on their last connect, by controller key.
     reports: BTreeMap<String, ReportCell>,
     test: Option<(String, usize, std::time::Instant)>,
+    searched: bool,
+    rescan: bool,
 }
 
 impl MainboardRgb {
@@ -369,6 +371,14 @@ impl MainboardRgb {
     pub fn settings(&self) -> &Settings {
         &self.settings
     }
+    /// Notes that a scan with these settings looked at every attached device.
+    pub fn set_searched(&mut self, settings: &Settings) {
+        self.searched = settings.enabled && *settings == self.settings;
+    }
+    /// True once after management was switched on, so the scan need not wait.
+    pub fn take_rescan(&mut self) -> bool {
+        std::mem::take(&mut self.rescan)
+    }
     pub fn set_vendor_software(&mut self, running: Vec<&'static str>) {
         self.vendor_software = running;
     }
@@ -393,6 +403,7 @@ impl MainboardRgb {
             "max_leds": MAX_LEDS,
             "fan_presets": FAN_PRESETS,
             "vendor_software": self.vendor_software,
+            "searched": self.searched,
             "error": self.error,
         })
     }
@@ -408,6 +419,10 @@ impl MainboardRgb {
             std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
         }
         self.test = None;
+        // Only when nothing is open yet: a controller being released must not
+        // be opened again in the same moment.
+        self.rescan = settings.enabled && !self.settings.enabled;
+        self.searched = false;
         self.settings = settings;
         self.error = None;
         Ok(())
@@ -457,6 +472,30 @@ mod tests {
         let legacy: Settings = serde_json::from_str("{}").unwrap();
         assert!(legacy.enabled);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_a_scan_with_the_current_settings_counts_as_searched() {
+        let mut store = MainboardRgb::default();
+        let off = Settings {
+            enabled: false,
+            ..Default::default()
+        };
+        store.save(off.clone()).unwrap();
+        assert!(!store.take_rescan());
+        store.set_searched(&off);
+        assert_eq!(store.view()["searched"], false);
+        store.save(Settings::default()).unwrap();
+        // A scan that began before the switch was turned on.
+        store.set_searched(&off);
+        assert_eq!(store.view()["searched"], false);
+        assert!(store.take_rescan());
+        assert!(!store.take_rescan());
+        store.set_searched(&Settings::default());
+        assert_eq!(store.view()["searched"], true);
+        // Saving other changes leaves the time to release the controller.
+        store.save(Settings::default()).unwrap();
+        assert!(!store.take_rescan());
     }
 
     #[test]

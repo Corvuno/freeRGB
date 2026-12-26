@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! `AsusAuraTUFKeyboardController`: ROG and TUF keyboards, direct colours only.
-//! The save command (50 55) is never sent. The Claymore is not driven, it needs
-//! mode changes before and after.
+//! The save command (50 55) is never sent.
 use crate::err;
 use crate::tuf_layouts as t;
 use freergb_core::Rgb;
@@ -11,6 +10,58 @@ use freergb_module_api::{InterfaceInfo, ModuleError};
 /// `ASUS_TUF_K7_LAYOUT_UK` and `_US`, the fallbacks for unlisted layouts.
 const UK: u8 = 4;
 const US: u8 = 17;
+
+pub fn is_claymore(i: &InterfaceInfo) -> bool {
+    (i.vid, i.pid, i.interface, i.usage_page) == (0x0b05, 0x184d, 1, 0xff00)
+}
+
+/// Sends one packet the way upstream does: drop old input, write, then wait up
+/// to 20 ms for the answer.
+fn send(hid: &mut dyn Hid, bytes: &[u8]) -> Result<(), ModuleError> {
+    for _ in 0..16 {
+        if hid.read(65, 0)?.is_empty() {
+            break;
+        }
+    }
+    let mut packet = [0; 65];
+    packet[1..=bytes.len()].copy_from_slice(bytes);
+    hid.write(&packet)?;
+    let _ = hid.read(65, 20);
+    Ok(())
+}
+
+/// `GetNumpadLocation`: the Claymore's number pad is detachable. Upstream picks
+/// ANSI, ISO or JIS from the USB release number, which modules do not get, so
+/// this uses upstream's default (ANSI); extra keys of the others stay dark.
+pub fn claymore_layout(hid: &mut dyn Hid) -> Result<&'static t::Layout, ModuleError> {
+    let mut request = [0; 65];
+    request[1..3].copy_from_slice(&[0x40, 0x60]);
+    hid.write(&request)?;
+    let reply = hid.read(65, 100)?;
+    let (Some(&a), Some(&b)) = (reply.get(4), reply.get(5)) else {
+        return Err(err("the keyboard did not report its number pad"));
+    };
+    let layouts = match u32::from(b) * 2 + u32::from(a) {
+        2 => t::CLAYMORE_NUMPAD_RIGHT,
+        3 => t::CLAYMORE_NUMPAD_LEFT,
+        _ => t::CLAYMORE_NO_NUMPAD,
+    };
+    layouts
+        .iter()
+        .find(|l| l.id == US)
+        .ok_or_else(|| err("no table for the Claymore"))
+}
+
+/// `AllowRemoteControl(1)` and `(3)`: the Claymore only takes colours after both.
+pub fn claymore_take_control(hid: &mut dyn Hid) -> Result<(), ModuleError> {
+    send(hid, &[0x41, 1])?;
+    send(hid, &[0x41, 3])
+}
+
+/// `AllowRemoteControl(0)`: the keyboard shows its own effect again.
+pub fn claymore_release(hid: &mut dyn Hid) -> Result<(), ModuleError> {
+    send(hid, &[0x41, 0])
+}
 
 /// The layouts of a keyboard and whether its LEDs are addressed by key code.
 /// The K1 and K5 have five zones, upstream sends 0 as their code.
