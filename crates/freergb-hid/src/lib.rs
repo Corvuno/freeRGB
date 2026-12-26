@@ -3,6 +3,7 @@
 
 pub mod descriptor;
 mod gate;
+mod presence;
 mod sibling;
 
 use descriptor::ReportSizes;
@@ -11,6 +12,11 @@ use gate::{FairGate, GateGuard};
 use serde::Serialize;
 pub use sibling::{sibling, SiblingRule};
 use std::ffi::CString;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// In case the system does not tell about a change.
+const MAX_AGE: Duration = Duration::from_secs(60);
 
 /// Process-wide gate around every hidapi call.
 ///
@@ -84,6 +90,41 @@ pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
     Ok(v)
 }
 
+/// The list from last time, and what was attached then.
+struct Known {
+    attached: Vec<String>,
+    list: Vec<HidInterfaceInfo>,
+    /// Listed twice with the same devices. Right after plugging in, some of
+    /// the names may still be missing.
+    settled: bool,
+    at: Instant,
+}
+
+/// Like [`enumerate`], but only asks the devices again when something was
+/// plugged in or out, or after [`MAX_AGE`]. A full listing opens every device
+/// and holds up all other HID traffic meanwhile.
+pub fn enumerate_changed() -> Result<Vec<HidInterfaceInfo>, HidError> {
+    static KNOWN: Mutex<Option<Known>> = Mutex::new(None);
+    let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    let attached = presence::attached();
+    let same = known
+        .as_ref()
+        .is_some_and(|k| !attached.is_empty() && k.attached == attached);
+    if let Some(k) = known.as_ref() {
+        if same && k.settled && k.at.elapsed() < MAX_AGE {
+            return Ok(k.list.clone());
+        }
+    }
+    let list = enumerate()?;
+    *known = Some(Known {
+        attached,
+        list: list.clone(),
+        settled: same,
+        at: Instant::now(),
+    });
+    Ok(list)
+}
+
 /// Finds the first interface with the given VID/PID/usage page/usage.
 pub fn find(vid: u16, pid: u16, usage_page: u16, usage: u16) -> Result<HidInterfaceInfo, HidError> {
     enumerate()?
@@ -137,6 +178,23 @@ impl HidapiTransport {
     }
 }
 
+/// Repeats a read that does not wait until something arrives. A negative
+/// timeout waits forever, like hidapi's.
+fn poll_read(
+    timeout_ms: i32,
+    mut read: impl FnMut() -> Result<usize, TransportError>,
+) -> Result<usize, TransportError> {
+    let started = Instant::now();
+    let limit = u64::try_from(timeout_ms).ok().map(Duration::from_millis);
+    loop {
+        let n = read()?;
+        if n > 0 || limit.is_some_and(|limit| started.elapsed() >= limit) {
+            return Ok(n);
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 fn io(e: hidapi::HidError) -> TransportError {
     let msg = e.to_string();
     // Windows ERROR_DEVICE_NOT_CONNECTED (1167), Linux ENODEV: the device was
@@ -170,8 +228,12 @@ impl HidTransport for HidapiTransport {
     }
 
     fn read_timeout(&mut self, buf: &mut [u8], timeout_ms: i32) -> Result<usize, TransportError> {
-        let _gate = io_gate();
-        self.dev.read_timeout(buf, timeout_ms).map_err(io)
+        // Waiting with the gate held would hold up every other device. The
+        // read stays pending in between, so nothing that arrives is lost.
+        poll_read(timeout_ms, || {
+            let _gate = io_gate();
+            self.dev.read_timeout(buf, 0).map_err(io)
+        })
     }
 
     fn send_feature(&mut self, report: &[u8]) -> Result<usize, TransportError> {
@@ -200,5 +262,40 @@ impl HidTransport for HidapiTransport {
 
     fn input_report_len(&self) -> usize {
         self.sizes.input_with_id()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_for_a_report_leaves_room_for_other_devices() {
+        let mut tries = 0;
+        let late = poll_read(1000, || {
+            tries += 1;
+            Ok(if tries < 4 { 0 } else { 7 })
+        });
+        assert_eq!((late.unwrap(), tries), (7, 4));
+
+        let started = Instant::now();
+        assert_eq!(poll_read(20, || Ok(0)).unwrap(), 0);
+        assert!(started.elapsed() >= Duration::from_millis(20));
+
+        let mut tries = 0;
+        let now = poll_read(0, || {
+            tries += 1;
+            Ok(0)
+        });
+        assert_eq!((now.unwrap(), tries), (0, 1), "no wait, one look");
+        assert!(poll_read(-1, || Err(TransportError::Disconnected)).is_err());
+    }
+
+    #[test]
+    fn the_list_stays_the_same_while_nothing_is_plugged_in() {
+        let (Ok(a), Ok(b), Ok(c)) = (enumerate(), enumerate_changed(), enumerate_changed()) else {
+            return; // No HID support on this machine.
+        };
+        assert_eq!((&a, &b), (&b, &c));
     }
 }
