@@ -28,22 +28,24 @@ save). Nothing is written to the keyboard's memory.
 
 Packets of a running effect follow each other after 1 ms instead of upstream's 5 ms, so
 that a frame of ten fits into 33 ms. This value is our own.
-After a failed packet the module uses upstream's 5 ms, and colours that stay the same for
-half a second are sent once more at that pace.
+After a failed packet the module uses upstream's 5 ms for a minute, and twice as long after
+each further failure. Colours that stay the same for half a second are sent once more at that
+pace.
 
-Added, not from upstream: the state question `11 00` once a second (byte 11 of the answer
-is the lighting mode, 6 for ours), and the use of the keyboard's answers. Both are
-documented for the Everest Max by everest-mac (`docs/PROTOCOL.md`) and everest-max-linux
-(`PROTOCOL.en.md`), both MIT; only facts were used, no code. A keyboard that shows another
-mode or stops answering is reported as a fault, and the service connects it anew. All
-colours are also sent anew every five minutes.
+Added, not from upstream: the state question `11 00` every ten seconds (byte 11 of the answer
+is the lighting mode, 6 for ours). It is documented for the Everest Max by everest-mac
+(`docs/PROTOCOL.md`) and everest-max-linux (`PROTOCOL.en.md`), both MIT; only facts were
+used, no code. A keyboard that shows another mode or stops answering is reported as a fault,
+and the service connects it anew. Nothing else is read, because every read waits for its turn
+among all USB devices. All colours are also sent anew every five minutes.
 
 The layout is upstream's, with the 104 keys of a US (ANSI) keyboard. The two extra keys of an
 ISO keyboard (left of Z and beside Enter) are not controlled: upstream has no slots for them.
 
 Test status: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later
-froze on one colour while every write succeeded. The state question and the use of
-answers are simulated only.
+froze on one colour while every write succeeded. Version 0.1.2, which read the answers to
+every packet, got about half as many frames there. The state question at this interval and
+the end of the slow pace are simulated only.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 

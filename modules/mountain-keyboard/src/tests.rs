@@ -18,7 +18,23 @@ struct Fake {
     /// Lighting mode in the answer to the state question; `None` stays silent.
     mode: Option<u8>,
     questions: usize,
+    reads: usize,
+    /// Unread reports, 64 at most as on a real system.
     inbox: VecDeque<Vec<u8>>,
+    /// A full queue refuses new reports (Linux) instead of dropping old ones (Windows).
+    keeps_old: bool,
+}
+
+impl Fake {
+    fn receive(&mut self, r: Vec<u8>) {
+        if self.inbox.len() == 64 {
+            if self.keeps_old {
+                return;
+            }
+            self.inbox.pop_front();
+        }
+        self.inbox.push_back(r);
+    }
 }
 
 impl Hid for Fake {
@@ -39,18 +55,19 @@ impl Hid for Fake {
                 let mut a = vec![0; 64];
                 a[..12].copy_from_slice(&[0x11, 0, 0, 0, 0x57, 0, 0, 0, 6, 0, 1, mode]);
                 // A key press may come first.
-                self.inbox.push_back(vec![1; 64]);
-                self.inbox.push_back(a);
+                self.receive(vec![1; 64]);
+                self.receive(a);
             }
             return Ok(r.len());
         }
         self.writes.push(r.to_vec());
         if self.answers {
-            self.inbox.push_back(r[1..].to_vec());
+            self.receive(r[1..].to_vec());
         }
         Ok(r.len())
     }
     fn read(&mut self, _: usize, _: i32) -> Result<Vec<u8>, ModuleError> {
+        self.reads += 1;
         Ok(self.inbox.pop_front().unwrap_or_default())
     }
     fn send_feature(&mut self, _: &[u8]) -> Result<usize, ModuleError> {
@@ -202,7 +219,7 @@ fn later_frames_send_only_changed_packets() {
 #[test]
 fn a_failed_write_is_followed_by_a_full_frame() {
     let (mut m, mut h) = ready();
-    m.slow = true;
+    m.slow = 1;
     let colors = vec![RED; report::led_count()];
     m.frame(&colors, &mut h).unwrap();
     let full = h.writes.len();
@@ -271,54 +288,89 @@ fn frames(m: &mut MountainKeyboard, h: &mut Fake, n: u8) -> Result<(), ModuleErr
     (1..=n).try_for_each(|b| m.frame(&vec![Rgb { r: 0, g: 0, b }; report::led_count()], h))
 }
 
+/// Seconds of a running effect with 20 frames each.
+fn seconds(m: &mut MountainKeyboard, h: &mut Fake, n: usize) -> Result<(), ModuleError> {
+    (0..n).try_for_each(|_| {
+        frames(m, h, 20)?;
+        m.tick(h)
+    })
+}
+
 #[test]
-fn a_keyboard_that_stops_answering_is_reported() {
+fn a_running_effect_reads_only_to_check_the_state() {
+    for keeps_old in [false, true] {
+        let (mut m, mut h) = ready();
+        (h.answers, h.mode, h.keeps_old) = (true, Some(6), keeps_old);
+        frames(&mut m, &mut h, 200).unwrap();
+        assert_eq!(h.reads, 0, "frames alone read nothing");
+        seconds(&mut m, &mut h, 60).unwrap();
+        assert!(m.state_known);
+        // 1200 frames of ten packets, all answered.
+        let most = if keeps_old { 6 * 70 } else { 6 * 20 };
+        assert!(h.reads <= most, "{} reads", h.reads);
+    }
+}
+
+#[test]
+fn a_freeze_during_an_effect_is_reported() {
+    for keeps_old in [false, true] {
+        for (answers, mode, text) in [
+            (true, Some(0), "own lighting mode 0"),
+            (false, None, "no longer answers"),
+        ] {
+            let (mut m, mut h) = ready();
+            (h.answers, h.mode, h.keeps_old) = (true, Some(6), keeps_old);
+            seconds(&mut m, &mut h, 60).unwrap();
+            (h.answers, h.mode) = (answers, mode);
+            let e = seconds(&mut m, &mut h, 15).unwrap_err();
+            assert_eq!(e.code, ErrorCode::Timeout);
+            assert!(e.message.contains(text), "{}", e.message);
+        }
+    }
+}
+
+#[test]
+fn a_lost_state_answer_is_no_fault() {
     let (mut m, mut h) = ready();
-    h.answers = true;
-    frames(&mut m, &mut h, 5).unwrap();
-    h.answers = false;
-    // A few answers only: perhaps not to colours.
-    frames(&mut m, &mut h, 200).unwrap();
-    h.answers = true;
-    frames(&mut m, &mut h, 20).unwrap();
-    h.answers = false;
-    frames(&mut m, &mut h, 25).unwrap();
-    let e = frames(&mut m, &mut h, 10).unwrap_err();
-    assert_eq!(e.code, ErrorCode::Timeout);
-    assert!(e.message.contains("no longer answers"));
+    (h.answers, h.mode) = (true, Some(6));
+    seconds(&mut m, &mut h, 30).unwrap();
+    h.mode = None;
+    seconds(&mut m, &mut h, 60).unwrap();
 }
 
 #[test]
 fn a_keyboard_that_never_answers_is_not_held_to_it() {
     let (mut m, mut h) = ready();
-    frames(&mut m, &mut h, 200).unwrap();
     for mode in [None, Some(0)] {
         h.mode = mode;
-        (0..50).for_each(|_| m.tick(&mut h).unwrap());
+        seconds(&mut m, &mut h, 60).unwrap();
+        (0..60).for_each(|_| m.tick(&mut h).unwrap());
     }
 }
 
 #[test]
 fn a_keyboard_that_shows_its_own_lighting_is_reported() {
+    let ticks = |m: &mut MountainKeyboard, h: &mut Fake, n| (0..n).try_for_each(|_| m.tick(h));
     for (mode, text) in [
         (Some(0), "own lighting mode 0"),
         (None, "no longer answers"),
     ] {
         let (mut m, mut h) = ready();
         h.mode = Some(6);
-        m.tick(&mut h).unwrap();
+        ticks(&mut m, &mut h, 20).unwrap();
         assert_eq!(h.questions, 0, "no question before the first frame");
         frames(&mut m, &mut h, 1).unwrap();
-        (0..50).for_each(|_| m.tick(&mut h).unwrap());
+        ticks(&mut m, &mut h, 11).unwrap();
+        assert_eq!((h.questions, m.state_known), (1, true));
         // One missed answer is no fault.
         h.mode = mode;
-        m.tick(&mut h).unwrap();
+        ticks(&mut m, &mut h, 11).unwrap();
+        assert_eq!(m.wrong, 1);
         h.mode = Some(6);
-        m.tick(&mut h).unwrap();
+        ticks(&mut m, &mut h, 2).unwrap();
+        assert_eq!(m.wrong, 0);
         h.mode = mode;
-        m.tick(&mut h).unwrap();
-        m.tick(&mut h).unwrap();
-        let e = m.tick(&mut h).unwrap_err();
+        let e = ticks(&mut m, &mut h, 15).unwrap_err();
         assert!(e.message.contains(text), "{}", e.message);
         // Connected anew, the keyboard gets our mode and all colours again.
         h.mode = Some(6);
@@ -326,7 +378,29 @@ fn a_keyboard_that_shows_its_own_lighting_is_reported() {
         m.initialize(&info_for(0), &mut h).unwrap();
         frames(&mut m, &mut h, 1).unwrap();
         assert_eq!(h.writes.len(), 1 + 18);
+        ticks(&mut m, &mut h, 20).unwrap();
+    }
+}
+
+#[test]
+fn the_slow_pace_ends_and_lasts_longer_after_each_failure() {
+    let (mut m, mut h) = ready();
+    let mut b = 0;
+    let mut frame = |m: &mut MountainKeyboard, h: &mut Fake| {
+        b += 1;
+        (h.delay, h.writes) = (0, Vec::new());
+        m.frame(&vec![Rgb { r: 0, g: 0, b }; report::led_count()], h)
+            .unwrap();
+        h.delay
+    };
+    frame(&mut m, &mut h);
+    for length in [60, 120] {
+        h.fail_at = Some(4);
+        frame(&mut m, &mut h);
+        (1..length).for_each(|_| m.tick(&mut h).unwrap());
+        assert_eq!(frame(&mut m, &mut h), 50);
         m.tick(&mut h).unwrap();
+        assert_eq!(frame(&mut m, &mut h), 10);
     }
 }
 

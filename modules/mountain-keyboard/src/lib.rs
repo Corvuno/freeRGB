@@ -5,9 +5,11 @@
 //! finish), later ones as its "Direct" mode: only the packets that changed.
 //! Those follow each other faster than upstream's 5 ms, because ten of them had
 //! to fit in one frame; see [`FAST_DELAY_MS`].
-//! Every second the module asks which lighting the keyboard shows. A keyboard
+//! Every ten seconds the module asks which lighting the keyboard shows. A keyboard
 //! takes packets even when it no longer shows them, so without that question a
 //! frozen one looks healthy. A fault makes the service connect it anew.
+//! Frames read nothing otherwise: every read waits for its turn on the USB gate that
+//! all devices share, and one read per packet would halve the frame rate.
 //! Nothing is saved to the keyboard. The display dial's colour is part of the
 //! saved configuration upstream, so it is not driven here.
 pub mod devices_table;
@@ -21,7 +23,6 @@ use freergb_module_api::{
     Capabilities, DeviceKind, ErrorCode, Identification, InterfaceInfo, ModuleError, ModuleInfo,
     Restore, Zone, MODULE_API,
 };
-use std::time::{Duration, Instant};
 
 pub const MODULE_ID: &str = "mountain-keyboard";
 const PACKET_DELAY_MS: u64 = 5;
@@ -31,15 +32,20 @@ const COMMAND_DELAY_MS: u64 = 10;
 /// module returns to upstream's pace; colours that come to rest are sent again
 /// at that pace, so a packet the keyboard dropped does not stay visible.
 const FAST_DELAY_MS: u64 = 1;
-/// Colour packets without any answer after which a keyboard that answered them
-/// before counts as frozen: about a second of a running effect.
-const LOST_LIMIT: u32 = 300;
-/// Answered frames before the keyboard is held to it. An answer to another
-/// packet looks the same, so one is not enough.
-const ANSWERS_KNOWN: u32 = 10;
 const TICK_MS: u64 = 1000;
-/// Longest wait for the answer to the state question.
-const STATE_MS: i32 = 100;
+/// Ticks between two state questions while all is well; after a wrong answer the
+/// next tick asks again.
+const QUESTION_TICKS: u32 = 10;
+/// The system keeps this many unread reports. The keyboard may answer every packet, so
+/// they are usually full of old answers.
+const QUEUE: usize = 64;
+/// Colour packets after a question before a running effect looks for the answer. Their
+/// answers push the old ones out of the full queue, which saves reading those, and they
+/// are too few to push out the answer itself.
+const PASSED_PACKETS: u32 = 48;
+/// Ticks at the slow pace after a failed packet; doubles with every further failure.
+const SLOW_TICKS: u32 = 60;
+const MAX_SLOW_TICKS: u32 = 3840;
 /// State questions in a row that may fail before the keyboard counts as frozen.
 const STATE_LIMIT: u32 = 3;
 /// Ticks after which all colours are sent anew, for a freeze that neither the
@@ -57,15 +63,19 @@ pub struct MountainKeyboard {
     active: bool,
     /// Colours the keyboard has accepted; `None` until the first frame.
     sent: Option<Buffers>,
-    /// The keyboard failed at the fast pace.
-    slow: bool,
+    /// Ticks left at the slow pace, because the keyboard failed at the fast one.
+    slow: u32,
+    /// Length of the last slow stretch.
+    slow_length: u32,
     /// Packets went out at the fast pace since the last complete slow frame.
     unproven: bool,
     resting: u32,
-    /// Frames that the keyboard has answered.
-    answers: u32,
-    /// Colour packets sent since its last answer to one.
-    unanswered: u32,
+    /// Colour packets sent since a state question that is still open.
+    question: Option<u32>,
+    /// The open question replaces one whose answer got lost among others.
+    repeated: bool,
+    /// Ticks since the last settled question.
+    quiet: u32,
     /// The keyboard reported our lighting mode once, so its state can be trusted.
     state_known: bool,
     /// State questions in a row without the right answer.
@@ -77,34 +87,35 @@ fn frozen(message: String) -> ModuleError {
     ModuleError::new(ErrorCode::Timeout, message)
 }
 
-/// Waits for the report that starts with `head`. Key presses and answers to
-/// other programs arrive here too.
-fn answer(h: &mut dyn Hid, head: [u8; 2], wait_ms: i32) -> Result<Option<Vec<u8>>, ModuleError> {
-    let end = Instant::now() + Duration::from_millis(wait_ms as u64);
-    for _ in 0..32 {
-        let left = end.saturating_duration_since(Instant::now()).as_millis() as i32;
-        let r = h.read(64, left)?;
-        if r.is_empty() {
-            break;
-        }
-        if r.starts_with(&head) {
-            return Ok(Some(r));
-        }
-    }
-    Ok(None)
+/// What the unread reports hold.
+enum Answer {
+    Mode(u8),
+    /// Answers to other packets only.
+    Others,
+    Silence,
 }
 
-/// Reads what has arrived; true when an answer to a colour packet was among it.
-fn drain(h: &mut dyn Hid) -> Result<bool, ModuleError> {
-    let mut answered = false;
-    for _ in 0..64 {
+/// Reads until the answer to the state question. Key presses and answers to other
+/// packets and programs arrive here too.
+fn answer(h: &mut dyn Hid) -> Result<Answer, ModuleError> {
+    let mut others = false;
+    for _ in 0..=QUEUE {
         let r = h.read(64, 0)?;
         if r.is_empty() {
             break;
         }
-        answered |= matches!(r[..], [0x14, 0x2C | 0x2D, ..]);
+        if r.starts_with(&report::STATE_HEAD) {
+            if let Some(mode) = r.get(report::MODE_AT) {
+                return Ok(Answer::Mode(*mode));
+            }
+        }
+        others |= r.starts_with(&[0x14]);
     }
-    Ok(answered)
+    Ok(if others {
+        Answer::Others
+    } else {
+        Answer::Silence
+    })
 }
 
 fn write(h: &mut dyn Hid, report: &report::Report, delay_ms: u64) -> Result<(), ModuleError> {
@@ -150,35 +161,33 @@ impl MountainKeyboard {
         Ok(())
     }
 
-    /// Notices a keyboard that used to answer colour packets and stopped.
-    fn listen(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
-        if drain(h)? {
-            self.answers = self.answers.saturating_add(1);
-            self.unanswered = 0;
-        }
-        if self.answers >= ANSWERS_KNOWN && self.unanswered >= LOST_LIMIT {
-            return Err(frozen(format!(
-                "the keyboard no longer answers: {} colour packets in a row",
-                self.unanswered
-            )));
-        }
+    fn ask(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        h.write(&report::state())?;
+        self.question = Some(0);
         Ok(())
     }
 
-    /// Which of its lighting modes the keyboard shows; `None` without an answer.
-    fn mode(&mut self, h: &mut dyn Hid) -> Result<Option<u8>, ModuleError> {
-        self.listen(h)?;
-        h.write(&report::state())?;
-        Ok(answer(h, report::STATE_HEAD, STATE_MS)?.and_then(|r| r.get(report::MODE_AT).copied()))
-    }
-
-    fn check(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
-        let mode = self.mode(h)?;
-        if mode == Some(report::CUSTOM_MODE) {
-            self.state_known = true;
-            self.wrong = 0;
-            return Ok(());
+    /// Looks for the answer to the open question.
+    fn settle(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        let answer = answer(h)?;
+        self.question = None;
+        self.quiet = 0;
+        if matches!(answer, Answer::Others) && !self.repeated {
+            // A full queue may have dropped the answer. It is empty now.
+            self.repeated = true;
+            return self.ask(h);
         }
+        self.repeated = false;
+        let message = match answer {
+            Answer::Mode(report::CUSTOM_MODE) => {
+                self.state_known = true;
+                self.wrong = 0;
+                return Ok(());
+            }
+            Answer::Others => return Ok(()),
+            Answer::Mode(mode) => format!("the keyboard switched to its own lighting mode {mode}"),
+            Answer::Silence => "the keyboard no longer answers".into(),
+        };
         // A keyboard that never reported our mode uses another answer format.
         if !self.state_known {
             return Ok(());
@@ -187,10 +196,19 @@ impl MountainKeyboard {
         if self.wrong < STATE_LIMIT {
             return Ok(());
         }
-        Err(frozen(match mode {
-            Some(mode) => format!("the keyboard switched to its own lighting mode {mode}"),
-            None => "the keyboard no longer answers".into(),
-        }))
+        Err(frozen(message))
+    }
+
+    /// Asks when it is time, and settles a question that no running effect settled.
+    fn check(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
+        if self.question.is_some() {
+            return self.settle(h);
+        }
+        self.quiet += 1;
+        if self.quiet >= QUESTION_TICKS || self.wrong > 0 {
+            self.ask(h)?;
+        }
+        Ok(())
     }
 
     fn changes(
@@ -209,15 +227,18 @@ impl MountainKeyboard {
             return Ok(());
         }
         self.resting = 0;
-        let delay = if self.slow {
-            PACKET_DELAY_MS
-        } else {
-            FAST_DELAY_MS
-        };
-        self.unproven |= !self.slow;
-        self.unanswered += stream(h, report::keys, &next.0, Some(&sent.0), delay)?;
-        self.unanswered += stream(h, report::edges, &next.1, Some(&sent.1), delay)?;
-        self.listen(h)
+        let slow = self.slow > 0;
+        let delay = if slow { PACKET_DELAY_MS } else { FAST_DELAY_MS };
+        self.unproven |= !slow;
+        let packets = stream(h, report::keys, &next.0, Some(&sent.0), delay)?
+            + stream(h, report::edges, &next.1, Some(&sent.1), delay)?;
+        if let Some(passed) = &mut self.question {
+            *passed += packets;
+            if *passed >= PASSED_PACKETS {
+                return self.settle(h);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -244,6 +265,7 @@ impl Module for MountainKeyboard {
             return Ok(());
         };
         self.check(h)?;
+        self.slow = self.slow.saturating_sub(1);
         self.ticks += 1;
         if self.ticks >= REFRESH_TICKS {
             self.full(h, &sent)?;
@@ -310,11 +332,12 @@ impl Module for MountainKeyboard {
         match self.sent.take() {
             Some(sent) => match self.changes(h, &next, &sent) {
                 Err(e)
-                    if !self.slow
+                    if self.slow == 0
                         && e.code != ErrorCode::Disconnected
-                        && self.unanswered < LOST_LIMIT =>
+                        && self.wrong < STATE_LIMIT =>
                 {
-                    self.slow = true;
+                    self.slow_length = (2 * self.slow_length).clamp(SLOW_TICKS, MAX_SLOW_TICKS);
+                    self.slow = self.slow_length;
                     h.delay_ms(RECOVERY_DELAY_MS)?;
                     self.full(h, &next)?;
                 }
