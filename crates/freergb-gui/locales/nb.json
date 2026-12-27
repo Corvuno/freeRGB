@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Velg flere deler med Ctrl + klikk, eller dra en ramme rundt dem. De flyttes sammen.",
-  "layout.corner.hint": "Den virkelige delen lyser nå hvitt i hjørnet med firkanten og grønt ved siden av. Er det grønne på feil side, speilvend den. Drei den deretter til det hvite er i riktig hjørne.",
+  "layout.mark.hint": "Den virkelige delen lyser nå hvitt ved starten med grønt ved siden av, og det gjør tegningen også. Dra i det runde håndtaket til begge ser like ut. Er det grønne på feil side, speilvend den.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

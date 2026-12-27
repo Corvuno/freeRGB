@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Ctrl + クリックするか、枠で囲むと複数のパーツを選択できます。まとめて移動します。",
-  "layout.corner.hint": "実際のパーツは、四角のある角が白、その隣が緑に光ります。緑が逆側にある場合は反転してください。その後、白が正しい角に来るまで回転させます。",
+  "layout.mark.hint": "実物の始点が白、その隣が緑に光り、図も同じ表示になっています。両方が同じに見えるまで丸いハンドルをドラッグしてください。緑が反対側にある場合は反転してください。",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

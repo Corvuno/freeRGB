@@ -1511,7 +1511,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Kelias dalis pasirinkite Ctrl + spustelėjimu arba apibrėžkite rėmeliu. Jos juda kartu.",
-  "layout.corner.hint": "Tikroji dalis dabar kampe su kvadratėliu šviečia baltai, o šalia žaliai. Jei žalia yra ne toje pusėje, apversk ją veidrodiškai. Tada suk, kol balta bus tinkamame kampe.",
+  "layout.mark.hint": "Tikroji dalis dabar pradžioje šviečia baltai, o šalia žaliai, taip pat ir piešinys. Vilkite apvalią rankenėlę, kol abu atrodys vienodai. Jei žalia yra ne toje pusėje, apverskite veidrodiškai.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

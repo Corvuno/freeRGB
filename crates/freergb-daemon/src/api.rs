@@ -816,9 +816,9 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 lock(engine).mainboard_rgb.light_onboard(key.to_owned()).map_err(invalid_params)?;
                 return Ok(json!(true));
             }
-            if params["corner"] == true {
+            if params["mark"] == true {
                 let (header, part) = (number("header")?, number("part")?);
-                lock(engine).mainboard_rgb.light_corner(key.to_owned(), header, part).map_err(invalid_params)?;
+                lock(engine).mainboard_rgb.light_start(key.to_owned(), header, part).map_err(invalid_params)?;
                 return Ok(json!(true));
             }
             let (header, start, count) = (number("header")?, number("start")?, number("count")?);
@@ -1266,7 +1266,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                     }
                 }
                 _ => Err(invalid_params(
-                    "expected {\"id\", \"rotation\"?: 0|90|180|270, \"flip_x\"?, \"flip_y\"?}",
+                    "expected {\"id\", \"rotation\"?: 0..359, \"flip_x\"?, \"flip_y\"?}",
                 )),
             }
         }
@@ -2024,7 +2024,7 @@ mod tests {
                 -32602,
             ),
             (
-                r#"{"id":3,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotation":45}}"#,
+                r#"{"id":3,"method":"devices.set_orientation","params":{"id":"virtual:strip","rotation":360}}"#,
                 -32602,
             ),
             (

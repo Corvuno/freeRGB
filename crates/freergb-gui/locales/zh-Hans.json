@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "按住 Ctrl 单击或拖出方框可选择多个部件，它们会一起移动。",
-  "layout.corner.hint": "实际部件现在会在带方块的角亮白色，旁边亮绿色。如果绿色在错误的一侧，请镜像翻转。然后旋转，直到白色位于正确的角。",
+  "layout.mark.hint": "实际部件的起点现在显示白色，旁边显示绿色，图中也是如此。拖动圆形手柄，直到两者看起来一致。如果绿色在错误的一侧，请将其镜像。",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

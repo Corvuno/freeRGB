@@ -8,7 +8,7 @@ use crate::lighting::{own_lights, part_sources, sources, OWN, STAGE_ASPECT};
 use crate::matching;
 use crate::scene;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
-use freergb_core::{Balance, Canvas, Mark, Orientation, Region, Rgb};
+use freergb_core::{Balance, Canvas, Mark, Orientation, Region, Rgb, CANVAS_ASPECT};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -103,15 +103,15 @@ pub fn init(ctx: &Ctx) {
         let r = fit(x, y, w, h);
         (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
         let id = row.id.to_string();
-        model.set_row_data(index as usize, row);
+        show_turn(&model, index as usize, row);
         if commit {
             stack_labels(&model);
             put(&c, &id, r);
         }
     });
 
-    let corner = corner_light(ctx, &edited);
-    let show_corner = corner.clone();
+    let marker = mark_light(ctx, &edited);
+    let show_mark = marker.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_mark(move |index, more| {
         let ui = c.ui();
@@ -125,12 +125,12 @@ pub fn init(ctx: &Ctx) {
             _ => index,
         });
         show_group(&g, &model);
-        show_corner(match &members[..] {
+        show_mark(match &members[..] {
             [(_, row)] if row.part => Some(row.id.as_str()),
             _ => None,
         });
     });
-    let show_corner = corner.clone();
+    let show_mark = marker.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_mark_box(move |x1, y1, x2, y2, more, view| {
         let ui = c.ui();
@@ -158,9 +158,9 @@ pub fn init(ctx: &Ctx) {
             g.set_picked(first as i32);
         }
         show_group(&g, &model);
-        show_corner(None);
+        show_mark(None);
     });
-    let show_corner = corner.clone();
+    let show_mark = marker.clone();
     let (c, model) = (ctx.clone(), places.clone());
     g.on_unmark(move || {
         for (i, mut row) in group(&model) {
@@ -168,7 +168,7 @@ pub fn init(ctx: &Ctx) {
             model.set_row_data(i, row);
         }
         show_group(&c.ui().global::<Devices>(), &model);
-        show_corner(None);
+        show_mark(None);
     });
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
@@ -193,23 +193,46 @@ pub fn init(ctx: &Ctx) {
         };
         at.set(Some(Instant::now()));
         turned(&mut row, turn);
-        if row.part {
-            row.dots = dots(&row, row.dots.row_count());
+        show_turn(&model, index as usize, row.clone());
+        put_turn(&c, &row);
+    });
+
+    // The row as it was when the handle was picked up, so that a turn back
+    // ends where it began.
+    let start: Rc<RefCell<Option<DeviceRow>>> = Rc::default();
+    let (model, at, first) = (places.clone(), edited.clone(), start.clone());
+    g.on_turning(move |index, degrees| {
+        let Some(row) = model.row_data(index as usize) else {
+            return;
+        };
+        at.set(Some(Instant::now()));
+        let mut first = first.borrow_mut();
+        if first.as_ref().is_none_or(|f| f.id != row.id) {
+            *first = Some(row);
         }
-        let mut turned = json!({
-            "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
-        });
-        match part_params(&row.id) {
-            Some(mut params) => {
-                params["orientation"] = turned;
-                c.act("mainboard_rgb.place", params, "");
-            }
-            None => {
-                turned["id"] = json!(device_id(&row.id));
-                c.act("devices.set_orientation", turned, "");
+        let mut row = first.clone().expect("set above");
+        turn_to(&mut row, snapped(degrees));
+        show_turn(&model, index as usize, row);
+    });
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
+    g.on_turn_done(move |index| {
+        if start.borrow_mut().take().is_some() {
+            if let Some(row) = model.row_data(index as usize) {
+                at.set(Some(Instant::now()));
+                put_turn(&c, &row);
             }
         }
-        model.set_row_data(index as usize, row);
+    });
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
+    g.on_type_angle(move |index, text| {
+        let degrees = text.trim().trim_end_matches('°').trim().parse::<i32>();
+        let (Ok(degrees), Some(mut row)) = (degrees, model.row_data(index as usize)) else {
+            return;
+        };
+        at.set(Some(Instant::now()));
+        turn_to(&mut row, degrees);
+        show_turn(&model, index as usize, row.clone());
+        put_turn(&c, &row);
     });
 
     let c = ctx.clone();
@@ -461,9 +484,9 @@ fn light(ctx: &Ctx, id: &str, on: bool) {
     ctx.act("mainboard_rgb.light", params, "");
 }
 
-/// Lights the lower right corner of a clicked part on the real one, until
+/// Marks the start of a clicked part on the real one, until
 /// another place is clicked, the page is left or nothing happens for a while.
-fn corner_light(ctx: &Ctx, edited: &Rc<Cell<Option<Instant>>>) -> impl Fn(Option<&str>) + Clone {
+fn mark_light(ctx: &Ctx, edited: &Rc<Cell<Option<Instant>>>) -> impl Fn(Option<&str>) + Clone {
     /// Well within the time that the service lights a part for.
     const AGAIN: Duration = Duration::from_secs(3);
     /// Long enough to walk around the computer and look.
@@ -476,7 +499,7 @@ fn corner_light(ctx: &Ctx, edited: &Rc<Cell<Option<Instant>>>) -> impl Fn(Option
         if on && id.starts_with(OWN) {
             params["onboard"] = json!(true);
         } else if on {
-            params["corner"] = json!(true);
+            params["mark"] = json!(true);
         } else {
             (params["start"], params["count"]) = (json!(0), json!(0));
         }
@@ -612,9 +635,7 @@ fn order_calls(ctx: &Ctx, model: &Rc<VecModel<DeviceRow>>, edited: &Rc<Cell<Opti
                 (row.rotation, row.flip_x, row.flip_y) = (old.rotation, old.flip_x, old.flip_y);
                 if let Some(mut params) = part_params(&row.id) {
                     params["region"] = json!({ "x": row.x, "y": row.y, "w": row.w, "h": row.h });
-                    params["orientation"] = json!({
-                        "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
-                    });
+                    params["orientation"] = turn_params(&row);
                     c.act("mainboard_rgb.place", params, "");
                 }
                 m.set_row_data(i, row);
@@ -640,14 +661,13 @@ pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
     for row in g.get_places().iter() {
         let own = row.id == lit && row.id.starts_with(OWN);
         let marks = if row.id == lit && !own {
-            let places: Vec<_> = row.dots.iter().map(|d| (d.x, d.y)).collect();
-            freergb_core::corner_marks(&places, row.ring)
+            freergb_core::start_marks(row.dots.row_count())
         } else {
             Vec::new()
         };
         for (i, mut dot) in row.dots.iter().enumerate() {
             let c = match marks.get(i) {
-                Some(Mark::Corner) => Rgb::WHITE,
+                Some(Mark::Start) => Rgb::WHITE,
                 Some(Mark::Next) => Rgb::GREEN,
                 Some(Mark::Off) => Rgb::BLACK,
                 None if own => Rgb::WHITE,
@@ -672,26 +692,44 @@ pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
 
 /// Where the LEDs of a part lie within its place, as it is turned.
 fn dots(row: &DeviceRow, leds: usize) -> ModelRc<Dot> {
-    let turned: Orientation = serde_json::from_value(json!({
-        "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
-    }))
-    .unwrap_or_default();
-    // More would run into each other.
-    let count = leds.min(60);
-    let dot = |i| {
-        let (x, y) = if row.ring {
-            freergb_core::ring_position(i, count)
-        } else {
-            freergb_core::line_position(i, count)
-        };
-        let (x, y) = turned.apply(x, y);
+    let turned = orientation(row);
+    let region = Region {
+        x: row.x,
+        y: row.y,
+        w: row.w,
+        h: row.h,
+    };
+    let dot = |(x, y)| {
+        let (x, y) = turned.place(x, y, region);
         Dot {
-            x,
-            y,
+            x: (x - region.x) / region.w,
+            y: (y - region.y) / region.h,
             c: slint::Color::default(),
         }
     };
-    ModelRc::new(VecModel::from((0..count).map(dot).collect::<Vec<_>>()))
+    // More would run into each other.
+    let dots: Vec<_> = spots(row, leds.min(60)).map(dot).collect();
+    ModelRc::new(VecModel::from(dots))
+}
+
+/// Where the LEDs of a part lie within it before it is turned.
+fn spots(row: &DeviceRow, count: usize) -> impl Iterator<Item = (f32, f32)> {
+    let ring = row.ring;
+    (0..count).map(move |i| {
+        if ring {
+            freergb_core::ring_position(i, count)
+        } else {
+            freergb_core::line_position(i, count)
+        }
+    })
+}
+
+fn orientation(row: &DeviceRow) -> Orientation {
+    serde_json::from_value(turn_params(row)).unwrap_or_default()
+}
+
+fn turn_params(row: &DeviceRow) -> Value {
+    json!({ "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y })
 }
 
 /// The entries of the layout for one device: a motherboard shows its parts and
@@ -779,14 +817,76 @@ fn stack_labels(model: &VecModel<DeviceRow>) {
 }
 
 /// Turns or mirrors a device as seen on the canvas. The service mirrors before
-/// it rotates, so on a device lying on its side the two directions swap.
+/// it rotates, and seen in a mirror a device is turned the other way.
 fn turned(row: &mut DeviceRow, turn: Turn) {
-    let sideways = row.rotation % 180 != 0;
     match turn {
-        Turn::Clockwise => row.rotation = (row.rotation + 90) % 360,
-        Turn::MirrorX if !sideways => row.flip_x = !row.flip_x,
-        Turn::MirrorY if sideways => row.flip_x = !row.flip_x,
-        Turn::MirrorX | Turn::MirrorY => row.flip_y = !row.flip_y,
+        Turn::Clockwise => turn_to(row, row.rotation + 90),
+        Turn::MirrorX | Turn::MirrorY => {
+            turn_to(row, -row.rotation);
+            if turn == Turn::MirrorX {
+                row.flip_x = !row.flip_x;
+            } else {
+                row.flip_y = !row.flip_y;
+            }
+        }
+    }
+}
+
+/// Turns a device to an angle. The region follows the nearest quarter turn, so
+/// a device that comes to lie on its side takes its width and height along.
+fn turn_to(row: &mut DeviceRow, degrees: i32) {
+    let upright = |degrees: i32| (degrees + 45) / 90 % 2 == 0;
+    let degrees = degrees.rem_euclid(360);
+    if upright(degrees) != upright(row.rotation) && !whole(row) {
+        let (w, h) = (row.h / CANVAS_ASPECT, row.w * CANVAS_ASPECT);
+        let scale = (1.0 / w.max(h)).min(1.0);
+        let (w, h) = (w * scale, h * scale);
+        let (x, y) = (row.x + (row.w - w) / 2.0, row.y + (row.h - h) / 2.0);
+        let r = fit(x, y, w, h);
+        (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
+    }
+    row.rotation = degrees;
+}
+
+/// Straight is easy to hit with the pointer.
+fn snapped(degrees: f32) -> i32 {
+    let straight = (degrees / 90.0).round() * 90.0;
+    if (degrees - straight).abs() <= 2.0 {
+        straight as i32
+    } else {
+        degrees.round() as i32
+    }
+}
+
+fn show_turn(model: &VecModel<DeviceRow>, index: usize, mut row: DeviceRow) {
+    if row.part {
+        let next = dots(&row, row.dots.row_count());
+        // They keep their colours until the next picture.
+        for (i, old) in row.dots.iter().enumerate() {
+            if let Some(dot) = next.row_data(i) {
+                next.set_row_data(i, Dot { c: old.c, ..dot });
+            }
+        }
+        row.dots = next;
+    }
+    model.set_row_data(index, row);
+}
+
+/// Sends how a device or part is turned, and its place, which can change with it.
+fn put_turn(ctx: &Ctx, row: &DeviceRow) {
+    let region = fit(row.x, row.y, row.w, row.h);
+    let mut turned = turn_params(row);
+    match part_params(&row.id) {
+        Some(mut params) => {
+            params["orientation"] = turned;
+            params["region"] = json!(region);
+            ctx.act("mainboard_rgb.place", params, "");
+        }
+        None => {
+            turned["id"] = json!(device_id(&row.id));
+            ctx.act("devices.set_orientation", turned, "");
+            put(ctx, &row.id, region);
+        }
     }
 }
 
@@ -1215,35 +1315,72 @@ mod tests {
 
     #[test]
     fn turns_match_what_the_canvas_shows() {
+        // Seen from the middle of the device, in heights of the canvas.
         let place = |row: &DeviceRow, x, y| {
-            let o: Orientation = serde_json::from_value(json!({
-                "rotation": row.rotation, "flip_x": row.flip_x, "flip_y": row.flip_y,
-            }))
-            .unwrap();
-            o.apply(x, y)
+            let region = fit(row.x, row.y, row.w, row.h);
+            let (x, y) = orientation(row).place(x, y, region);
+            let middle = (region.x + region.w / 2.0, region.y + region.h / 2.0);
+            ((x - middle.0) * CANVAS_ASPECT, y - middle.1)
         };
         let near = |a: (f32, f32), b: (f32, f32)| {
-            assert!((a.0 - b.0).abs() + (a.1 - b.1).abs() < 1e-5, "{a:?} {b:?}");
+            assert!((a.0 - b.0).abs() + (a.1 - b.1).abs() < 1e-4, "{a:?} {b:?}");
         };
-        let (px, py) = (0.2, 0.3);
-        for start in 0..16 {
-            let row = DeviceRow {
-                rotation: start / 4 * 90,
-                flip_x: start & 1 != 0,
-                flip_y: start & 2 != 0,
-                ..DeviceRow::default()
-            };
-            let (x, y) = place(&row, px, py);
-            for (turn, expected) in [
-                (Turn::Clockwise, (1.0 - y, x)),
-                (Turn::MirrorX, (1.0 - x, y)),
-                (Turn::MirrorY, (x, 1.0 - y)),
-            ] {
-                let mut next = row.clone();
-                turned(&mut next, turn);
-                near(place(&next, px, py), expected);
+        for rotation in (0..360).step_by(15) {
+            for flips in 0..4 {
+                let mut row = DeviceRow {
+                    x: 0.4,
+                    y: 0.4,
+                    w: 0.2,
+                    h: 0.1,
+                    flip_x: flips & 1 != 0,
+                    flip_y: flips & 2 != 0,
+                    ..DeviceRow::default()
+                };
+                turn_to(&mut row, rotation);
+                let (x, y) = place(&row, 0.2, 0.3);
+                for (turn, expected) in [
+                    (Turn::Clockwise, (-y, x)),
+                    (Turn::MirrorX, (-x, y)),
+                    (Turn::MirrorY, (x, -y)),
+                ] {
+                    let mut next = row.clone();
+                    turned(&mut next, turn);
+                    near(place(&next, 0.2, 0.3), expected);
+                }
             }
         }
+    }
+
+    #[test]
+    fn a_turned_device_takes_its_shape_along() {
+        let start = DeviceRow {
+            x: 0.4,
+            y: 0.45,
+            w: 0.2,
+            h: 0.1,
+            ..DeviceRow::default()
+        };
+        let mut row = start.clone();
+        turn_to(&mut row, 44);
+        assert_eq!((row.w, row.h), (0.2, 0.1));
+        turn_to(&mut row, 90);
+        assert!((row.w * CANVAS_ASPECT - 0.1).abs() < 1e-5 && (row.h - 0.33).abs() < 1e-5);
+        turn_to(&mut row, 360);
+        assert_eq!(row.rotation, 0);
+        assert!((row.w - 0.2).abs() < 1e-5 && (row.x - 0.4).abs() < 1e-5);
+        // Nothing to take along when it fills the canvas.
+        let mut full = DeviceRow {
+            w: 1.0,
+            h: 1.0,
+            ..DeviceRow::default()
+        };
+        turn_to(&mut full, 90);
+        assert_eq!((full.w, full.h), (1.0, 1.0));
+    }
+
+    #[test]
+    fn the_pointer_finds_straight_easily() {
+        assert_eq!([88.2, 87.4, -1.0, 271.9].map(snapped), [90, 87, 0, 270]);
     }
 
     #[test]

@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Sélectionnez plusieurs éléments avec Ctrl + clic ou en traçant un cadre. Ils se déplacent ensemble.",
-  "layout.corner.hint": "L'élément réel s'allume maintenant en blanc au coin marqué du carré, avec du vert à côté. Si le vert est du mauvais côté, retournez-le en miroir. Faites-le ensuite pivoter jusqu'à ce que le blanc soit dans le bon coin.",
+  "layout.mark.hint": "L'élément réel s'allume maintenant en blanc à son début, avec du vert à côté, et l'image aussi. Faites glisser la poignée ronde jusqu'à ce que les deux soient identiques. Si le vert est du mauvais côté du blanc, retournez l'élément en miroir.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

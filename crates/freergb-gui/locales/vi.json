@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Chọn nhiều bộ phận bằng Ctrl + nhấp hoặc kéo khung quanh chúng. Chúng di chuyển cùng nhau.",
-  "layout.corner.hint": "Bộ phận thật giờ sáng trắng ở góc có ô vuông và xanh lá bên cạnh. Nếu màu xanh nằm sai phía, hãy lật gương. Sau đó xoay cho đến khi màu trắng ở đúng góc.",
+  "layout.mark.hint": "Bộ phận thật giờ sáng trắng ở điểm đầu và xanh lá bên cạnh, hình vẽ cũng vậy. Kéo nút tròn cho đến khi cả hai trông giống nhau. Nếu màu xanh nằm sai phía, hãy lật gương.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

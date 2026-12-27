@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "کئی حصے منتخب کرنے کے لیے Ctrl + کلک کریں یا ان کے گرد خانہ کھینچیں۔ وہ ایک ساتھ حرکت کرتے ہیں۔",
-  "layout.corner.hint": "اصلی پرزہ اب مربع والے کونے پر سفید اور اس کے ساتھ سبز روشن ہے۔ اگر سبز غلط طرف ہو تو اسے عکس کریں۔ پھر گھمائیں یہاں تک کہ سفید درست کونے میں آ جائے۔",
+  "layout.mark.hint": "اصل حصہ اب اپنے آغاز پر سفید اور اس کے ساتھ سبز روشن ہے، اور تصویر بھی۔ گول ہینڈل کو گھسیٹیں یہاں تک کہ دونوں ایک جیسے نظر آئیں۔ اگر سبز غلط طرف ہو تو اسے آئینے کی طرح پلٹیں۔",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Selecciona varias piezas con Ctrl + clic o arrastrando un recuadro. Se mueven juntas.",
-  "layout.corner.hint": "La pieza real muestra ahora blanco en la esquina del cuadrado y verde al lado. Si el verde está en el lado equivocado, refléjala. Después gírala hasta que el blanco esté en la esquina correcta.",
+  "layout.mark.hint": "La pieza real se ilumina ahora en blanco al principio, con verde al lado, igual que el dibujo. Arrastra el control redondo hasta que ambos se vean iguales. Si el verde está en el lado equivocado, refléjala.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

@@ -1511,7 +1511,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Více částí vyberete pomocí Ctrl + kliknutí nebo tažením rámečku. Přesouvají se společně.",
-  "layout.corner.hint": "Skutečný díl teď svítí bíle v rohu se čtverečkem a vedle zeleně. Pokud je zelená na špatné straně, zrcadlově ho převraťte. Pak jím otáčejte, dokud nebude bílá ve správném rohu.",
+  "layout.mark.hint": "Skutečný díl teď na začátku svítí bíle a vedle zeleně, stejně jako obrázek. Táhněte kulatým úchytem, dokud nebudou vypadat stejně. Je-li zelená na špatné straně, díl zrcadlově otočte.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

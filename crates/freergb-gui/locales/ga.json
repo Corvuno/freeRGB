@@ -1516,7 +1516,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Roghnaigh roinnt codanna le Ctrl + cliceáil nó tarraing bosca timpeall orthu. Bogann siad le chéile.",
-  "layout.corner.hint": "Taispeánann an pháirt fhíor bán anois sa chúinne leis an gcearnóg agus glas taobh leis. Má tá an glas ar an taobh mícheart, déan scáthánú uirthi. Ansin cas í go dtí go mbeidh an bán sa chúinne ceart.",
+  "layout.mark.hint": "Lasann an pháirt fhíor bán ag a tús anois le glas in aice leis, agus an pictiúr mar an gcéanna. Tarraing an hanla cruinn go dtí go bhfuil an dá cheann mar a chéile. Má tá an glas ar an taobh mícheart, scáthánaigh í.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

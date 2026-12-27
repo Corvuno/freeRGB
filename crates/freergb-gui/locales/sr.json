@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Izaberite više delova pomoću Ctrl + klik ili prevucite okvir oko njih. Pomeraju se zajedno.",
-  "layout.corner.hint": "Stvarni deo sada svetli belo u uglu sa kvadratićem, a pored toga zeleno. Ako je zelena na pogrešnoj strani, preslikajte ga kao u ogledalu. Zatim ga okrećite dok bela ne bude u pravom uglu.",
+  "layout.mark.hint": "Прави део сада на почетку светли бело, а поред тога зелено, као и слика. Превуците округлу ручицу док оба не изгледају исто. Ако је зелено на погрешној страни, пресликајте део.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

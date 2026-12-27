@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "เลือกหลายชิ้นด้วย Ctrl + คลิก หรือลากกรอบล้อมรอบ ชิ้นส่วนจะเคลื่อนที่ไปด้วยกัน",
-  "layout.corner.hint": "ชิ้นส่วนจริงจะติดสีขาวที่มุมที่มีสี่เหลี่ยมและสีเขียวข้างๆ หากสีเขียวอยู่ผิดด้าน ให้กลับด้านแบบกระจก จากนั้นหมุนจนสีขาวอยู่ในมุมที่ถูกต้อง",
+  "layout.mark.hint": "ชิ้นส่วนจริงตอนนี้สว่างเป็นสีขาวที่จุดเริ่มต้นและสีเขียวข้างๆ ในภาพก็เช่นกัน ลากที่จับทรงกลมจนทั้งสองดูเหมือนกัน หากสีเขียวอยู่ผิดด้าน ให้กลับด้านแบบกระจก",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

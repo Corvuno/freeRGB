@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Select several parts with Ctrl + click, or drag a box around them. They move together.",
-  "layout.corner.hint": "The real part now shows white at the corner with the square and green next to it. If the green is on the wrong side, mirror it. Then turn it until the white is in the right corner.",
+  "layout.mark.hint": "The real part now shows white at its start with green next to it, and so does the picture. Drag the round handle until both look the same. If the green is on the wrong side of the white, mirror it.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

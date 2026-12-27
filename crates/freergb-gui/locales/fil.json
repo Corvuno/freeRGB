@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Pumili ng ilang bahagi gamit ang Ctrl + click o mag-drag ng kahon sa paligid nila. Sabay silang gagalaw.",
-  "layout.corner.hint": "Ang totoong bahagi ay puti na ngayon sa sulok na may parisukat at berde sa tabi nito. Kung nasa maling panig ang berde, i-mirror ito. Pagkatapos ay iikot hanggang mapunta ang puti sa tamang sulok.",
+  "layout.mark.hint": "Puti na ngayon ang simula ng totoong bahagi at berde ang katabi nito, at ganoon din ang larawan. I-drag ang bilog na hawakan hanggang magmukhang magkapareho ang dalawa. Kung nasa maling panig ang berde, i-mirror ito.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

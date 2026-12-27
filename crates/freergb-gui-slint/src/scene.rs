@@ -747,7 +747,7 @@ fn case(source: &Source) -> Vec<Device> {
         } else {
             let along = |i| {
                 let (x, y) = freergb_core::line_position(i, 2);
-                part.orientation.apply(x, y)
+                part.orientation.quarter(x, y)
             };
             let (first, last) = (along(0), along(1));
             let upright = first.0 == last.0;
@@ -763,10 +763,17 @@ fn case(source: &Source) -> Vec<Device> {
         let middle = |from: f32, size: f32, scale: f32, drawn: usize| {
             ((from + size / 2.0) * scale - drawn as f32 / 2.0).round()
         };
+        // A ring is drawn as it is turned, a strip along the nearest side.
+        let orientation = if part.ring {
+            Orientation::default()
+        } else {
+            part.orientation.without_quarters()
+        };
         parts.push(Device {
             x: middle(r.x, r.w, sx, drawing.w),
             y: middle(r.y, r.h, sy, drawing.h),
             real,
+            orientation,
             ..device(&part.id, &part.name, drawing, r)
         });
     }
@@ -1037,11 +1044,8 @@ pub fn colors<'a>(
                     canvas.sample(u, v)
                 }
                 Span::Canvas => {
-                    let (u, v) = device.orientation.apply(u, v);
-                    canvas.sample(
-                        device.region.x + u * device.region.w,
-                        device.region.y + v * device.region.h,
-                    )
+                    let (x, y) = device.orientation.place(u, v, device.region);
+                    canvas.sample(x, y)
                 }
             };
             let [r, g, b] = c.to_array().map(|x| (f32::from(x) * level) as u8);

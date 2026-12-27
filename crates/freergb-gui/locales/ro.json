@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Selectează mai multe piese cu Ctrl + clic sau trage un chenar în jurul lor. Se mută împreună.",
-  "layout.corner.hint": "Piesa reală arată acum alb în colțul cu pătratul și verde lângă el. Dacă verdele este pe partea greșită, oglindește-o. Apoi rotește-o până când albul ajunge în colțul corect.",
+  "layout.mark.hint": "Piesa reală luminează acum alb la început, cu verde alături, la fel ca desenul. Trage de mânerul rotund până când arată la fel. Dacă verdele este pe partea greșită, oglindește piesa.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

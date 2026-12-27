@@ -389,8 +389,7 @@ impl Plan {
         let find = |spec: &EffectSpec| running.iter().position(|r| r.spec == *spec);
         let on_canvas = |index: usize| {
             let (x, y) = layout.normalized_pos(index).unwrap_or((0.0, 0.0));
-            let (x, y) = orientation.apply(x, y);
-            (region.x + x * region.w, region.y + y * region.h)
+            orientation.place(x, y, region)
         };
         if let Some(effect) = device.effect.as_ref().and_then(find) {
             for (index, led) in leds.iter_mut().enumerate() {

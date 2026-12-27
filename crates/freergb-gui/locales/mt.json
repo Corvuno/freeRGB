@@ -1516,7 +1516,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Agħżel diversi partijiet b'Ctrl + klikk jew iġbed kaxxa madwarhom. Jiċċaqilqu flimkien.",
-  "layout.corner.hint": "Il-parti vera issa turi abjad fil-kantuniera bil-kwadru u aħdar ħdejh. Jekk l-aħdar ikun fuq in-naħa l-ħażina, irriflettiha. Imbagħad dawwarha sakemm l-abjad ikun fil-kantuniera t-tajba.",
+  "layout.mark.hint": "Il-parti vera issa tixgħel bajda fil-bidu tagħha bl-aħdar ħdejha, u l-istampa wkoll. Kaxkar il-manku tond sakemm it-tnejn jidhru l-istess. Jekk l-aħdar ikun fuq in-naħa l-ħażina, aqlibha bħal f'mera.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

@@ -1501,7 +1501,7 @@
   "layout.order.start": "Volgorde vinden",
   "layout.order.done": "Elke ventilator staat op zijn plek",
   "layout.group.hint": "Kies meerdere onderdelen met Ctrl + klik of sleep er een kader omheen. Ze bewegen samen.",
-  "layout.corner.hint": "Het echte onderdeel licht nu wit op bij de hoek met het vierkantje, met groen ernaast. Zit het groen aan de verkeerde kant, spiegel het dan. Draai het daarna tot het wit in de juiste hoek zit.",
+  "layout.mark.hint": "Het echte onderdeel licht nu wit op bij het begin, met groen ernaast, en de tekening ook. Sleep de ronde greep tot beide er hetzelfde uitzien. Zit het groen aan de verkeerde kant van het wit, spiegel het dan.",
   "mainboardRgb.parts.up": "Eerder op de kabel",
   "mainboardRgb.parts.down": "Later op de kabel",
   "mainboardRgb.parts.remove": "Verwijderen",

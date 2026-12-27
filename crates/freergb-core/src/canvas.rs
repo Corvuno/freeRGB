@@ -112,8 +112,8 @@ impl Canvas {
         let colors = (0..layout.len())
             .map(|i| {
                 let (lx, ly) = layout.normalized_pos(i).unwrap_or((0.0, 0.0));
-                let (lx, ly) = orientation.apply(lx, ly);
-                self.sample(region.x + lx * region.w, region.y + ly * region.h)
+                let (x, y) = orientation.place(lx, ly, region);
+                self.sample(x, y)
             })
             .collect();
         Frame::from_colors(colors)
@@ -169,45 +169,48 @@ impl Default for Region {
     }
 }
 
-/// Clockwise quarter turns, serialised as degrees (`0`, `90`, `180`, `270`).
+/// Width of the canvas divided by its height, as the layout draws it. Turning
+/// by anything but a quarter needs it to keep the shape of a device.
+pub const CANVAS_ASPECT: f32 = 1.65;
+
+/// A clockwise turn in whole degrees (`0..360`), serialised as that number.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(try_from = "u16", into = "u16")]
-pub enum Rotation {
-    #[default]
-    Deg0,
-    Deg90,
-    Deg180,
-    Deg270,
+pub struct Rotation(u16);
+
+impl Rotation {
+    /// The nearest number of quarter turns (`0..4`).
+    fn quarters(self) -> u16 {
+        (self.0 + 45) / 90 % 4
+    }
+
+    /// What is left after the quarter turns, in degrees (`-45..45`).
+    fn rest(self) -> f32 {
+        f32::from((self.0 + 45) % 90) - 45.0
+    }
 }
 
 impl TryFrom<u16> for Rotation {
     type Error = String;
 
     fn try_from(degrees: u16) -> Result<Self, Self::Error> {
-        match degrees {
-            0 => Ok(Self::Deg0),
-            90 => Ok(Self::Deg90),
-            180 => Ok(Self::Deg180),
-            270 => Ok(Self::Deg270),
-            other => Err(format!("rotation must be 0, 90, 180 or 270, not {other}")),
+        if degrees < 360 {
+            Ok(Self(degrees))
+        } else {
+            Err(format!("rotation must be below 360, not {degrees}"))
         }
     }
 }
 
 impl From<Rotation> for u16 {
     fn from(r: Rotation) -> u16 {
-        match r {
-            Rotation::Deg0 => 0,
-            Rotation::Deg90 => 90,
-            Rotation::Deg180 => 180,
-            Rotation::Deg270 => 270,
-        }
+        r.0
     }
 }
 
 /// How a device is turned inside its canvas region. Mirroring happens first,
-/// in the device's own coordinates, then the clockwise rotation. The region
-/// itself keeps its size; only the LED positions inside it move.
+/// in the device's own coordinates, then the clockwise rotation. A quarter turn
+/// keeps the region and only moves the LEDs inside it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Orientation {
     #[serde(default)]
@@ -222,16 +225,56 @@ pub struct Orientation {
 
 impl Orientation {
     /// Maps a normalised LED position (`0..=1`, y pointing down) to its
-    /// position inside the region.
+    /// position in a square that turns around its centre. The corners can leave
+    /// `0..=1` unless the turn is a multiple of 90 degrees.
     pub fn apply(self, x: f32, y: f32) -> (f32, f32) {
+        let (x, y) = self.quarter(x, y);
+        let (dx, dy) = self.tilt(x - 0.5, y - 0.5);
+        (0.5 + dx, 0.5 + dy)
+    }
+
+    /// Like [`Orientation::apply`], but only to the nearest quarter turn: the
+    /// position along the sides of the region, before those are tilted.
+    pub fn quarter(self, x: f32, y: f32) -> (f32, f32) {
         let x = if self.flip_x { 1.0 - x } else { x };
         let y = if self.flip_y { 1.0 - y } else { y };
-        match self.rotation {
-            Rotation::Deg0 => (x, y),
-            Rotation::Deg90 => (1.0 - y, x),
-            Rotation::Deg180 => (1.0 - x, 1.0 - y),
-            Rotation::Deg270 => (y, 1.0 - x),
+        match self.rotation.quarters() {
+            0 => (x, y),
+            1 => (1.0 - y, x),
+            2 => (1.0 - x, 1.0 - y),
+            _ => (y, 1.0 - x),
         }
+    }
+
+    /// Where on the canvas a normalised LED position lies for a device in
+    /// `region`. The quarter turns stay inside the region, the rest turns the
+    /// region itself around its centre.
+    pub fn place(self, x: f32, y: f32, region: Region) -> (f32, f32) {
+        let (x, y) = self.quarter(x, y);
+        if self.rotation.rest() == 0.0 {
+            return (region.x + x * region.w, region.y + y * region.h);
+        }
+        let (dx, dy) = self.tilt((x - 0.5) * region.w * CANVAS_ASPECT, (y - 0.5) * region.h);
+        (
+            region.x + region.w / 2.0 + dx / CANVAS_ASPECT,
+            region.y + region.h / 2.0 + dy,
+        )
+    }
+
+    /// The part of the turn that is left after the quarter turns.
+    pub fn without_quarters(self) -> Self {
+        Self {
+            rotation: Rotation((self.rotation.0 + 360 - 90 * self.rotation.quarters()) % 360),
+            ..Self::default()
+        }
+    }
+
+    fn tilt(self, x: f32, y: f32) -> (f32, f32) {
+        if self.rotation.rest() == 0.0 {
+            return (x, y);
+        }
+        let (sin, cos) = self.rotation.rest().to_radians().sin_cos();
+        (x * cos - y * sin, x * sin + y * cos)
     }
 }
 
@@ -284,25 +327,25 @@ mod tests {
 
     #[test]
     fn every_orientation_moves_the_corners() {
-        use Rotation::*;
+        let [r0, r90, r180, r270] = [0, 90, 180, 270].map(Rotation);
         // Where the device's top-left and top-right corners end up.
         let cases = [
-            (Deg0, false, false, (0.0, 0.0), (1.0, 0.0)),
-            (Deg90, false, false, (1.0, 0.0), (1.0, 1.0)),
-            (Deg180, false, false, (1.0, 1.0), (0.0, 1.0)),
-            (Deg270, false, false, (0.0, 1.0), (0.0, 0.0)),
-            (Deg0, true, false, (1.0, 0.0), (0.0, 0.0)),
-            (Deg90, true, false, (1.0, 1.0), (1.0, 0.0)),
-            (Deg180, true, false, (0.0, 1.0), (1.0, 1.0)),
-            (Deg270, true, false, (0.0, 0.0), (0.0, 1.0)),
-            (Deg0, false, true, (0.0, 1.0), (1.0, 1.0)),
-            (Deg90, false, true, (0.0, 0.0), (0.0, 1.0)),
-            (Deg180, false, true, (1.0, 0.0), (0.0, 0.0)),
-            (Deg270, false, true, (1.0, 1.0), (1.0, 0.0)),
-            (Deg0, true, true, (1.0, 1.0), (0.0, 1.0)),
-            (Deg90, true, true, (0.0, 1.0), (0.0, 0.0)),
-            (Deg180, true, true, (0.0, 0.0), (1.0, 0.0)),
-            (Deg270, true, true, (1.0, 0.0), (1.0, 1.0)),
+            (r0, false, false, (0.0, 0.0), (1.0, 0.0)),
+            (r90, false, false, (1.0, 0.0), (1.0, 1.0)),
+            (r180, false, false, (1.0, 1.0), (0.0, 1.0)),
+            (r270, false, false, (0.0, 1.0), (0.0, 0.0)),
+            (r0, true, false, (1.0, 0.0), (0.0, 0.0)),
+            (r90, true, false, (1.0, 1.0), (1.0, 0.0)),
+            (r180, true, false, (0.0, 1.0), (1.0, 1.0)),
+            (r270, true, false, (0.0, 0.0), (0.0, 1.0)),
+            (r0, false, true, (0.0, 1.0), (1.0, 1.0)),
+            (r90, false, true, (0.0, 0.0), (0.0, 1.0)),
+            (r180, false, true, (1.0, 0.0), (0.0, 0.0)),
+            (r270, false, true, (1.0, 1.0), (1.0, 0.0)),
+            (r0, true, true, (1.0, 1.0), (0.0, 1.0)),
+            (r90, true, true, (0.0, 1.0), (0.0, 0.0)),
+            (r180, true, true, (0.0, 0.0), (1.0, 0.0)),
+            (r270, true, true, (1.0, 0.0), (1.0, 1.0)),
         ];
         for (rotation, flip_x, flip_y, left, right) in cases {
             let o = Orientation {
@@ -330,8 +373,8 @@ mod tests {
                 .to_vec()
         };
         let (r, g) = (Rgb::RED, Rgb::GREEN);
-        assert_eq!(sample(Rotation::Deg90), [r, r, g, g]);
-        assert_eq!(sample(Rotation::Deg270), [g, g, r, r]);
+        assert_eq!(sample(Rotation(90)), [r, r, g, g]);
+        assert_eq!(sample(Rotation(270)), [g, g, r, r]);
         assert_eq!(
             c.sample_layout_oriented(&strip, Region::FULL, Orientation::default()),
             c.sample_layout(&strip, Region::FULL)
@@ -339,13 +382,70 @@ mod tests {
     }
 
     #[test]
+    fn a_free_turn_keeps_the_shape_of_a_device() {
+        let region = Region {
+            x: 0.2,
+            y: 0.3,
+            w: 0.4,
+            h: 0.1,
+        };
+        // In heights of the canvas, where both directions count the same.
+        let at = |degrees, x, y| {
+            let o = Orientation {
+                rotation: Rotation(degrees),
+                ..Orientation::default()
+            };
+            let (x, y) = o.place(x, y, region);
+            (x * CANVAS_ASPECT, y)
+        };
+        let middle = (0.4 * CANVAS_ASPECT, 0.35);
+        for degrees in 0..360 {
+            let (cx, cy) = at(degrees, 0.5, 0.5);
+            assert!((cx - middle.0).hypot(cy - middle.1) < 1e-5);
+        }
+        for degrees in (0..45).chain(315..360) {
+            let (x, y) = at(degrees, 1.0, 0.5);
+            assert!(((x - middle.0).hypot(y - middle.1) - 0.2 * CANVAS_ASPECT).abs() < 1e-5);
+            let shown = (y - middle.1).atan2(x - middle.0).to_degrees();
+            let turned = f32::from(degrees);
+            let off = (shown - turned + 540.0).rem_euclid(360.0) - 180.0;
+            assert!(off.abs() < 0.01, "{degrees}: {shown}");
+        }
+    }
+
+    #[test]
+    fn a_ring_turns_evenly() {
+        // Round on the canvas.
+        let region = Region {
+            x: 0.1,
+            y: 0.1,
+            w: 0.2 / CANVAS_ASPECT,
+            h: 0.2,
+        };
+        let at = |degrees| {
+            let o = Orientation {
+                rotation: Rotation(degrees),
+                ..Orientation::default()
+            };
+            let (x, y) = o.place(0.5, 0.0, region);
+            ((x - region.x) * CANVAS_ASPECT, y - region.y)
+        };
+        for degrees in 0..360 {
+            let (sin, cos) = f32::from(degrees).to_radians().sin_cos();
+            let (x, y) = at(degrees);
+            assert!((x - 0.1 - 0.1 * sin).abs() + (y - 0.1 + 0.1 * cos).abs() < 1e-5);
+        }
+    }
+
+    #[test]
     fn rotation_is_serialised_as_degrees() {
         let o: Orientation = serde_json::from_str(r#"{"rotation":270}"#).unwrap();
-        assert_eq!(o.rotation, Rotation::Deg270);
+        assert_eq!(o.rotation, Rotation(270));
         assert_eq!(
             serde_json::to_string(&o).unwrap(),
             r#"{"rotation":270,"flip_x":false,"flip_y":false}"#
         );
-        assert!(serde_json::from_str::<Orientation>(r#"{"rotation":45}"#).is_err());
+        assert!(serde_json::from_str::<Orientation>(r#"{"rotation":45}"#).is_ok());
+        assert!(serde_json::from_str::<Orientation>(r#"{"rotation":360}"#).is_err());
     }
 }

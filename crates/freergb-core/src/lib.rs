@@ -16,10 +16,10 @@ pub mod temperatures;
 
 pub use audio::AudioFeatures;
 pub use balance::{Balance, Curves};
-pub use canvas::{Canvas, Orientation, Region, Rotation};
+pub use canvas::{Canvas, Orientation, Region, Rotation, CANVAS_ASPECT};
 pub use color::{ColorCorrection, Hsv, Rgb, MAX_BOOST};
 pub use frame::Frame;
-pub use layout::{corner_marks, line_position, ring_position, LayoutError, Led, LedLayout, Mark};
+pub use layout::{line_position, ring_position, start_marks, LayoutError, Led, LedLayout, Mark};
 pub use screen::ScreenFrame;
 pub use temperatures::Temperatures;
 

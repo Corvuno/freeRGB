@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Atlasiet vairākas daļas ar Ctrl + klikšķi vai apvelciet tām rāmi. Tās pārvietojas kopā.",
-  "layout.corner.hint": "Īstā detaļa tagad stūrī ar kvadrātu deg balti un blakus zaļi. Ja zaļais ir nepareizajā pusē, spoguļo to. Pēc tam griez, līdz baltais ir pareizajā stūrī.",
+  "layout.mark.hint": "Īstā daļa tagad sākumā deg balti un blakus zaļi, tāpat arī attēls. Velciet apaļo rokturi, līdz abi izskatās vienādi. Ja zaļais ir nepareizajā pusē, apgrieziet spoguļskatā.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

@@ -1511,7 +1511,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Выберите несколько частей с помощью Ctrl + щелчок или обведите их рамкой. Они двигаются вместе.",
-  "layout.corner.hint": "Настоящая деталь теперь светится белым в углу с квадратиком и зелёным рядом. Если зелёный не с той стороны, отразите её. Затем поворачивайте, пока белый не окажется в нужном углу.",
+  "layout.mark.hint": "Настоящая деталь теперь светится белым в начале и зелёным рядом, и рисунок тоже. Тяните круглый маркер, пока они не совпадут. Если зелёный не с той стороны, отразите деталь.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

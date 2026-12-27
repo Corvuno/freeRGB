@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "अनेक भाग निवडण्यासाठी Ctrl + क्लिक करा किंवा त्यांच्याभोवती चौकट ओढा. ते एकत्र हलतात.",
-  "layout.corner.hint": "खरा भाग आता चौकोन असलेल्या कोपऱ्यात पांढरा आणि त्याच्या शेजारी हिरवा दिसतो. हिरवा चुकीच्या बाजूला असेल तर तो मिरर करा. मग पांढरा योग्य कोपऱ्यात येईपर्यंत फिरवा.",
+  "layout.mark.hint": "खरा भाग आता सुरुवातीला पांढरा आणि त्याच्या शेजारी हिरवा दिसतो, आणि चित्रही तसेच. दोन्ही सारखे दिसेपर्यंत गोल हँडल ओढा. हिरवा चुकीच्या बाजूला असल्यास भाग आरशासारखा उलटा करा.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

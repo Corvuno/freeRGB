@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "అనేక భాగాలను ఎంచుకోవడానికి Ctrl + క్లిక్ చేయండి లేదా చుట్టూ పెట్టె లాగండి. అవి కలిసి కదులుతాయి.",
-  "layout.corner.hint": "అసలు భాగం ఇప్పుడు చతురస్రం ఉన్న మూలలో తెల్లగా, దాని పక్కన ఆకుపచ్చగా వెలుగుతోంది. ఆకుపచ్చ తప్పు వైపు ఉంటే దాన్ని మిర్రర్ చేయండి. తర్వాత తెలుపు సరైన మూలకు వచ్చే వరకు తిప్పండి.",
+  "layout.mark.hint": "అసలు భాగం ఇప్పుడు ప్రారంభంలో తెల్లగా, దాని పక్కన ఆకుపచ్చగా వెలుగుతోంది, బొమ్మ కూడా అలాగే. రెండూ ఒకేలా కనిపించే వరకు గుండ్రని హ్యాండిల్‌ను లాగండి. ఆకుపచ్చ తప్పు వైపు ఉంటే మిర్రర్ చేయండి.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

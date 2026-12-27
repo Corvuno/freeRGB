@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Pilih beberapa bahagian dengan Ctrl + klik atau seret kotak di sekelilingnya. Semuanya bergerak bersama.",
-  "layout.corner.hint": "Bahagian sebenar kini menyala putih di bucu dengan petak kecil dan hijau di sebelahnya. Jika hijau berada di sisi yang salah, cerminkannya. Kemudian putar sehingga putih berada di bucu yang betul.",
+  "layout.mark.hint": "Bahagian sebenar kini menyala putih di permulaannya dengan hijau di sebelahnya, begitu juga gambarnya. Seret pemegang bulat sehingga kedua-duanya kelihatan sama. Jika hijau di sisi yang salah, cerminkannya.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

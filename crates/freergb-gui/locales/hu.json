@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Több részt Ctrl + kattintással vagy köréjük húzott kerettel jelölhetsz ki. Együtt mozognak.",
-  "layout.corner.hint": "A valódi alkatrész most fehéren világít a négyzettel jelölt sarokban, mellette zölden. Ha a zöld a rossz oldalon van, tükrözd. Ezután forgasd, amíg a fehér a megfelelő sarokba nem kerül.",
+  "layout.mark.hint": "A valódi alkatrész most az elején fehéren, mellette zölden világít, és a rajz is. Húzd a kerek fogantyút, amíg a kettő egyforma nem lesz. Ha a zöld a rossz oldalon van, tükrözd.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "בחרו כמה חלקים עם Ctrl + לחיצה או גררו מסגרת סביבם. הם זזים יחד.",
-  "layout.corner.hint": "החלק האמיתי מאיר עכשיו בלבן בפינה עם הריבוע ובירוק לידו. אם הירוק בצד הלא נכון, שקפו אותו. אחר כך סובבו עד שהלבן בפינה הנכונה.",
+  "layout.mark.hint": "החלק האמיתי מאיר כעת בלבן בתחילתו ובירוק לידו, וכך גם הציור. גררו את הידית העגולה עד ששניהם ייראו זהים. אם הירוק בצד הלא נכון, שקפו את החלק.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

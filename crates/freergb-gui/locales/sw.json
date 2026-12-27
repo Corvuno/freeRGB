@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Chagua sehemu kadhaa kwa Ctrl + kubofya au buruta kisanduku kuzizunguka. Zinasogea pamoja.",
-  "layout.corner.hint": "Sehemu halisi sasa inaonyesha nyeupe kwenye kona yenye mraba na kijani kando yake. Ikiwa kijani iko upande usiofaa, igeuze kama kioo. Kisha izungushe hadi nyeupe iwe kwenye kona sahihi.",
+  "layout.mark.hint": "Sehemu halisi sasa inawaka nyeupe mwanzoni na kijani kando yake, na picha pia. Buruta mpini wa mviringo hadi zote zionekane sawa. Kijani kikiwa upande usio sahihi, igeuze kama kioo.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

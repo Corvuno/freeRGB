@@ -1506,7 +1506,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Selecciona diverses peces amb Ctrl + clic o arrossegant un requadre. Es mouen juntes.",
-  "layout.corner.hint": "La peça real ara mostra blanc a la cantonada amb el quadrat i verd al costat. Si el verd és al costat equivocat, reflecteix-la. Després gira-la fins que el blanc sigui a la cantonada correcta.",
+  "layout.mark.hint": "La peça real mostra ara blanc al principi, amb verd al costat, i el dibuix també. Arrossega la nansa rodona fins que siguin iguals. Si el verd és al costat equivocat, emmiralla-la.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

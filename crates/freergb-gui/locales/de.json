@@ -1501,7 +1501,7 @@
   "layout.order.start": "Reihenfolge finden",
   "layout.order.done": "Jeder Lüfter ist an seinem Platz",
   "layout.group.hint": "Mehrere Teile wählst du mit Strg + Klick oder einem Rahmen darum. Sie bewegen sich zusammen.",
-  "layout.corner.hint": "Das echte Teil leuchtet jetzt an der Ecke mit dem Quadrat weiß und daneben grün. Ist das Grün auf der falschen Seite, spiegle es. Drehe es dann, bis das Weiß in der richtigen Ecke ist.",
+  "layout.mark.hint": "Das echte Teil leuchtet jetzt am Anfang weiß, daneben grün, und das Bild ebenso. Ziehe den runden Griff, bis beide gleich aussehen. Liegt das Grün auf der falschen Seite, spiegle es.",
   "mainboardRgb.parts.up": "Früher am Kabel",
   "mainboardRgb.parts.down": "Später am Kabel",
   "mainboardRgb.parts.remove": "Entfernen",

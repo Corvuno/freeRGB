@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "برای انتخاب چند قطعه Ctrl را نگه دارید و کلیک کنید یا کادری دورشان بکشید. با هم جابه‌جا می‌شوند.",
-  "layout.corner.hint": "قطعهٔ واقعی اکنون در گوشهٔ دارای مربع سفید و کنار آن سبز روشن است. اگر سبز در سمت اشتباه است، آن را آینه‌ای کنید. سپس بچرخانید تا سفید در گوشهٔ درست قرار بگیرد.",
+  "layout.mark.hint": "قطعهٔ واقعی اکنون در ابتدای خود سفید و در کنار آن سبز روشن است و تصویر هم همین‌طور. دستگیرهٔ گرد را بکشید تا هر دو یکسان دیده شوند. اگر سبز در سمت اشتباه است، قطعه را قرینه کنید.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

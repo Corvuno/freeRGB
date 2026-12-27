@@ -72,10 +72,14 @@ export global Devices {
     callback export-layout(string);
     callback set-region(int, float, float, float, float, bool);
     callback turn(int, Turn);
+    // While the handle is dragged, in degrees, and when it is let go.
+    callback turning(int, float);
+    callback turn-done(int);
+    callback type-angle(int, string);
     // The names of the devices that move together; empty unless there are two.
     in property <string> group;
     callback mark(int, bool);
-    // The part that shows its lower right corner on the hardware, by its id.
+    // The part whose start is marked on the hardware, by its id.
     in property <string> lit;
     // Corners of a box, whether earlier choices stay, and the view.
     callback mark-box(float, float, float, float, bool, int);
@@ -303,7 +307,31 @@ component Mover inherits TouchArea {
     }
 }
 
+// The outline of a device that is not turned by a multiple of 90 degrees.
+component TiltedFrame inherits Path {
+    in property <angle> tilt;
+    in property <length> box-width;
+    in property <length> box-height;
+    property <length> ax: self.box-width / 2 * cos(self.tilt);
+    property <length> ay: self.box-width / 2 * sin(self.tilt);
+    property <length> bx: -self.box-height / 2 * sin(self.tilt);
+    property <length> by: self.box-height / 2 * cos(self.tilt);
+    width: 2 * (abs(self.ax) + abs(self.bx));
+    height: 2 * (abs(self.ay) + abs(self.by));
+    x: (self.box-width - self.width) / 2;
+    y: (self.box-height - self.height) / 2;
+    viewbox-width: self.width / 1px;
+    viewbox-height: self.height / 1px;
+    MoveTo { x: (root.width / 2 - root.ax - root.bx) / 1px; y: (root.height / 2 - root.ay - root.by) / 1px; }
+    LineTo { x: (root.width / 2 + root.ax - root.bx) / 1px; y: (root.height / 2 + root.ay - root.by) / 1px; }
+    LineTo { x: (root.width / 2 + root.ax + root.bx) / 1px; y: (root.height / 2 + root.ay + root.by) / 1px; }
+    LineTo { x: (root.width / 2 - root.ax + root.bx) / 1px; y: (root.height / 2 - root.ay + root.by) / 1px; }
+    Close { }
+}
+
 component LayoutTab inherits HorizontalLayout {
+    // What is left of the turn after the nearest quarter turns.
+    pure function rest(rotation: int) -> angle { (rotation - 90 * floor((rotation + 45) / 90)) * 1deg }
     property <DeviceRow> d: Devices.places[Devices.picked];
     property <bool> finding: Devices.finding > 0;
     property <int> view: finding ? 1 : Devices.mixed ? Devices.view : 0;
@@ -318,9 +346,9 @@ component LayoutTab inherits HorizontalLayout {
     space := Rectangle {
         horizontal-stretch: 1;
         room := Rectangle {
-            // With fans on it the canvas keeps its shape, so that they are round.
-            width: Devices.fans > 0 ? min(parent.width, parent.height * 1.65) : parent.width;
-            height: Devices.fans > 0 ? self.width / 1.65 : parent.height;
+            // The canvas keeps its shape, so that fans are round and angles true.
+            width: min(parent.width, parent.height * 1.65);
+            height: self.width / 1.65;
             y: 0;
             border-radius: Theme.radius-card;
             background: Theme.panel;
@@ -353,9 +381,19 @@ component LayoutTab inherits HorizontalLayout {
                 width: d.w * room.width;
                 height: d.h * room.height;
                 border-radius: Theme.radius;
-                border-width: d.marked && root.group ? 2px : 1px;
-                border-color: d.marked && root.group ? Theme.primary : Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
-                background: Theme.background.with-alpha(0.25);
+                property <angle> tilt: root.rest(d.rotation);
+                property <color> edge: d.marked && root.group ? Theme.primary : Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
+                border-width: self.tilt != 0deg ? 0px : d.marked && root.group ? 2px : 1px;
+                border-color: self.edge;
+                background: self.tilt != 0deg ? transparent : Theme.background.with-alpha(0.25);
+                if self.tilt != 0deg: TiltedFrame {
+                    tilt: parent.tilt;
+                    box-width: parent.width;
+                    box-height: parent.height;
+                    stroke: parent.edge;
+                    stroke-width: d.marked && root.group ? 2px : 1px;
+                    fill: Theme.background.with-alpha(0.25);
+                }
                 for dot in d.dots: Rectangle {
                     width: 10px;
                     height: 10px;
@@ -376,20 +414,32 @@ component LayoutTab inherits HorizontalLayout {
             }
             // The chosen device lies above the others, so it can always be moved.
             if root.chosen: Rectangle {
+                property <angle> tilt: root.rest(root.d.rotation);
                 x: root.d.x * room.width;
                 y: root.d.y * room.height;
                 width: root.d.w * room.width;
                 height: root.d.h * room.height;
                 border-radius: Theme.radius;
-                border-width: 2px;
+                border-width: self.tilt != 0deg ? 0px : 2px;
                 border-color: Theme.primary;
-                background: Theme.primary.with-alpha(0.08);
+                background: self.tilt != 0deg ? transparent : Theme.primary.with-alpha(0.08);
+                if self.tilt != 0deg: TiltedFrame {
+                    tilt: parent.tilt;
+                    box-width: parent.width;
+                    box-height: parent.height;
+                    stroke: Theme.primary;
+                    stroke-width: 2px;
+                    fill: Theme.primary.with-alpha(0.08);
+                }
                 // A device below the parts must not keep them from being clicked;
                 // it moves by its name.
                 if root.d.part ? (root.d.w < 1 || root.d.h < 1) : (root.view == 2 || !Devices.mixed): Mover { fills: root.d.w >= 1 && root.d.h >= 1; index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
                 if !root.group: Rectangle {
-                    x: parent.width - 18px;
-                    y: parent.height - 18px;
+                    // The corner of the turned outline, from its middle.
+                    property <length> across: parent.width / 2 - 12px;
+                    property <length> down: parent.height / 2 - 12px;
+                    x: parent.width / 2 - 6px + self.across * cos(parent.tilt) - self.down * sin(parent.tilt);
+                    y: parent.height / 2 - 6px + self.across * sin(parent.tilt) + self.down * cos(parent.tilt);
                     width: 12px;
                     height: 12px;
                     border-radius: 3px;
@@ -403,19 +453,57 @@ component LayoutTab inherits HorizontalLayout {
                         pointer-event(e) => {
                             if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
                         }
-                        moved => {
-                            if (self.pressed) {
-                                Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + (self.mouse-x - self.pressed-x) / room.width,
-                                    root.d.h + (self.mouse-y - self.pressed-y) / room.height, false);
-                            }
+                        // The opposite corner stays where it is.
+                        function resize(right: length, down: length) {
+                            Devices.set-region(Devices.picked,
+                                root.d.x + (right * (cos(root.rest(root.d.rotation)) - 1) - down * sin(root.rest(root.d.rotation))) / 2 / room.width,
+                                root.d.y + (right * sin(root.rest(root.d.rotation)) + down * (cos(root.rest(root.d.rotation)) - 1)) / 2 / room.height,
+                                root.d.w + right / room.width, root.d.h + down / room.height, false);
                         }
+                        // The way of the pointer along the sides of the outline.
+                        function pull(x: length, y: length, tilt: angle) { self.resize(x * cos(tilt) + y * sin(tilt), y * cos(tilt) - x * sin(tilt)); }
+                        moved => {
+                            if (self.pressed) { self.pull(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y, root.rest(root.d.rotation)); }
+                        }
+                    }
+                }
+            }
+            // Turns the chosen device to any angle.
+            if root.chosen && !root.group: Rectangle {
+                property <length> cx: (root.d.x + root.d.w / 2) * room.width;
+                property <length> cy: (root.d.y + root.d.h / 2) * room.height;
+                property <bool> lying: mod(floor((root.d.rotation + 45) / 90), 2) == 1;
+                // Not too close to the middle, where every pixel is a large turn.
+                property <length> reach: max(64px, (self.lying ? root.d.w * room.width : root.d.h * room.height) / 2 + 24px);
+                property <length> right: self.reach * sin(root.d.rotation * 1deg);
+                property <length> up: self.reach * cos(root.d.rotation * 1deg);
+                // On the other side where the canvas ends.
+                property <int> side: self.cx + self.right < 12px || self.cx + self.right > room.width - 12px || self.cy - self.up < 12px || self.cy - self.up > room.height - 12px ? -1 : 1;
+                width: 24px;
+                height: 24px;
+                x: clamp(self.cx + self.side * self.right, 12px, room.width - 12px) - 12px;
+                y: clamp(self.cy - self.side * self.up, 12px, room.height - 12px) - 12px;
+                border-radius: 12px;
+                background: Theme.primary;
+                Icon { size: 14px; source: Icons.rotate-cw; color: Theme.primary-foreground; }
+                knob := TouchArea {
+                    property <angle> from;
+                    property <int> before;
+                    mouse-cursor: self.pressed ? grabbing : grab;
+                    function direction() -> angle { atan2((parent.y + self.mouse-y - parent.cy) / 1px, (parent.x + self.mouse-x - parent.cx) / 1px) }
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) { self.from = self.direction(); self.before = root.d.rotation; keys.focus(); }
+                        if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { Devices.turn-done(Devices.picked); }
+                    }
+                    moved => {
+                        if (self.pressed) { Devices.turning(Devices.picked, self.before + (self.direction() - self.from) / 1deg); }
                     }
                 }
             }
             for d[i] in Devices.places: Rectangle {
                 property <bool> active: root.chosen && i == Devices.picked;
-                // The name of every fan would hide the fans.
-                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || d.kind == "Board" || self.active);
+                // A name would hide the lights of a part; the chosen one has it beside the canvas.
+                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || d.kind == "Board");
                 width: min(name.preferred-width, room.width - 16px);
                 x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
                 y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
@@ -489,7 +577,21 @@ component LayoutTab inherits HorizontalLayout {
                 if root.d.kind != "Board": Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
                 Rectangle { horizontal-stretch: 1; }
             }
-            if Devices.lit != "" && root.d.kind != "Board": Muted { text: Tr.t("layout.corner.hint"); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                Txt { text: Tr.t("lighting.f.angle"); vertical-alignment: center; horizontal-stretch: 1; }
+                Input {
+                    property <string> shown: root.d.rotation + "°";
+                    width: 72px;
+                    align: right;
+                    label: Tr.t("lighting.f.angle");
+                    init => { self.text = self.shown; }
+                    changed shown => { self.text = self.shown; }
+                    accepted(v) => { Devices.type-angle(Devices.picked, v); self.text = self.shown; }
+                    cancelled => { self.text = self.shown; }
+                }
+            }
+            if Devices.lit != "" && root.d.kind != "Board": Muted { text: Tr.t("layout.mark.hint"); wrap: word-wrap; }
         }
         if !root.finding && Devices.places.length > 1: Muted { text: Tr.t("layout.group.hint"); wrap: word-wrap; }
         if Devices.fans > 1 && root.view != 2: Section {

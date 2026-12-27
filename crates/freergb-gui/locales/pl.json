@@ -1511,7 +1511,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Zaznacz kilka części za pomocą Ctrl + kliknięcie lub przeciągając ramkę. Przesuwają się razem.",
-  "layout.corner.hint": "Prawdziwa część świeci teraz na biało w rogu z kwadratem, a obok na zielono. Jeśli zielony jest po złej stronie, odbij ją lustrzanie. Potem obracaj, aż biały będzie we właściwym rogu.",
+  "layout.mark.hint": "Prawdziwa część świeci teraz na początku na biało, a obok na zielono, tak samo jak rysunek. Przeciągnij okrągły uchwyt, aż oba będą wyglądać tak samo. Jeśli zieleń jest po złej stronie, odbij część.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

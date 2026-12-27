@@ -21,8 +21,8 @@ const MAX_NAME: usize = 40;
 pub const MAX_PARTS: usize = 24;
 /// How long `light` shows a run of LEDs.
 const LIGHT_TIME: Duration = Duration::from_secs(8);
-/// What stays of the effect on the other parts while one shows its corner.
-const CORNER_REST: f32 = 0.1;
+/// What stays of the effect on the other parts while one is marked.
+const MARK_REST: f32 = 0.1;
 /// Common ARGB fan LED counts offered as presets.
 pub const FAN_PRESETS: [u16; 4] = [8, 12, 16, 18];
 
@@ -78,34 +78,27 @@ impl Part {
     /// Canvas position of the LED `index`: fans and pumps are a ring, the
     /// others a line.
     fn position(&self, index: usize) -> (f32, f32) {
-        let (x, y) = self.turned(index);
-        (
-            self.region.x + x * self.region.w,
-            self.region.y + y * self.region.h,
-        )
+        let (x, y) = self.within(index);
+        self.orientation.place(x, y, self.region)
     }
 
     fn ring(&self) -> bool {
         matches!(self.kind, PartKind::Fan | PartKind::Pump)
     }
 
-    /// Place of the LED `index` within the part, as it is turned.
-    fn turned(&self, index: usize) -> (f32, f32) {
+    /// Place of the LED `index` within the part before it is turned.
+    fn within(&self, index: usize) -> (f32, f32) {
         let leds = usize::from(self.leds);
-        let (x, y) = if self.ring() {
+        if self.ring() {
             freergb_core::ring_position(index, leds)
         } else {
             freergb_core::line_position(index, leds)
-        };
-        self.orientation.apply(x, y)
+        }
     }
 
-    /// The colours that show which corner of the part is the lower right one.
-    fn corner(&self) -> Vec<freergb_core::Rgb> {
-        let places: Vec<_> = (0..usize::from(self.leds))
-            .map(|i| self.turned(i))
-            .collect();
-        let marks = freergb_core::corner_marks(&places, self.ring());
+    /// The colours that show where the part starts and which way it runs.
+    fn start_colors(&self) -> Vec<freergb_core::Rgb> {
+        let marks = freergb_core::start_marks(usize::from(self.leds));
         marks.into_iter().map(mark_color).collect()
     }
 }
@@ -113,7 +106,7 @@ impl Part {
 fn mark_color(mark: freergb_core::Mark) -> freergb_core::Rgb {
     match mark {
         freergb_core::Mark::Off => freergb_core::Rgb::BLACK,
-        freergb_core::Mark::Corner => freergb_core::Rgb::WHITE,
+        freergb_core::Mark::Start => freergb_core::Rgb::WHITE,
         freergb_core::Mark::Next => freergb_core::Rgb::GREEN,
     }
 }
@@ -180,7 +173,7 @@ struct Light {
     header: Option<usize>,
     leds: std::ops::Range<usize>,
     /// Shows how this part is turned instead of where the run starts and ends.
-    corner: Option<usize>,
+    marked: Option<usize>,
     since: Instant,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -518,7 +511,7 @@ impl MainboardRgb {
             key,
             header: Some(header),
             leds: start..end,
-            corner: None,
+            marked: None,
             since: Instant::now(),
         });
         Ok(())
@@ -531,15 +524,15 @@ impl MainboardRgb {
             key,
             header: None,
             leds: 0..0,
-            corner: None,
+            marked: None,
             since: Instant::now(),
         });
         Ok(())
     }
 
-    /// Shows how a part is turned on the layout: its lower right corner in
-    /// white and the LEDs after it in green. The other parts are dimmed.
-    pub fn light_corner(&mut self, key: String, header: usize, part: usize) -> Result<(), String> {
+    /// Shows where a part starts and which way it runs: its first LEDs in
+    /// white and the ones after them in green. The other parts are dimmed.
+    pub fn light_start(&mut self, key: String, header: usize, part: usize) -> Result<(), String> {
         let headers = self.settings.controllers.get(&key);
         let parts = headers.and_then(|h| h.get(header)).map(|h| &h.parts);
         let leds = parts.and_then(|parts| {
@@ -549,7 +542,7 @@ impl MainboardRgb {
         let leds = leds.ok_or("No such part")?;
         self.light(key, header, leds.start, leds.len())?;
         if let Some(light) = &mut self.light {
-            light.corner = Some(part);
+            light.marked = Some(part);
         }
         Ok(())
     }
@@ -718,10 +711,9 @@ impl MainboardRgb {
             .light
             .as_ref()
             .filter(|l| l.key == key && l.since.elapsed() < LIGHT_TIME);
-        // Computed for every picture, so that it follows while the part is turned.
-        let corner = light.and_then(|l| {
-            let part = headers.get(l.header?)?.parts.get(l.corner?)?;
-            Some(part.corner())
+        let marked = light.and_then(|l| {
+            let part = headers.get(l.header?)?.parts.get(l.marked?)?;
+            Some(part.start_colors())
         });
         for (i, header) in headers.iter().enumerate() {
             if header.leds == 0 {
@@ -774,12 +766,12 @@ impl MainboardRgb {
                 if let Some(light) = light {
                     let other = light.header != Some(i) || !light.leds.contains(&n);
                     *color = if light.header.is_none() {
-                        color.scaled(CORNER_REST)
-                    } else if let Some(corner) = &corner {
+                        color.scaled(MARK_REST)
+                    } else if let Some(marked) = &marked {
                         if other {
-                            color.scaled(CORNER_REST)
+                            color.scaled(MARK_REST)
                         } else {
-                            corner[n - light.leds.start]
+                            marked[n - light.leds.start]
                         }
                     } else if other {
                         Rgb::BLACK
@@ -808,8 +800,7 @@ impl MainboardRgb {
             let color = &mut frame.colors_mut()[*led];
             if placed {
                 let (x, y) = freergb_core::line_position(i, onboard.len());
-                let (x, y) = orientation.apply(x, y);
-                let place = (region.x + x * region.w, region.y + y * region.h);
+                let place = orientation.place(x, y, region);
                 if let Some(c) = sample(*led, place.0, place.1) {
                     *color = c;
                 }
@@ -817,8 +808,8 @@ impl MainboardRgb {
             if let Some(light) = light {
                 *color = if light.header.is_none() {
                     Rgb::WHITE
-                } else if corner.is_some() {
-                    color.scaled(CORNER_REST)
+                } else if marked.is_some() {
+                    color.scaled(MARK_REST)
                 } else {
                     Rgb::BLACK
                 };
@@ -1448,7 +1439,7 @@ mod tests {
         board.light_onboard(key.into()).unwrap();
         let lit = show(&board, left);
         assert_eq!(lit[0], Rgb::WHITE);
-        assert_eq!(lit[1], Rgb::RED.scaled(CORNER_REST));
+        assert_eq!(lit[1], Rgb::RED.scaled(MARK_REST));
         board.light(key.into(), 0, 0, 0).unwrap();
         assert_eq!(show(&board, left)[0], Rgb::BLUE);
 
@@ -1492,7 +1483,7 @@ mod tests {
     }
 
     #[test]
-    fn a_part_shows_its_corner_and_follows_a_turn() {
+    fn a_part_shows_its_start_and_a_turn_leaves_that_alone() {
         use freergb_core::{Frame, Rgb};
         let (mut board, layout) = board();
         let key = "0b05:19af";
@@ -1513,14 +1504,13 @@ mod tests {
             board.apply(key, &layout, whole(), blue, &mut frame);
             frame.colors()[1..].to_vec()
         };
-        assert!(board.light_corner(key.into(), 0, 2).is_err());
-        board.light_corner(key.into(), 0, 1).unwrap();
-        let mut expected = [Rgb::BLUE.scaled(CORNER_REST); 10];
-        expected[6..].copy_from_slice(&[Rgb::BLACK, Rgb::BLACK, Rgb::GREEN, Rgb::WHITE]);
+        assert!(board.light_start(key.into(), 0, 2).is_err());
+        board.light_start(key.into(), 0, 1).unwrap();
+        let mut expected = [Rgb::BLUE.scaled(MARK_REST); 10];
+        expected[6..].copy_from_slice(&[Rgb::WHITE, Rgb::GREEN, Rgb::BLACK, Rgb::BLACK]);
         assert_eq!(show(&board), expected);
         let half = serde_json::from_str(r#"{"rotation":180}"#).unwrap();
         board.place(key, 0, 1, None, Some(half)).unwrap();
-        expected[6..].reverse();
         assert_eq!(show(&board), expected);
         board.light(key.into(), 0, 0, 0).unwrap();
         assert_eq!(show(&board), [Rgb::BLUE; 10]);

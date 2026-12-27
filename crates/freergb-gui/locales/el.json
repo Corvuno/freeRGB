@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Επιλέξτε πολλά μέρη με Ctrl + κλικ ή σύροντας ένα πλαίσιο. Μετακινούνται μαζί.",
-  "layout.corner.hint": "Το πραγματικό εξάρτημα ανάβει τώρα λευκό στη γωνία με το τετράγωνο και πράσινο δίπλα. Αν το πράσινο είναι στη λάθος πλευρά, αντικατοπτρίστε το. Μετά περιστρέψτε το μέχρι το λευκό να βρεθεί στη σωστή γωνία.",
+  "layout.mark.hint": "Το πραγματικό εξάρτημα ανάβει τώρα λευκό στην αρχή του με πράσινο δίπλα, και η εικόνα το ίδιο. Σύρετε τη στρογγυλή λαβή μέχρι να μοιάζουν ίδια. Αν το πράσινο είναι στη λάθος πλευρά, κατοπτρίστε το.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

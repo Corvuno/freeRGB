@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Valitse useita osia Ctrl + napsautuksella tai vetämällä kehys niiden ympärille. Ne liikkuvat yhdessä.",
-  "layout.corner.hint": "Oikea osa näyttää nyt valkoista neliöllä merkityssä kulmassa ja vihreää sen vieressä. Jos vihreä on väärällä puolella, peilaa osa. Käännä sitä sitten, kunnes valkoinen on oikeassa kulmassa.",
+  "layout.mark.hint": "Oikea osa näyttää nyt alussaan valkoista ja sen vieressä vihreää, ja niin näyttää kuvakin. Vedä pyöreää kahvaa, kunnes molemmat näyttävät samalta. Jos vihreä on väärällä puolella, peilaa osa.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

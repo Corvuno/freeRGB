@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "Изберете няколко части с Ctrl + щракване или с рамка около тях. Те се местят заедно.",
-  "layout.corner.hint": "Истинската част сега свети в бяло в ъгъла с квадратчето и в зелено до него. Ако зеленото е от грешната страна, отразете я огледално. После я завъртете, докато бялото застане в правилния ъгъл.",
+  "layout.mark.hint": "Истинската част сега свети в бяло в началото си, а до него в зелено, както и рисунката. Плъзнете кръглата дръжка, докато двете изглеждат еднакво. Ако зеленото е от грешната страна, обърнете огледално.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

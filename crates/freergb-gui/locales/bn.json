@@ -1501,7 +1501,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "একাধিক অংশ বাছতে Ctrl চেপে ক্লিক করুন বা চারপাশে বাক্স টানুন। সেগুলো একসঙ্গে সরে।",
-  "layout.corner.hint": "আসল অংশটি এখন চৌকো চিহ্নের কোণে সাদা এবং তার পাশে সবুজ দেখাচ্ছে। সবুজ ভুল দিকে থাকলে সেটি মিরর করুন। তারপর সাদা সঠিক কোণে না আসা পর্যন্ত ঘোরান।",
+  "layout.mark.hint": "আসল অংশটি এখন শুরুতে সাদা এবং তার পাশে সবুজ জ্বলছে, ছবিটিও তাই। দুটি একই রকম না দেখানো পর্যন্ত গোল হাতলটি টানুন। সবুজ ভুল পাশে থাকলে অংশটি মিরর করুন।",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",

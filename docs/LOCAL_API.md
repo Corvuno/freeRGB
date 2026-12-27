@@ -125,7 +125,7 @@ the OpenRGB switches are not part of the file.
 | `color.set` | `{"color":"#rrggbb"}` | `true` (sets a solid effect) |
 | `brightness.set` | `{"value": 0.0..=1.0}` | `true` |
 | `devices.set_region` | `{"id": "…", "x": 0.0, "y": 0.0, "w": 0.5, "h": 1.0}` | `true`; places the device on the effect canvas (normalised, persisted) |
-| `devices.set_orientation` | `{"id": "…", "rotation": 90, "flip_x": false, "flip_y": false}` | `true`; turns (0, 90, 180, 270 degrees clockwise) or mirrors the device inside its region, mirroring first. Omitted fields mean no rotation/mirroring (persisted) |
+| `devices.set_orientation` | `{"id": "…", "rotation": 90, "flip_x": false, "flip_y": false}` | `true`; turns (whole degrees clockwise, 0 to 359) or mirrors the device, mirroring first. The nearest quarter turn keeps the region, the rest turns the region around its centre on a canvas of 1.65:1. Omitted fields mean no rotation/mirroring (persisted) |
 | `device_effects.list` | none | effects of single devices and zones by device id, see [Effects per device and zone](#effects-per-device-and-zone) |
 | `device_effects.zones` | `{"id": "…"}` | `[{name, leds}]`; zones suggested by the LED names, often empty |
 | `device_effects.set` | `{"id": "…", "zone"?: "Fan 1", "leds"?: [0,1], "effect": EffectSpec or null, "span"?: "target" or "canvas"}` | `true`; gives the device or zone its own effect, `null` takes it away (persisted) |

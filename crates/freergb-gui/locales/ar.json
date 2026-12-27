@@ -1521,7 +1521,7 @@
   "layout.order.start": "Find the order",
   "layout.order.done": "Every fan is at its place",
   "layout.group.hint": "لتحديد عدة أجزاء اضغط Ctrl مع النقر أو اسحب مربعًا حولها. ستتحرك معًا.",
-  "layout.corner.hint": "تضيء القطعة الحقيقية الآن بالأبيض عند الزاوية ذات المربع وبالأخضر بجانبه. إذا كان الأخضر في الجهة الخاطئة فاعكسها. ثم أدرها حتى يصبح الأبيض في الزاوية الصحيحة.",
+  "layout.mark.hint": "تضيء القطعة الحقيقية الآن بالأبيض عند بدايتها وبالأخضر بجانبه، وكذلك الرسم. اسحب المقبض الدائري حتى يبدو الاثنان متطابقين. إذا كان الأخضر في الجهة الخطأ، فاعكس القطعة.",
   "mainboardRgb.parts.up": "Earlier on the cable",
   "mainboardRgb.parts.down": "Later on the cable",
   "mainboardRgb.parts.remove": "Remove",
