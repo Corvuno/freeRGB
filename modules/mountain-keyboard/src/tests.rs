@@ -415,3 +415,51 @@ fn all_colours_are_sent_anew_every_five_minutes() {
     m.tick(&mut h).unwrap();
     assert_eq!(h.writes.len(), 18);
 }
+
+#[test]
+fn reading_the_answer_never_holds_up_a_frame_for_long() {
+    let (mut m, mut h) = ready();
+    h.answers = true;
+    h.mode = Some(6);
+    let mut most = 0;
+    for second in 0..1200usize {
+        for n in 0..19usize {
+            h.reads = 0;
+            // The colours rest for a while now and then.
+            let n = if second % 7 == 0 { 0 } else { second * 19 + n };
+            m.frame(&vec![Rgb::new((n % 251) as u8, 1, 2); 150], &mut h)
+                .unwrap();
+            most = most.max(h.reads);
+        }
+        m.tick(&mut h).unwrap();
+    }
+    assert!(most <= 24, "{most} reads in one frame");
+}
+
+#[test]
+fn a_tick_reads_a_full_queue_in_parts() {
+    let (mut m, mut h) = ready();
+    (h.answers, h.mode) = (true, Some(6));
+    frames(&mut m, &mut h, 20).unwrap();
+    for _ in 0..40 {
+        h.reads = 0;
+        m.tick(&mut h).unwrap();
+        assert!(h.reads <= 16);
+    }
+    assert!(m.state_known);
+    assert!(h.questions >= 2);
+}
+
+#[test]
+fn the_first_change_after_a_rest_takes_the_slow_pace() {
+    let (mut m, mut h) = ready();
+    for _ in 0..20 {
+        m.frame(&vec![RED; report::led_count()], &mut h).unwrap();
+    }
+    (h.delay, h.writes) = (0, Vec::new());
+    frames(&mut m, &mut h, 1).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 50));
+    (h.delay, h.writes) = (0, Vec::new());
+    frames(&mut m, &mut h, 2).unwrap();
+    assert_eq!((h.writes.len(), h.delay), (10, 10), "one of them is new");
+}

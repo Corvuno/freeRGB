@@ -30,12 +30,15 @@ const COMMAND_DELAY_MS: u64 = 10;
 /// Pause between the packets of a running effect. Not from upstream: a write
 /// already waits until the keyboard has taken the packet. If one fails, the
 /// module returns to upstream's pace; colours that come to rest are sent again
-/// at that pace, so a packet the keyboard dropped does not stay visible.
+/// at that pace, so a packet the keyboard dropped does not stay visible. The
+/// first change after a rest also takes that pace: it has no frame rate to keep.
 const FAST_DELAY_MS: u64 = 1;
 const TICK_MS: u64 = 1000;
 /// Ticks between two state questions while all is well; after a wrong answer the
 /// next tick asks again.
 const QUESTION_TICKS: u32 = 10;
+/// Packets of the complete sequence.
+const FULL_PACKETS: u32 = 18;
 /// The system keeps this many unread reports. The keyboard may answer every packet, so
 /// they are usually full of old answers.
 const QUEUE: usize = 64;
@@ -43,6 +46,9 @@ const QUEUE: usize = 64;
 /// answers push the old ones out of the full queue, which saves reading those, and they
 /// are too few to push out the answer itself.
 const PASSED_PACKETS: u32 = 48;
+/// Reports a tick reads at most; the rest waits for the next one. A full queue at once
+/// would hold up the lights for more than a third of a second.
+const TICK_READS: usize = 16;
 /// Ticks at the slow pace after a failed packet; doubles with every further failure.
 const SLOW_TICKS: u32 = 60;
 const MAX_SLOW_TICKS: u32 = 3840;
@@ -70,7 +76,7 @@ pub struct MountainKeyboard {
     /// Packets went out at the fast pace since the last complete slow frame.
     unproven: bool,
     resting: u32,
-    /// Colour packets sent since a state question that is still open.
+    /// Packets sent since a state question that is still open.
     question: Option<u32>,
     /// The open question replaces one whose answer got lost among others.
     repeated: bool,
@@ -93,13 +99,18 @@ enum Answer {
     /// Answers to other packets only.
     Others,
     Silence,
+    /// The limit came before the end of the queue.
+    Unfinished,
 }
 
 /// Reads until the answer to the state question. Key presses and answers to other
 /// packets and programs arrive here too.
-fn answer(h: &mut dyn Hid) -> Result<Answer, ModuleError> {
+fn answer(h: &mut dyn Hid, limit: usize) -> Result<Answer, ModuleError> {
     let mut others = false;
-    for _ in 0..=QUEUE {
+    for n in 0..=QUEUE {
+        if n == limit {
+            return Ok(Answer::Unfinished);
+        }
         let r = h.read(64, 0)?;
         if r.is_empty() {
             break;
@@ -158,7 +169,15 @@ impl MountainKeyboard {
         stream(h, report::edges, &next.1, None, PACKET_DELAY_MS)?;
         finish(h)?;
         self.ticks = 0;
+        self.passed(FULL_PACKETS);
         Ok(())
+    }
+
+    /// Counts packets whose answers queue up behind that to an open question.
+    fn passed(&mut self, packets: u32) {
+        if let Some(passed) = &mut self.question {
+            *passed += packets;
+        }
     }
 
     fn ask(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
@@ -167,9 +186,12 @@ impl MountainKeyboard {
         Ok(())
     }
 
-    /// Looks for the answer to the open question.
-    fn settle(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
-        let answer = answer(h)?;
+    /// Looks for the answer to the open question in up to `limit` reports.
+    fn settle(&mut self, h: &mut dyn Hid, limit: usize) -> Result<(), ModuleError> {
+        let answer = answer(h, limit)?;
+        if matches!(answer, Answer::Unfinished) {
+            return Ok(());
+        }
         self.question = None;
         self.quiet = 0;
         if matches!(answer, Answer::Others) && !self.repeated {
@@ -184,7 +206,7 @@ impl MountainKeyboard {
                 self.wrong = 0;
                 return Ok(());
             }
-            Answer::Others => return Ok(()),
+            Answer::Others | Answer::Unfinished => return Ok(()),
             Answer::Mode(mode) => format!("the keyboard switched to its own lighting mode {mode}"),
             Answer::Silence => "the keyboard no longer answers".into(),
         };
@@ -202,7 +224,7 @@ impl MountainKeyboard {
     /// Asks when it is time, and settles a question that no running effect settled.
     fn check(&mut self, h: &mut dyn Hid) -> Result<(), ModuleError> {
         if self.question.is_some() {
-            return self.settle(h);
+            return self.settle(h, TICK_READS);
         }
         self.quiet += 1;
         if self.quiet >= QUESTION_TICKS || self.wrong > 0 {
@@ -220,23 +242,22 @@ impl MountainKeyboard {
         if next == sent {
             self.resting = self.resting.saturating_add(1);
             if self.unproven && self.resting >= RESTING_FRAMES {
-                stream(h, report::keys, &next.0, None, PACKET_DELAY_MS)?;
-                stream(h, report::edges, &next.1, None, PACKET_DELAY_MS)?;
+                let packets = stream(h, report::keys, &next.0, None, PACKET_DELAY_MS)?
+                    + stream(h, report::edges, &next.1, None, PACKET_DELAY_MS)?;
+                self.passed(packets);
                 self.unproven = false;
             }
             return Ok(());
         }
+        let slow = self.slow > 0 || self.resting >= RESTING_FRAMES;
         self.resting = 0;
-        let slow = self.slow > 0;
         let delay = if slow { PACKET_DELAY_MS } else { FAST_DELAY_MS };
         self.unproven |= !slow;
         let packets = stream(h, report::keys, &next.0, Some(&sent.0), delay)?
             + stream(h, report::edges, &next.1, Some(&sent.1), delay)?;
-        if let Some(passed) = &mut self.question {
-            *passed += packets;
-            if *passed >= PASSED_PACKETS {
-                return self.settle(h);
-            }
+        self.passed(packets);
+        if self.question.is_some_and(|passed| passed >= PASSED_PACKETS) {
+            return self.settle(h, usize::MAX);
         }
         Ok(())
     }
@@ -267,7 +288,8 @@ impl Module for MountainKeyboard {
         self.check(h)?;
         self.slow = self.slow.saturating_sub(1);
         self.ticks += 1;
-        if self.ticks >= REFRESH_TICKS {
+        // Its answers could push out that to an open question.
+        if self.ticks >= REFRESH_TICKS && self.question.is_none() {
             self.full(h, &sent)?;
         }
         Ok(())

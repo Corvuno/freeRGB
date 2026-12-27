@@ -253,5 +253,5 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
 * Packets of a running effect follow each other after 1 ms instead of upstream's 5 ms; this value
   is our own.
 * Tests: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later froze on one
-  colour. The state question at this interval is simulated only.
+  colour. Version 0.1.4 ran there at 29 frames a second. Recovery from a freeze is simulated only.
 * The two extra keys of an ISO keyboard are not controlled; OpenRGB has no slots for them.

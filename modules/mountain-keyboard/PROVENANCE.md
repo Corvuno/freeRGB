@@ -30,7 +30,7 @@ Packets of a running effect follow each other after 1 ms instead of upstream's 5
 that a frame of ten fits into 33 ms. This value is our own.
 After a failed packet the module uses upstream's 5 ms for a minute, and twice as long after
 each further failure. Colours that stay the same for half a second are sent once more at that
-pace.
+pace, and so is the first change after such a rest.
 
 Added, not from upstream: the state question `11 00` every ten seconds (byte 11 of the answer
 is the lighting mode, 6 for ours). It is documented for the Everest Max by everest-mac
@@ -44,8 +44,9 @@ ISO keyboard (left of Z and beside Enter) are not controlled: upstream has no sl
 
 Test status: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later
 froze on one colour while every write succeeded. Version 0.1.2, which read the answers to
-every packet, got about half as many frames there. The state question at this interval and
-the end of the slow pace are simulated only.
+every packet, got about half as many frames there. Version 0.1.4 reached 29 frames a second
+there with only the keyboard connected. The recovery from a freeze, the end of the slow pace
+and the changes in 0.1.5 are simulated only.
 
 <!-- BEGIN GENERATED PROVENANCE (scripts/fill-module-provenance.py) -->
 
