@@ -211,7 +211,7 @@ fn attach(
                     .collect(),
             );
         }
-        lock(engine).add_device(Box::new(device));
+        lock(engine).add_scanned(Box::new(device));
     }
 }
 

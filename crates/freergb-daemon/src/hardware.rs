@@ -32,6 +32,15 @@ pub struct ScanOptions {
     pub user_devices: std::sync::Arc<Vec<DeviceDescription>>,
 }
 
+/// Whether lighting is paused may have changed since `conflicts` was collected:
+/// listing processes and devices takes a while, longest on Windows.
+fn refresh_paused(paused: bool, conflicts: &mut Vec<&'static str>) {
+    conflicts.retain(|c| *c != crate::engine::PAUSED_BY_USER);
+    if paused {
+        conflicts.push(crate::engine::PAUSED_BY_USER);
+    }
+}
+
 /// Adds newly attached supported devices to the engine. Returns how many
 /// were added.
 pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
@@ -51,6 +60,7 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
     crate::network::sync(engine, others);
     {
         let mut e = lock(engine);
+        refresh_paused(e.lighting_paused(), &mut conflicts);
         if e.conflicts() != conflicts.as_slice() {
             if conflicts.is_empty() {
                 tracing::info!("conflicting RGB software gone, resuming hardware");
@@ -203,8 +213,8 @@ pub fn scan(engine: &SharedEngine, opts: &ScanOptions) -> usize {
         }
         match HidapiTransport::open(info) {
             Ok(t) => {
-                lock(engine).add_device(make(t, info.serial.clone()));
-                added += 1;
+                let device = make(t, info.serial.clone());
+                added += usize::from(lock(engine).add_scanned(device));
             }
             Err(e) => tracing::warn!(path = %info.path, error = %e, "open failed"),
         }
@@ -253,6 +263,19 @@ fn mainboard_allowed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lighting_switched_during_a_scan_stays_as_the_user_left_it() {
+        let paused = crate::engine::PAUSED_BY_USER;
+        // Paused when the scan began, switched on before it ended.
+        let mut conflicts = vec!["OpenRGB", paused];
+        refresh_paused(false, &mut conflicts);
+        assert_eq!(conflicts, ["OpenRGB"]);
+        // And the other way round, without listing it twice.
+        refresh_paused(true, &mut conflicts);
+        refresh_paused(true, &mut conflicts);
+        assert_eq!(conflicts, ["OpenRGB", paused]);
+    }
 
     #[test]
     fn mainboard_rgb_is_on_by_default_and_yields_to_switch_and_vendor_software() {
