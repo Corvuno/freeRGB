@@ -1181,12 +1181,12 @@ fn animate(ctx: &Ctx, state: &Shared) {
         let size = |v: f32| (v * scale).round() as usize;
         let (width, height) = (size(g.get_panel_width()), size(g.get_panel_height()));
         if g.get_tab() == 1 && width > 0 && height > 0 {
-            // The page knows where a device is while it is moved. The parts of a
-            // motherboard have dots of their own on a dim panel.
+            // The page knows where a device is while it is moved. Those whose LEDs
+            // are known have dots of their own on a dim panel.
             let places = g.get_places();
             let devices: Vec<Region> = places
                 .iter()
-                .filter(|d| !d.part)
+                .filter(|d| d.dots.row_count() == 0)
                 .map(|d| Region {
                     x: d.x,
                     y: d.y,

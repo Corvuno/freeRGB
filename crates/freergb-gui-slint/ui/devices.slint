@@ -537,9 +537,16 @@ component LayoutTab inherits HorizontalLayout {
                 visible: !root.finding && (root.view == 0 || (root.view == 1) == d.in-case) && (!d.part || d.kind == "Board");
                 // Above the device, or below it where the canvas ends, so that its lights stay visible.
                 property <length> top: d.y * room.height - (d.slot + 1) * 32px;
+                property <length> below: (d.y + d.h) * room.height + 4px + d.slot * 32px;
+                // The handle for turning stands above a small device that is upright.
+                property <int> quarter: mod(floor((d.rotation + 45) / 90), 4);
+                property <length> reach: max(64px, d.h * room.height / 2 + 24px) + 12px;
+                property <bool> handle-above: active && !root.group && ((self.quarter == 0 && self.middle >= self.reach) || (self.quarter == 2 && self.middle > room.height - self.reach));
+                property <length> middle: (d.y + d.h / 2) * room.height;
+                property <bool> under: self.top < 4px || (self.handle-above && self.below + self.height <= room.height - 4px);
                 width: min(name.preferred-width, room.width - 16px);
                 x: clamp(d.x * room.width, 8px, room.width - self.width - 8px);
-                y: clamp(self.top >= 4px ? self.top : (d.y + d.h) * room.height + 4px + d.slot * 32px, 4px, room.height - self.height - 4px);
+                y: clamp(self.under ? self.below : self.top, 4px, room.height - self.height - 4px);
                 height: 28px;
                 border-radius: Theme.radius-sm;
                 background: active ? Theme.primary : Theme.popover;
