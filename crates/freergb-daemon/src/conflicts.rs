@@ -38,13 +38,6 @@ pub fn mainboard_vendors_in<'a>(processes: impl IntoIterator<Item = &'a str>) ->
     lookup(MAINBOARD_VENDORS, processes)
 }
 
-/// Currently running motherboard vendor lighting software.
-pub fn mainboard_vendors_running() -> Vec<&'static str> {
-    process_names()
-        .map(|names| mainboard_vendors_in(names.iter().map(String::as_str)))
-        .unwrap_or_default()
-}
-
 /// Products of `processes` (image names) that conflict, sorted and de-duplicated.
 pub fn find_in<'a>(processes: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
     lookup(KNOWN, processes)
@@ -77,14 +70,27 @@ pub fn parse_tasklist_csv(out: &str) -> Vec<String> {
         .collect()
 }
 
-/// Currently running conflicting products. Errors listing processes are
-/// logged and treated as "no conflicts" so the daemon stays usable.
-pub fn running() -> Vec<&'static str> {
+/// Lighting programs that run right now.
+#[derive(Default)]
+pub struct Running {
+    /// These drive the same devices, so all hardware is left alone.
+    pub conflicts: Vec<&'static str>,
+    /// Motherboard lighting programs; only motherboard devices are left alone.
+    pub mainboard_vendors: Vec<&'static str>,
+}
+
+/// Takes a few tenths of a second on Windows, so never call it with the engine
+/// locked. Errors listing processes are logged and treated as "none" so the
+/// daemon stays usable.
+pub fn running() -> Running {
     match process_names() {
-        Ok(names) => find_in(names.iter().map(String::as_str)),
+        Ok(names) => Running {
+            conflicts: find_in(names.iter().map(String::as_str)),
+            mainboard_vendors: mainboard_vendors_in(names.iter().map(String::as_str)),
+        },
         Err(e) => {
             tracing::debug!(error = %e, "could not list processes");
-            Vec::new()
+            Running::default()
         }
     }
 }
