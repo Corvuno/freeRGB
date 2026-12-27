@@ -25,6 +25,100 @@ pub struct Balance {
 pub struct Curves {
     pub gain: [f32; 3],
     pub power: [f32; 3],
+    /// Single colours that need something else than the curves give.
+    #[serde(default, skip_serializing_if = "Spots::is_empty")]
+    pub spots: Spots,
+}
+
+/// A colour that is corrected on its own after the curves. Each channel is
+/// multiplied by its `gain`; `add` puts in a share of the strongest channel, for
+/// a channel that the colour does not have.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spot {
+    pub color: [u8; 3],
+    pub gain: [f32; 3],
+    #[serde(default)]
+    pub add: [f32; 3],
+}
+
+impl Spot {
+    const GAIN: std::ops::RangeInclusive<f32> = 0.001..=4.0;
+
+    fn is_valid(&self) -> bool {
+        self.color.iter().any(|v| *v > 0)
+            && self.gain.iter().all(|v| Self::GAIN.contains(v))
+            && self.add.iter().all(|v| (0.0..=1.0).contains(v))
+    }
+}
+
+/// Up to eight corrected colours. In between, a colour gets most from the ones it
+/// resembles, so a spot with nothing to correct keeps its surroundings as they
+/// are. White and greys always follow the curves alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "Vec<Spot>", into = "Vec<Spot>")]
+pub struct Spots([Option<Spot>; 8]);
+
+impl TryFrom<Vec<Spot>> for Spots {
+    type Error = String;
+
+    fn try_from(list: Vec<Spot>) -> Result<Self, String> {
+        let mut spots = Self::default();
+        if list.len() > spots.0.len() {
+            return Err(format!("more than {} spots", spots.0.len()));
+        }
+        for (slot, spot) in spots.0.iter_mut().zip(list) {
+            *slot = Some(spot);
+        }
+        Ok(spots)
+    }
+}
+
+impl From<Spots> for Vec<Spot> {
+    fn from(spots: Spots) -> Self {
+        spots.iter().collect()
+    }
+}
+
+impl Spots {
+    pub fn iter(&self) -> impl Iterator<Item = Spot> + '_ {
+        self.0.iter().copied().flatten()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+
+    /// Changes what the curves made of `color`.
+    fn apply(&self, color: [u8; 3], sent: [f32; 3]) -> [f32; 3] {
+        if self.is_empty() || color == [0; 3] {
+            return sent;
+        }
+        let hue = mixture(color);
+        let nearness = |other: [f32; 3]| {
+            let apart: f32 = (0..3).map(|i| (hue[i] - other[i]).powi(2)).sum();
+            1.0 / (apart * apart).max(1e-9)
+        };
+        // White has nothing to correct.
+        let mut total = nearness([1.0; 3]);
+        let (mut logs, mut add) = ([0.0; 3], [0.0; 3]);
+        for spot in self.iter() {
+            let near = nearness(mixture(spot.color));
+            total += near;
+            for i in 0..3 {
+                logs[i] += near * spot.gain[i].ln();
+                add[i] += near * spot.add[i];
+            }
+        }
+        let top = sent.into_iter().fold(0.0, f32::max);
+        [0, 1, 2].map(|i| sent[i] * (logs[i] / total).exp() + (top - sent[i]) * add[i] / total)
+    }
+}
+
+/// A colour without its brightness: the strongest channel is 1.
+fn mixture(color: [u8; 3]) -> [f32; 3] {
+    let top = color.into_iter().max().unwrap_or(0).max(1);
+    color.map(|v| f32::from(v) / f32::from(top))
 }
 
 impl Curves {
@@ -32,6 +126,7 @@ impl Curves {
     pub const NONE: Self = Self {
         gain: [1.0; 3],
         power: [1.0; 3],
+        spots: Spots([None; 8]),
     };
 
     /// The curves through two matched colours: what white has to be sent as, and
@@ -45,21 +140,24 @@ impl Curves {
         Self {
             gain: white.map(|v| v.clamp(0.0, 1.0)),
             power: [power(0), power(1), power(2)],
+            spots: Spots::default(),
         }
     }
 
     fn is_valid(&self) -> bool {
         self.gain.iter().all(|v| (0.0..=1.0).contains(v))
             && self.power.iter().all(|v| Self::POWER.contains(v))
+            && self.spots.iter().all(|s| s.is_valid())
     }
 
     fn apply(&self, color: Rgb, brightness: f32) -> Rgb {
         let values = color.to_array();
-        let [r, g, b] = [0, 1, 2].map(|i| {
+        let sent = [0, 1, 2].map(|i| {
             let v = f32::from(values[i]) / 255.0;
-            let sent = self.gain[i] * v.powf(self.power[i]) * brightness;
-            (sent * 255.0).round() as u8
+            self.gain[i] * v.powf(self.power[i])
         });
+        let sent = self.spots.apply(values, sent);
+        let [r, g, b] = sent.map(|v| (v * brightness * 255.0).round() as u8);
         Rgb::new(r, g, b)
     }
 }
@@ -94,7 +192,15 @@ impl Balance {
 
     /// The same for a colour whose channels are in the order `from`.
     pub fn reordered(self, from: [u8; 3]) -> Self {
-        let pick = |v: [f32; 3]| from.map(|i| v[usize::from(i)]);
+        fn picked<T: Copy>(v: [T; 3], from: [u8; 3]) -> [T; 3] {
+            from.map(|i| v[usize::from(i)])
+        }
+        let pick = |v: [f32; 3]| picked(v, from);
+        let spot = |s: Spot| Spot {
+            color: picked(s.color, from),
+            gain: pick(s.gain),
+            add: pick(s.add),
+        };
         let [red, green, blue] = pick([self.red, self.green, self.blue]);
         Self {
             red,
@@ -103,6 +209,7 @@ impl Balance {
             curves: self.curves.map(|c| Curves {
                 gain: pick(c.gain),
                 power: pick(c.power),
+                spots: Spots(c.spots.0.map(|s| s.map(spot))),
             }),
             ..self
         }
@@ -206,6 +313,49 @@ mod tests {
         let deep = Curves::through([1.0, 0.5, 0.8], DARK, [0.01, 0.5, 0.2]);
         assert_eq!(deep.apply(Rgb::BLACK, 1.0), Rgb::BLACK);
         assert!(deep.is_valid());
+    }
+
+    #[test]
+    fn a_spot_changes_its_colour_and_leaves_the_others() {
+        let purple = [68, 0, 185];
+        let others = [[0, 200, 0], [255, 0, 0], [100, 197, 162], [79, 153, 218]];
+        let none = |color| Spot {
+            color,
+            gain: [1.0; 3],
+            add: [0.0; 3],
+        };
+        let mut list = vec![Spot {
+            color: purple,
+            gain: [0.5, 1.0, 1.0],
+            add: [0.0, 0.1, 0.0],
+        }];
+        list.extend(others.map(none));
+        let balance = Balance {
+            curves: Some(Curves {
+                spots: Spots::try_from(list.clone()).unwrap(),
+                ..Curves::NONE
+            }),
+            ..Balance::default()
+        };
+        assert!(balance.is_valid());
+        let show = |[r, g, b]: [u8; 3]| balance.apply(Rgb::new(r, g, b)).to_array();
+        assert_eq!(show(purple), [34, 19, 185]);
+        // Darker, it is still the same colour.
+        assert_eq!(show([34, 0, 92]), [17, 9, 92]);
+        for color in others.into_iter().chain([[255; 3], [40; 3], [0; 3]]) {
+            assert_eq!(show(color), color);
+        }
+        let near = show([90, 20, 200]);
+        assert!((45..70).contains(&near[0]), "{near:?}");
+
+        // The same with the channels in another order.
+        let wired = balance.reordered([2, 0, 1]);
+        assert_eq!(wired.apply(Rgb::new(185, 68, 0)), Rgb::new(185, 34, 19));
+
+        let text = serde_json::to_string(&balance).unwrap();
+        assert_eq!(serde_json::from_str::<Balance>(&text).unwrap(), balance);
+        list.resize(9, none([1, 2, 3]));
+        assert!(Spots::try_from(list).is_err());
     }
 
     #[test]

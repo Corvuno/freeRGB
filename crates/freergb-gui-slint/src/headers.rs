@@ -547,9 +547,16 @@ pub fn init(ctx: &Ctx) {
     g.on_match_colors(move |key, i, name| {
         let target = json!({ "key": key.as_str(), "header": i });
         let p = p.clone();
-        matching::start(&c, &name, target, move |c, matched| {
+        let view = c.slice("mainboard_rgb");
+        let now =
+            matching::read(&view["settings"]["controllers"][key.as_str()][i as usize]["balance"]);
+        matching::start(&c, &name, target, now, move |c, matched| {
             set_balance(c, &p, &key, i as usize, false, |balance| *balance = matched);
         });
+    });
+    let p = page.clone();
+    matching::on_header(move |c, key, i, copied| {
+        set_balance(c, &p, key, i, false, |balance| *balance = copied);
     });
     let c = ctx.clone();
     g.on_match_own(move |id| {

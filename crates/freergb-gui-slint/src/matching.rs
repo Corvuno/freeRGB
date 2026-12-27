@@ -1,33 +1,33 @@
 //! Matches the colours of one device or part to the lights that look right. The
 //! user makes it look the same on white and on a dark grey; from that follows
-//! one correction for every colour.
+//! one correction for every colour. A colour that is still off gets its own.
 
 use crate::ctx::{on_ui, Ctx};
 use crate::dialog::{self, Request};
-use crate::i18n::t;
+use crate::i18n::{t, tf};
 use crate::layout_file;
+use crate::lighting::own_lights;
 use crate::ui::Matching;
-use freergb_core::{Balance, Curves, Rgb};
+use freergb_core::{Balance, ColorCorrection, Curves, Rgb, Spot, Spots};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::path::Path;
 use std::time::Duration;
 
-/// The grey of the second step: far from white, but with enough steps left to
+/// The grey: far from white, but with enough steps left to
 /// set each channel.
 const DARK: u8 = 64;
-/// How much stronger one channel gets than another at the rim of the wheel.
+/// How much stronger one channel gets than another at an amount of 100.
 const MOST: f32 = 60.0;
 /// The service ends the comparison when it hears nothing for three seconds.
 const REFRESH: Duration = Duration::from_secs(1);
-/// Where red, green and blue are on the wheel, in degrees.
+/// Red, green and blue, in degrees.
 const HUES: [f32; 3] = [0.0, 120.0, 240.0];
-const WHEEL: usize = 440;
-/// Shown at the end, among them the ones that a wrong correction spoils first.
-const CHECKS: [Rgb; 8] = [
-    Rgb::WHITE,
+const GREY: Rgb = Rgb::new(DARK, DARK, DARK);
+/// These come after white and grey: the ones that a wrong correction spoils first.
+const CHECKS: [Rgb; 7] = [
     Rgb::new(255, 0, 0),
     Rgb::new(255, 120, 0),
     Rgb::new(0, 200, 0),
@@ -36,51 +36,135 @@ const CHECKS: [Rgb; 8] = [
     Rgb::new(68, 0, 185),
     Rgb::new(180, 40, 160),
 ];
+/// What a channel that a colour lacks gets at most, as a share of the strongest.
+const ADDED: f32 = 0.5;
 
-/// What the user set in one step.
+/// What the user set for one colour.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Look {
-    /// Place on the wheel, the middle is 0, 0.
-    x: f32,
-    y: f32,
+    /// The tint that is added, in degrees.
+    hue: f32,
+    /// How much of it, in percent.
+    amount: f32,
     /// Percent.
     brightness: f32,
 }
 
 const NEUTRAL: Look = Look {
-    x: 0.0,
-    y: 0.0,
+    hue: 0.0,
+    amount: 0.0,
     brightness: 100.0,
 };
 
 impl Look {
-    /// The share of each channel; the strongest is 1. Equal ways on the wheel
+    /// The share of each channel; the strongest is 1. Equal steps
     /// multiply, because that is how a mixture changes to the eye.
     fn shares(&self) -> [f32; 3] {
-        let far = self.x.hypot(self.y).min(1.0);
-        let hue = self.y.atan2(self.x).to_degrees();
-        let amount = far.powf(1.5) * MOST.ln() / 1.5;
-        let logs = HUES.map(|h| amount * (hue - h).to_radians().cos());
+        let amount = (self.amount / 100.0).clamp(0.0, 1.0);
+        let amount = amount.powf(1.5) * MOST.ln() / 1.5;
+        let logs = HUES.map(|h| amount * (self.hue - h).to_radians().cos());
         let most = logs.into_iter().fold(f32::MIN, f32::max);
         logs.map(|v| (v - most).exp())
+    }
+
+    /// The look that gives these factors, for sliders that open where they were.
+    fn of(factors: [f32; 3]) -> Self {
+        let logs = factors.map(|v| v.max(1e-6).ln());
+        let mean = logs.iter().sum::<f32>() / 3.0;
+        let along = |part: fn(f32) -> f32| -> f32 {
+            let pairs = HUES.iter().zip(logs);
+            let sum: f32 = pairs.map(|(h, v)| part(h.to_radians()) * (v - mean)).sum();
+            sum * 2.0 / 3.0
+        };
+        let (x, y) = (along(f32::cos), along(f32::sin));
+        let most = logs.into_iter().fold(f32::MIN, f32::max);
+        let amount = (x.hypot(y) * 1.5 / MOST.ln()).powf(1.0 / 1.5) * 100.0;
+        Self {
+            hue: y.atan2(x).to_degrees().rem_euclid(360.0).round(),
+            amount: amount.round().min(100.0),
+            brightness: (most.exp() * 100.0).round().clamp(10.0, 300.0),
+        }
+    }
+
+    fn spot(&self, color: Rgb) -> Spot {
+        let amount = (self.amount / 100.0).clamp(0.0, 1.0).powf(1.5);
+        let toward = HUES.map(|h| (self.hue - h).to_radians().cos().max(0.0));
+        Spot {
+            color: color.to_array(),
+            gain: self
+                .shares()
+                .map(|v| (v * self.brightness / 100.0).max(0.001)),
+            add: toward.map(|v| v * amount * ADDED),
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug)]
 struct Match {
-    /// What was set while the lights showed white, and then the dark grey.
+    /// What was set while the lights showed white, the dark grey and `CHECKS`.
     white: Look,
     dark: Look,
-    /// From a file instead of from the steps.
-    given: Option<Curves>,
+    spots: [Look; CHECKS.len()],
+    /// The colour depth of the device, which comes before the correction.
+    depth: f32,
 }
 
 impl Match {
-    fn new() -> Self {
+    fn new(depth: f32) -> Self {
         Self {
             white: NEUTRAL,
             dark: NEUTRAL,
-            given: None,
+            spots: [NEUTRAL; CHECKS.len()],
+            depth,
+        }
+    }
+
+    /// Continues with colours that were matched before.
+    fn from(curves: &Curves, depth: f32) -> Self {
+        let mut m = Self::new(depth);
+        let level = m.level();
+        m.white = Look::of(curves.gain);
+        m.dark = Look::of(curves.power.map(|p| level.powf(p - 1.0)));
+        for (look, spot) in m.spots.iter_mut().zip(curves.spots.iter()) {
+            *look = Look::of(spot.gain);
+        }
+        m
+    }
+
+    /// A colour as it comes to the correction.
+    fn deep(&self, color: Rgb) -> Rgb {
+        let depth = ColorCorrection {
+            gamma: self.depth,
+            ..ColorCorrection::default()
+        };
+        depth.apply(color)
+    }
+
+    fn level(&self) -> f32 {
+        f32::from(self.deep(GREY).r.max(1)) / 255.0
+    }
+
+    /// The colour on the lights, and what is set for it.
+    fn color(&self, picked: usize) -> (Rgb, Look) {
+        match picked {
+            0 => (Rgb::WHITE, self.white),
+            1 => (GREY, self.dark),
+            _ => {
+                let i = (picked - 2).min(CHECKS.len() - 1);
+                (CHECKS[i], self.spots[i])
+            }
+        }
+    }
+
+    fn set(&mut self, picked: usize, look: Look) {
+        match picked {
+            0 => self.white = look,
+            1 => self.dark = look,
+            _ => {
+                if let Some(spot) = self.spots.get_mut(picked - 2) {
+                    *spot = look;
+                }
+            }
         }
     }
 
@@ -96,14 +180,22 @@ impl Match {
     }
 
     fn curves(&self) -> Curves {
-        if let Some(curves) = self.given {
-            return curves;
-        }
         let white = self.white_sent();
-        let level = f32::from(DARK) / 255.0;
+        let level = self.level();
         let more = self.dark.shares().map(|v| v * self.dark.brightness / 100.0);
         let dark = [0, 1, 2].map(|i| white[i] * more[i] * level);
-        Curves::through(white, level, dark)
+        let mut curves = Curves::through(white, level, dark);
+        if self
+            .spots
+            .iter()
+            .any(|s| s.amount > 0.0 || s.brightness != 100.0)
+        {
+            // The right ones as well: they keep a correction away from themselves.
+            let spots = CHECKS.iter().zip(&self.spots);
+            let spots: Vec<_> = spots.map(|(c, look)| look.spot(self.deep(*c))).collect();
+            curves.spots = Spots::try_from(spots).unwrap_or_default();
+        }
+        curves
     }
 
     fn balance(&self) -> Balance {
@@ -114,6 +206,7 @@ impl Match {
     }
 }
 
+type SaveHeader = Box<dyn Fn(&Ctx, &str, usize, Balance)>;
 type Save = Box<dyn Fn(&Ctx, Balance)>;
 
 struct Session {
@@ -127,39 +220,35 @@ struct Session {
 
 thread_local! {
     static SESSION: RefCell<Option<Session>> = const { RefCell::new(None) };
+    static HEADER: RefCell<Option<SaveHeader>> = const { RefCell::new(None) };
 }
 
 pub fn init(ctx: &Ctx) {
     let ui = ctx.ui();
     let g = ui.global::<Matching>();
-    g.set_wheel(wheel());
-    let colors = CHECKS.map(|c| slint::Color::from_rgb_u8(c.r, c.g, c.b));
-    g.set_colors(slint::ModelRc::new(slint::VecModel::from(colors.to_vec())));
+    let color = |c: Rgb| slint::Color::from_rgb_u8(c.r, c.g, c.b);
+    let colors: Vec<_> = [Rgb::WHITE, GREY]
+        .into_iter()
+        .chain(CHECKS)
+        .map(color)
+        .collect();
+    g.set_colors(ModelRc::new(VecModel::from(colors)));
 
     let c = ctx.clone();
-    g.on_changed(move |x, y, brightness| {
-        let look = Look { x, y, brightness };
-        let step = c.ui().global::<Matching>().get_step();
-        with(|s| match step {
-            0 => s.values.white = look,
-            _ => s.values.dark = look,
-        });
-        show(&c);
-    });
-    let c = ctx.clone();
-    g.on_go(move |step| {
-        with(|s| {
-            if step < 2 {
-                s.values.given = None;
-            }
-        });
-        c.ui().global::<Matching>().set_step(step);
+    g.on_changed(move |hue, amount, brightness| {
+        let look = Look {
+            hue,
+            amount,
+            brightness,
+        };
+        let picked = c.ui().global::<Matching>().get_picked().max(0) as usize;
+        with(|s| s.values.set(picked, look));
         show(&c);
     });
     let c = ctx.clone();
     g.on_pick(move |index| {
         c.ui().global::<Matching>().set_picked(index);
-        send(&c);
+        show(&c);
     });
     let c = ctx.clone();
     g.on_save(move || {
@@ -173,6 +262,20 @@ pub fn init(ctx: &Ctx) {
     g.on_cancel(move || close(&c));
     g.on_import(import);
     g.on_export(export);
+    let c = ctx.clone();
+    g.on_copy_names(move |source, _| {
+        let names = copy_places(&c, &source).into_iter().map(|p| p.name.into());
+        ModelRc::new(VecModel::from(names.collect::<Vec<SharedString>>()))
+    });
+    let c = ctx.clone();
+    g.on_copy(move |source, index| copy(&c, &source, index));
+    ctx.on_slice(|ctx, slice, _| {
+        if matches!(slice, "devices" | "mainboard_rgb") {
+            let ui = ctx.ui();
+            let g = ui.global::<Matching>();
+            g.set_revision(g.get_revision().wrapping_add(1));
+        }
+    });
 
     let c = ctx.clone();
     let timer = slint::Timer::default();
@@ -185,18 +288,28 @@ pub fn init(ctx: &Ctx) {
     std::mem::forget(timer);
 }
 
-/// Opens the dialog. `target` names the device or header for `colors.match`.
-pub fn start(ctx: &Ctx, name: &str, target: Value, save: impl Fn(&Ctx, Balance) + 'static) {
+/// Opens the dialog, with what `now` holds. `target` names the device or header for `colors.match`.
+pub fn start(
+    ctx: &Ctx,
+    name: &str,
+    target: Value,
+    now: Balance,
+    save: impl Fn(&Ctx, Balance) + 'static,
+) {
+    let depth = depth(ctx, &target);
+    let values = match &now.curves {
+        Some(curves) => Match::from(curves, depth),
+        None => Match::new(depth),
+    };
     SESSION.set(Some(Session {
         target,
         name: name.to_owned(),
-        values: Match::new(),
+        values,
         save: Box::new(save),
     }));
     let ui = ctx.ui();
     let g = ui.global::<Matching>();
     g.set_name(name.into());
-    g.set_step(0);
     g.set_picked(0);
     g.set_open(true);
     show(ctx);
@@ -205,7 +318,8 @@ pub fn start(ctx: &Ctx, name: &str, target: Value, save: impl Fn(&Ctx, Balance) 
 /// Matches a whole device; of a motherboard that is what is on no header.
 pub fn start_device(ctx: &Ctx, id: &str, name: &str) {
     let device = id.to_owned();
-    start(ctx, name, json!({ "id": id }), move |ctx, balance| {
+    let now = read(&device_of(ctx, id)["balance"]);
+    start(ctx, name, json!({ "id": id }), now, move |ctx, balance| {
         set_device(ctx, &device, balance);
     });
 }
@@ -228,6 +342,143 @@ pub fn changes_colors(balance: &Balance) -> bool {
     } != Balance::default()
 }
 
+/// Lets the page with the headers store the balance of one.
+pub fn on_header(save: impl Fn(&Ctx, &str, usize, Balance) + 'static) {
+    HEADER.set(Some(Box::new(save)));
+}
+
+fn usb(device: &Value) -> String {
+    let id = |field: &str| device["info"][field].as_u64().unwrap_or(0);
+    format!("{:04x}:{:04x}", id("usb_vid"), id("usb_pid"))
+}
+
+fn device_of(ctx: &Ctx, id: &str) -> Value {
+    let devices = ctx.slice("devices");
+    let mut list = devices.as_array().into_iter().flatten();
+    let device = list.find(|d| d["info"]["id"] == id);
+    device.cloned().unwrap_or(Value::Null)
+}
+
+fn depth(ctx: &Ctx, target: &Value) -> f32 {
+    let devices = ctx.slice("devices");
+    let mut list = devices.as_array().into_iter().flatten();
+    let device = list.find(|d| match target["key"].as_str() {
+        Some(key) => usb(d) == key,
+        None => d["info"]["id"] == target["id"],
+    });
+    device.and_then(|d| d["gamma"].as_f64()).unwrap_or(1.0) as f32
+}
+
+/// A device or header that can be matched.
+struct Place {
+    /// The id of the device, or the key of the board and the header after a `#`.
+    source: String,
+    name: String,
+    /// The same for two of one product.
+    product: String,
+    header: bool,
+    balance: Balance,
+}
+
+fn places(devices: &Value, board: &Value) -> Vec<Place> {
+    let mut places = Vec::new();
+    for device in devices.as_array().into_iter().flatten() {
+        let own = own_lights(device).len();
+        let onboard = device["onboard"].is_object();
+        let id = device["info"]["id"].as_str().unwrap_or_default();
+        let name = device["info"]["name"].as_str().unwrap_or_default();
+        let lit = device["leds"].as_u64().unwrap_or(0) > 0;
+        if lit && (!onboard || own > 0) {
+            let number = |c: char| c.is_ascii_digit() || c.is_whitespace() || c == '#';
+            places.push(Place {
+                source: id.to_owned(),
+                name: if onboard {
+                    t("cooling.sourceModel.motherboard")
+                } else {
+                    name.to_owned()
+                },
+                product: name.trim_end_matches(number).to_owned(),
+                header: false,
+                balance: read(&device["balance"]),
+            });
+        }
+        let key = usb(device);
+        let headers = board["settings"]["controllers"][&key].as_array();
+        for (i, header) in headers.into_iter().flatten().enumerate() {
+            if !onboard || header["leds"].as_u64().unwrap_or(0) == 0 {
+                continue;
+            }
+            let title = tf("mainboardRgb.header", &[("n", &(i + 1).to_string())]);
+            let own = header["name"].as_str().unwrap_or_default();
+            let parts = header["parts"].as_array().into_iter().flatten();
+            let parts: Vec<_> = parts.filter_map(|p| p["name"].as_str()).collect();
+            places.push(Place {
+                source: format!("{key}#{i}"),
+                name: if own.is_empty() {
+                    title
+                } else {
+                    format!("{title} · {own}")
+                },
+                product: parts.join("\n"),
+                header: true,
+                balance: read(&header["balance"]),
+            });
+        }
+    }
+    places
+}
+
+/// Where a match can be copied to, the most alike first.
+fn others(mut places: Vec<Place>, source: &str) -> Vec<Place> {
+    let Some(at) = places.iter().position(|p| p.source == source) else {
+        return Vec::new();
+    };
+    let from = places.remove(at);
+    places.sort_by_key(|p| (p.product != from.product, p.header != from.header));
+    places
+}
+
+fn copy_places(ctx: &Ctx, source: &str) -> Vec<Place> {
+    others(
+        places(&ctx.slice("devices"), &ctx.slice("mainboard_rgb")),
+        source,
+    )
+}
+
+fn copy(ctx: &Ctx, source: &str, index: i32) {
+    let all = places(&ctx.slice("devices"), &ctx.slice("mainboard_rgb"));
+    let Some(from) = all.iter().find(|p| p.source == source).map(|p| p.balance) else {
+        return;
+    };
+    let places = others(all, source);
+    let Some(to) = places.get(index.max(0) as usize) else {
+        return;
+    };
+    // How bright the other one is set stays as it is.
+    let balance = Balance {
+        brightness: to.balance.brightness,
+        ..from
+    };
+    match to.source.split_once('#').filter(|_| to.header) {
+        Some((key, header)) => HEADER.with_borrow(|save| {
+            if let (Some(save), Ok(header)) = (save, header.parse()) {
+                save(ctx, key, header, balance);
+            }
+        }),
+        None => {
+            // The match was made on top of the depth of the first.
+            let target = match source.split_once('#') {
+                Some((key, _)) => json!({ "key": key }),
+                _ => json!({ "id": source }),
+            };
+            let params = json!({ "id": to.source, "value": depth(ctx, &target) });
+            ctx.act("devices.set_gamma", params, "");
+            set_device(ctx, &to.source, balance);
+        }
+    }
+    ctx.toast(&tf("color.match.copied", &[("name", &to.name)]));
+}
+
 fn with(change: impl FnOnce(&mut Session)) {
     SESSION.with_borrow_mut(|session| session.as_mut().map(change));
 }
@@ -244,12 +495,9 @@ fn show(ctx: &Ctx) {
     let g = ui.global::<Matching>();
     SESSION.with_borrow(|session| {
         let Some(s) = session else { return };
-        let look = match g.get_step() {
-            0 => s.values.white,
-            _ => s.values.dark,
-        };
-        g.set_x(look.x);
-        g.set_y(look.y);
+        let (_, look) = s.values.color(g.get_picked().max(0) as usize);
+        g.set_hue(look.hue);
+        g.set_amount(look.amount);
         g.set_brightness(look.brightness);
     });
     send(ctx);
@@ -260,11 +508,7 @@ fn send(ctx: &Ctx) {
     let g = ui.global::<Matching>();
     let params = SESSION.with_borrow(|session| {
         let s = session.as_ref()?;
-        let color = match g.get_step() {
-            0 => Rgb::WHITE,
-            1 => Rgb::new(DARK, DARK, DARK),
-            _ => CHECKS.get(g.get_picked() as usize).copied()?,
-        };
+        let (color, _) = s.values.color(g.get_picked().max(0) as usize);
         let mut params = s.target.clone();
         params["balance"] = json!(s.values.balance());
         params["color"] = json!(color.to_array());
@@ -319,9 +563,8 @@ fn import() {
         };
         on_ui(move |ctx| match read {
             Ok(curves) => {
-                with(|s| s.values.given = Some(curves));
-                ctx.ui().global::<Matching>().set_step(2);
-                send(ctx);
+                with(|s| s.values = Match::from(&curves, s.values.depth));
+                show(ctx);
             }
             Err(error) => ctx.toast_error(&error),
         });
@@ -342,25 +585,6 @@ fn curves(path: &Path) -> Result<Curves, String> {
     } else {
         Err(unreadable())
     }
-}
-
-/// A disc with every hue at its rim and white in the middle.
-fn wheel() -> Image {
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(WHEEL as u32, WHEEL as u32);
-    let radius = WHEEL as f32 / 2.0;
-    for (i, out) in buffer.make_mut_slice().iter_mut().enumerate() {
-        let x = (i % WHEEL) as f32 + 0.5 - radius;
-        let y = radius - (i / WHEEL) as f32 - 0.5;
-        let far = x.hypot(y);
-        let edge = (radius - far).clamp(0.0, 1.0);
-        if edge > 0.0 {
-            let hue = y.atan2(x).to_degrees().rem_euclid(360.0);
-            let c = freergb_core::Hsv::new(hue, (far / radius).min(1.0), 1.0).to_rgb();
-            let part = |v: u8| (f32::from(v) * edge) as u8;
-            *out = Rgba8Pixel::new(part(c.r), part(c.g), part(c.b), (edge * 255.0) as u8);
-        }
-    }
-    Image::from_rgba8_premultiplied(buffer)
 }
 
 #[cfg(test)]
@@ -388,19 +612,22 @@ mod tests {
         worst.fold(0.0, f32::max)
     }
 
-    /// Moves the dot and the slider until no small move brings the part closer.
+    /// Moves the sliders until no small move brings the part closer.
     fn by_eye(mut look: Look, off: impl Fn(Look) -> f32) -> Look {
         let mut best = off(look);
         let mut step = 0.25;
         while step > 0.004 {
             let mut moved = false;
             for (x, y, b) in (0..27).map(|i| (i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)) {
+                let (sin, cos) = look.hue.to_radians().sin_cos();
+                let x = look.amount / 100.0 * cos + x as f32 * step;
+                let y = look.amount / 100.0 * sin + y as f32 * step;
                 let next = Look {
-                    x: look.x + x as f32 * step,
-                    y: look.y + y as f32 * step,
+                    hue: y.atan2(x).to_degrees().rem_euclid(360.0),
+                    amount: x.hypot(y) * 100.0,
                     brightness: (look.brightness * (1.0 + b as f32 * step)).clamp(10.0, 300.0),
                 };
-                if next.x.hypot(next.y) <= 1.0 && off(next) < best - 1e-4 {
+                if next.amount <= 100.0 && off(next) < best - 1e-4 {
                     (best, look, moved) = (off(next), next, true);
                 }
             }
@@ -408,10 +635,10 @@ mod tests {
                 step /= 2.0;
             }
         }
-        // Nobody hits the exact place.
+        // The sliders move in whole steps.
         Look {
-            x: (look.x * 100.0).round() / 100.0,
-            y: (look.y * 100.0).round() / 100.0,
+            hue: look.hue.round(),
+            amount: look.amount.round(),
             brightness: look.brightness.round(),
         }
     }
@@ -435,14 +662,13 @@ mod tests {
             ("dimmer", [0.5, 0.5, 0.5], [2.0; 3]),
         ] {
             let bad = Leds { strength, fade };
-            let mut m = Match::new();
+            let mut m = Match::new(1.0);
             let off = |m: &Match, color: Rgb| {
                 let wanted = good.show(color.scaled(m.others()));
                 apart(bad.show(m.balance().apply(color)), wanted)
             };
             m.white = by_eye(m.white, |white| off(&Match { white, ..m }, Rgb::WHITE));
-            let grey = Rgb::new(DARK, DARK, DARK);
-            m.dark = by_eye(m.dark, |dark| off(&Match { dark, ..m }, grey));
+            m.dark = by_eye(m.dark, |dark| off(&Match { dark, ..m }, GREY));
             for color in CHECKS {
                 let far = off(&m, color);
                 assert!(far < 0.1, "{name} {color:?}: {far} with {m:?}");
@@ -450,9 +676,97 @@ mod tests {
         }
     }
 
+    /// LEDs whose red gets stronger the more blue there is.
+    #[test]
+    fn a_single_colour_that_stays_wrong_can_be_put_right() {
+        for depth in [1.0, 1.8] {
+            let show = |sent: Rgb| {
+                let [r, g, b] = sent.to_array().map(|v| (f32::from(v) / 255.0).powi(2));
+                [r * (1.0 + 3.0 * (b - g).max(0.0)), g, b]
+            };
+            let good = |c: Rgb| c.to_array().map(|v| (f32::from(v) / 255.0).powi(2));
+            let mut m = Match::new(depth);
+            let off = |m: &Match, color: Rgb| {
+                let wanted = m.deep(color);
+                apart(show(m.balance().apply(wanted)), good(wanted))
+            };
+            let purple = CHECKS.iter().position(|c| c.b == 185).unwrap();
+            assert!(off(&m, CHECKS[purple]) > 0.3);
+            let before = CHECKS.map(|c| off(&m, c));
+            m.spots[purple] = by_eye(NEUTRAL, |look| {
+                let mut m = m;
+                m.spots[purple] = look;
+                off(&m, CHECKS[purple])
+            });
+            assert!(off(&m, CHECKS[purple]) < 0.1, "{m:?}");
+            for (i, color) in CHECKS.into_iter().enumerate().filter(|(i, _)| *i != purple) {
+                assert!((off(&m, color) - before[i]).abs() < 0.02, "{color:?}");
+            }
+            // Saved and opened again it is the same.
+            let again = Match::from(&m.curves(), depth);
+            for color in CHECKS.into_iter().chain([Rgb::WHITE, GREY]) {
+                let (a, b) = (m.balance().apply(color), again.balance().apply(color));
+                let pairs = a.to_array().into_iter().zip(b.to_array());
+                assert!(
+                    pairs.into_iter().all(|(a, b)| a.abs_diff(b) <= 3),
+                    "{a} {b}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_look_comes_back_from_its_factors() {
+        for look in [
+            NEUTRAL,
+            Look {
+                hue: 200.0,
+                amount: 40.0,
+                brightness: 80.0,
+            },
+            Look {
+                hue: 10.0,
+                amount: 100.0,
+                brightness: 100.0,
+            },
+        ] {
+            let again = Look::of(look.shares().map(|v| v * look.brightness / 100.0));
+            assert_eq!(again, look);
+        }
+    }
+
+    #[test]
+    fn a_match_goes_to_the_same_product_first() {
+        let device =
+            |id: &str, name: &str| json!({ "info": { "id": id, "name": name }, "leds": 8 });
+        let mut board = device("hid:0b05:19af", "Board");
+        board["info"]["usb_vid"] = json!(0x0b05);
+        board["info"]["usb_pid"] = json!(0x19af);
+        board["onboard"] = json!({ "leds": [] });
+        let list = json!([
+            device("k", "Keyboard"),
+            device("ram:71", "RAM stick 1"),
+            board,
+            device("ram:73", "RAM stick 2")
+        ]);
+        let header =
+            |name: &str, leds: u8| json!({ "name": "", "leds": leds, "parts": [{ "name": name }] });
+        let headers = json!({ "settings": { "controllers": {
+            "0b05:19af": [header("Fan", 12), header("Card", 30), header("", 0), header("Fan", 12)],
+        } } });
+        let names = |source: &str| -> Vec<String> {
+            let found = others(places(&list, &headers), source);
+            found.into_iter().map(|p| p.source).collect()
+        };
+        assert_eq!(names("ram:71")[0], "ram:73");
+        assert_eq!(names("ram:71").len(), 5);
+        assert_eq!(names("0b05:19af#0")[..2], ["0b05:19af#3", "0b05:19af#1"]);
+        assert!(names("gone").is_empty());
+    }
+
     #[test]
     fn untouched_controls_change_nothing() {
-        let balance = Match::new().balance();
+        let balance = Match::new(1.0).balance();
         for color in CHECKS {
             assert_eq!(balance.apply(color), color);
         }
@@ -462,17 +776,17 @@ mod tests {
     #[test]
     fn every_place_of_the_controls_is_valid() {
         for angle in 0..12 {
-            for (brightness, far) in [(10.0, 1.0), (300.0, 1.0), (100.0, 0.3)] {
-                let a = (angle as f32 * 30.0).to_radians();
+            for (brightness, amount) in [(10.0, 100.0), (300.0, 100.0), (100.0, 30.0)] {
                 let look = Look {
-                    x: far * a.cos(),
-                    y: far * a.sin(),
+                    hue: angle as f32 * 30.0,
+                    amount,
                     brightness,
                 };
                 let m = Match {
                     white: look,
                     dark: look,
-                    given: None,
+                    spots: [look; CHECKS.len()],
+                    depth: 1.8,
                 };
                 assert!(m.balance().is_valid(), "{look:?}");
                 assert_eq!(read(&json!(m.balance())), m.balance());

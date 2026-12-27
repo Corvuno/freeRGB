@@ -281,7 +281,8 @@ Supported controllers are detected and opened at startup like any other device.
   (percent, default 100) dims the header. It applies while freeRGB runs and does
   not reopen the controller. `curves` replaces the three percentages with a gain
   and a power per channel. The app finds them by matching the part to one that
-  looks right, on white and on a dark grey; every device can be matched in the
+  looks right, on white and on a dark grey. `spots` in it correct single colours
+  that are still off and leave the other ones as they are; every device can be matched in the
   same way (`devices.set_balance`, `colors.match`).
 - LEDs that belong to no header (lights on the board, 12 V headers of ASUS boards)
   are listed as `onboard` in `devices.list` once a header is configured. While the

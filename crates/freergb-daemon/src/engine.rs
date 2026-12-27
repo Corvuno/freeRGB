@@ -2095,16 +2095,13 @@ impl Engine {
             }
             let matched = matching.is_some_and(|m| m.target.is_device(&w.id.0));
             if let Some(m) = matching {
-                let color = if matched {
-                    m.color
-                } else {
-                    m.color.scaled(m.others)
-                };
+                // The depth of the device comes after this and dims as well.
+                let others = m.color.scaled(m.others.powf(1.0 / corr.gamma.max(0.01)));
+                let color = if matched { m.color } else { others };
                 frame = Frame::solid(layout.len(), color);
                 foreign = true;
                 // The headers of a motherboard are matched one by one.
                 if let Some(key) = crate::mainboard_rgb::device_key(&w.id.0).filter(|_| matched) {
-                    let others = m.color.scaled(m.others);
                     self.mainboard_rgb
                         .fill_headers(&key, &layout, &mut frame, others);
                 }
@@ -2123,11 +2120,14 @@ impl Engine {
                 );
             }
             // Matching compares what the lights do, not how bright they are set.
-            let mut frame = if matching.is_some() {
-                frame
-            } else {
-                frame.corrected(&corr)
-            };
+            let mut frame = frame.corrected(&ColorCorrection {
+                brightness: if matching.is_some() {
+                    1.0
+                } else {
+                    corr.brightness
+                },
+                ..corr
+            });
             if watched {
                 guard(&w.view).shown = Some(frame.clone());
             }
@@ -3140,6 +3140,16 @@ mod tests {
         assert_eq!(a, freergb_core::Rgb::new(100, 50, 100));
         assert_eq!(b, freergb_core::Rgb::new(100, 100, 200));
         assert!(e.current_state().device_balance.is_empty());
+
+        // The depth of a device counts, because it does so afterwards as well.
+        e.set_device_gamma("virtual:b", 2.0);
+        e.set_device_gamma("virtual:a", 2.0);
+        e.match_colors(Some(view("virtual:b"))).unwrap();
+        let [a, b] = shown(&mut e);
+        assert_eq!(b, freergb_core::Rgb::new(79, 39, 157));
+        assert!(a.b.abs_diff(78) <= 1 && a.g.abs_diff(19) <= 1, "{a:?}");
+        e.set_device_gamma("virtual:a", 1.0);
+        e.set_device_gamma("virtual:b", 1.0);
 
         // It ends by itself when the app goes away.
         e.matching.as_mut().unwrap().1 = Instant::now() - MATCH_TIME;

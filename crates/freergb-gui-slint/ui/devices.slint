@@ -255,6 +255,7 @@ component DeviceCard inherits Card {
         }
         if root.data.matches != "": MatchRow {
             owner: root.data.matches;
+            source: root.data.id;
             matched: root.data.matched;
             start => { Devices.match-colors(root.data.id, root.data.matches); }
             reset => { Devices.reset-colors(root.data.id); }

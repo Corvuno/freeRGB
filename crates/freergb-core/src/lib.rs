@@ -15,7 +15,7 @@ pub mod screen;
 pub mod temperatures;
 
 pub use audio::AudioFeatures;
-pub use balance::{Balance, Curves};
+pub use balance::{Balance, Curves, Spot, Spots};
 pub use canvas::{Canvas, Orientation, Region, Rotation, CANVAS_ASPECT};
 pub use color::{ColorCorrection, Hsv, Rgb, MAX_BOOST};
 pub use frame::Frame;

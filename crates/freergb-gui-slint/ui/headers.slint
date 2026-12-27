@@ -130,6 +130,7 @@ component HeaderBlock inherits VerticalLayout {
     }
     if root.data.used != "": MatchRow {
         owner: root.data.title;
+        source: root.key + "#" + root.index;
         matched: root.data.matched;
         start => { Headers.match-colors(root.key, root.index, root.data.name != "" ? root.data.title + " · " + root.data.name : root.data.title); }
         reset => { Headers.reset-colors(root.key, root.index); }
@@ -308,6 +309,7 @@ export component HeadersTab inherits VerticalLayout {
                 MatchRow {
                     horizontal-stretch: 1;
                     owner: Tr.t("cooling.sourceModel.motherboard");
+                    source: controller.own-id;
                     matched: controller.own-matched;
                     start => { Headers.match-own(controller.own-id); }
                     reset => { Headers.reset-own(controller.own-id); }
