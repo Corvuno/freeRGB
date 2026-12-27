@@ -199,7 +199,7 @@ function Get-Drivers($status) {
 # An installed driver is only replaced when its device is set up again, so do that here.
 function Update-Drivers {
     $cli = Join-Path $app 'freergb.exe'
-    $wanted = @{ 'logitech' = '0.1.3'; 'mountain-keyboard' = '0.1.3' }
+    $wanted = @{ 'logitech' = '0.1.3'; 'mountain-keyboard' = '0.1.4' }
     for ($i = 0; $i -lt 15; $i++) {
         Start-Sleep -Seconds 1
         try { $answer = & $cli ctl modules.status 2>$null | Out-String | ConvertFrom-Json } catch { continue }
