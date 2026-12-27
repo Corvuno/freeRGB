@@ -337,3 +337,25 @@ fn receiver_is_used_only_after_it_names_a_g915() {
     assert!(Logitech::default().initialize(&i, &mut silent).is_err());
     assert_only_questions(&silent.w, "silent");
 }
+
+#[test]
+fn only_the_lighting_interface_of_a_keyboard_is_listed() {
+    let listed = table::listed();
+    // A field that is not listed matches everything.
+    let fits = |field: &serde_json::Value, value: i64| field.is_null() || *field == value;
+    let found = |i: &InterfaceInfo| {
+        listed.iter().any(|d| {
+            fits(&d["vid"], i.vid.into())
+                && fits(&d["pid"], i.pid.into())
+                && fits(&d["interface"], i.interface.into())
+                && fits(&d["usage_page"], i.usage_page.into())
+                && fits(&d["usage"], i.usage.into())
+        })
+    };
+    assert!(found(&keyboard(0xc232, 1, 0xff43, 0x0602)));
+    // G HUB's virtual keyboard has the same ids and is a plain keyboard.
+    assert!(!found(&keyboard(0xc232, -1, 1, 6)));
+    assert!(!found(&keyboard(0xc232, 0, 1, 6)));
+    assert!(found(&keyboard(0xc547, 2, 0xff00, 2)));
+    assert!(!found(&keyboard(0xc547, 1, 0xff00, 1)));
+}
