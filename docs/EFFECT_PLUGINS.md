@@ -25,6 +25,8 @@ mice and headsets always get 0.
 
 `presets` is an optional list of up to 16 `{"name", "values"}` objects. The app offers
 them above the settings the user saved. A preset changes only the settings it names.
+A slider or switch at 0 turns off the colours whose key starts with its own key, such as
+`extra` with `extra1` and `extra2`. The app then leaves them out of the colours of a set.
 
 ## Inputs (API 2)
 

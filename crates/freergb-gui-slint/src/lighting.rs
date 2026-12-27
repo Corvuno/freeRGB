@@ -558,6 +558,14 @@ fn presets(shown: &EffectSpec, status: &Value) -> Vec<(String, EffectSpec)> {
         .collect()
 }
 
+/// A slider or switch at zero turns off the colours whose key starts with its
+/// own, like `extra` does with `extra1`.
+fn is_used(color: &Field, fields: &[Field]) -> bool {
+    !fields
+        .iter()
+        .any(|f| !f.is_color && f.value == 0.0 && color.key.starts_with(f.key.as_str()))
+}
+
 fn saved_sets(
     shown: &EffectSpec,
     library: &BTreeMap<String, EffectSpec>,
@@ -572,8 +580,9 @@ fn saved_sets(
         let colors: Vec<slint::Color> = fields
             .iter()
             .filter(|f| f.is_color)
-            .map(|f| f.color)
             .take(5)
+            .filter(|color| is_used(color, &fields))
+            .map(|f| f.color)
             .collect();
         SavedSet {
             name: name.into(),
@@ -1825,6 +1834,25 @@ mod tests {
         assert_eq!(active(&next), sets(true, false));
         assert_eq!(next, with_field(&shown, "param:speed", json!(2.5)).unwrap());
         assert!(active(&library["Party"]).is_empty());
+    }
+
+    #[test]
+    fn saved_colours_leave_out_those_that_are_switched_off() {
+        let mut status = tests_status::status();
+        let color = |key: &str, value: u32| json!({"key": key, "label": key, "min": 0, "max": 16777215, "default": value, "step": 1});
+        status["packages"]["installed"][0]["parameters"] = json!([
+            {"key": "extra", "label": "Extra", "min": 0, "max": 1, "default": 0.5, "step": 0.01},
+            {"key": "speed", "label": "Speed", "min": 0, "max": 1, "default": 0, "step": 0.01},
+            color("deep", 0x0011_2233), color("extra1", 0x00ff_0000), color("extra2", 0x0000_ff00),
+        ]);
+        status["packages"]["installed"][0]["presets"] = json!([
+            {"name": "All", "values": {"extra": 0.5}},
+            {"name": "Plain", "values": {"extra": 0}},
+        ]);
+        let shown = installed_spec(&status, "aurora").unwrap();
+        let sets = saved_sets(&shown, &BTreeMap::new(), &status);
+        let counts: Vec<_> = sets.iter().map(|s| s.colors.row_count()).collect();
+        assert_eq!(counts, [3, 1]);
     }
 
     #[test]
