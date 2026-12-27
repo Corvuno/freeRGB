@@ -1,6 +1,6 @@
 # Read by `cargo audit` (.github/workflows/dependency-audit.yml).
-# Every ignored advisory needs the reason it cannot affect freeRGB and the
-# condition under which the entry has to go.
+# Every ignored advisory needs the reason it cannot affect freeRGB, or why it is
+# accepted for now, and the condition under which the entry has to go.
 [advisories]
 ignore = [
     # curve25519-dalek 4.1.3: wrong results in the AVX-512 backend. In 4.0.0 to
@@ -9,4 +9,11 @@ ignore = [
     # Remove with ed25519-dalek 3 (curve25519-dalek >= 5.1.0), and before any
     # build with a nightly toolchain.
     "RUSTSEC-2026-0620",
+    # zbus 5.19.0: one malformed D-Bus message ends the connection. Linux builds
+    # only, Windows builds do not contain zbus. This does affect freeRGB on Linux:
+    # a program of the same user can stop the window detection on Plasma until
+    # freeRGB restarts. Accepted because no compatible fix exists: the newest
+    # Slint, accesskit and atspi still require zbus 5, the fix is in 6.9.0.
+    # Remove once they accept zbus 6, or when a fixed zbus 5 appears.
+    "RUSTSEC-2026-0724",
 ]
