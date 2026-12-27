@@ -330,8 +330,10 @@ component TiltedFrame inherits Path {
 }
 
 component LayoutTab inherits HorizontalLayout {
-    // What is left of the turn after the nearest quarter turns.
-    pure function rest(rotation: int) -> angle { (rotation - 90 * floor((rotation + 45) / 90)) * 1deg }
+    pure function by-lights(d: DeviceRow) -> bool { d.part && root.rest(d) != 0deg }
+    // How far the outline is tilted: what is left of the turn after the nearest
+    // quarter turns. A ring looks the same at any angle and keeps it straight.
+    pure function rest(d: DeviceRow) -> angle { d.ring ? 0deg : (d.rotation - 90 * floor((d.rotation + 45) / 90)) * 1deg }
     property <DeviceRow> d: Devices.places[Devices.picked];
     property <bool> finding: Devices.finding > 0;
     property <int> view: finding ? 1 : Devices.mixed ? Devices.view : 0;
@@ -381,7 +383,7 @@ component LayoutTab inherits HorizontalLayout {
                 width: d.w * room.width;
                 height: d.h * room.height;
                 border-radius: Theme.radius;
-                property <angle> tilt: root.rest(d.rotation);
+                property <angle> tilt: root.rest(d);
                 property <color> edge: d.marked && root.group ? Theme.primary : Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
                 border-width: self.tilt != 0deg ? 0px : d.marked && root.group ? 2px : 1px;
                 border-color: self.edge;
@@ -410,11 +412,30 @@ component LayoutTab inherits HorizontalLayout {
                     clicked => { Devices.found(i); }
                 }
                 // A device as large as the canvas has nowhere to go and leaves room for the box.
-                if !root.finding && (d.w < 1 || d.h < 1): Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                // The box of a tilted strip lies elsewhere, so it is held by its lights.
+                if !root.finding && (d.w < 1 || d.h < 1) && !root.by-lights(d): Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+            }
+            for d[i] in Devices.places: Rectangle {
+                visible: !root.finding && root.by-lights(d) && (root.view == 0 || (root.view == 1) == d.part);
+                x: d.x * room.width;
+                y: d.y * room.height;
+                width: d.w * room.width;
+                height: d.h * room.height;
+                for dot in self.visible ? d.dots : []: Mover {
+                    x: dot.x * parent.width - 11px;
+                    y: dot.y * parent.height - 11px;
+                    width: 22px;
+                    height: 22px;
+                    index: i;
+                    data: d;
+                    stage-width: room.width;
+                    stage-height: room.height;
+                    grabbed => { keys.focus(); }
+                }
             }
             // The chosen device lies above the others, so it can always be moved.
             if root.chosen: Rectangle {
-                property <angle> tilt: root.rest(root.d.rotation);
+                property <angle> tilt: root.rest(root.d);
                 x: root.d.x * room.width;
                 y: root.d.y * room.height;
                 width: root.d.w * room.width;
@@ -433,7 +454,7 @@ component LayoutTab inherits HorizontalLayout {
                 }
                 // A device below the parts must not keep them from being clicked;
                 // it moves by its name.
-                if root.d.part ? (root.d.w < 1 || root.d.h < 1) : (root.view == 2 || !Devices.mixed): Mover { fills: root.d.w >= 1 && root.d.h >= 1; index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                if root.d.part ? (root.d.w < 1 || root.d.h < 1) && !root.by-lights(root.d) : (root.view == 2 || !Devices.mixed): Mover { fills: root.d.w >= 1 && root.d.h >= 1; index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
                 if !root.group: Rectangle {
                     // The corner of the turned outline, from its middle.
                     property <length> across: parent.width / 2 - 12px;
@@ -456,14 +477,14 @@ component LayoutTab inherits HorizontalLayout {
                         // The opposite corner stays where it is.
                         function resize(right: length, down: length) {
                             Devices.set-region(Devices.picked,
-                                root.d.x + (right * (cos(root.rest(root.d.rotation)) - 1) - down * sin(root.rest(root.d.rotation))) / 2 / room.width,
-                                root.d.y + (right * sin(root.rest(root.d.rotation)) + down * (cos(root.rest(root.d.rotation)) - 1)) / 2 / room.height,
+                                root.d.x + (right * (cos(root.rest(root.d)) - 1) - down * sin(root.rest(root.d))) / 2 / room.width,
+                                root.d.y + (right * sin(root.rest(root.d)) + down * (cos(root.rest(root.d)) - 1)) / 2 / room.height,
                                 root.d.w + right / room.width, root.d.h + down / room.height, false);
                         }
                         // The way of the pointer along the sides of the outline.
                         function pull(x: length, y: length, tilt: angle) { self.resize(x * cos(tilt) + y * sin(tilt), y * cos(tilt) - x * sin(tilt)); }
                         moved => {
-                            if (self.pressed) { self.pull(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y, root.rest(root.d.rotation)); }
+                            if (self.pressed) { self.pull(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y, root.rest(root.d)); }
                         }
                     }
                 }
@@ -473,8 +494,12 @@ component LayoutTab inherits HorizontalLayout {
                 property <length> cx: (root.d.x + root.d.w / 2) * room.width;
                 property <length> cy: (root.d.y + root.d.h / 2) * room.height;
                 property <bool> lying: mod(floor((root.d.rotation + 45) / 90), 2) == 1;
+                property <length> half-width: root.d.w * room.width / 2;
+                property <length> half-height: root.d.h * room.height / 2;
+                // To the edge of the outline; that of a ring stays straight.
+                property <length> edge: root.d.ring ? min(self.half-width / max(0.001, abs(sin(root.d.rotation * 1deg))), self.half-height / max(0.001, abs(cos(root.d.rotation * 1deg)))) : self.lying ? self.half-width : self.half-height;
                 // Not too close to the middle, where every pixel is a large turn.
-                property <length> reach: max(64px, (self.lying ? root.d.w * room.width : root.d.h * room.height) / 2 + 24px);
+                property <length> reach: max(64px, self.edge + 24px);
                 property <length> right: self.reach * sin(root.d.rotation * 1deg);
                 property <length> up: self.reach * cos(root.d.rotation * 1deg);
                 // On the other side where the canvas ends.

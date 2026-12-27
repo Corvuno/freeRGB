@@ -85,7 +85,7 @@ pub fn init(ctx: &Ctx) {
         };
         let members = group(&model);
         if row.marked && members.len() > 1 && (row.w, row.h) == (w, h) {
-            let places: Vec<_> = members.iter().map(|(_, r)| (r.x, r.y, r.w, r.h)).collect();
+            let places: Vec<_> = members.iter().map(|(_, r)| outer(r)).collect();
             let (dx, dy) = shift(&places, x - row.x, y - row.y);
             for (i, mut row) in members {
                 (row.x, row.y) = (row.x + dx, row.y + dy);
@@ -100,10 +100,16 @@ pub fn init(ctx: &Ctx) {
             }
             return;
         }
-        let r = fit(x, y, w, h);
-        (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
+        let before = (row.w, row.h);
+        let r = keep_inside(&mut row, x, y, w, h);
         let id = row.id.to_string();
-        show_turn(&model, index as usize, row);
+        // The lights keep their place within a part that only moves, and the
+        // pointer may be holding one of them.
+        if (row.w, row.h) == before {
+            model.set_row_data(index as usize, row);
+        } else {
+            show_turn(&model, index as usize, row);
+        }
         if commit {
             stack_labels(&model);
             put(&c, &id, r);
@@ -785,6 +791,48 @@ fn fit(x: f32, y: f32, w: f32, h: f32) -> Region {
     }
 }
 
+/// Degrees by which the outline of a device is tilted (`-45..45`). A ring looks
+/// the same at any angle, so its outline stays straight.
+fn tilt(row: &DeviceRow) -> i32 {
+    if row.ring {
+        0
+    } else {
+        (row.rotation + 45) % 90 - 45
+    }
+}
+
+/// Half the width and height on the canvas that a device takes, tilted or not.
+fn half_size(row: &DeviceRow, w: f32, h: f32) -> (f32, f32) {
+    let (sin, cos) = (tilt(row) as f32).to_radians().sin_cos();
+    let (w, h) = (w * CANVAS_ASPECT, h);
+    let across = (w * cos.abs() + h * sin.abs()) / CANVAS_ASPECT;
+    let down = w * sin.abs() + h * cos.abs();
+    (across.max(w / CANVAS_ASPECT) / 2.0, down.max(h) / 2.0)
+}
+
+/// The place that a device takes on the canvas with its tilted outline.
+fn outer(row: &DeviceRow) -> (f32, f32, f32, f32) {
+    let (across, down) = half_size(row, row.w, row.h);
+    let (x, y) = (row.x + row.w / 2.0, row.y + row.h / 2.0);
+    (x - across, y - down, 2.0 * across, 2.0 * down)
+}
+
+/// Moves a device to a place, with a tilted outline inside the canvas as well.
+fn keep_inside(row: &mut DeviceRow, x: f32, y: f32, w: f32, h: f32) -> Region {
+    let mut r = fit(x, y, w, h);
+    if tilt(row) != 0 && !whole(row) {
+        let (across, down) = half_size(row, r.w, r.h);
+        let scale = (0.5 / across.max(down)).min(1.0);
+        let (across, down) = (across * scale, down * scale);
+        let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+        let (cx, cy) = (cx.clamp(across, 1.0 - across), cy.clamp(down, 1.0 - down));
+        let (w, h) = (r.w * scale, r.h * scale);
+        r = fit(cx - w / 2.0, cy - h / 2.0, w, h);
+    }
+    (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
+    r
+}
+
 /// Places every device where the lighting preview draws it, so an effect runs
 /// over them the way the picture shows.
 fn arranged(devices: &Value) -> Vec<(String, Region)> {
@@ -837,15 +885,19 @@ fn turned(row: &mut DeviceRow, turn: Turn) {
 fn turn_to(row: &mut DeviceRow, degrees: i32) {
     let upright = |degrees: i32| (degrees + 45) / 90 % 2 == 0;
     let degrees = degrees.rem_euclid(360);
-    if upright(degrees) != upright(row.rotation) && !whole(row) {
-        let (w, h) = (row.h / CANVAS_ASPECT, row.w * CANVAS_ASPECT);
-        let scale = (1.0 / w.max(h)).min(1.0);
-        let (w, h) = (w * scale, h * scale);
-        let (x, y) = (row.x + (row.w - w) / 2.0, row.y + (row.h - h) / 2.0);
-        let r = fit(x, y, w, h);
-        (row.x, row.y, row.w, row.h) = (r.x, r.y, r.w, r.h);
-    }
+    let lies_down = upright(degrees) != upright(row.rotation);
     row.rotation = degrees;
+    if row.ring || whole(row) {
+        return;
+    }
+    let (mut x, mut y, mut w, mut h) = (row.x, row.y, row.w, row.h);
+    if lies_down {
+        (w, h) = (row.h / CANVAS_ASPECT, row.w * CANVAS_ASPECT);
+        let scale = (1.0 / w.max(h)).min(1.0);
+        (w, h) = (w * scale, h * scale);
+        (x, y) = (row.x + (row.w - w) / 2.0, row.y + (row.h - h) / 2.0);
+    }
+    keep_inside(row, x, y, w, h);
 }
 
 /// Straight is easy to hit with the pointer.
@@ -1376,6 +1428,39 @@ mod tests {
         };
         turn_to(&mut full, 90);
         assert_eq!((full.w, full.h), (1.0, 1.0));
+    }
+
+    #[test]
+    fn a_ring_only_turns_its_lights() {
+        let mut row = DeviceRow {
+            ring: true,
+            y: 0.7,
+            w: 0.2,
+            h: 0.3,
+            ..DeviceRow::default()
+        };
+        for degrees in [30, 45, 137] {
+            turn_to(&mut row, degrees);
+            assert_eq!((row.x, row.y, row.w, row.h), (0.0, 0.7, 0.2, 0.3));
+            assert_eq!((row.rotation, tilt(&row)), (degrees, 0));
+        }
+    }
+
+    #[test]
+    fn a_tilted_strip_stays_on_the_canvas() {
+        for degrees in 0..360 {
+            let mut row = DeviceRow {
+                x: 0.02,
+                y: 0.95,
+                w: 0.9,
+                h: 0.05,
+                ..DeviceRow::default()
+            };
+            turn_to(&mut row, degrees);
+            let (x, y, w, h) = outer(&row);
+            assert!(x > -1e-4 && y > -1e-4, "{degrees}: {x} {y}");
+            assert!(x + w < 1.0001 && y + h < 1.0001, "{degrees}: {w} {h}");
+        }
     }
 
     #[test]

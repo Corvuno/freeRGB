@@ -1,5 +1,1 @@
-{
-  "name": "Mountain Everest keyboard (OpenRGB port)",
-  "origin": { "project": "OpenRGB", "url": "https://gitlab.com/CalcProgrammer1/OpenRGB", "commit": "bbc77470a7cba56af60989e54ba910d5ac66a3ac" },
-  "vendors": ["3282=Mountain"]
-}
+{"id":"mountain-keyboard","name":"Mountain Everest Keyboard","version":"0.1.6","license":"GPL-2.0-or-later","vendors":["3282=Mountain"],"devices":1,"detectors":1,"origin":{"project":"OpenRGB","commit":"bbc77470a7cba56af60989e54ba910d5ac66a3ac"}}

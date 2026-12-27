@@ -242,20 +242,6 @@ Source: SignalRGB plugin `Asus/Motherboard Controllers/Asus_Motherboard_Controll
 * WLED: <https://kno.wled.ge/interfaces/json-api/> (`/json/info`).
 * Tests: hand-written byte fixtures and loopback receivers. No controller, no hardware.
 
-## Mountain Everest (module `mountain-keyboard`)
-
-* Source: OpenRGB `MountainKeyboardController`, see `modules/mountain-keyboard/PROVENANCE.md`.
-* 3282:0001, interface 3, usage page `0xFF00`. 65-byte output reports: select Custom mode,
-  start, 7 key packets, 3 edge packets, finish. The save command is never sent.
-* State question `11 00` once a second; byte 11 of the answer is the lighting mode (6 is ours).
-  Documented for the Everest Max by everest-mac (`docs/PROTOCOL.md`) and everest-max-linux
-  (`PROTOCOL.en.md`).
-* Packets of a running effect follow each other after 1 ms instead of upstream's 5 ms; this value
-  is our own.
-* Tests: version 0.1.1 showed smooth effects on an Everest Max (Windows) and later froze on one
-  colour. The state question and the use of answers are simulated only.
-* The two extra keys of an ISO keyboard are not controlled; OpenRGB has no slots for them.
-
 ## Logitech G502 X PLUS (module `logitech`)
 
 * Source: OpenRGB `LogitechHIDPP20Controller`, see `modules/logitech/PROVENANCE.md`.
