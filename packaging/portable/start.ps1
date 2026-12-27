@@ -40,12 +40,16 @@ function Install-Ram {
     $installed = Join-Path $env:ProgramFiles 'freeRGB RAM\ram-service.exe'
     $declined = Join-Path $env:APPDATA 'freeRGB\tryout-ram-declined'
     if (-not (Test-Path $helper) -or -not (Test-Path (Join-Path $env:ProgramFiles 'PawnIO\PawnIOLib.dll'))) { return }
+    $current = { (Test-Path $installed) -and (Get-FileHash $installed).Hash -eq (Get-FileHash $helper).Hash }
+    if (& $current) { return }
     $hash = (Get-FileHash $helper).Hash
-    if ((Test-Path $installed) -and (Get-FileHash $installed).Hash -eq $hash) { return }
     if ((Test-Path $declined) -and ([IO.File]::ReadAllText($declined) -eq $hash)) { return }
     $question = "Do you want freeRGB to light your RAM as well?`n`nThis installs a small Windows service. RAM sticks that share one address after a cold start get their own, as other RGB programs do. There are rare reports of RAM that stopped working after using such programs."
     try {
-        if ((Show-Box $question 'YesNo') -ne 'Yes') { throw 'declined' }
+        $answer = Show-Box $question 'YesNo'
+        # The question can stay open for long, and be answered elsewhere meanwhile.
+        if (& $current) { return }
+        if ($answer -ne 'Yes') { throw 'declined' }
         Unblock-File $helper
         Start-Process $helper -ArgumentList '--install --give-addresses' -Verb RunAs -Wait
     } catch {

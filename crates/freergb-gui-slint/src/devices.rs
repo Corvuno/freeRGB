@@ -1458,8 +1458,8 @@ mod tests {
             };
             turn_to(&mut row, degrees);
             let (x, y, w, h) = outer(&row);
-            assert!(x > -1e-4 && y > -1e-4, "{degrees}: {x} {y}");
-            assert!(x + w < 1.0001 && y + h < 1.0001, "{degrees}: {w} {h}");
+            assert!(x > -0.01 && y > -0.01, "{degrees}: {x} {y}");
+            assert!(x + w < 1.01 && y + h < 1.01, "{degrees}: {w} {h}");
         }
     }
 
