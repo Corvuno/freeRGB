@@ -594,15 +594,15 @@ impl Look {
     }
 }
 
-/// The name of the icon for a device (`Kinds.icon`). Like the drawing it looks
-/// at the product name where the service knows no kind.
-pub fn icon_kind(kind: &str, name: &str, vendor: &str) -> String {
-    const GAMEPADS: [&str; 4] = ["dualshock", "dualsense", "gamepad", "xbox"];
-    let lower = name.to_lowercase();
-    if GAMEPADS.iter().any(|part| lower.contains(part)) {
-        return "Gamepad".into();
-    }
-    let source = Source {
+/// Whether a device belongs inside the case rather than on the desk.
+pub fn in_case(kind: &str, name: &str, vendor: &str) -> bool {
+    let look = Look::of(&as_source(kind, name, vendor));
+    look.group() == 1 || look == Look::Controller
+}
+
+/// Just enough of a device to tell what it looks like.
+fn as_source(kind: &str, name: &str, vendor: &str) -> Source {
+    Source {
         name: name.into(),
         vendor: vendor.into(),
         kind: kind.into(),
@@ -614,8 +614,18 @@ pub fn icon_kind(kind: &str, name: &str, vendor: &str) -> String {
         brightness: 1.0,
         online: true,
         parts: Vec::new(),
-    };
-    match Look::of(&source) {
+    }
+}
+
+/// The name of the icon for a device (`Kinds.icon`). Like the drawing it looks
+/// at the product name where the service knows no kind.
+pub fn icon_kind(kind: &str, name: &str, vendor: &str) -> String {
+    const GAMEPADS: [&str; 4] = ["dualshock", "dualsense", "gamepad", "xbox"];
+    let lower = name.to_lowercase();
+    if GAMEPADS.iter().any(|part| lower.contains(part)) {
+        return "Gamepad".into();
+    }
+    match Look::of(&as_source(kind, name, vendor)) {
         Look::Laptop => "Laptop",
         Look::Mat => "Mousemat",
         Look::Lamp => "Lamp",

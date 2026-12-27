@@ -10,7 +10,8 @@ import { TourSpot, TourTarget } from "tour.slint";
 
 export struct SensorRow { name: string, value: string, unit: string }
 // A drawn LED, at a place within its part.
-export struct Dot { x: float, y: float, c: color }
+// `own-x` and `own-y` are its place on the part itself, before that is turned.
+export struct Dot { x: float, y: float, own-x: float, own-y: float, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
     fault: string, brightness: float, depth: float,
@@ -27,6 +28,12 @@ export struct DeviceRow {
     setup: string,
     // Wired to a motherboard header; fans and pumps are a ring.
     part: bool, fan: bool, ring: bool, dots: [Dot],
+    // The grid that the lights of a device lie on, 0 for a part.
+    columns: int, lines: int,
+    // Inside the case, not on the desk.
+    in-case: bool,
+    // Shows the whole effect, wherever it is drawn.
+    whole: bool,
     // Already clicked while the order of the fans is found.
     taken: bool,
     // Chosen together with others, to be moved as one.
@@ -287,9 +294,6 @@ component Mover inherits TouchArea {
     // Where the pointer holds the device.
     property <length> hold-x;
     property <length> hold-y;
-    // A device that fills the canvas is held near its corner once it moves,
-    // because it gets smaller then.
-    in property <bool> fills;
     mouse-cursor: self.pressed ? grabbing : grab;
     pointer-event(e) => {
         if (e.kind == PointerEventKind.down) { self.hold-x = self.mouse-x; self.hold-y = self.mouse-y; Devices.mark(root.index, e.modifiers.control || e.modifiers.shift); root.grabbed(); }
@@ -297,11 +301,6 @@ component Mover inherits TouchArea {
     }
     moved => {
         if (self.pressed) {
-            if (root.fills) {
-                if (abs(self.mouse-x - self.hold-x) + abs(self.mouse-y - self.hold-y) < 6px) { return; }
-                self.hold-x = min(self.mouse-x, 0.04 * root.stage-width);
-                self.hold-y = min(self.mouse-y, 0.04 * root.stage-height);
-            }
             Devices.set-region(root.index, root.data.x + (self.mouse-x - self.hold-x) / root.stage-width,
                 root.data.y + (self.mouse-y - self.hold-y) / root.stage-height, root.data.w, root.data.h, false);
         }
@@ -335,12 +334,18 @@ component LayoutTab inherits HorizontalLayout {
     // How far the outline is tilted: what is left of the turn after the nearest
     // quarter turns. A ring looks the same at any angle and keeps it straight.
     pure function rest(d: DeviceRow) -> angle { d.ring ? 0deg : (d.rotation - 90 * floor((d.rotation + 45) / 90)) * 1deg }
+    // As large as fits between its neighbours.
+    pure function led(d: DeviceRow, width: length, height: length) -> length {
+        if (d.columns == 0) { return 10px; }
+        if (mod(floor((d.rotation + 45) / 90), 2) == 1) { return clamp(min(width / d.lines, height / d.columns) * 0.8, 3px, 10px); }
+        clamp(min(width / d.columns, height / d.lines) * 0.8, 3px, 10px)
+    }
     property <DeviceRow> d: Devices.places[Devices.picked];
     property <bool> finding: Devices.finding > 0;
     property <int> view: finding ? 1 : Devices.mixed ? Devices.view : 0;
     property <bool> group: !finding && Devices.group != "";
     changed view => { Devices.unmark(); }
-    property <bool> chosen: !finding && Devices.picked < Devices.places.length && (view == 0 || (view == 1) == d.part);
+    property <bool> chosen: !finding && Devices.picked < Devices.places.length && (view == 0 || (view == 1) == d.in-case);
     padding-left: 28px;
     padding-right: 28px;
     padding-top: 4px;
@@ -377,7 +382,7 @@ component LayoutTab inherits HorizontalLayout {
             }
             for d[i] in Devices.places: Rectangle {
                 property <bool> asked: root.finding && d.fan && !d.taken;
-                visible: root.view == 0 || (root.view == 1) == d.part;
+                visible: root.view == 0 || (root.view == 1) == d.in-case;
                 opacity: root.finding && !self.asked ? 0.25 : 1;
                 x: d.x * room.width;
                 y: d.y * room.height;
@@ -397,12 +402,13 @@ component LayoutTab inherits HorizontalLayout {
                     stroke-width: d.marked && root.group ? 2px : 1px;
                     fill: Theme.background.with-alpha(0.25);
                 }
+                property <length> led: root.led(d, self.width, self.height);
                 for dot in d.dots: Rectangle {
-                    width: 10px;
-                    height: 10px;
-                    x: dot.x * parent.width - 5px;
-                    y: dot.y * parent.height - 5px;
-                    border-radius: 5px;
+                    width: parent.led;
+                    height: parent.led;
+                    x: dot.x * parent.width - self.width / 2;
+                    y: dot.y * parent.height - self.height / 2;
+                    border-radius: self.width / 2;
                     border-width: 1px;
                     border-color: #ffffff.with-alpha(0.6);
                     background: dot.c;
@@ -412,12 +418,11 @@ component LayoutTab inherits HorizontalLayout {
                     mouse-cursor: self.enabled ? pointer : default;
                     clicked => { Devices.found(i); }
                 }
-                // A device as large as the canvas has nowhere to go and leaves room for the box.
                 // The box of a tilted strip lies elsewhere, so it is held by its lights.
-                if !root.finding && (d.w < 1 || d.h < 1) && !root.by-lights(d): Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                if !root.finding && !root.by-lights(d): Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
             }
             for d[i] in Devices.places: Rectangle {
-                visible: !root.finding && root.by-lights(d) && (root.view == 0 || (root.view == 1) == d.part);
+                visible: !root.finding && root.by-lights(d) && (root.view == 0 || (root.view == 1) == d.in-case);
                 x: d.x * room.width;
                 y: d.y * room.height;
                 width: d.w * room.width;
@@ -455,7 +460,7 @@ component LayoutTab inherits HorizontalLayout {
                 }
                 // A device below the parts must not keep them from being clicked;
                 // it moves by its name.
-                if root.d.part ? (root.d.w < 1 || root.d.h < 1) && !root.by-lights(root.d) : (root.view == 2 || !Devices.mixed): Mover { fills: root.d.w >= 1 && root.d.h >= 1; index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
+                if root.d.part ? !root.by-lights(root.d) : (root.view != 0 || root.d.in-case || !Devices.mixed): Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
                 if !root.group: Rectangle {
                     // The corner of the turned outline, from its middle.
                     property <length> across: parent.width / 2 - 12px;
@@ -529,10 +534,12 @@ component LayoutTab inherits HorizontalLayout {
             for d[i] in Devices.places: Rectangle {
                 property <bool> active: root.chosen && i == Devices.picked;
                 // A name would hide the lights of a part; the chosen one has it beside the canvas.
-                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.part) && (!d.part || d.kind == "Board");
+                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.in-case) && (!d.part || d.kind == "Board");
+                // Above the device, or below it where the canvas ends, so that its lights stay visible.
+                property <length> top: d.y * room.height - (d.slot + 1) * 32px;
                 width: min(name.preferred-width, room.width - 16px);
-                x: clamp(d.x * room.width + 8px, 8px, room.width - self.width - 8px);
-                y: clamp(d.y * room.height + 8px + d.slot * 32px, 8px, room.height - self.height - 8px);
+                x: clamp(d.x * room.width, 8px, room.width - self.width - 8px);
+                y: clamp(self.top >= 4px ? self.top : (d.y + d.h) * room.height + 4px + d.slot * 32px, 4px, room.height - self.height - 4px);
                 height: 28px;
                 border-radius: Theme.radius-sm;
                 background: active ? Theme.primary : Theme.popover;
