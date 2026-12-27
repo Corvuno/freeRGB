@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::devices_table::DETECTORS;
+use crate::g502x;
 use freergb_module_api::{DeviceKind, Identification, InterfaceInfo};
 #[derive(Debug)]
 pub struct Detector {
@@ -46,6 +47,7 @@ pub fn identify(i: &InterfaceInfo) -> Identification {
                 d.handler
             )),
         },
+        None if g502x::table::device(i).is_some() => g502x::table::identify(i),
         None => Identification {
             supported: false,
             model: None,
@@ -59,4 +61,39 @@ pub fn handler(i: &InterfaceInfo) -> Option<&'static str> {
         .iter()
         .find(|d| d.vid == i.vid && d.pid == i.pid)
         .map(|d| d.handler)
+}
+
+/// The devices for the signed list. A device whose lighting interface is known is listed
+/// with it: its other interfaces are no devices of their own, and the virtual keyboard of
+/// G HUB has the ids of a G813 but not that interface.
+pub fn listed() -> Vec<serde_json::Value> {
+    let mut devices: Vec<_> = DETECTORS
+        .iter()
+        .filter(|d| SUPPORTED_HANDLERS.contains(&d.handler))
+        .map(|d| {
+            let name = if g502x::table::shares_receiver(d.vid, d.pid) {
+                "Logitech G915 or G502 X PLUS (Lightspeed receiver)"
+            } else {
+                d.name
+            };
+            let mut device = serde_json::json!({
+                "name": name, "kind": "accessory", "vid": d.vid, "pid": d.pid,
+            });
+            if let Some(at) = crate::keyboards::lighting_interface(d.handler) {
+                device["interface"] = at.0.into();
+                device["usage_page"] = at.1.into();
+                device["usage"] = at.2.into();
+            }
+            device
+        })
+        .collect();
+    // The receiver's row also serves the wireless G502 X PLUS; the cable is new.
+    let cables = g502x::table::DETECTORS.iter().filter(|d| !d.receiver);
+    devices.extend(cables.map(|d| {
+        serde_json::json!({
+            "name": d.name, "kind": "mouse", "vid": d.vid, "pid": d.pid,
+            "usage_page": d.usage_page, "usage": d.usage,
+        })
+    }));
+    devices
 }

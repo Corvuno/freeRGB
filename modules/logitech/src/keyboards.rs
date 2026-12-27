@@ -9,16 +9,20 @@ use freergb_module_api::{ErrorCode, InterfaceInfo, ModuleError};
 const G815_HANDLER: &str = "DetectLogitechKeyboardG815";
 const RECEIVER_HANDLER: &str = "DetectLogitechKeyboardG915Receiver2";
 
-/// The HID collection OpenRGB opens for the handlers ported here. The older
-/// handlers match on vendor and product alone.
-pub fn interface_matches(handler: &str, i: &InterfaceInfo) -> bool {
+/// Interface, usage page and usage of the HID collection OpenRGB opens for the handlers
+/// ported here. The older handlers match on vendor and product alone.
+pub fn lighting_interface(handler: &str) -> Option<(i32, u16, u16)> {
     match handler {
         // upstream: REGISTER_HID_DETECTOR_IP(.., 1, 0xFF43), usage 0x0602
-        G815_HANDLER => i.interface == 1 && i.usage_page == 0xff43 && i.usage == 0x0602,
+        G815_HANDLER => Some((1, 0xff43, 0x0602)),
         // upstream: REGISTER_HID_DETECTOR_IPU(.., 2, 0xFF00, 2)
-        RECEIVER_HANDLER => i.interface == 2 && i.usage_page == 0xff00 && i.usage == 2,
-        _ => true,
+        RECEIVER_HANDLER => Some((2, 0xff00, 2)),
+        _ => None,
     }
+}
+
+pub fn interface_matches(handler: &str, i: &InterfaceInfo) -> bool {
+    lighting_interface(handler).is_none_or(|at| at == (i.interface, i.usage_page, i.usage))
 }
 
 /// Asks the device behind the C547 receiver for its name and returns whether it

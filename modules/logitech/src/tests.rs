@@ -304,6 +304,14 @@ fn other_interfaces_of_the_new_keyboards_are_not_claimed() {
     assert!(!table::identify(&keyboard(0xc547, 2, 0xff00, 1)).supported);
 }
 
+/// Name requests and feature lookups; nothing that changes a device.
+fn assert_only_questions(writes: &[Vec<u8>], name: &str) {
+    for w in writes {
+        let question = w[2..4] == [0x03, 0x1e] || (w[2] == 0 && w[3] & 0xf0 == 0);
+        assert!(question, "{name}: {w:02x?}");
+    }
+}
+
 #[test]
 fn receiver_is_used_only_after_it_names_a_g915() {
     let i = keyboard(0xc547, 2, 0xff00, 2);
@@ -323,9 +331,31 @@ fn receiver_is_used_only_after_it_names_a_g915() {
             ..Default::default()
         };
         assert!(Logitech::default().initialize(&i, &mut h).is_err());
-        assert_eq!(h.w.len(), 1, "{name}: only the name request");
+        assert_only_questions(&h.w, name);
     }
     let mut silent = Keyboard::default();
     assert!(Logitech::default().initialize(&i, &mut silent).is_err());
-    assert_eq!(silent.w.len(), 1);
+    assert_only_questions(&silent.w, "silent");
+}
+
+#[test]
+fn only_the_lighting_interface_of_a_keyboard_is_listed() {
+    let listed = table::listed();
+    // A field that is not listed matches everything.
+    let fits = |field: &serde_json::Value, value: i64| field.is_null() || *field == value;
+    let found = |i: &InterfaceInfo| {
+        listed.iter().any(|d| {
+            fits(&d["vid"], i.vid.into())
+                && fits(&d["pid"], i.pid.into())
+                && fits(&d["interface"], i.interface.into())
+                && fits(&d["usage_page"], i.usage_page.into())
+                && fits(&d["usage"], i.usage.into())
+        })
+    };
+    assert!(found(&keyboard(0xc232, 1, 0xff43, 0x0602)));
+    // G HUB's virtual keyboard has the same ids and is a plain keyboard.
+    assert!(!found(&keyboard(0xc232, -1, 1, 6)));
+    assert!(!found(&keyboard(0xc232, 0, 1, 6)));
+    assert!(found(&keyboard(0xc547, 2, 0xff00, 2)));
+    assert!(!found(&keyboard(0xc547, 1, 0xff00, 1)));
 }
