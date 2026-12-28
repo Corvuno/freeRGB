@@ -107,9 +107,7 @@ fn usb_device(sysfs: &std::path::Path) -> Option<String> {
 #[cfg(windows)]
 fn physical_device(info: &HidInterfaceInfo) -> Option<String> {
     let _gate = crate::io_gate();
-    let api = hidapi::HidApi::new().ok()?;
-    let path = std::ffi::CString::new(info.path.clone()).ok()?;
-    let id = api.open_path(&path).ok()?.get_container_id().ok()?;
+    let id = crate::open_path(&info.path).ok()?.get_container_id().ok()?;
     Some(format!(
         "{:08x}{:04x}{:04x}{:02x?}",
         id.data1, id.data2, id.data3, id.data4

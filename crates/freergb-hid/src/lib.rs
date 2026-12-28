@@ -31,6 +31,29 @@ fn io_gate() -> GateGuard<'static> {
     HID_IO.lock()
 }
 
+/// Runs `f` with the one hidapi context of this process.
+///
+/// Creating a context lists every HID device, which opens each of them and holds
+/// up all lighting meanwhile. Opening a device by its path needs no list, so a
+/// device that is retried every few seconds must not cause one.
+fn with_api<T>(
+    f: impl FnOnce(&mut hidapi::HidApi) -> hidapi::HidResult<T>,
+) -> hidapi::HidResult<T> {
+    static API: Mutex<Option<hidapi::HidApi>> = Mutex::new(None);
+    let mut api = API.lock().unwrap_or_else(|e| e.into_inner());
+    let api = match &mut *api {
+        Some(api) => api,
+        none => none.insert(hidapi::HidApi::new()?),
+    };
+    f(api)
+}
+
+/// Opens one device by its path. The caller holds the gate.
+fn open_path(path: &str) -> Result<hidapi::HidDevice, HidError> {
+    let path = CString::new(path).map_err(|e| HidError::NotFound(e.to_string()))?;
+    Ok(with_api(|api| api.open_path(&path))?)
+}
+
 /// One HID interface (Windows: top-level collection) as enumerated.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HidInterfaceInfo {
@@ -60,24 +83,26 @@ pub enum HidError {
 /// Enumerates all HID interfaces. Read-only.
 pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
     let _gate = io_gate();
-    let api = hidapi::HidApi::new()?;
-    let mut v: Vec<_> = api
-        .device_list()
-        .map(|d| HidInterfaceInfo {
-            vid: d.vendor_id(),
-            pid: d.product_id(),
-            interface: d.interface_number(),
-            usage_page: d.usage_page(),
-            usage: d.usage(),
-            manufacturer: d.manufacturer_string().map(str::to_owned),
-            product: d.product_string().map(str::to_owned),
-            serial: d
-                .serial_number()
-                .map(str::to_owned)
-                .filter(|s| !s.is_empty()),
-            path: d.path().to_string_lossy().into_owned(),
-        })
-        .collect();
+    let mut v = with_api(|api| {
+        api.refresh_devices()?;
+        Ok(api
+            .device_list()
+            .map(|d| HidInterfaceInfo {
+                vid: d.vendor_id(),
+                pid: d.product_id(),
+                interface: d.interface_number(),
+                usage_page: d.usage_page(),
+                usage: d.usage(),
+                manufacturer: d.manufacturer_string().map(str::to_owned),
+                product: d.product_string().map(str::to_owned),
+                serial: d
+                    .serial_number()
+                    .map(str::to_owned)
+                    .filter(|s| !s.is_empty()),
+                path: d.path().to_string_lossy().into_owned(),
+            })
+            .collect::<Vec<_>>())
+    })?;
     v.sort_by(|a, b| {
         (a.vid, a.pid, a.interface, a.usage_page, a.usage).cmp(&(
             b.vid,
@@ -148,10 +173,7 @@ impl HidapiTransport {
     /// Opens `info.path` and derives report lengths from the report descriptor.
     pub fn open(info: &HidInterfaceInfo) -> Result<Self, HidError> {
         let _gate = io_gate();
-        let api = hidapi::HidApi::new()?;
-        let path =
-            CString::new(info.path.clone()).map_err(|e| HidError::NotFound(e.to_string()))?;
-        let dev = api.open_path(&path)?;
+        let dev = open_path(&info.path)?;
         let mut buf = vec![0u8; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
         let n = dev.get_report_descriptor(&mut buf)?;
         let sizes = descriptor::parse_report_sizes(&buf[..n]).map_err(HidError::ReportSizes)?;
