@@ -424,6 +424,8 @@ fn run_worker(
     // Exponential back-off: retry_interval, x2, x4 … capped at MAX_RETRY. A
     // hung device then blocks the shared HID gate only rarely.
     let mut failures: u32 = 0;
+    // For the log: since when it is away and how often it was asked.
+    let mut away = (Instant::now(), 0u32);
     let backoff = |failures: u32| {
         let factor = 1u32 << failures.saturating_sub(1).min(5);
         (retry_interval * factor).min(MAX_RETRY.max(retry_interval))
@@ -475,6 +477,7 @@ fn run_worker(
 
         match dev.status() {
             DeviceStatus::Connected => {
+                away = (Instant::now(), 0);
                 if let Err(e) = dev.poll() {
                     tracing::warn!(device = %dev.info().id, error = %e, "device check failed");
                     publish(dev.as_ref(), &view, Some(Some(e.to_string())));
@@ -520,6 +523,7 @@ fn run_worker(
                 let due = next_retry.get_or_insert_with(|| Instant::now() + retry_interval);
                 if Instant::now() >= *due {
                     let _ = dev.disconnect(None);
+                    away.1 += 1;
                     match dev.connect() {
                         Err(e) if e.is_gone() => {
                             tracing::info!(device = %dev.info().id, "device unplugged, releasing worker");
@@ -527,7 +531,7 @@ fn run_worker(
                             return;
                         }
                         Ok(()) => {
-                            tracing::info!(device = %dev.info().id, "reconnected");
+                            tracing::info!(device = %dev.info().id, away_s = away.0.elapsed().as_secs(), tries = away.1, "reconnected");
                             next_retry = None;
                             failures = 0;
                             publish(dev.as_ref(), &view, Some(None));

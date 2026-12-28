@@ -552,6 +552,9 @@ fn scan_loop(
             engine.openrgb.take_rescan() || modules
         };
         if requested || last_scan.elapsed() >= every {
+            if requested {
+                freergb_hid::forget();
+            }
             let n = hardware::scan(&engine, &scan_opts);
             if n > 0 {
                 tracing::info!(added = n, "hot-plug scan");

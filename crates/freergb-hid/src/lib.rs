@@ -12,11 +12,14 @@ use gate::{FairGate, GateGuard};
 use serde::Serialize;
 pub use sibling::{sibling, SiblingRule};
 use std::ffi::CString;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// In case the system does not tell about a change.
-const MAX_AGE: Duration = Duration::from_secs(60);
+/// The last look after a change, for names that arrive late.
+const LAST_LOOK: Duration = Duration::from_secs(60);
+/// A listing that takes longer is written to the log.
+const SLOW_LISTING: Duration = Duration::from_millis(100);
 
 /// Process-wide gate around every hidapi call.
 ///
@@ -84,7 +87,12 @@ pub enum HidError {
 pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
     let _gate = io_gate();
     let mut v = with_api(|api| {
+        let began = Instant::now();
         api.refresh_devices()?;
+        let took = began.elapsed();
+        if took >= SLOW_LISTING {
+            tracing::info!(took_ms = took.as_millis() as u64, "slow device listing");
+        }
         Ok(api
             .device_list()
             .map(|d| HidInterfaceInfo {
@@ -119,32 +127,54 @@ pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
 struct Known {
     attached: Vec<String>,
     list: Vec<HidInterfaceInfo>,
-    /// Listed twice with the same devices. Right after plugging in, some of
-    /// the names may still be missing.
-    settled: bool,
+    /// Listings since the last change. Right after plugging in, some of the
+    /// names may still be missing.
+    looks: u32,
     at: Instant,
 }
 
+impl Known {
+    fn due(&self) -> bool {
+        match self.looks {
+            0 | 1 => true,
+            2 => self.at.elapsed() >= LAST_LOOK,
+            _ => false,
+        }
+    }
+}
+
+static FORGET: AtomicBool = AtomicBool::new(false);
+
+/// The next [`enumerate_changed`] asks the devices again.
+pub fn forget() {
+    FORGET.store(true, Ordering::SeqCst);
+}
+
 /// Like [`enumerate`], but only asks the devices again when something was
-/// plugged in or out, or after [`MAX_AGE`]. A full listing opens every device
+/// plugged in or out, or after [`forget`]. A full listing opens every device
 /// and holds up all other HID traffic meanwhile.
 pub fn enumerate_changed() -> Result<Vec<HidInterfaceInfo>, HidError> {
     static KNOWN: Mutex<Option<Known>> = Mutex::new(None);
     let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
     let attached = presence::attached();
+    let forget = FORGET.swap(false, Ordering::SeqCst);
     let same = known
         .as_ref()
         .is_some_and(|k| !attached.is_empty() && k.attached == attached);
     if let Some(k) = known.as_ref() {
-        if same && k.settled && k.at.elapsed() < MAX_AGE {
+        if same && !forget && !k.due() {
             return Ok(k.list.clone());
         }
     }
+    let looks = match known.as_ref() {
+        Some(k) if same => k.looks.saturating_add(1),
+        _ => 1,
+    };
     let list = enumerate()?;
     *known = Some(Known {
         attached,
         list: list.clone(),
-        settled: same,
+        looks,
         at: Instant::now(),
     });
     Ok(list)
@@ -319,5 +349,20 @@ mod tests {
             return; // No HID support on this machine.
         };
         assert_eq!((&a, &b), (&b, &c));
+    }
+
+    #[test]
+    fn a_steady_list_is_asked_for_three_times() {
+        let known = |looks, age| Known {
+            attached: Vec::new(),
+            list: Vec::new(),
+            looks,
+            at: Instant::now().checked_sub(age).unwrap(),
+        };
+        let soon = Duration::from_millis(1);
+        assert!(known(1, soon).due());
+        assert!(!known(2, soon).due());
+        assert!(known(2, LAST_LOOK).due());
+        assert!(!known(3, LAST_LOOK * 2).due());
     }
 }
