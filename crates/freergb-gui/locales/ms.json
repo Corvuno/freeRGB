@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Kembali ke neutral",
-  "layout.unreadable": "Ini bukan susun atur yang disimpan."
+  "layout.unreadable": "Ini bukan susun atur yang disimpan.",
+  "layout.undo": "Buat asal",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

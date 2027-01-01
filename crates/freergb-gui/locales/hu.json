@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Vissza semlegesre",
-  "layout.unreadable": "Ez nem mentett elrendezés."
+  "layout.unreadable": "Ez nem mentett elrendezés.",
+  "layout.undo": "Visszavonás",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

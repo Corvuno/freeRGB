@@ -10,7 +10,7 @@
 use crate::device_effects::{self, Assignments, DeviceEffects, Needs, Running};
 use crate::state;
 use freergb_core::{
-    Balance, Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region, MAX_BOOST,
+    Balance, Block, Canvas, ColorCorrection, Frame, LedLayout, Orientation, Region, MAX_BOOST,
 };
 use freergb_device_api::{DeviceId, DeviceInfo, DeviceStatus, RgbDevice};
 use freergb_effects::{Effect, EffectSpec};
@@ -124,6 +124,9 @@ pub struct DeviceSummary {
     pub region: Region,
     /// Rotation and mirroring inside that region.
     pub orientation: Orientation,
+    /// LEDs placed apart from the rest.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block: Option<Block>,
     /// Effects of its own; absent while the device follows the main effect.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effects: Option<DeviceEffects>,
@@ -307,6 +310,9 @@ pub struct Engine {
     device_regions: std::collections::BTreeMap<String, Region>,
     /// Per-device rotation/mirroring by device id (persisted).
     device_orientations: std::collections::BTreeMap<String, Orientation>,
+    /// LEDs placed apart from the rest of their device (persisted).
+    device_blocks: std::collections::BTreeMap<String, Block>,
+    layout_history: crate::layouts::History,
     /// Devices and zones with an effect of their own (persisted).
     device_effects: Assignments,
     /// What `device_effects` comes down to on the present devices.
@@ -621,6 +627,8 @@ impl Engine {
             matching: None,
             device_regions: Default::default(),
             device_orientations: Default::default(),
+            device_blocks: Default::default(),
+            layout_history: Default::default(),
             device_effects: Default::default(),
             shown: Shown::default(),
             running: Vec::new(),
@@ -1041,6 +1049,7 @@ impl Engine {
         self.device_balance = s.device_balance;
         self.device_regions = s.device_regions;
         self.device_orientations = s.device_orientations;
+        self.device_blocks = s.device_blocks;
         self.device_effects = self.moved_all(s.device_effects);
         self.lighting_paused = s.lighting_paused;
         self.profiles_dir = crate::profiles::dir_for_state(&path);
@@ -1084,6 +1093,7 @@ impl Engine {
             device_balance: self.device_balance.clone(),
             device_regions: self.device_regions.clone(),
             device_orientations: self.device_orientations.clone(),
+            device_blocks: self.device_blocks.clone(),
             device_effects: self.device_effects.clone(),
             lighting_paused: self.lighting_paused,
         }
@@ -1104,7 +1114,7 @@ impl Engine {
             w.correction.brightness = self.device_brightness.get(&w.id.0).copied().unwrap_or(1.0);
             w.correction.gamma = gamma;
         }
-        self.apply_placement(s.device_regions, s.device_orientations);
+        self.apply_placement(s.device_regions, s.device_orientations, s.device_blocks);
         self.device_effects = self.moved_all(s.device_effects);
         self.running.retain(|r| r.error().is_none());
         self.set_effect(s.effect);
@@ -1115,6 +1125,7 @@ impl Engine {
         crate::layouts::Placement {
             regions: self.device_regions.clone(),
             orientations: self.device_orientations.clone(),
+            blocks: self.device_blocks.clone(),
             headers: self.mainboard_rgb.settings().controllers.clone(),
             parts: Default::default(),
         }
@@ -1126,6 +1137,7 @@ impl Engine {
         &mut self,
         regions: std::collections::BTreeMap<String, Region>,
         orientations: std::collections::BTreeMap<String, Orientation>,
+        blocks: std::collections::BTreeMap<String, Block>,
     ) {
         for w in &mut self.workers {
             w.region = regions.get(&w.id.0).copied().unwrap_or(Region::FULL);
@@ -1133,6 +1145,7 @@ impl Engine {
         }
         self.device_regions = regions;
         self.device_orientations = orientations;
+        self.device_blocks = blocks;
     }
 
     /// Switches to a named layout and persists it.
@@ -1143,7 +1156,7 @@ impl Engine {
             .filter_map(|id| crate::mainboard_rgb::device_key(id))
             .collect();
         let p = p.resolved(&ids);
-        self.apply_placement(p.regions, p.orientations);
+        self.apply_placement(p.regions, p.orientations, p.blocks);
         match self.mainboard_rgb.set_headers(&p.headers, &boards) {
             // Reopened by the next scan with the new LED counts.
             Ok(true) => {
@@ -1156,6 +1169,84 @@ impl Engine {
             tracing::warn!(%error, "placing the parts of the motherboard failed");
         }
         self.persist();
+    }
+
+    /// Keeps the placement as it is now, to go back to from the next change.
+    pub fn remember_placement(&mut self, loading: bool) {
+        let now = self.current_placement();
+        self.layout_history.push(now, loading);
+    }
+
+    pub fn can_undo_placement(&self) -> bool {
+        self.layout_history.is_useful(&self.current_placement())
+    }
+
+    /// Goes back to how the devices were placed. Returns `false` if nothing
+    /// was changed.
+    pub fn undo_placement(&mut self) -> bool {
+        let now = self.current_placement();
+        let Some(before) = self.layout_history.pop(&now) else {
+            return false;
+        };
+        self.load_placement(before);
+        true
+    }
+
+    /// New header settings stay when a change of the layout is undone.
+    pub fn keep_headers(&mut self) {
+        self.layout_history.keep_headers();
+    }
+
+    /// Places some LEDs of a device apart from the rest, or with `None` together
+    /// again. `region` is the place of the rest.
+    pub fn split_device(
+        &mut self,
+        id: &str,
+        region: Region,
+        block: Option<Block>,
+    ) -> Result<(), String> {
+        let w = self.workers.iter_mut().find(|w| w.id.0 == id);
+        let w = w.ok_or_else(|| format!("no device with id {id:?}"))?;
+        if crate::mainboard_rgb::device_key(id).is_some() {
+            return Err("the parts of a motherboard have places of their own".into());
+        }
+        if let Some(block) = &block {
+            let (apart, rest) = block.divide(guard(&w.view).layout.len());
+            if apart.len() != block.leds.len() || apart.is_empty() || rest.is_empty() {
+                return Err("leds must be some of the LEDs of the device, each once".into());
+            }
+        }
+        w.region = region;
+        self.device_regions.insert(id.to_owned(), region);
+        match block {
+            Some(block) => self.device_blocks.insert(id.to_owned(), block),
+            None => self.device_blocks.remove(id),
+        };
+        self.persist();
+        Ok(())
+    }
+
+    /// Moves or turns the LEDs that are placed apart. Returns `false` if there
+    /// are none.
+    pub fn place_block(
+        &mut self,
+        id: &str,
+        region: Option<Region>,
+        orientation: Option<Orientation>,
+    ) -> bool {
+        let Some(block) = self.device_blocks.get_mut(id) else {
+            return false;
+        };
+        block.region = region.unwrap_or(block.region);
+        block.orientation = orientation.unwrap_or(block.orientation);
+        self.persist();
+        true
+    }
+
+    /// Where the LEDs of a device lie on the canvas.
+    fn led_places(&self, w: &Worker, layout: &LedLayout) -> Vec<(f32, f32)> {
+        let block = self.device_blocks.get(&w.id.0);
+        freergb_core::led_places(layout, w.region, w.orientation, block)
     }
 
     /// Turns/mirrors one device inside its region. Returns `false` if no such
@@ -1697,7 +1788,7 @@ impl Engine {
                         assigned,
                         &self.running,
                         &view.layout,
-                        w.region,
+                        &self.led_places(w, &view.layout),
                         w.orientation,
                     )
                 })
@@ -2054,9 +2145,8 @@ impl Engine {
             if layout.is_empty() {
                 continue;
             }
-            let mut frame = self
-                .canvas
-                .sample_layout_oriented(&layout, w.region, w.orientation);
+            let places = self.led_places(w, &layout);
+            let mut frame = self.canvas.sample_places(&places);
             let plan = plans.get(index).and_then(Option::as_ref);
             // Colours that come from elsewhere are not taken from the canvas.
             let mut foreign = false;
@@ -2064,10 +2154,7 @@ impl Engine {
                 plan.apply(&self.running, &mut frame);
             }
             // Pushed frames also win over a device's own effects.
-            if let Some(pushed) = self
-                .external
-                .frame(&w.id.0, &layout, w.region, w.orientation)
-            {
+            if let Some(pushed) = self.external.frame(&w.id.0, &places) {
                 frame = pushed;
                 foreign = true;
             }
@@ -2224,7 +2311,7 @@ impl Engine {
         let layout = guard(&w.view).layout.clone();
         Some(
             self.canvas
-                .sample_layout_oriented(&layout, w.region, w.orientation)
+                .sample_places(&self.led_places(w, &layout))
                 .colors()
                 .to_vec(),
         )
@@ -2258,6 +2345,7 @@ impl Engine {
                     balance: self.balance_of(&w.id.0),
                     region: w.region,
                     orientation: w.orientation,
+                    block: self.device_blocks.get(&w.id.0).cloned(),
                     effects: self.device_effects.get(&w.id.0).cloned(),
                     effect_error: self
                         .shown

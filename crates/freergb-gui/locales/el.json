@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Επαναφορά σε ουδέτερο",
-  "layout.unreadable": "Αυτό δεν είναι αποθηκευμένη διάταξη."
+  "layout.unreadable": "Αυτό δεν είναι αποθηκευμένη διάταξη.",
+  "layout.undo": "Αναίρεση",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

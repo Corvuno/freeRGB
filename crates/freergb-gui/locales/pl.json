@@ -1525,5 +1525,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Wróć do neutralnego",
-  "layout.unreadable": "To nie jest zapisany układ."
+  "layout.unreadable": "To nie jest zapisany układ.",
+  "layout.undo": "Cofnij",
+  "layout.numpad": "Blok numeryczny",
+  "layout.numpad.apart": "Umieść blok numeryczny osobno",
+  "layout.numpad.join": "Dołącz blok numeryczny"
 }

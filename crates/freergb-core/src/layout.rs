@@ -3,6 +3,7 @@
 //! A layout describes *where* LEDs are, independent of how a protocol addresses
 //! them. Protocols keep their own mapping from layout index to wire index.
 
+use crate::canvas::Region;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,6 +104,29 @@ impl LedLayout {
             (f32::from(led.pos.0) + 0.5) / f32::from(self.width),
             (f32::from(led.pos.1) + 0.5) / f32::from(self.height),
         ))
+    }
+
+    /// The smallest box of cells around some of the LEDs, as part of the grid.
+    pub fn bounds(&self, leds: &[usize]) -> Option<Region> {
+        let cells = || leds.iter().filter_map(|i| Some(self.leds.get(*i)?.pos));
+        let side = |axis: fn((u16, u16)) -> u16, size: u16| {
+            let (low, high) = (cells().map(axis).min()?, cells().map(axis).max()?);
+            let size = f32::from(size);
+            Some((f32::from(low) / size, f32::from(high - low + 1) / size))
+        };
+        let ((x, w), (y, h)) = (side(|p| p.0, self.width)?, side(|p| p.1, self.height)?);
+        Some(Region { x, y, w, h })
+    }
+
+    /// Like [`LedLayout::normalized_pos`] for each of these LEDs, within the box
+    /// around them.
+    pub fn normalized_within(&self, leds: &[usize]) -> Vec<(f32, f32)> {
+        let all = self.bounds(leds).unwrap_or_default();
+        let place = |i: &usize| {
+            let (x, y) = self.normalized_pos(*i).unwrap_or((0.0, 0.0));
+            ((x - all.x) / all.w, (y - all.y) / all.h)
+        };
+        leds.iter().map(place).collect()
     }
 }
 

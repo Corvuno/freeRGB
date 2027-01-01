@@ -1515,5 +1515,9 @@
   "color.match.exported": "Kleuren als bestand opgeslagen",
   "color.match.unreadable": "In dit bestand staan geen kleuren.",
   "color.neutral": "Terug naar neutraal",
-  "layout.unreadable": "Dit is geen opgeslagen indeling."
+  "layout.unreadable": "Dit is geen opgeslagen indeling.",
+  "layout.undo": "Ongedaan maken",
+  "layout.numpad": "Numeriek blok",
+  "layout.numpad.apart": "Numeriek blok los plaatsen",
+  "layout.numpad.join": "Numeriek blok terugzetten"
 }

@@ -1520,5 +1520,9 @@
   "color.match.exported": "Colores guardados en un archivo",
   "color.match.unreadable": "Este archivo no contiene colores igualados.",
   "color.neutral": "Volver a neutro",
-  "layout.unreadable": "Este archivo no es un diseño guardado."
+  "layout.unreadable": "Este archivo no es un diseño guardado.",
+  "layout.undo": "Deshacer",
+  "layout.numpad": "Teclado numérico",
+  "layout.numpad.apart": "Colocar el teclado numérico aparte",
+  "layout.numpad.join": "Volver a unir el teclado numérico"
 }

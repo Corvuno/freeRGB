@@ -1520,5 +1520,9 @@
   "color.match.exported": "Colori salvati in un file",
   "color.match.unreadable": "Questo file non contiene colori uniformati.",
   "color.neutral": "Torna a neutro",
-  "layout.unreadable": "Questo file non è un layout salvato."
+  "layout.unreadable": "Questo file non è un layout salvato.",
+  "layout.undo": "Annulla",
+  "layout.numpad": "Tastierino numerico",
+  "layout.numpad.apart": "Posiziona il tastierino a parte",
+  "layout.numpad.join": "Riunisci il tastierino"
 }

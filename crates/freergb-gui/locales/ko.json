@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "중립으로 되돌리기",
-  "layout.unreadable": "저장된 레이아웃이 아닙니다."
+  "layout.unreadable": "저장된 레이아웃이 아닙니다.",
+  "layout.undo": "실행 취소",
+  "layout.numpad": "숫자 키패드",
+  "layout.numpad.apart": "숫자 키패드 따로 배치",
+  "layout.numpad.join": "숫자 키패드 다시 붙이기"
 }

@@ -3,7 +3,7 @@
 //! Only the newest frame per target is kept and every frame expires, so a
 //! program that stops or crashes hands the lighting back to the running effect.
 
-use freergb_core::{Canvas, Frame, LedLayout, Orientation, Region, Rgb};
+use freergb_core::{Canvas, Frame, Rgb};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -31,19 +31,13 @@ impl External {
 
     /// The external frame for one device, if any. A frame for the device itself
     /// wins over the shared canvas.
-    pub fn frame(
-        &self,
-        id: &str,
-        layout: &LedLayout,
-        region: Region,
-        orientation: Orientation,
-    ) -> Option<Frame> {
+    pub fn frame(&self, id: &str, places: &[(f32, f32)]) -> Option<Frame> {
         match self.devices.get(id) {
-            Some((frame, _)) if frame.colors().len() == layout.len() => Some(frame.clone()),
+            Some((frame, _)) if frame.colors().len() == places.len() => Some(frame.clone()),
             _ => self
                 .canvas
                 .as_ref()
-                .map(|(canvas, _)| canvas.sample_layout_oriented(layout, region, orientation)),
+                .map(|(canvas, _)| canvas.sample_places(places)),
         }
     }
 

@@ -29,6 +29,9 @@ pub struct State {
     /// Rotation/mirroring by device id; missing = as the device reports it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub device_orientations: std::collections::BTreeMap<String, freergb_core::Orientation>,
+    /// LEDs placed apart from the rest of their device, by device id.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub device_blocks: std::collections::BTreeMap<String, freergb_core::Block>,
     /// Devices and zones with an effect of their own, by device id; missing =
     /// the main effect everywhere.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -51,6 +54,7 @@ impl Default for State {
             device_balance: Default::default(),
             device_regions: Default::default(),
             device_orientations: Default::default(),
+            device_blocks: Default::default(),
             device_effects: Default::default(),
             lighting_paused: false,
         }
@@ -76,6 +80,9 @@ impl State {
         }
         if self.device_regions.values().any(|r| !r.is_valid()) {
             return Err("invalid device region".into());
+        }
+        if self.device_blocks.values().any(|b| !b.region.is_valid()) {
+            return Err("invalid region of a block".into());
         }
         crate::device_effects::validate(&self.device_effects)
     }

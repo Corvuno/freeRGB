@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "ニュートラルに戻す",
-  "layout.unreadable": "これは保存されたレイアウトではありません。"
+  "layout.unreadable": "これは保存されたレイアウトではありません。",
+  "layout.undo": "元に戻す",
+  "layout.numpad": "テンキー",
+  "layout.numpad.apart": "テンキーを別に配置",
+  "layout.numpad.join": "テンキーを元に戻す"
 }

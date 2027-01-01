@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "恢復中性",
-  "layout.unreadable": "這不是已儲存的版面配置。"
+  "layout.unreadable": "這不是已儲存的版面配置。",
+  "layout.undo": "復原",
+  "layout.numpad": "數字鍵盤",
+  "layout.numpad.apart": "單獨放置數字鍵盤",
+  "layout.numpad.join": "放回數字鍵盤"
 }

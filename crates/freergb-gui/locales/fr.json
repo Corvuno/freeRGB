@@ -1520,5 +1520,9 @@
   "color.match.exported": "Couleurs enregistrées dans un fichier",
   "color.match.unreadable": "Ce fichier ne contient pas de couleurs accordées.",
   "color.neutral": "Revenir au neutre",
-  "layout.unreadable": "Ce fichier n'est pas une disposition enregistrée."
+  "layout.unreadable": "Ce fichier n'est pas une disposition enregistrée.",
+  "layout.undo": "Annuler",
+  "layout.numpad": "Pavé numérique",
+  "layout.numpad.apart": "Placer le pavé numérique à part",
+  "layout.numpad.join": "Remettre le pavé numérique"
 }

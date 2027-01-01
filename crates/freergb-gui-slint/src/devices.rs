@@ -8,7 +8,9 @@ use crate::lighting::{own_lights, part_sources, sources, OWN, STAGE_ASPECT};
 use crate::matching;
 use crate::scene;
 use crate::ui::{AppWindow, DeviceRow, Devices, Dot, SensorRow, SetupRow, Tone, Turn};
-use freergb_core::{Balance, Canvas, LedLayout, Mark, Orientation, Region, Rgb, CANVAS_ASPECT};
+use freergb_core::{
+    Balance, Block, Canvas, LedLayout, Mark, Orientation, Region, Rgb, CANVAS_ASPECT,
+};
 use freergb_session::queue::CallError;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -91,6 +93,7 @@ pub fn init(ctx: &Ctx) {
             row.whole = true;
             let mut upright = row.clone();
             turn_to(&mut upright, 0);
+            remember(&c);
             let spot = region(&upright);
             known.borrow_mut().spots.insert(row.id.to_string(), spot);
             put(&c, &row.id, Region::FULL);
@@ -101,6 +104,9 @@ pub fn init(ctx: &Ctx) {
         if row.marked && members.len() > 1 && (row.w, row.h) == (w, h) {
             let places: Vec<_> = members.iter().map(|(_, r)| outer(r)).collect();
             let (dx, dy) = shift(&places, x - row.x, y - row.y);
+            if commit {
+                remember(&c);
+            }
             for (i, mut row) in members {
                 (row.x, row.y) = (row.x + dx, row.y + dy);
                 row.whole = false;
@@ -128,6 +134,7 @@ pub fn init(ctx: &Ctx) {
         }
         if commit {
             stack_labels(&model);
+            remember(&c);
             put(&c, &id, r);
         }
     });
@@ -164,9 +171,11 @@ pub fn init(ctx: &Ctx) {
         let hit = |row: &DeviceRow| (view == 0 || (view == 1) == row.in_case) && inside(row);
         // A keyboard below the fans is not what the box was meant for.
         let parts = model.iter().any(|row| row.part && hit(&row));
+        // A group is moved on one canvas, either the case or the desk.
+        let here = |row: &DeviceRow| view == 0 || (view == 1) == row.in_case;
         let mut first = None;
         for (i, mut row) in model.iter().enumerate() {
-            let marked = hit(&row) && (row.part || !parts) || more && row.marked;
+            let marked = hit(&row) && (row.part || !parts) || more && row.marked && here(&row);
             if marked && first.is_none() {
                 first = Some(i);
             }
@@ -193,9 +202,11 @@ pub fn init(ctx: &Ctx) {
     });
 
     let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
+    let known = shapes.clone();
     g.on_arrange(move || {
         at.set(Some(Instant::now()));
-        for (id, r) in arranged(&c.slice("devices")) {
+        remember(&c);
+        for (id, r) in arranged(&c.slice("devices"), &known.borrow().layouts) {
             let row = model.iter().position(|row| row.id == id);
             let Some((i, mut row)) = row.and_then(|i| Some((i, model.row_data(i)?))) else {
                 continue;
@@ -216,6 +227,7 @@ pub fn init(ctx: &Ctx) {
         at.set(Some(Instant::now()));
         turned(&mut row, turn);
         show_turn(&model, index as usize, row.clone());
+        remember(&c);
         put_turn(&c, &row);
     });
 
@@ -241,6 +253,7 @@ pub fn init(ctx: &Ctx) {
         if start.borrow_mut().take().is_some() {
             if let Some(row) = model.row_data(index as usize) {
                 at.set(Some(Instant::now()));
+                remember(&c);
                 put_turn(&c, &row);
             }
         }
@@ -254,7 +267,46 @@ pub fn init(ctx: &Ctx) {
         at.set(Some(Instant::now()));
         turn_to(&mut row, degrees);
         show_turn(&model, index as usize, row.clone());
+        remember(&c);
         put_turn(&c, &row);
+    });
+
+    let (c, model, at) = (ctx.clone(), places.clone(), edited.clone());
+    let known = shapes.clone();
+    g.on_split(move |index, apart| {
+        let Some(row) = model.row_data(index as usize) else {
+            return;
+        };
+        let id = device_id(&row.id);
+        let known = known.borrow();
+        let Some(layout) = known.layouts.get(id) else {
+            return;
+        };
+        let (pad, rest) = number_pad(layout);
+        // The pad may be the one that is chosen.
+        let Some(row) = model.iter().find(|r| r.id == id) else {
+            return;
+        };
+        at.set(None);
+        remember(&c);
+        c.ui()
+            .global::<Devices>()
+            .set_picked(model.iter().position(|r| r.id == id).unwrap_or_default() as i32);
+        let params = if apart {
+            let place = |leds: &[usize]| part_of(&row, layout, leds);
+            let block =
+                json!({ "leds": pad, "region": place(&pad), "orientation": turn_params(&row) });
+            json!({ "id": id, "region": place(&rest), "block": block })
+        } else {
+            json!({ "id": id, "region": whole_of(&row, layout, &rest) })
+        };
+        c.act("devices.split", params, "");
+    });
+    let (c, at) = (ctx.clone(), edited.clone());
+    g.on_undo(move || {
+        // The earlier placement replaces what was just dragged.
+        at.set(None);
+        c.act("layouts.undo", Value::Null, "");
     });
 
     let c = ctx.clone();
@@ -318,6 +370,10 @@ pub fn init(ctx: &Ctx) {
             load_shapes(ctx, &board, list);
             show_places(ctx, &board);
         }
+        "layout_history" => {
+            let ui = ctx.ui();
+            ui.global::<Devices>().set_can_undo(value["undo"] == true);
+        }
         "layouts" => {
             let names: Vec<SharedString> = value
                 .as_array()
@@ -360,7 +416,67 @@ fn part_params(id: &str) -> Option<Value> {
 
 /// The device behind an id on the layout.
 fn device_id(id: &str) -> &str {
-    id.strip_prefix(OWN).unwrap_or(id)
+    id.strip_prefix(OWN)
+        .or_else(|| id.strip_prefix(BLOCK))
+        .unwrap_or(id)
+}
+
+/// Before the id of a device: its LEDs that are placed apart.
+const BLOCK: &str = "block:";
+
+/// The placement before this change can be brought back.
+fn remember(ctx: &Ctx) {
+    ctx.act("layouts.remember", Value::Null, "");
+}
+
+/// The LEDs on the number pad of a keyboard, and the others. Empty without one.
+fn number_pad(layout: &LedLayout) -> (Vec<usize>, Vec<usize>) {
+    (0..layout.len()).partition(|i| {
+        let name = layout.leds[*i].name.to_lowercase();
+        ["number pad", "numpad", "num lock"]
+            .iter()
+            .any(|part| name.contains(part))
+    })
+}
+
+/// Width and height that some LEDs take of a device, as it is turned.
+fn share(row: &DeviceRow, leds: Region) -> (f32, f32) {
+    if (row.rotation + 45) / 90 % 2 == 0 {
+        (leds.w, leds.h)
+    } else {
+        (leds.h, leds.w)
+    }
+}
+
+/// The place that some LEDs of a drawn device have within it.
+fn part_of(row: &DeviceRow, layout: &LedLayout, leds: &[usize]) -> Region {
+    let all = region(row);
+    let b = layout.bounds(leds).unwrap_or_default();
+    let (w, h) = share(row, b);
+    let (x, y) = orientation(row).place(b.x + b.w / 2.0, b.y + b.h / 2.0, all);
+    let (w, h) = (w * all.w, h * all.h);
+    fit(x - w / 2.0, y - h / 2.0, w, h)
+}
+
+/// The place of the whole device, of which `row` shows only these LEDs.
+fn whole_of(row: &DeviceRow, layout: &LedLayout, leds: &[usize]) -> Region {
+    if row.whole {
+        return Region::FULL;
+    }
+    let b = layout.bounds(leds).unwrap_or_default();
+    let (w, h) = share(row, b);
+    let (w, h) = (row.w / w, row.h / h);
+    let scale = (1.0 / w.max(h)).min(1.0);
+    let (w, h) = (w * scale, h * scale);
+    let at = Region {
+        x: 0.0,
+        y: 0.0,
+        w,
+        h,
+    };
+    let (x, y) = orientation(row).place(b.x + b.w / 2.0, b.y + b.h / 2.0, at);
+    let (x, y) = (row.x + row.w / 2.0 - x, row.y + row.h / 2.0 - y);
+    keep_inside(&mut row.clone(), x, y, w, h)
 }
 
 /// The controller whose own lights have this id.
@@ -433,16 +549,15 @@ fn own_size(kind: &str, columns: u16, lines: u16) -> (f32, f32) {
 }
 
 /// A spot of this size that covers as little as possible of what is there, from
-/// the bottom left. Each place comes with how much it matters.
-fn free_spot((w, h): (f32, f32), taken: &[(Region, f32)]) -> Region {
+/// the bottom left.
+fn free_spot((w, h): (f32, f32), taken: &[Region]) -> Region {
     const STEP: f32 = 0.02;
     let both = |a: f32, a_size: f32, b: f32, b_size: f32| {
         // With a little air in between.
         ((a + a_size).min(b + b_size) - a.max(b) + STEP / 2.0).max(0.0)
     };
     let covered = |x: f32, y: f32| -> f32 {
-        let area =
-            |(r, weight): &(Region, f32)| both(x, w, r.x, r.w) * both(y, h, r.y, r.h) * weight;
+        let area = |r: &Region| both(x, w, r.x, r.w) * both(y, h, r.y, r.h);
         taken.iter().map(area).sum()
     };
     let steps = |size: f32| (0..=((1.0 - size) / STEP) as usize).map(|i| i as f32 * STEP);
@@ -462,6 +577,9 @@ fn free_spot((w, h): (f32, f32), taken: &[(Region, f32)]) -> Region {
 /// The entries of the layout, with a spot for each device that fills the canvas.
 fn placed(shapes: &mut Shapes, devices: &[Value]) -> Vec<DeviceRow> {
     let mut rows: Vec<_> = devices.iter().flat_map(place_rows).collect();
+    for device in devices {
+        add_block(&mut rows, device);
+    }
     let mut taken: Vec<(Region, bool)> = Vec::new();
     for row in rows.iter().filter(|r| r.part || !r.whole) {
         taken.push((region(row), row.in_case));
@@ -470,19 +588,31 @@ fn placed(shapes: &mut Shapes, devices: &[Value]) -> Vec<DeviceRow> {
     let waiting = rows.iter().filter(|r| r.whole && !r.part);
     taken.extend(waiting.filter_map(|r| Some((*spots.get(r.id.as_str())?, r.in_case))));
     for row in rows.iter_mut().filter(|r| !r.part) {
-        let layout = shapes.layouts.get(row.id.as_str());
-        let grid = layout.map_or((1, 1), |l| (l.width, l.height));
+        let layout = shapes.layouts.get(device_id(&row.id));
+        let (pad, rest) = match layout {
+            Some(layout) if row.kind.eq_ignore_ascii_case("keyboard") => number_pad(layout),
+            _ => Default::default(),
+        };
+        row.can_split = !row.split && !pad.is_empty() && !rest.is_empty();
+        // What the row shows when the device is in two.
+        let leds = if row.id.starts_with(BLOCK) { pad } else { rest };
+        let grid = match layout {
+            Some(layout) if row.split => {
+                let b = layout.bounds(&leds).unwrap_or_default();
+                let cells = |share: f32, all: u16| (share * f32::from(all)).round() as u16;
+                (cells(b.w, layout.width), cells(b.h, layout.height))
+            }
+            layout => layout.map_or((1, 1), |l| (l.width, l.height)),
+        };
         (row.columns, row.lines) = (i32::from(grid.0), i32::from(grid.1));
         if row.whole {
             let spot = match shapes.spots.get(row.id.as_str()) {
                 Some(spot) => *spot,
                 None => {
-                    // Those that are looked at together must not cover each other.
-                    let weigh = |(r, in_case): &(Region, bool)| {
-                        (*r, if *in_case == row.in_case { 10.0 } else { 1.0 })
-                    };
-                    let weighed: Vec<_> = taken.iter().map(weigh).collect();
-                    let spot = free_spot(own_size(&row.kind, grid.0, grid.1), &weighed);
+                    // Case and desk are drawn on canvases of their own.
+                    let here = taken.iter().filter(|t| t.1 == row.in_case);
+                    let here: Vec<_> = here.map(|t| t.0).collect();
+                    let spot = free_spot(own_size(&row.kind, grid.0, grid.1), &here);
                     taken.push((spot, row.in_case));
                     if layout.is_some() {
                         // It stays there while others are moved.
@@ -497,11 +627,41 @@ fn placed(shapes: &mut Shapes, devices: &[Value]) -> Vec<DeviceRow> {
             turn_to(row, turned);
         }
         if let Some(layout) = layout {
-            let leds = (0..layout.len()).filter_map(|i| layout.normalized_pos(i));
-            row.dots = dots(row, leds);
+            row.dots = if row.split {
+                dots(row, layout.normalized_within(&leds).into_iter())
+            } else {
+                let leds = (0..layout.len()).filter_map(|i| layout.normalized_pos(i));
+                dots(row, leds)
+            };
         }
     }
     rows
+}
+
+/// The LEDs that are placed apart get a row of their own.
+fn add_block(rows: &mut Vec<DeviceRow>, device: &Value) {
+    let block = serde_json::from_value::<Block>(device["block"].clone());
+    let id = device["info"]["id"].as_str().unwrap_or_default();
+    let at = rows.iter().position(|r| r.id == id);
+    let (Ok(block), Some(at)) = (block, at) else {
+        return;
+    };
+    rows[at].split = true;
+    let (r, turn) = (block.region, block.orientation);
+    let row = DeviceRow {
+        id: format!("{BLOCK}{id}").into(),
+        name: t("layout.numpad").into(),
+        whole: false,
+        x: r.x,
+        y: r.y,
+        w: r.w,
+        h: r.h,
+        rotation: json!(turn)["rotation"].as_i64().unwrap_or(0) as i32,
+        flip_x: turn.flip_x,
+        flip_y: turn.flip_y,
+        ..rows[at].clone()
+    };
+    rows.insert(at + 1, row);
 }
 
 /// Asks where the LEDs of the devices are, once for each.
@@ -557,7 +717,8 @@ fn mark(model: &VecModel<DeviceRow>, index: usize, picked: usize, more: bool) {
             !row.marked || alone
         } else {
             // The one that was chosen before starts the group.
-            row.marked || alone && i == picked && row.in_case == clicked.in_case
+            // Case and desk are canvases of their own.
+            (row.marked || alone && i == picked) && row.in_case == clicked.in_case
         };
         if row.marked != marked {
             row.marked = marked;
@@ -589,6 +750,10 @@ fn shift(places: &[(f32, f32, f32, f32)], dx: f32, dy: f32) -> (f32, f32) {
 
 /// Sends the new place of a device or part.
 fn put(ctx: &Ctx, id: &str, r: Region) {
+    if let Some(id) = id.strip_prefix(BLOCK) {
+        ctx.act("devices.place_block", json!({ "id": id, "region": r }), "");
+        return;
+    }
     match part_params(id) {
         Some(mut params) => {
             params["region"] = json!(r);
@@ -793,6 +958,7 @@ fn order_calls(ctx: &Ctx, model: &Rc<VecModel<DeviceRow>>, edited: &Rc<Cell<Opti
         }
         let order = stop();
         at.set(Some(Instant::now()));
+        remember(&c);
         for (i, old) in reordered(&m.iter().collect::<Vec<_>>(), &order) {
             let mut row = m.row_data(i).expect("a row of the model");
             if (row.x, row.y, row.w, row.h) != (old.x, old.y, old.w, old.h) {
@@ -1006,10 +1172,43 @@ fn keep_inside(row: &mut DeviceRow, x: f32, y: f32, w: f32, h: f32) -> Region {
     r
 }
 
-/// Places every device where the lighting preview draws it, so an effect runs
-/// over them the way the picture shows.
-fn arranged(devices: &Value) -> Vec<(String, Region)> {
-    let scene = scene::arrange(&sources(devices), STAGE_ASPECT);
+/// Places every device where the lighting preview would draw it, with the case
+/// and the desk each on their own canvas.
+fn arranged(devices: &Value, shapes: &HashMap<String, LedLayout>) -> Vec<(String, Region)> {
+    let in_case =
+        |s: &scene::Source| !s.parts.is_empty() || scene::in_case(&s.kind, &s.name, &s.vendor);
+    let (case, desk): (Vec<_>, Vec<_>) = sources(devices).into_iter().partition(in_case);
+    let mut places = arranged_together(&case);
+    places.extend(arranged_together(&desk));
+    for device in devices.as_array().into_iter().flatten() {
+        let id = device["info"]["id"].as_str().unwrap_or_default();
+        let at = places.iter().position(|(other, _)| other == id);
+        let (Some(at), Some(layout)) = (at, shapes.get(id)) else {
+            continue;
+        };
+        if !device["block"].is_object() {
+            continue;
+        }
+        let r = places[at].1;
+        let all = DeviceRow {
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+            ..row(device)
+        };
+        let (pad, rest) = number_pad(layout);
+        places[at].1 = part_of(&all, layout, &rest);
+        places.push((format!("{BLOCK}{id}"), part_of(&all, layout, &pad)));
+    }
+    places
+}
+
+fn arranged_together(sources: &[scene::Source]) -> Vec<(String, Region)> {
+    if sources.is_empty() {
+        return Vec::new();
+    }
+    let scene = scene::arrange(sources, STAGE_ASPECT);
     let place = |d: scene::Device| {
         let (w, h) = (scene.w, scene.h);
         (d.id, fit(d.x / w, d.y / h, d.w / w, d.h / h))
@@ -1107,6 +1306,11 @@ fn put_turn(ctx: &Ctx, row: &DeviceRow) {
             params["region"] = json!(region);
             ctx.act("mainboard_rgb.place", params, "");
         }
+        None if row.id.starts_with(BLOCK) => {
+            let id = device_id(&row.id);
+            let params = json!({ "id": id, "region": region, "orientation": turned });
+            ctx.act("devices.place_block", params, "");
+        }
         None => {
             turned["id"] = json!(device_id(&row.id));
             ctx.act("devices.set_orientation", turned, "");
@@ -1196,6 +1400,8 @@ fn row(device: &Value) -> DeviceRow {
         ring: false,
         in_case: scene::in_case(kind, text("name"), text("vendor")),
         whole: region.w >= 1.0 && region.h >= 1.0,
+        can_split: false,
+        split: false,
         columns: 0,
         lines: 0,
         taken: false,
@@ -1280,6 +1486,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
         ) || (new.rotation, new.flip_x, new.flip_y) != (old.rotation, old.flip_x, old.flip_y)
             || new.ring != old.ring
             || new.whole != old.whole
+            || (new.split, new.can_split) != (old.split, old.can_split)
             || new.dots.row_count() != old.dots.row_count()
             || new.depth != old.depth
             || new.matched != old.matched
@@ -1461,7 +1668,8 @@ mod tests {
             for b in &rows[i + 1..] {
                 let apart =
                     a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-                assert!(apart, "{} covers {}", a.id, b.id);
+                let here = a.in_case == b.in_case;
+                assert!(apart || !here, "{} covers {}", a.id, b.id);
             }
         }
         assert!(
@@ -1492,6 +1700,63 @@ mod tests {
     }
 
     #[test]
+    fn a_number_pad_comes_off_without_moving_and_goes_back() {
+        let leds = (0..8u16).map(|x| Led {
+            name: if x < 6 {
+                format!("Key: {x}")
+            } else {
+                format!("Key: Number Pad {x}")
+            },
+            pos: (x, x % 2),
+        });
+        let layout = LedLayout::new(8, 2, leds.collect()).unwrap();
+        let (pad, rest) = number_pad(&layout);
+        assert_eq!(pad, [6, 7]);
+        let device = json!({
+            "info": { "id": "k", "name": "K", "kind": "Keyboard" }, "leds": 8,
+            "region": { "x": 0.3, "y": 0.4, "w": 0.4, "h": 0.2 },
+        });
+        let mut shapes = Shapes::default();
+        shapes.layouts.insert("k".into(), layout.clone());
+        let whole = placed(&mut shapes, std::slice::from_ref(&device));
+        assert!(whole.len() == 1 && whole[0].can_split && !whole[0].split);
+
+        for degrees in [0, 30, 90, 200] {
+            let mut row = whole[0].clone();
+            turn_to(&mut row, degrees);
+            let turn = orientation(&row);
+            let before = freergb_core::led_places(&layout, region(&row), turn, None);
+            let block = Block {
+                leds: pad.iter().map(|i| *i as u16).collect(),
+                region: part_of(&row, &layout, &pad),
+                orientation: turn,
+            };
+            let main = part_of(&row, &layout, &rest);
+            let after = freergb_core::led_places(&layout, main, turn, Some(&block));
+            for (a, b) in before.iter().zip(&after) {
+                assert!(
+                    (a.0 - b.0).abs() < 1e-4 && (a.1 - b.1).abs() < 1e-4,
+                    "{a:?} {b:?}"
+                );
+            }
+
+            let mut device = device.clone();
+            device["region"] = json!(main);
+            device["orientation"] = json!(turn);
+            device["block"] = json!(block);
+            let rows = placed(&mut shapes, &[device]);
+            assert_eq!(rows.len(), 2);
+            assert_eq!(rows[1].id, "block:k");
+            assert!(rows.iter().all(|r| r.split && !r.can_split));
+            assert_eq!((rows[0].dots.row_count(), rows[1].dots.row_count()), (6, 2));
+            assert_eq!((rows[1].columns, rows[1].lines), (2, 2));
+            let back = whole_of(&rows[0], &layout, &rest);
+            assert!((back.x - row.x).abs() < 1e-4 && (back.w - row.w).abs() < 1e-4);
+            assert!((back.y - row.y).abs() < 1e-4 && (back.h - row.h).abs() < 1e-4);
+        }
+    }
+
+    #[test]
     fn regions_stay_on_the_canvas() {
         for (x, y, w, h) in [
             (-1.0, 2.0, 0.3, 0.3),
@@ -1511,11 +1776,14 @@ mod tests {
                 "info": {"id": id, "name": id, "kind": kind}, "leds": leds, "status": "Connected",
             })
         };
-        let places = arranged(&json!([
-            device("k", "Keyboard", 104),
-            device("m", "Mouse", 2),
-            device("s", "LightingController", 42),
-        ]));
+        let places = arranged(
+            &json!([
+                device("k", "Keyboard", 104),
+                device("m", "Mouse", 2),
+                device("s", "LightingController", 42),
+            ]),
+            &HashMap::new(),
+        );
         assert_eq!(places.len(), 3);
         for (i, (id, a)) in places.iter().enumerate() {
             assert!(a.is_valid(), "{id} {a:?}");
@@ -1555,7 +1823,7 @@ mod tests {
         let key = own_key(&json!([board]), &own.id);
         assert_eq!(key.as_deref(), Some("0b05:19af"));
         // Arranging moves the parts, not the outline that is drawn around them.
-        let places = arranged(&json!([board]));
+        let places = arranged(&json!([board]), &HashMap::new());
         assert!(places.iter().all(|(id, _)| id != "hid:0b05:19af:1"));
         assert_eq!(places.len(), 2);
     }

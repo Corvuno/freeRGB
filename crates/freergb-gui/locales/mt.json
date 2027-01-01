@@ -1530,5 +1530,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Back to neutral",
-  "layout.unreadable": "This is not a saved layout."
+  "layout.unreadable": "This is not a saved layout.",
+  "layout.undo": "Ħassar",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

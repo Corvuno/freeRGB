@@ -32,6 +32,8 @@ export struct DeviceRow {
     columns: int, lines: int,
     // Inside the case, not on the desk.
     in-case: bool,
+    // Has a number pad that can be placed apart, or has it apart already.
+    can-split: bool, split: bool,
     // Shows the whole effect, wherever it is drawn.
     whole: bool,
     // Already clicked while the order of the fans is found.
@@ -92,6 +94,10 @@ export global Devices {
     callback mark-box(float, float, float, float, bool, int);
     callback unmark();
     callback arrange();
+    // Places the number pad of a keyboard apart, or back on it.
+    callback split(int, bool);
+    in property <bool> can-undo;
+    callback undo();
     in property <[string]> layouts;
     in property <bool> can-save-layouts;
     callback save-layout(string);
@@ -329,7 +335,13 @@ component TiltedFrame inherits Path {
     Close { }
 }
 
-component LayoutTab inherits HorizontalLayout {
+// A canvas with the devices that are looked at together. Each has the whole effect.
+component Stage inherits Rectangle {
+    // 0 holds everything, 1 what is in the case, 2 what is on the desk.
+    in property <int> plane;
+    in property <string> title;
+    in property <bool> finding;
+    in property <bool> group;
     pure function by-lights(d: DeviceRow) -> bool { d.part && root.rest(d) != 0deg }
     // How far the outline is tilted: what is left of the turn after the nearest
     // quarter turns. A ring looks the same at any angle and keeps it straight.
@@ -340,6 +352,254 @@ component LayoutTab inherits HorizontalLayout {
         if (mod(floor((d.rotation + 45) / 90), 2) == 1) { return clamp(min(width / d.lines, height / d.columns) * 0.8, 3px, 10px); }
         clamp(min(width / d.columns, height / d.lines) * 0.8, 3px, 10px)
     }
+    property <DeviceRow> d: Devices.places[Devices.picked];
+    property <bool> chosen: !finding && Devices.picked < Devices.places.length && (plane == 0 || (plane == 1) == d.in-case);
+    // The canvas keeps its shape, so that fans are round and angles true.
+    height: self.width / 1.65;
+    border-radius: Theme.radius-card;
+    background: Theme.panel;
+    clip: true;
+    // The running effect, spread the way the devices pick it up.
+    Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: pixelated; }
+    // A box around several parts selects them.
+    lasso := TouchArea {
+        property <float> x1: clamp(self.pressed-x / self.width, 0, 1);
+        property <float> y1: clamp(self.pressed-y / self.height, 0, 1);
+        property <float> x2: clamp(self.mouse-x / self.width, 0, 1);
+        property <float> y2: clamp(self.mouse-y / self.height, 0, 1);
+        enabled: !root.finding;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                Devices.mark-box(self.x1, self.y1, self.x2, self.y2, e.modifiers.control || e.modifiers.shift, root.plane);
+                keys.focus();
+            }
+        }
+    }
+    for d[i] in Devices.places: Rectangle {
+        property <bool> asked: root.finding && d.fan && !d.taken;
+        visible: root.plane == 0 || (root.plane == 1) == d.in-case;
+        opacity: root.finding && !self.asked ? 0.25 : 1;
+        x: d.x * root.width;
+        y: d.y * root.height;
+        width: d.w * root.width;
+        height: d.h * root.height;
+        border-radius: Theme.radius;
+        property <angle> tilt: root.rest(d);
+        property <color> edge: d.marked && root.group ? Theme.primary : Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
+        border-width: self.tilt != 0deg ? 0px : d.marked && root.group ? 2px : 1px;
+        border-color: self.edge;
+        background: self.tilt != 0deg ? transparent : Theme.background.with-alpha(0.25);
+        if self.tilt != 0deg: TiltedFrame {
+            tilt: parent.tilt;
+            box-width: parent.width;
+            box-height: parent.height;
+            stroke: parent.edge;
+            stroke-width: d.marked && root.group ? 2px : 1px;
+            fill: Theme.background.with-alpha(0.25);
+        }
+        property <length> led: root.led(d, self.width, self.height);
+        for dot in d.dots: Rectangle {
+            width: parent.led;
+            height: parent.led;
+            x: dot.x * parent.width - self.width / 2;
+            y: dot.y * parent.height - self.height / 2;
+            border-radius: self.width / 2;
+            border-width: 1px;
+            border-color: #ffffff.with-alpha(0.6);
+            background: dot.c;
+        }
+        spot := TouchArea {
+            enabled: parent.asked;
+            mouse-cursor: self.enabled ? pointer : default;
+            clicked => { Devices.found(i); }
+        }
+        // The box of a tilted strip lies elsewhere, so it is held by its lights.
+        if !root.finding && !root.by-lights(d): Mover { index: i; data: d; stage-width: root.width; stage-height: root.height; grabbed => { keys.focus(); } }
+    }
+    for d[i] in Devices.places: Rectangle {
+        visible: !root.finding && root.by-lights(d) && (root.plane == 0 || (root.plane == 1) == d.in-case);
+        x: d.x * root.width;
+        y: d.y * root.height;
+        width: d.w * root.width;
+        height: d.h * root.height;
+        for dot in self.visible ? d.dots : []: Mover {
+            x: dot.x * parent.width - 11px;
+            y: dot.y * parent.height - 11px;
+            width: 22px;
+            height: 22px;
+            index: i;
+            data: d;
+            stage-width: root.width;
+            stage-height: root.height;
+            grabbed => { keys.focus(); }
+        }
+    }
+    // The chosen device lies above the others, so it can always be moved.
+    if root.chosen: Rectangle {
+        property <angle> tilt: root.rest(root.d);
+        x: root.d.x * root.width;
+        y: root.d.y * root.height;
+        width: root.d.w * root.width;
+        height: root.d.h * root.height;
+        border-radius: Theme.radius;
+        border-width: self.tilt != 0deg ? 0px : 2px;
+        border-color: Theme.primary;
+        background: self.tilt != 0deg ? transparent : Theme.primary.with-alpha(0.08);
+        if self.tilt != 0deg: TiltedFrame {
+            tilt: parent.tilt;
+            box-width: parent.width;
+            box-height: parent.height;
+            stroke: Theme.primary;
+            stroke-width: 2px;
+            fill: Theme.primary.with-alpha(0.08);
+        }
+        if !root.by-lights(root.d): Mover { index: Devices.picked; data: root.d; stage-width: root.width; stage-height: root.height; grabbed => { keys.focus(); } }
+        if !root.group: Rectangle {
+            // The corner of the turned outline, from its middle.
+            property <length> across: parent.width / 2 - 12px;
+            property <length> down: parent.height / 2 - 12px;
+            x: parent.width / 2 - 6px + self.across * cos(parent.tilt) - self.down * sin(parent.tilt);
+            y: parent.height / 2 - 6px + self.across * sin(parent.tilt) + self.down * cos(parent.tilt);
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            background: Theme.primary;
+            TouchArea {
+                x: -6px;
+                y: -6px;
+                width: 24px;
+                height: 24px;
+                mouse-cursor: nwse-resize;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
+                }
+                // The opposite corner stays where it is.
+                function resize(right: length, down: length) {
+                    Devices.set-region(Devices.picked,
+                        root.d.x + (right * (cos(root.rest(root.d)) - 1) - down * sin(root.rest(root.d))) / 2 / root.width,
+                        root.d.y + (right * sin(root.rest(root.d)) + down * (cos(root.rest(root.d)) - 1)) / 2 / root.height,
+                        root.d.w + right / root.width, root.d.h + down / root.height, false);
+                }
+                // The way of the pointer along the sides of the outline.
+                function pull(x: length, y: length, tilt: angle) { self.resize(x * cos(tilt) + y * sin(tilt), y * cos(tilt) - x * sin(tilt)); }
+                moved => {
+                    if (self.pressed) { self.pull(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y, root.rest(root.d)); }
+                }
+            }
+        }
+    }
+    // Turns the chosen device to any angle.
+    if root.chosen && !root.group: Rectangle {
+        property <length> cx: (root.d.x + root.d.w / 2) * root.width;
+        property <length> cy: (root.d.y + root.d.h / 2) * root.height;
+        property <bool> lying: mod(floor((root.d.rotation + 45) / 90), 2) == 1;
+        property <length> half-width: root.d.w * root.width / 2;
+        property <length> half-height: root.d.h * root.height / 2;
+        // To the edge of the outline; that of a ring stays straight.
+        property <length> edge: root.d.ring ? min(self.half-width / max(0.001, abs(sin(root.d.rotation * 1deg))), self.half-height / max(0.001, abs(cos(root.d.rotation * 1deg)))) : self.lying ? self.half-width : self.half-height;
+        // Not too close to the middle, where every pixel is a large turn.
+        property <length> reach: max(64px, self.edge + 24px);
+        property <length> right: self.reach * sin(root.d.rotation * 1deg);
+        property <length> up: self.reach * cos(root.d.rotation * 1deg);
+        // On the other side where the canvas ends.
+        property <int> side: self.cx + self.right < 12px || self.cx + self.right > root.width - 12px || self.cy - self.up < 12px || self.cy - self.up > root.height - 12px ? -1 : 1;
+        width: 24px;
+        height: 24px;
+        x: clamp(self.cx + self.side * self.right, 12px, root.width - 12px) - 12px;
+        y: clamp(self.cy - self.side * self.up, 12px, root.height - 12px) - 12px;
+        border-radius: 12px;
+        background: Theme.primary;
+        Icon { size: 14px; source: Icons.rotate-cw; color: Theme.primary-foreground; }
+        knob := TouchArea {
+            property <angle> from;
+            property <int> before;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            function direction() -> angle { atan2((parent.y + self.mouse-y - parent.cy) / 1px, (parent.x + self.mouse-x - parent.cx) / 1px) }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { self.from = self.direction(); self.before = root.d.rotation; keys.focus(); }
+                if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { Devices.turn-done(Devices.picked); }
+            }
+            moved => {
+                if (self.pressed) { Devices.turning(Devices.picked, self.before + (self.direction() - self.from) / 1deg); }
+            }
+        }
+    }
+    for d[i] in Devices.places: Rectangle {
+        property <bool> active: root.chosen && i == Devices.picked;
+        // A name would hide the lights of a part; the chosen one has it beside the canvas.
+        visible: !root.finding && (root.plane == 0 || (root.plane == 1) == d.in-case) && (!d.part || d.kind == "Board");
+        // Above the device, or below it where the canvas ends, so that its lights stay visible.
+        property <length> top: d.y * root.height - (d.slot + 1) * 32px;
+        property <length> below: (d.y + d.h) * root.height + 4px + d.slot * 32px;
+        // The handle for turning stands above a small device that is upright.
+        property <int> quarter: mod(floor((d.rotation + 45) / 90), 4);
+        property <length> reach: max(64px, d.h * root.height / 2 + 24px) + 12px;
+        property <bool> handle-above: active && !root.group && ((self.quarter == 0 && self.middle >= self.reach) || (self.quarter == 2 && self.middle > root.height - self.reach));
+        property <length> middle: (d.y + d.h / 2) * root.height;
+        property <bool> under: self.top < 4px || (self.handle-above && self.below + self.height <= root.height - 4px);
+        width: min(name.preferred-width, root.width - 16px);
+        x: clamp(d.x * root.width, 8px, root.width - self.width - 8px);
+        y: clamp(self.under ? self.below : self.top, 4px, root.height - self.height - 4px);
+        height: 28px;
+        border-radius: Theme.radius-sm;
+        background: active ? Theme.primary : Theme.popover;
+        border-width: active ? 0px : 1px;
+        border-color: Theme.border;
+        accessible-role: button;
+        accessible-label: d.name;
+        accessible-action-default => { Devices.mark(i, false); }
+        name := HorizontalLayout {
+            padding-left: 9px;
+            padding-right: 9px;
+            spacing: 7px;
+            VerticalLayout { alignment: center; Icon { size: 14px; source: Kinds.icon(d.kind); color: active ? Theme.primary-foreground : Theme.muted-foreground; } }
+            Text { text: d.name; color: active ? Theme.primary-foreground : Theme.foreground; font-size: Theme.text-xs; font-weight: Theme.medium; vertical-alignment: center; overflow: elide; }
+            // Points to the top of the device once it no longer is at the top.
+            if d.rotation != 0 || d.flip-y: VerticalLayout {
+                alignment: center;
+                Icon { size: 14px; source: Icons.arrow-up; color: active ? Theme.primary-foreground : Theme.muted-foreground; transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg; }
+            }
+        }
+        Mover { index: i; data: d; stage-width: root.width; stage-height: root.height; grabbed => { keys.focus(); } }
+    }
+    if lasso.pressed: Rectangle {
+        x: min(lasso.x1, lasso.x2) * root.width;
+        y: min(lasso.y1, lasso.y2) * root.height;
+        width: abs(lasso.x2 - lasso.x1) * root.width;
+        height: abs(lasso.y2 - lasso.y1) * root.height;
+        border-width: 1px;
+        border-color: Theme.primary;
+        background: Theme.primary.with-alpha(0.12);
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        function shift(x: float, y: float) { Devices.set-region(Devices.picked, root.d.x + x, root.d.y + y, root.d.w, root.d.h, true); }
+        function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
+        key-pressed(e) => {
+            if (e.text == "z" && e.modifiers.control && !e.modifiers.shift && Devices.can-undo) { Devices.undo(); return accept; }
+            if (!root.chosen) { return reject; }
+            if (e.text == Key.Escape && (root.group || Devices.lit != "")) { Devices.unmark(); return accept; }
+            if (root.group && e.modifiers.shift) { return reject; }
+            // Shift changes the size instead of the place.
+            if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
+            if (e.text == Key.RightArrow) { if (e.modifiers.shift) { grow(0.01, 0); } else { shift(0.01, 0); } return accept; }
+            if (e.text == Key.UpArrow) { if (e.modifiers.shift) { grow(0, -0.01); } else { shift(0, -0.01); } return accept; }
+            if (e.text == Key.DownArrow) { if (e.modifiers.shift) { grow(0, 0.01); } else { shift(0, 0.01); } return accept; }
+            reject
+        }
+    }
+    FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
+    if root.title != "": Text {
+        x: root.width - self.width - 12px;
+        y: root.height - self.height - 8px;
+        text: root.title;
+        color: Theme.muted-foreground;
+        font-size: Theme.text-xs;
+        font-weight: Theme.medium;
+    }
+}
+
+component LayoutTab inherits HorizontalLayout {
     property <DeviceRow> d: Devices.places[Devices.picked];
     property <bool> finding: Devices.finding > 0;
     property <int> view: finding ? 1 : Devices.mixed ? Devices.view : 0;
@@ -353,248 +613,31 @@ component LayoutTab inherits HorizontalLayout {
     spacing: 16px;
     space := Rectangle {
         horizontal-stretch: 1;
-        room := Rectangle {
-            // The canvas keeps its shape, so that fans are round and angles true.
-            width: min(parent.width, parent.height * 1.65);
-            height: self.width / 1.65;
+        // Case and desk side by side, or below each other where that is larger.
+        property <bool> both: root.view == 0 && Devices.mixed;
+        property <length> beside: min((self.width - 16px) / 2, self.height * 1.65);
+        property <length> stacked: min(self.width, (self.height - 16px) / 2 * 1.65);
+        property <bool> wide: self.beside >= self.stacked;
+        property <length> plane: !self.both ? min(self.width, self.height * 1.65) : self.wide ? self.beside : self.stacked;
+        function measure() { Devices.panel-width = self.plane; Devices.panel-height = self.plane / 1.65; }
+        init => { self.measure(); }
+        changed plane => { self.measure(); }
+        Stage {
+            x: 0;
             y: 0;
-            border-radius: Theme.radius-card;
-            background: Theme.panel;
-            clip: true;
-            init => { Devices.panel-width = self.width; Devices.panel-height = self.height; }
-            changed width => { Devices.panel-width = self.width; }
-            changed height => { Devices.panel-height = self.height; }
-            // The running effect, spread the way the devices pick it up.
-            Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: pixelated; }
-            // A box around several parts selects them.
-            lasso := TouchArea {
-                property <float> x1: clamp(self.pressed-x / self.width, 0, 1);
-                property <float> y1: clamp(self.pressed-y / self.height, 0, 1);
-                property <float> x2: clamp(self.mouse-x / self.width, 0, 1);
-                property <float> y2: clamp(self.mouse-y / self.height, 0, 1);
-                enabled: !root.finding;
-                pointer-event(e) => {
-                    if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
-                        Devices.mark-box(self.x1, self.y1, self.x2, self.y2, e.modifiers.control || e.modifiers.shift, root.view);
-                        keys.focus();
-                    }
-                }
-            }
-            for d[i] in Devices.places: Rectangle {
-                property <bool> asked: root.finding && d.fan && !d.taken;
-                visible: root.view == 0 || (root.view == 1) == d.in-case;
-                opacity: root.finding && !self.asked ? 0.25 : 1;
-                x: d.x * room.width;
-                y: d.y * room.height;
-                width: d.w * room.width;
-                height: d.h * room.height;
-                border-radius: Theme.radius;
-                property <angle> tilt: root.rest(d);
-                property <color> edge: d.marked && root.group ? Theme.primary : Theme.foreground.with-alpha(spot.has-hover ? 1 : 0.35);
-                border-width: self.tilt != 0deg ? 0px : d.marked && root.group ? 2px : 1px;
-                border-color: self.edge;
-                background: self.tilt != 0deg ? transparent : Theme.background.with-alpha(0.25);
-                if self.tilt != 0deg: TiltedFrame {
-                    tilt: parent.tilt;
-                    box-width: parent.width;
-                    box-height: parent.height;
-                    stroke: parent.edge;
-                    stroke-width: d.marked && root.group ? 2px : 1px;
-                    fill: Theme.background.with-alpha(0.25);
-                }
-                property <length> led: root.led(d, self.width, self.height);
-                for dot in d.dots: Rectangle {
-                    width: parent.led;
-                    height: parent.led;
-                    x: dot.x * parent.width - self.width / 2;
-                    y: dot.y * parent.height - self.height / 2;
-                    border-radius: self.width / 2;
-                    border-width: 1px;
-                    border-color: #ffffff.with-alpha(0.6);
-                    background: dot.c;
-                }
-                spot := TouchArea {
-                    enabled: parent.asked;
-                    mouse-cursor: self.enabled ? pointer : default;
-                    clicked => { Devices.found(i); }
-                }
-                // The box of a tilted strip lies elsewhere, so it is held by its lights.
-                if !root.finding && !root.by-lights(d): Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
-            }
-            for d[i] in Devices.places: Rectangle {
-                visible: !root.finding && root.by-lights(d) && (root.view == 0 || (root.view == 1) == d.in-case);
-                x: d.x * room.width;
-                y: d.y * room.height;
-                width: d.w * room.width;
-                height: d.h * room.height;
-                for dot in self.visible ? d.dots : []: Mover {
-                    x: dot.x * parent.width - 11px;
-                    y: dot.y * parent.height - 11px;
-                    width: 22px;
-                    height: 22px;
-                    index: i;
-                    data: d;
-                    stage-width: room.width;
-                    stage-height: room.height;
-                    grabbed => { keys.focus(); }
-                }
-            }
-            // The chosen device lies above the others, so it can always be moved.
-            if root.chosen: Rectangle {
-                property <angle> tilt: root.rest(root.d);
-                x: root.d.x * room.width;
-                y: root.d.y * room.height;
-                width: root.d.w * room.width;
-                height: root.d.h * room.height;
-                border-radius: Theme.radius;
-                border-width: self.tilt != 0deg ? 0px : 2px;
-                border-color: Theme.primary;
-                background: self.tilt != 0deg ? transparent : Theme.primary.with-alpha(0.08);
-                if self.tilt != 0deg: TiltedFrame {
-                    tilt: parent.tilt;
-                    box-width: parent.width;
-                    box-height: parent.height;
-                    stroke: Theme.primary;
-                    stroke-width: 2px;
-                    fill: Theme.primary.with-alpha(0.08);
-                }
-                // A device below the parts must not keep them from being clicked;
-                // it moves by its name.
-                if root.d.part ? !root.by-lights(root.d) : (root.view != 0 || root.d.in-case || !Devices.mixed): Mover { index: Devices.picked; data: root.d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
-                if !root.group: Rectangle {
-                    // The corner of the turned outline, from its middle.
-                    property <length> across: parent.width / 2 - 12px;
-                    property <length> down: parent.height / 2 - 12px;
-                    x: parent.width / 2 - 6px + self.across * cos(parent.tilt) - self.down * sin(parent.tilt);
-                    y: parent.height / 2 - 6px + self.across * sin(parent.tilt) + self.down * cos(parent.tilt);
-                    width: 12px;
-                    height: 12px;
-                    border-radius: 3px;
-                    background: Theme.primary;
-                    TouchArea {
-                        x: -6px;
-                        y: -6px;
-                        width: 24px;
-                        height: 24px;
-                        mouse-cursor: nwse-resize;
-                        pointer-event(e) => {
-                            if (e.kind == PointerEventKind.up) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w, root.d.h, true); }
-                        }
-                        // The opposite corner stays where it is.
-                        function resize(right: length, down: length) {
-                            Devices.set-region(Devices.picked,
-                                root.d.x + (right * (cos(root.rest(root.d)) - 1) - down * sin(root.rest(root.d))) / 2 / room.width,
-                                root.d.y + (right * sin(root.rest(root.d)) + down * (cos(root.rest(root.d)) - 1)) / 2 / room.height,
-                                root.d.w + right / room.width, root.d.h + down / room.height, false);
-                        }
-                        // The way of the pointer along the sides of the outline.
-                        function pull(x: length, y: length, tilt: angle) { self.resize(x * cos(tilt) + y * sin(tilt), y * cos(tilt) - x * sin(tilt)); }
-                        moved => {
-                            if (self.pressed) { self.pull(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y, root.rest(root.d)); }
-                        }
-                    }
-                }
-            }
-            // Turns the chosen device to any angle.
-            if root.chosen && !root.group: Rectangle {
-                property <length> cx: (root.d.x + root.d.w / 2) * room.width;
-                property <length> cy: (root.d.y + root.d.h / 2) * room.height;
-                property <bool> lying: mod(floor((root.d.rotation + 45) / 90), 2) == 1;
-                property <length> half-width: root.d.w * room.width / 2;
-                property <length> half-height: root.d.h * room.height / 2;
-                // To the edge of the outline; that of a ring stays straight.
-                property <length> edge: root.d.ring ? min(self.half-width / max(0.001, abs(sin(root.d.rotation * 1deg))), self.half-height / max(0.001, abs(cos(root.d.rotation * 1deg)))) : self.lying ? self.half-width : self.half-height;
-                // Not too close to the middle, where every pixel is a large turn.
-                property <length> reach: max(64px, self.edge + 24px);
-                property <length> right: self.reach * sin(root.d.rotation * 1deg);
-                property <length> up: self.reach * cos(root.d.rotation * 1deg);
-                // On the other side where the canvas ends.
-                property <int> side: self.cx + self.right < 12px || self.cx + self.right > room.width - 12px || self.cy - self.up < 12px || self.cy - self.up > room.height - 12px ? -1 : 1;
-                width: 24px;
-                height: 24px;
-                x: clamp(self.cx + self.side * self.right, 12px, room.width - 12px) - 12px;
-                y: clamp(self.cy - self.side * self.up, 12px, room.height - 12px) - 12px;
-                border-radius: 12px;
-                background: Theme.primary;
-                Icon { size: 14px; source: Icons.rotate-cw; color: Theme.primary-foreground; }
-                knob := TouchArea {
-                    property <angle> from;
-                    property <int> before;
-                    mouse-cursor: self.pressed ? grabbing : grab;
-                    function direction() -> angle { atan2((parent.y + self.mouse-y - parent.cy) / 1px, (parent.x + self.mouse-x - parent.cx) / 1px) }
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) { self.from = self.direction(); self.before = root.d.rotation; keys.focus(); }
-                        if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { Devices.turn-done(Devices.picked); }
-                    }
-                    moved => {
-                        if (self.pressed) { Devices.turning(Devices.picked, self.before + (self.direction() - self.from) / 1deg); }
-                    }
-                }
-            }
-            for d[i] in Devices.places: Rectangle {
-                property <bool> active: root.chosen && i == Devices.picked;
-                // A name would hide the lights of a part; the chosen one has it beside the canvas.
-                visible: !root.finding && (root.view == 0 || (root.view == 1) == d.in-case) && (!d.part || d.kind == "Board");
-                // Above the device, or below it where the canvas ends, so that its lights stay visible.
-                property <length> top: d.y * room.height - (d.slot + 1) * 32px;
-                property <length> below: (d.y + d.h) * room.height + 4px + d.slot * 32px;
-                // The handle for turning stands above a small device that is upright.
-                property <int> quarter: mod(floor((d.rotation + 45) / 90), 4);
-                property <length> reach: max(64px, d.h * room.height / 2 + 24px) + 12px;
-                property <bool> handle-above: active && !root.group && ((self.quarter == 0 && self.middle >= self.reach) || (self.quarter == 2 && self.middle > room.height - self.reach));
-                property <length> middle: (d.y + d.h / 2) * room.height;
-                property <bool> under: self.top < 4px || (self.handle-above && self.below + self.height <= room.height - 4px);
-                width: min(name.preferred-width, room.width - 16px);
-                x: clamp(d.x * room.width, 8px, room.width - self.width - 8px);
-                y: clamp(self.under ? self.below : self.top, 4px, room.height - self.height - 4px);
-                height: 28px;
-                border-radius: Theme.radius-sm;
-                background: active ? Theme.primary : Theme.popover;
-                border-width: active ? 0px : 1px;
-                border-color: Theme.border;
-                accessible-role: button;
-                accessible-label: d.name;
-                accessible-action-default => { Devices.mark(i, false); }
-                name := HorizontalLayout {
-                    padding-left: 9px;
-                    padding-right: 9px;
-                    spacing: 7px;
-                    VerticalLayout { alignment: center; Icon { size: 14px; source: Kinds.icon(d.kind); color: active ? Theme.primary-foreground : Theme.muted-foreground; } }
-                    Text { text: d.name; color: active ? Theme.primary-foreground : Theme.foreground; font-size: Theme.text-xs; font-weight: Theme.medium; vertical-alignment: center; overflow: elide; }
-                    // Points to the top of the device once it no longer is at the top.
-                    if d.rotation != 0 || d.flip-y: VerticalLayout {
-                        alignment: center;
-                        Icon { size: 14px; source: Icons.arrow-up; color: active ? Theme.primary-foreground : Theme.muted-foreground; transform-rotation: (d.rotation + (d.flip-y ? 180 : 0)) * 1deg; }
-                    }
-                }
-                Mover { index: i; data: d; stage-width: room.width; stage-height: room.height; grabbed => { keys.focus(); } }
-            }
-            if lasso.pressed: Rectangle {
-                x: min(lasso.x1, lasso.x2) * room.width;
-                y: min(lasso.y1, lasso.y2) * room.height;
-                width: abs(lasso.x2 - lasso.x1) * room.width;
-                height: abs(lasso.y2 - lasso.y1) * room.height;
-                border-width: 1px;
-                border-color: Theme.primary;
-                background: Theme.primary.with-alpha(0.12);
-            }
-            keys := FocusScope {
-                focus-on-click: false;
-                function shift(x: float, y: float) { Devices.set-region(Devices.picked, root.d.x + x, root.d.y + y, root.d.w, root.d.h, true); }
-                function grow(w: float, h: float) { Devices.set-region(Devices.picked, root.d.x, root.d.y, root.d.w + w, root.d.h + h, true); }
-                key-pressed(e) => {
-                    if (!root.chosen) { return reject; }
-                    if (e.text == Key.Escape && (root.group || Devices.lit != "")) { Devices.unmark(); return accept; }
-                    if (root.group && e.modifiers.shift) { return reject; }
-                    // Shift changes the size instead of the place.
-                    if (e.text == Key.LeftArrow) { if (e.modifiers.shift) { grow(-0.01, 0); } else { shift(-0.01, 0); } return accept; }
-                    if (e.text == Key.RightArrow) { if (e.modifiers.shift) { grow(0.01, 0); } else { shift(0.01, 0); } return accept; }
-                    if (e.text == Key.UpArrow) { if (e.modifiers.shift) { grow(0, -0.01); } else { shift(0, -0.01); } return accept; }
-                    if (e.text == Key.DownArrow) { if (e.modifiers.shift) { grow(0, 0.01); } else { shift(0, 0.01); } return accept; }
-                    reject
-                }
-            }
-            FocusRing { shown: keys.has-focus; radius: Theme.radius-card; }
+            width: space.plane;
+            plane: space.both ? 1 : root.view;
+            title: space.both ? Tr.t("layout.case") : "";
+            finding: root.finding;
+            group: root.group;
+        }
+        if space.both: Stage {
+            x: space.wide ? space.plane + 16px : 0;
+            y: space.wide ? 0 : space.plane / 1.65 + 16px;
+            width: space.plane;
+            plane: 2;
+            title: Tr.t("layout.desk");
+            group: root.group;
         }
         TourSpot { target: TourTarget.layout; }
     }
@@ -614,7 +657,7 @@ component LayoutTab inherits HorizontalLayout {
                 Button { icon: Icons.rotate-cw; label: Tr.t("layout.turn"); clicked => { Devices.turn(Devices.picked, Turn.clockwise); } }
                 Button { icon: Icons.flip-horizontal-2; label: Tr.t("layout.mirrorX"); clicked => { Devices.turn(Devices.picked, Turn.mirror-x); } }
                 Button { icon: Icons.flip-vertical-2; label: Tr.t("layout.mirrorY"); clicked => { Devices.turn(Devices.picked, Turn.mirror-y); } }
-                if root.d.kind != "Board": Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
+                if root.d.kind != "Board" && !root.d.split: Button { icon: Icons.maximize; label: Tr.t("layout.whole"); clicked => { Devices.set-region(Devices.picked, 0, 0, 1, 1, true); } }
                 Rectangle { horizontal-stretch: 1; }
             }
             HorizontalLayout {
@@ -630,6 +673,10 @@ component LayoutTab inherits HorizontalLayout {
                     accepted(v) => { Devices.type-angle(Devices.picked, v); self.text = self.shown; }
                     cancelled => { self.text = self.shown; }
                 }
+            }
+            if root.d.can-split || root.d.split: HorizontalLayout {
+                alignment: start;
+                Button { text: root.d.split ? Tr.t("layout.numpad.join") : Tr.t("layout.numpad.apart"); clicked => { Devices.split(Devices.picked, !root.d.split); } }
             }
             if Devices.lit != "" && root.d.kind != "Board": Muted { text: Tr.t("layout.mark.hint"); wrap: word-wrap; }
         }
@@ -683,6 +730,10 @@ export component DevicesPage inherits Rectangle {
     VerticalLayout {
         PageHeader {
             title: Tr.t("devices.title");
+            if Devices.tab == 1 && Devices.rows.length > 0 && Devices.finding == 0: VerticalLayout {
+                alignment: center;
+                Button { icon: Icons.rotate-ccw; text: Tr.t("layout.undo"); enabled: Devices.can-undo; clicked => { Devices.undo(); } }
+            }
             if Devices.tab == 1 && Devices.rows.length > 0 && Devices.finding == 0: VerticalLayout {
                 alignment: center;
                 Button { icon: Icons.layout-dashboard; text: Tr.t("layout.arrange"); clicked => { Devices.arrange(); } }

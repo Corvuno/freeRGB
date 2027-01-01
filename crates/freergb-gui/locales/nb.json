@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Tilbake til nøytral",
-  "layout.unreadable": "Dette er ikke et lagret oppsett."
+  "layout.unreadable": "Dette er ikke et lagret oppsett.",
+  "layout.undo": "Angre",
+  "layout.numpad": "Talltastatur",
+  "layout.numpad.apart": "Plasser talltastaturet separat",
+  "layout.numpad.join": "Sett talltastaturet tilbake"
 }

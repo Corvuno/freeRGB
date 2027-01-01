@@ -406,7 +406,9 @@ fn layout_call(
         }
         "layouts.load" => {
             let placement = layouts::load(&dir, name()?).map_err(map_err)?;
-            lock(engine).load_placement(placement);
+            let mut engine = lock(engine);
+            engine.remember_placement(true);
+            engine.load_placement(placement);
             Ok(json!(true))
         }
         _ => layouts::delete(&dir, name()?)
@@ -830,6 +832,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .and_then(|p| {
                 let mut engine = lock(engine);
                 engine.mainboard_rgb.set_balance(&p.key, p.header, p.balance).map_err(invalid_params)?;
+                engine.keep_headers();
                 if p.compare {
                     engine.compare_colors();
                 }
@@ -848,6 +851,7 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
             .and_then(|settings: crate::mainboard_rgb::Settings| {
                 let mut engine = lock(engine);
                 let rewired = engine.mainboard_rgb.save(settings).map_err(|e| (-32602, e))?;
+                engine.keep_headers();
                 if !rewired {
                     return Ok(json!({"saved": true, "released": 0}));
                 }
@@ -1270,6 +1274,33 @@ pub fn handle_line(engine: &SharedEngine, line: &str) -> Reply {
                 )),
             }
         }
+        "devices.split" => serde_json::from_value::<SplitParams>(params.clone())
+            .map_err(invalid_params)
+            .and_then(|p| {
+                let regions = [Some(p.region), p.block.as_ref().map(|b| b.region)];
+                if regions.iter().flatten().any(|r| !r.is_valid()) {
+                    return Err(invalid_params("x, y must be in 0..=1, w, h in 0.01..=1"));
+                }
+                lock(engine).split_device(&p.id, p.region, p.block).map_err(invalid_params)?;
+                Ok(json!(true))
+            }),
+        "devices.place_block" => serde_json::from_value::<BlockPlace>(params.clone())
+            .map_err(invalid_params)
+            .and_then(|p| {
+                if p.region.is_some_and(|r| !r.is_valid()) {
+                    return Err(invalid_params("x, y must be in 0..=1, w, h in 0.01..=1"));
+                }
+                if !lock(engine).place_block(&p.id, p.region, p.orientation) {
+                    return Err((-32004, format!("nothing is placed apart on {:?}", p.id)));
+                }
+                Ok(json!(true))
+            }),
+        "layouts.history" => Ok(json!({ "undo": lock(engine).can_undo_placement() })),
+        "layouts.remember" => {
+            lock(engine).remember_placement(false);
+            Ok(json!(true))
+        }
+        "layouts.undo" => Ok(json!(lock(engine).undo_placement())),
         m if m.starts_with("device_effects.") => device_effect_call(engine, m, &params),
         "layouts.list" | "layouts.save" | "layouts.load" | "layouts.delete" | "layouts.export"
         | "layouts.import" => {
@@ -2042,6 +2073,70 @@ mod tests {
     }
 
     #[test]
+    fn leds_get_a_place_apart_and_changes_of_the_layout_go_back() {
+        let mut engine = Engine::new(EffectSpec::default_for("solid").unwrap(), 30);
+        engine.add_device(Box::new(VirtualDevice::new("pad", LedLayout::strip(10))));
+        for _ in 0..200 {
+            if !engine.lit_devices().is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let e: SharedEngine = Arc::new(Mutex::new(engine));
+        let ask = |method: &str, params: Value| {
+            call(
+                &e,
+                &json!({"id": 1, "method": method, "params": params}).to_string(),
+            )
+        };
+        let id = "virtual:pad";
+        let region = |x: f32, w: f32| json!({"x": x, "y": 0.0, "w": w, "h": 0.5});
+        let device = || ask("devices.list", json!(null))["result"][0].clone();
+        assert_eq!(ask("layouts.history", json!(null))["result"]["undo"], false);
+
+        ask("layouts.remember", json!(null));
+        let block = json!({"leds": [8, 9], "region": region(0.5, 0.25)});
+        let split = json!({"id": id, "region": region(0.0, 0.5), "block": block});
+        assert_eq!(ask("devices.split", split)["result"], true);
+        {
+            let e = lock(&e);
+            let layout = e.device_layout(id).unwrap();
+            let device = &e.devices()[0];
+            let places = freergb_core::led_places(
+                &layout,
+                device.region,
+                device.orientation,
+                device.block.as_ref(),
+            );
+            let near = |led: usize, x: f32| assert!((places[led].0 - x).abs() < 1e-5, "{led}");
+            near(0, 0.03125);
+            near(7, 0.46875);
+            near(8, 0.5625);
+            near(9, 0.6875);
+        }
+        ask("layouts.remember", json!(null));
+        let place = json!({"id": id, "region": region(0.75, 0.25)});
+        assert_eq!(ask("devices.place_block", place)["result"], true);
+        assert_eq!(device()["block"]["region"]["x"], 0.75);
+        assert_eq!(ask("layouts.undo", json!(null))["result"], true);
+        assert_eq!(device()["block"]["region"]["x"], 0.5);
+        assert_eq!(ask("layouts.undo", json!(null))["result"], true);
+        assert!(device()["block"].is_null() && device()["region"]["w"] == 1.0);
+        assert_eq!(ask("layouts.undo", json!(null))["result"], false);
+
+        for leds in [
+            json!([]),
+            json!([10]),
+            json!([1, 1]),
+            json!([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+        ] {
+            let block = json!({"leds": leds, "region": region(0.5, 0.25)});
+            let split = json!({"id": id, "region": region(0.0, 0.5), "block": block});
+            assert_eq!(ask("devices.split", split)["error"]["code"], -32602);
+        }
+    }
+
+    #[test]
     fn device_regions_split_a_gradient() {
         let mut engine = Engine::new(
             EffectSpec::Gradient {
@@ -2400,6 +2495,24 @@ struct HeaderBalance {
     /// Shows one colour everywhere for a moment.
     #[serde(default)]
     compare: bool,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SplitParams {
+    id: String,
+    /// The place of the rest of the device.
+    region: freergb_core::Region,
+    #[serde(default)]
+    block: Option<freergb_core::Block>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BlockPlace {
+    id: String,
+    region: Option<freergb_core::Region>,
+    orientation: Option<freergb_core::Orientation>,
 }
 
 #[derive(serde::Deserialize)]

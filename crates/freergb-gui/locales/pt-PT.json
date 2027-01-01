@@ -1520,5 +1520,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Voltar ao neutro",
-  "layout.unreadable": "Este ficheiro não é um esquema guardado."
+  "layout.unreadable": "Este ficheiro não é um esquema guardado.",
+  "layout.undo": "Anular",
+  "layout.numpad": "Teclado numérico",
+  "layout.numpad.apart": "Colocar o teclado numérico à parte",
+  "layout.numpad.join": "Juntar o teclado numérico"
 }

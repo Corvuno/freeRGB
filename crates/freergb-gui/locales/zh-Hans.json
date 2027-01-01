@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "恢复中性",
-  "layout.unreadable": "这不是已保存的布局。"
+  "layout.unreadable": "这不是已保存的布局。",
+  "layout.undo": "撤销",
+  "layout.numpad": "数字小键盘",
+  "layout.numpad.apart": "单独放置数字小键盘",
+  "layout.numpad.join": "放回数字小键盘"
 }

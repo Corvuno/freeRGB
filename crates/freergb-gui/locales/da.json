@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Tilbage til neutral",
-  "layout.unreadable": "Dette er ikke et gemt layout."
+  "layout.unreadable": "Dette er ikke et gemt layout.",
+  "layout.undo": "Fortryd",
+  "layout.numpad": "Numerisk tastatur",
+  "layout.numpad.apart": "Placer det numeriske tastatur separat",
+  "layout.numpad.join": "Sæt det numeriske tastatur tilbage"
 }

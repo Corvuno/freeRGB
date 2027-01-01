@@ -101,22 +101,9 @@ impl Canvas {
         y * self.width + x
     }
 
-    /// Like [`Canvas::sample_layout`], with the device turned or mirrored
-    /// inside its region.
-    pub fn sample_layout_oriented(
-        &self,
-        layout: &LedLayout,
-        region: Region,
-        orientation: Orientation,
-    ) -> Frame {
-        let colors = (0..layout.len())
-            .map(|i| {
-                let (lx, ly) = layout.normalized_pos(i).unwrap_or((0.0, 0.0));
-                let (x, y) = orientation.place(lx, ly, region);
-                self.sample(x, y)
-            })
-            .collect();
-        Frame::from_colors(colors)
+    /// The colours at the places of the LEDs, see [`led_places`].
+    pub fn sample_places(&self, places: &[(f32, f32)]) -> Frame {
+        Frame::from_colors(places.iter().map(|(x, y)| self.sample(*x, *y)).collect())
     }
 
     /// Samples one colour per LED of `layout`, assuming the device spans the
@@ -278,6 +265,48 @@ impl Orientation {
     }
 }
 
+/// LEDs that have a place of their own, apart from the rest of their device,
+/// such as a number pad that can be taken off the keyboard.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Block {
+    pub leds: Vec<u16>,
+    pub region: Region,
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+
+impl Block {
+    /// The LEDs of the device in the block, and the rest.
+    pub fn divide(&self, leds: usize) -> (Vec<usize>, Vec<usize>) {
+        (0..leds).partition(|i| self.leds.iter().any(|l| usize::from(*l) == *i))
+    }
+}
+
+/// Where each LED of a device lies on the canvas. With a block, its LEDs and the
+/// rest each fill their own region.
+pub fn led_places(
+    layout: &LedLayout,
+    region: Region,
+    orientation: Orientation,
+    block: Option<&Block>,
+) -> Vec<(f32, f32)> {
+    let Some(block) = block else {
+        let all = (0..layout.len()).filter_map(|i| layout.normalized_pos(i));
+        return all.map(|(x, y)| orientation.place(x, y, region)).collect();
+    };
+    let (apart, rest) = block.divide(layout.len());
+    let mut places = vec![(0.0, 0.0); layout.len()];
+    for (leds, region, orientation) in [
+        (&apart, block.region, block.orientation),
+        (&rest, region, orientation),
+    ] {
+        for (led, (x, y)) in leds.iter().zip(layout.normalized_within(leds)) {
+            places[*led] = orientation.place(x, y, region);
+        }
+    }
+    places
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -368,7 +397,7 @@ mod tests {
                 rotation,
                 ..Default::default()
             };
-            c.sample_layout_oriented(&strip, Region::FULL, o)
+            c.sample_places(&led_places(&strip, Region::FULL, o, None))
                 .colors()
                 .to_vec()
         };
@@ -376,7 +405,12 @@ mod tests {
         assert_eq!(sample(Rotation(90)), [r, r, g, g]);
         assert_eq!(sample(Rotation(270)), [g, g, r, r]);
         assert_eq!(
-            c.sample_layout_oriented(&strip, Region::FULL, Orientation::default()),
+            c.sample_places(&led_places(
+                &strip,
+                Region::FULL,
+                Orientation::default(),
+                None
+            )),
             c.sample_layout(&strip, Region::FULL)
         );
     }

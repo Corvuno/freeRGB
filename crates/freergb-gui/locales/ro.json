@@ -1520,5 +1520,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Înapoi la neutru",
-  "layout.unreadable": "Acest fișier nu este un aspect salvat."
+  "layout.unreadable": "Acest fișier nu este un aspect salvat.",
+  "layout.undo": "Anulează",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

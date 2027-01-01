@@ -131,6 +131,11 @@ the OpenRGB switches are not part of the file.
 | `device_effects.set` | `{"id": "…", "zone"?: "Fan 1", "leds"?: [0,1], "effect": EffectSpec or null, "span"?: "target" or "canvas"}` | `true`; gives the device or zone its own effect, `null` takes it away (persisted) |
 | `device_effects.clear` | `{"id"?: "…"}` | `{cleared}`; returns one device, or all of them, to the main effect |
 | `layouts.list` | none | names of saved layouts |
+| `devices.split` | `{"id": "…", "region": {…}, "block": {"leds": [87, 88], "region": {…}, "orientation": {…}}}` | `true`; gives some LEDs a place of their own, apart from the rest, such as a number pad. `region` is the place of the rest. Without `block` the device is in one piece again. `devices.list` shows the `block` |
+| `devices.place_block` | `{"id": "…", "region": {…}, "orientation": {…}}` | `true`; moves or turns the LEDs that are placed apart; both are optional |
+| `layouts.remember` | – | `true`; keeps the placement as it is now. Send it before each change that the user can undo |
+| `layouts.undo` | – | `true`, or `false` if there is nothing to undo; goes back to the placement last kept. Colours and brightness stay |
+| `layouts.history` | – | `{"undo": true}` if there is something to undo; forgotten when the service ends |
 | `layouts.save` / `layouts.load` / `layouts.delete` | `{"name": "…"}` | `true`; a layout is the region and orientation of every device and everything wired to the motherboard headers, without effect or brightness. Loading replaces all placements |
 | `layouts.export` | `{"name": "…"}` | the layout as JSON without serial numbers, to give to someone else |
 | `layouts.import` | `{"name": "…", "layout": {…}}` | `true`; stores it under that name without using it |

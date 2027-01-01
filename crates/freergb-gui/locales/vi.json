@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Về trung tính",
-  "layout.unreadable": "Đây không phải là bố cục đã lưu."
+  "layout.unreadable": "Đây không phải là bố cục đã lưu.",
+  "layout.undo": "Hoàn tác",
+  "layout.numpad": "Number pad",
+  "layout.numpad.apart": "Place number pad separately",
+  "layout.numpad.join": "Put number pad back"
 }

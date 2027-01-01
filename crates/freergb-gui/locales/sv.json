@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Tillbaka till neutral",
-  "layout.unreadable": "Det här är ingen sparad layout."
+  "layout.unreadable": "Det här är ingen sparad layout.",
+  "layout.undo": "Ångra",
+  "layout.numpad": "Numerisk del",
+  "layout.numpad.apart": "Placera den numeriska delen separat",
+  "layout.numpad.join": "Sätt tillbaka den numeriska delen"
 }

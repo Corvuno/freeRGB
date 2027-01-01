@@ -1525,5 +1525,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Zpět na neutrální",
-  "layout.unreadable": "Tohle není uložené rozložení."
+  "layout.unreadable": "Tohle není uložené rozložení.",
+  "layout.undo": "Zpět",
+  "layout.numpad": "Numerická klávesnice",
+  "layout.numpad.apart": "Umístit numerickou klávesnici zvlášť",
+  "layout.numpad.join": "Připojit numerickou klávesnici zpět"
 }

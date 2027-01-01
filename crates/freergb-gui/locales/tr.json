@@ -1515,5 +1515,9 @@
   "color.match.exported": "Colours saved as a file",
   "color.match.unreadable": "This file does not contain matched colours.",
   "color.neutral": "Nötre dön",
-  "layout.unreadable": "Bu kayıtlı bir düzen değil."
+  "layout.unreadable": "Bu kayıtlı bir düzen değil.",
+  "layout.undo": "Geri al",
+  "layout.numpad": "Sayısal tuş takımı",
+  "layout.numpad.apart": "Sayısal tuş takımını ayrı yerleştir",
+  "layout.numpad.join": "Sayısal tuş takımını geri tak"
 }

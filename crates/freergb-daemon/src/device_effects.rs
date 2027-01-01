@@ -5,7 +5,7 @@
 //! wins: zone, then device, then main effect. Equal effects share one running
 //! instance, so devices with the same effect stay in step.
 
-use freergb_core::{Canvas, Frame, LedLayout, Orientation, Region, Rgb};
+use freergb_core::{Canvas, Frame, LedLayout, Orientation, Rgb};
 use freergb_effect_host::runtime::Fault;
 use freergb_effects::{Effect, EffectContext, EffectSpec};
 use serde::{Deserialize, Serialize};
@@ -382,15 +382,12 @@ impl Plan {
         device: &DeviceEffects,
         running: &[Running],
         layout: &LedLayout,
-        region: Region,
+        places: &[(f32, f32)],
         orientation: Orientation,
     ) -> Self {
         let mut leds = vec![None; layout.len()];
         let find = |spec: &EffectSpec| running.iter().position(|r| r.spec == *spec);
-        let on_canvas = |index: usize| {
-            let (x, y) = layout.normalized_pos(index).unwrap_or((0.0, 0.0));
-            orientation.place(x, y, region)
-        };
+        let on_canvas = |index: usize| places.get(index).copied().unwrap_or((0.0, 0.0));
         if let Some(effect) = device.effect.as_ref().and_then(find) {
             for (index, led) in leds.iter_mut().enumerate() {
                 let at = match device.span {
