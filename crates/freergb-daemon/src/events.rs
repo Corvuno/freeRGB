@@ -144,7 +144,8 @@ impl Sent {
         let now = Instant::now();
         let mut messages = Vec::new();
         for &(topic, interval) in sub_topics {
-            if self.due.get(&topic).is_some_and(|due| now < *due) {
+            // A tick that comes a little early must not cost a whole round.
+            if (self.due.get(&topic)).is_some_and(|due| now + interval / 4 < *due) {
                 continue;
             }
             self.due.insert(topic, now + interval);
