@@ -1167,7 +1167,12 @@ fn animate(ctx: &Ctx, state: &Shared) {
     let ui = ctx.ui();
     let minimized = ui.window().is_minimized() || !ui.window().is_visible();
     ctx.set_hidden(minimized);
-    live::want_frames(!minimized && ctx.page() == 0);
+    live::want(match ctx.page() {
+        _ if minimized => live::Show::Nothing,
+        0 => live::Show::Devices,
+        1 if ui.global::<crate::ui::Devices>().get_tab() == 1 => live::Show::Canvas,
+        _ => live::Show::Nothing,
+    });
     if minimized || !matches!(ctx.page(), 0 | 1) {
         return;
     }
@@ -1195,9 +1200,17 @@ fn animate(ctx: &Ctx, state: &Shared) {
                 })
                 .collect();
             let matrix = Matrix::wide(width, height, scale);
-            g.set_canvas(layout_panel(s, at, matrix, &devices));
-            s.effect.render(at, &mut s.canvas);
-            crate::devices::light_dots(&ui, &s.canvas);
+            let live = live::picture();
+            if live.is_none() {
+                s.effect.render(at, &mut s.canvas);
+            }
+            let (main, lively) = match &*live {
+                Some(picture) => (&picture.main, picture.lively()),
+                None => (&s.canvas, &s.canvas),
+            };
+            g.set_canvas(layout_panel(main, &matrix, &devices));
+            g.set_desk_canvas(layout_panel(lively, &matrix, &devices));
+            crate::devices::light_dots(&ui, main, lively);
         }
         return;
     }
@@ -1240,18 +1253,23 @@ fn animate(ctx: &Ctx, state: &Shared) {
 }
 
 /// The effect on the layout page, dimmed where no device picks it up.
-fn layout_panel(s: &mut State, at: Duration, matrix: Matrix, devices: &[Region]) -> slint::Image {
+fn layout_panel(effect: &Canvas, matrix: &Matrix, devices: &[Region]) -> slint::Image {
     const DIM: f32 = 0.3;
-    let mut lights = Canvas::new(matrix.columns, matrix.rows);
-    s.effect.render(at, &mut lights);
-    let mut panel = lights.clone();
+    let mut panel = Canvas::new(matrix.columns, matrix.rows);
     for (column, row) in (0..matrix.rows).flat_map(|r| (0..matrix.columns).map(move |c| (c, r))) {
         let (x, y) = matrix.place(column, row);
         let inside = |r: &Region| x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-        if !devices.iter().any(inside) {
-            let light = lights.get(column, row).unwrap_or_default();
-            panel.set(column, row, Rgb::BLACK.lerp(light, DIM));
-        }
+        let light = effect.sample(x, y);
+        let lit = devices.iter().any(inside);
+        panel.set(
+            column,
+            row,
+            if lit {
+                light
+            } else {
+                Rgb::BLACK.lerp(light, DIM)
+            },
+        );
     }
     matrix.image(&panel)
 }

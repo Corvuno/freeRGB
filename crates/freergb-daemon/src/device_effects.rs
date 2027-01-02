@@ -291,7 +291,7 @@ pub struct Running {
     connected: bool,
     /// Set at the first frame.
     start: Option<Instant>,
-    canvas: Canvas,
+    pub(crate) canvas: Canvas,
     fault: Fault,
 }
 

@@ -986,11 +986,17 @@ fn reordered(rows: &[DeviceRow], order: &Order) -> Vec<(usize, DeviceRow)> {
 }
 
 /// Colours the drawn LEDs of the parts from the effect behind them.
-pub fn light_dots(ui: &AppWindow, canvas: &Canvas) {
+pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas) {
     let g = ui.global::<Devices>();
     let lit = g.get_lit();
     for row in g.get_places().iter() {
         let own = row.id == lit && row.id.starts_with(OWN);
+        // As the service does it.
+        let kinds = ["Keyboard", "Mouse", "Headset"];
+        let canvas = match kinds.contains(&row.kind.as_str()) {
+            true => lively,
+            false => main,
+        };
         let marks = if row.id == lit && !own {
             freergb_core::start_marks(row.dots.row_count())
         } else {

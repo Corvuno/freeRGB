@@ -4,10 +4,10 @@
 
 use crate::ctx;
 use freergb_client::ClientError;
-use freergb_core::Rgb;
+use freergb_core::{Canvas, Rgb};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
@@ -20,15 +20,62 @@ const FRAME_RATE: u32 = 20;
 const TICK: Duration = Duration::from_millis(250);
 
 static FRAMES: Mutex<Frames> = Mutex::new(BTreeMap::new());
-static WANTED: AtomicBool = AtomicBool::new(false);
+static PICTURE: Mutex<Option<Picture>> = Mutex::new(None);
+static WANTED: AtomicU8 = AtomicU8::new(0);
+
+/// What a visible page shows of the lighting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Show {
+    Nothing,
+    /// The colours of each device.
+    Devices,
+    /// The effect that the devices take their colours from.
+    Canvas,
+}
+
+/// The effect as the service draws it, which also runs installed effects.
+pub struct Picture {
+    pub main: Canvas,
+    /// For keyboards, mice and headsets, when they show it differently.
+    pub lively: Option<Canvas>,
+}
+
+impl Picture {
+    pub fn lively(&self) -> &Canvas {
+        self.lively.as_ref().unwrap_or(&self.main)
+    }
+}
+
+pub fn picture() -> MutexGuard<'static, Option<Picture>> {
+    PICTURE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Reads one `canvas` event.
+fn read_picture(data: &Value) -> Option<Picture> {
+    let side = |key: &str| usize::try_from(data[key].as_u64()?).ok();
+    let (width, height) = (side("width")?, side("height")?);
+    let canvas = |key: &str| {
+        let pixels = decode(data[key].as_str()?)?;
+        (width > 0 && Some(pixels.len()) == width.checked_mul(height)).then(|| {
+            let mut canvas = Canvas::new(width, height);
+            for (i, c) in pixels.into_iter().enumerate() {
+                canvas.set(i % width, i / width, c);
+            }
+            canvas
+        })
+    };
+    Some(Picture {
+        main: canvas("main")?,
+        lively: canvas("lively"),
+    })
+}
 
 pub fn frames() -> MutexGuard<'static, Frames> {
     FRAMES.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Whether a visible page shows the devices' colours.
-pub fn want_frames(wanted: bool) {
-    WANTED.store(wanted, Ordering::Relaxed);
+pub fn want(show: Show) {
+    WANTED.store(show as u8, Ordering::Relaxed);
 }
 
 fn decode(pixels: &str) -> Option<Vec<Rgb>> {
@@ -59,15 +106,21 @@ fn apply(frames: &mut Frames, data: &Value) {
 
 /// Follows the service in the background; `changed` wakes the state poller.
 pub fn start(changed: Sender<()>) {
+    // An older service does not know this topic.
+    static NO_CANVAS: AtomicBool = AtomicBool::new(false);
     let follow = move || loop {
         frames().clear();
+        *picture() = None;
         if ctx::hidden() {
             std::thread::sleep(TICK);
             continue;
         }
         let wanted = WANTED.load(Ordering::Relaxed);
-        let topics: &[&str] = if wanted {
+        let canvas = wanted == Show::Canvas as u8 && !NO_CANVAS.load(Ordering::Relaxed);
+        let topics: &[&str] = if wanted == Show::Devices as u8 {
             &["lighting", "devices", "frames"]
+        } else if canvas {
+            &["lighting", "devices", "canvas"]
         } else {
             &["lighting", "devices"]
         };
@@ -76,6 +129,10 @@ pub fn start(changed: Sender<()>) {
             Err(error) => {
                 // An answer means that this service has no free or no stream at all.
                 let answered = matches!(error, ClientError::Rpc { .. });
+                if answered && canvas {
+                    NO_CANVAS.store(true, Ordering::Relaxed);
+                    continue;
+                }
                 std::thread::sleep(Duration::from_secs(if answered { 30 } else { 2 }));
                 continue;
             }
@@ -84,6 +141,7 @@ pub fn start(changed: Sender<()>) {
             match stream.next_event(TICK) {
                 Ok(None) => {}
                 Ok(Some((topic, data))) if topic == "frames" => apply(&mut frames(), &data),
+                Ok(Some((topic, data))) if topic == "canvas" => *picture() = read_picture(&data),
                 Ok(Some(_)) => {
                     if changed.send(()).is_err() {
                         return;
@@ -91,6 +149,7 @@ pub fn start(changed: Sender<()>) {
                 }
                 Err(_) => {
                     frames().clear();
+                    *picture() = None;
                     std::thread::sleep(Duration::from_secs(2));
                     break;
                 }
@@ -107,6 +166,17 @@ pub fn start(changed: Sender<()>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_picture_of_the_canvas_is_read_or_refused() {
+        let event = |main: &str, lively: Value| json!({"width": 2, "height": 1, "main": main, "lively": lively});
+        let both = read_picture(&event("ff000000ff00", json!("0000ff0000ff"))).unwrap();
+        assert_eq!(both.main.get(1, 0), Some(Rgb::GREEN));
+        assert_eq!(both.lively().get(0, 0), Some(Rgb::BLUE));
+        let one = read_picture(&event("ff000000ff00", Value::Null)).unwrap();
+        assert_eq!(one.lively().get(0, 0), Some(Rgb::RED));
+        assert!(read_picture(&event("ff0000", Value::Null)).is_none());
+    }
 
     #[test]
     fn frames_follow_changes_and_forget_lost_devices() {

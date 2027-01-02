@@ -27,15 +27,17 @@ pub enum Topic {
     Sensors,
     Cooling,
     Frames,
+    Canvas,
 }
 
 impl Topic {
-    pub const ALL: [Topic; 5] = [
+    pub const ALL: [Topic; 6] = [
         Topic::Lighting,
         Topic::Devices,
         Topic::Sensors,
         Topic::Cooling,
         Topic::Frames,
+        Topic::Canvas,
     ];
 
     pub fn name(self) -> &'static str {
@@ -45,12 +47,13 @@ impl Topic {
             Topic::Sensors => "sensors",
             Topic::Cooling => "cooling",
             Topic::Frames => "frames",
+            Topic::Canvas => "canvas",
         }
     }
 
     fn interval(self, frame: Duration) -> Duration {
         match self {
-            Topic::Frames => frame,
+            Topic::Frames | Topic::Canvas => frame,
             Topic::Sensors => SENSOR_INTERVAL,
             _ => STATE_INTERVAL,
         }
@@ -70,6 +73,7 @@ pub struct Subscription {
     topics: BTreeSet<Topic>,
     frame_interval: Duration,
     _slot: Slot,
+    _canvas: Option<Slot>,
 }
 
 impl Subscription {
@@ -103,10 +107,16 @@ impl Subscription {
             (n < MAX_SUBSCRIBERS).then_some(n + 1)
         });
         taken.map_err(|_| (-32005, "too many event subscribers".to_owned()))?;
+        let canvas = topics.contains(&Topic::Canvas).then(|| {
+            let count = lock(engine).canvas_watchers.clone();
+            count.fetch_add(1, Ordering::SeqCst);
+            Slot(count)
+        });
         Ok(Self {
             topics,
             frame_interval: Duration::from_millis(1000 / rate),
             _slot: Slot(count),
+            _canvas: canvas,
         })
     }
 
@@ -140,6 +150,20 @@ impl Sent {
             self.due.insert(topic, now + interval);
             let data = match topic {
                 Topic::Frames => self.changed_frames(engine),
+                Topic::Canvas => {
+                    let (main, lively) = lock(engine).shown_canvas();
+                    let (width, height) = crate::engine::CANVAS_VIEW;
+                    let data = json!({
+                        "width": width,
+                        "height": height,
+                        "main": external::encode_pixels(&main),
+                        "lively": lively.map(|l| external::encode_pixels(&l)),
+                    });
+                    (self.state.get(&topic) != Some(&data)).then(|| {
+                        self.state.insert(topic, data.clone());
+                        data
+                    })
+                }
                 _ => {
                     let (data, key) = snapshot(engine, topic);
                     (self.state.get(&topic) != Some(&key)).then(|| {
@@ -217,7 +241,7 @@ fn snapshot(engine: &SharedEngine, topic: Topic) -> (Value, Value) {
             return (data, key);
         }
         Topic::Cooling => json!({"sessions": engine.cooling_sessions.active()}),
-        Topic::Frames => Value::Null,
+        Topic::Frames | Topic::Canvas => Value::Null,
     };
     (data.clone(), data)
 }
@@ -329,6 +353,24 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(lock(&engine).subscribers.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn the_canvas_is_sent_when_it_changes() {
+        let engine = engine();
+        let sub = Subscription::new(&engine, &json!({"topics":["canvas"]})).unwrap();
+        assert_eq!(lock(&engine).canvas_watchers.load(Ordering::SeqCst), 1);
+        lock(&engine).tick(Instant::now());
+        let mut sent = Sent::default();
+        let topics = [(Topic::Canvas, Duration::ZERO)];
+        let first: Value = serde_json::from_str(&sent.collect(&engine, &topics)[0]).unwrap();
+        let data = &first["params"]["data"];
+        assert_eq!((&data["width"], &data["height"]), (&json!(96), &json!(60)));
+        assert_eq!(data["main"], "ff0000".repeat(96 * 60));
+        assert!(data["lively"].is_null());
+        assert!(sent.collect(&engine, &topics).is_empty());
+        drop(sub);
+        assert_eq!(lock(&engine).canvas_watchers.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test(start_paused = true)]

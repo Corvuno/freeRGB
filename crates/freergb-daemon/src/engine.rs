@@ -244,6 +244,8 @@ pub struct Engine {
     pub external: crate::external::External,
     /// Open `events.subscribe` connections.
     pub subscribers: Arc<std::sync::atomic::AtomicUsize>,
+    /// Those among them that look at the canvas.
+    pub canvas_watchers: Arc<std::sync::atomic::AtomicUsize>,
     pub marketplace: Option<Arc<freergb_effect_host::marketplace::Manager>>,
     effect_fault: freergb_effect_host::runtime::Fault,
     activation_error: Option<String>,
@@ -355,6 +357,15 @@ pub struct PluginSummary {
     pub status: Option<DeviceStatus>,
     pub last_error: Option<String>,
     pub frames: u64,
+}
+
+/// Size of the picture that programs get of the canvas.
+pub const CANVAS_VIEW: (usize, usize) = (96, 60);
+
+fn canvas_points() -> impl Iterator<Item = (f32, f32)> {
+    let (w, h) = CANVAS_VIEW;
+    let middle = |i: usize, count: usize| (i as f32 + 0.5) / count as f32;
+    (0..w * h).map(move |i| (middle(i % w, w), middle(i / w, h)))
 }
 
 /// Setting for how calm an effect is on parts with few lights.
@@ -572,6 +583,7 @@ impl Engine {
         let mut engine = Self {
             external: Default::default(),
             subscribers: Default::default(),
+            canvas_watchers: Default::default(),
             marketplace: None,
             effect_fault: freergb_effect_host::runtime::WasmEffect::fault(),
             activation_error: None,
@@ -1794,6 +1806,9 @@ impl Engine {
                 })
             })
             .collect();
+        let watched = (self.canvas_watchers.load(Ordering::Relaxed) > 0)
+            .then(|| self.without_calm(&self.spec))
+            .flatten();
         for (index, r) in self.running.iter_mut().enumerate() {
             // Headers with a region of their own sample further positions.
             let full = self.workers.iter().zip(&plans).any(|(w, plan)| {
@@ -1801,6 +1816,8 @@ impl Engine {
                     && plan.as_ref().is_some_and(|p| p.uses(index))
             });
             let positions = plans.iter().flatten().flat_map(|p| p.positions(index));
+            let seen = (watched.as_ref() == Some(&r.spec)).then(canvas_points);
+            let positions = positions.chain(seen.into_iter().flatten());
             r.render(now, (!full).then(|| positions.collect()));
         }
         plans
@@ -2248,6 +2265,16 @@ impl Engine {
             let fps = (self.ticks - ticks_then) as f64 / elapsed.as_secs_f64();
             self.fps_window = (now, self.ticks, fps);
         }
+    }
+
+    /// The main effect at [`canvas_points`], and as lively devices show it if
+    /// that differs.
+    pub fn shown_canvas(&self) -> (Vec<freergb_core::Rgb>, Option<Vec<freergb_core::Rgb>>) {
+        let look = |canvas: &Canvas| canvas_points().map(|(x, y)| canvas.sample(x, y)).collect();
+        let lively = self.without_calm(&self.spec);
+        let lively = lively.and_then(|spec| self.running.iter().find(|r| r.spec == spec));
+        let lively = lively.filter(|r| r.error().is_none());
+        (look(&self.canvas), lively.map(|r| look(&r.canvas)))
     }
 
     /// Colours last sent to each connected device (after brightness).
@@ -3442,6 +3469,16 @@ mod tests {
         assert!(e.device_effects().is_empty(), "nothing the user chose");
         assert!(e.devices().iter().all(|d| d.effects.is_none()));
 
+        // Who looks at the canvas sees both, also where no keyboard is.
+        e.canvas_watchers.fetch_add(1, Ordering::SeqCst);
+        e.tick(Instant::now());
+        let (main, lively) = e.shown_canvas();
+        let lively = lively.unwrap();
+        assert_eq!((main.len(), lively.len()), (96 * 60, 96 * 60));
+        let lit = |picture: &[Rgb]| picture.iter().filter(|c| **c != Rgb::BLACK).count();
+        assert!(lit(&main) > 3000 && lit(&lively) > 3000);
+        assert_ne!(main, lively);
+
         // An effect of its own follows the same rule.
         e.set_device_effect(change("keyboard", None, Some(poison(Some(0.7), 2.0))))
             .unwrap();
@@ -3455,6 +3492,7 @@ mod tests {
         e.try_set_effect(poison(Some(0.0), 1.0)).unwrap();
         e.tick(Instant::now());
         assert!(e.running.is_empty());
+        assert!(e.shown_canvas().1.is_none());
         drop(e);
         let _ = std::fs::remove_dir_all(root);
     }

@@ -174,6 +174,7 @@ after a change.
 | `devices` | `devices.list` without `frames`, `dropped` and `sensors` | 200 ms |
 | `sensors` | as `monitoring.sensors.list`; a change of `age_ms` alone sends nothing | 1 s |
 | `cooling` | `{sessions}`: active jobs as in `cooling.sessions.list` | 200 ms |
+| `canvas` | `{width, height, main, lively}`: the picture that the devices take the main effect from, `rrggbb` per pixel in rows, before brightness. `lively` is the version for keyboards, mice and headsets, `null` when they show the same | 1/`frame_rate` |
 | `frames` | `{id: pixels\|null}` for devices whose colours changed (`rrggbb` per LED, after brightness); `null` once a device is gone | 1/`frame_rate` (default 15) |
 
 Intermediate states may be skipped: nothing is queued for a slow client, it gets

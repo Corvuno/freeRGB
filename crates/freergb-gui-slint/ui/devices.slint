@@ -70,6 +70,8 @@ export global Devices {
     callback found(int);
     // The effect as an LED panel, in the size that the layout tab reports.
     in property <image> canvas;
+    // As keyboards and the devices beside them show it.
+    in property <image> desk-canvas;
     in-out property <length> panel-width;
     in-out property <length> panel-height;
     callback set-brightness(string, float);
@@ -360,7 +362,7 @@ component Stage inherits Rectangle {
     background: Theme.panel;
     clip: true;
     // The running effect, spread the way the devices pick it up.
-    Image { width: 100%; height: 100%; source: Devices.canvas; image-fit: fill; image-rendering: pixelated; }
+    Image { width: 100%; height: 100%; source: root.plane == 2 ? Devices.desk-canvas : Devices.canvas; image-fit: fill; image-rendering: pixelated; }
     // A box around several parts selects them.
     lasso := TouchArea {
         property <float> x1: clamp(self.pressed-x / self.width, 0, 1);
