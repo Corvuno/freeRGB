@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 /// Local edits win over polled values for this long.
 const EDIT_GRACE: Duration = Duration::from_millis(1500);
 /// The stage follows the service, which sends 20 pictures a second.
-const FRAME: Duration = Duration::from_millis(50);
+const FRAME: Duration = Duration::from_millis(33);
 /// The effect tiles are far cheaper to draw than the stage and play smoothly.
 const TILE_FRAME: Duration = Duration::from_millis(16);
 /// Height of an effect tile as a share of its width.
@@ -1156,9 +1156,29 @@ fn play_tiles(s: &mut State, at: Duration, matrix: Matrix) {
     let resized = s.matrix != matrix;
     s.matrix = matrix;
     demo_screen(&s.screen, at.as_secs_f32());
-    for (i, tile) in s.tiles.iter_mut().enumerate() {
+    // The effect that runs is shown as it runs.
+    let live = live::picture();
+    let running = live.as_ref().filter(|_| s.spec == s.main);
+    let running = running.map(|picture| {
         let mut lights = Canvas::new(matrix.columns, matrix.rows);
-        tile.effect.render(at, &mut lights);
+        for (column, row) in (0..matrix.rows).flat_map(|r| (0..matrix.columns).map(move |c| (c, r)))
+        {
+            let (x, y) = matrix.place(column, row);
+            lights.set(column, row, picture.main.sample(x, y));
+        }
+        lights
+    });
+    drop(live);
+    let active = s.spec.name();
+    for (i, tile) in s.tiles.iter_mut().enumerate() {
+        let lights = match &running {
+            Some(running) if tile.name == active => running.clone(),
+            _ => {
+                let mut lights = Canvas::new(matrix.columns, matrix.rows);
+                tile.effect.render(at, &mut lights);
+                lights
+            }
+        };
         if lights == tile.lights && !resized {
             continue;
         }
@@ -1170,7 +1190,10 @@ fn play_tiles(s: &mut State, at: Duration, matrix: Matrix) {
     }
     for (i, colors) in s.installed.iter().enumerate() {
         if let Some(mut row) = s.installed_model.row_data(i) {
-            row.preview = wave_image(matrix, *colors, at.as_secs_f32());
+            row.preview = match &running {
+                Some(running) if row.active => matrix.image(running),
+                _ => wave_image(matrix, *colors, at.as_secs_f32()),
+            };
             s.installed_model.set_row_data(i, row);
         }
     }
@@ -1181,12 +1204,8 @@ fn animate(ctx: &Ctx, state: &Shared) {
     let ui = ctx.ui();
     let minimized = ui.window().is_minimized() || !ui.window().is_visible();
     ctx.set_hidden(minimized);
-    live::want(match ctx.page() {
-        _ if minimized => live::Show::Nothing,
-        0 => live::Show::Devices,
-        1 if ui.global::<crate::ui::Devices>().get_tab() == 1 => live::Show::Canvas,
-        _ => live::Show::Nothing,
-    });
+    let layout = ctx.page() == 1 && ui.global::<crate::ui::Devices>().get_tab() == 1;
+    live::want(!minimized && (ctx.page() == 0 || layout));
     if minimized || !matches!(ctx.page(), 0 | 1) {
         return;
     }
@@ -1224,7 +1243,7 @@ fn animate(ctx: &Ctx, state: &Shared) {
             };
             g.set_canvas(layout_panel(main, &matrix, &devices));
             g.set_desk_canvas(layout_panel(lively, &matrix, &devices));
-            crate::devices::light_dots(&ui, main, lively);
+            crate::devices::light_dots(&ui, main, lively, &live::frames());
         }
         return;
     }

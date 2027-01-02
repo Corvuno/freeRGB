@@ -84,7 +84,7 @@ struct View {
     frames: u64,
     dropped: u64,
     last_error: Option<String>,
-    /// Last frame handed to the worker; kept only while someone subscribes.
+    /// What the lights look like now; kept only while someone subscribes.
     shown: Option<Frame>,
 }
 
@@ -2228,17 +2228,20 @@ impl Engine {
                 );
             }
             // Matching compares what the lights do, not how bright they are set.
-            let mut frame = frame.corrected(&ColorCorrection {
-                brightness: if matching.is_some() {
-                    1.0
-                } else {
-                    corr.brightness
-                },
-                ..corr
-            });
+            let brightness = if matching.is_some() {
+                1.0
+            } else {
+                corr.brightness
+            };
+            // Gain and gamma make the lights look like this, they do not
+            // change the look.
             if watched {
-                guard(&w.view).shown = Some(frame.clone());
+                guard(&w.view).shown = Some(frame.corrected(&ColorCorrection {
+                    brightness,
+                    ..ColorCorrection::default()
+                }));
             }
+            let mut frame = frame.corrected(&ColorCorrection { brightness, ..corr });
             let balance = match matching {
                 Some(m) if matched => m.balance,
                 _ => self.balance_of(&w.id.0),

@@ -628,9 +628,12 @@ fn placed(shapes: &mut Shapes, devices: &[Value]) -> Vec<DeviceRow> {
         }
         if let Some(layout) = layout {
             row.dots = if row.split {
-                dots(row, layout.normalized_within(&leds).into_iter())
+                dots(
+                    row,
+                    leds.iter().copied().zip(layout.normalized_within(&leds)),
+                )
             } else {
-                let leds = (0..layout.len()).filter_map(|i| layout.normalized_pos(i));
+                let leds = (0..layout.len()).filter_map(|i| Some((i, layout.normalized_pos(i)?)));
                 dots(row, leds)
             };
         }
@@ -986,7 +989,8 @@ fn reordered(rows: &[DeviceRow], order: &Order) -> Vec<(usize, DeviceRow)> {
 }
 
 /// Colours the drawn LEDs of the parts from the effect behind them.
-pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas) {
+/// Colours that the service says are shown count; the effect fills in.
+pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas, shown: &crate::live::Frames) {
     let g = ui.global::<Devices>();
     let lit = g.get_lit();
     for row in g.get_places().iter() {
@@ -1002,6 +1006,8 @@ pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas) {
         } else {
             Vec::new()
         };
+        // A marked part dims the others, which the service does as well.
+        let real = lit.is_empty().then(|| shown.get(row.device.as_str()));
         let turned = orientation(&row);
         for (i, mut dot) in row.dots.iter().enumerate() {
             let c = match marks.get(i) {
@@ -1010,7 +1016,10 @@ pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas) {
                 Some(Mark::Off) => Rgb::BLACK,
                 None if own => Rgb::WHITE,
                 None => {
-                    let c = if row.whole {
+                    let real = real.flatten().and_then(|c| c.get(dot.led as usize));
+                    let c = if let Some(c) = real {
+                        *c
+                    } else if row.whole {
                         let raw = (dot.own_x, dot.own_y);
                         let (x, y) = turned.place(raw.0, raw.1, Region::FULL);
                         canvas.sample(x, y)
@@ -1035,21 +1044,29 @@ pub fn light_dots(ui: &AppWindow, main: &Canvas, lively: &Canvas) {
 }
 
 /// Where LEDs lie within the place of a device or part, as it is turned.
-/// `leds` holds where they are on the device itself.
-fn dots(row: &DeviceRow, leds: impl Iterator<Item = (f32, f32)>) -> ModelRc<Dot> {
+/// `leds` holds their numbers and where they are on the device itself.
+fn dots(row: &DeviceRow, leds: impl Iterator<Item = (usize, (f32, f32))>) -> ModelRc<Dot> {
     let turned = orientation(row);
     let region = region(row);
-    let dot = |(own_x, own_y)| {
+    let dot = |(led, (own_x, own_y))| {
         let (x, y) = turned.place(own_x, own_y, region);
         Dot {
             x: (x - region.x) / region.w,
             y: (y - region.y) / region.h,
             own_x,
             own_y,
+            led: led as i32,
             c: slint::Color::default(),
         }
     };
     ModelRc::new(VecModel::from(leds.map(dot).collect::<Vec<_>>()))
+}
+
+/// The dots of a device as [`dots`] takes them.
+fn own_dots(row: &DeviceRow) -> impl Iterator<Item = (usize, (f32, f32))> {
+    let all: Vec<_> = row.dots.iter().collect();
+    all.into_iter()
+        .map(|d| (d.led as usize, (d.own_x, d.own_y)))
 }
 
 fn region(row: &DeviceRow) -> Region {
@@ -1088,12 +1105,14 @@ fn place_rows(device: &Value) -> Vec<DeviceRow> {
     if parts.is_empty() {
         return vec![row(device)];
     }
+    let info_id = device["info"]["id"].as_str().unwrap_or_default();
     let mut rows = Vec::new();
     for part in parts {
         let turn = json!(part.orientation);
         let mut row = DeviceRow {
             id: part.id.as_str().into(),
             name: part.name.as_str().into(),
+            device: info_id.into(),
             detail: part.real.len().to_string().into(),
             kind: if part.id.starts_with(OWN) {
                 "Board"
@@ -1119,7 +1138,13 @@ fn place_rows(device: &Value) -> Vec<DeviceRow> {
             ..DeviceRow::default()
         };
         // More would run into each other.
-        row.dots = dots(&row, spots(&row, part.real.len().min(60)));
+        row.dots = dots(
+            &row,
+            part.real
+                .iter()
+                .copied()
+                .zip(spots(&row, part.real.len().min(60))),
+        );
         rows.push(row);
     }
     rows
@@ -1290,7 +1315,7 @@ fn snapped(degrees: f32) -> i32 {
 
 fn show_turn(model: &VecModel<DeviceRow>, index: usize, mut row: DeviceRow) {
     {
-        let next = dots(&row, row.dots.iter().map(|d| (d.own_x, d.own_y)));
+        let next = dots(&row, own_dots(&row));
         // They keep their colours until the next picture.
         for (i, old) in row.dots.iter().enumerate() {
             if let Some(dot) = next.row_data(i) {
@@ -1390,6 +1415,7 @@ fn row(device: &Value) -> DeviceRow {
     let id = info["id"].as_str().unwrap_or_default();
     DeviceRow {
         id: id.into(),
+        device: id.into(),
         network: id.starts_with("net:"),
         name: info["name"].as_str().unwrap_or_default().into(),
         detail: tf(
@@ -1467,7 +1493,7 @@ fn show(model: &VecModel<DeviceRow>, mut next: Vec<DeviceRow>, busy: bool) {
             (new.x, new.y, new.w, new.h) = (old.x, old.y, old.w, old.h);
             (new.rotation, new.flip_x, new.flip_y) = (old.rotation, old.flip_x, old.flip_y);
             new.whole = old.whole;
-            new.dots = dots(new, new.dots.iter().map(|d| (d.own_x, d.own_y)));
+            new.dots = dots(new, own_dots(new));
         }
         if (
             &new.name,

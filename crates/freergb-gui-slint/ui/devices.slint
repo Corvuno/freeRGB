@@ -11,10 +11,12 @@ import { TourSpot, TourTarget } from "tour.slint";
 export struct SensorRow { name: string, value: string, unit: string }
 // A drawn LED, at a place within its part.
 // `own-x` and `own-y` are its place on the part itself, before that is turned.
-export struct Dot { x: float, y: float, own-x: float, own-y: float, c: color }
+export struct Dot { x: float, y: float, own-x: float, own-y: float, led: int, c: color }
 export struct DeviceRow {
     id: string, name: string, detail: string, kind: string, status: string, tone: Tone,
     fault: string, brightness: float, depth: float,
+    // The device of the service this belongs to.
+    device: string,
     // What a match changes, empty for nothing, and whether there is one.
     matches: string, matched: bool, sensors: [SensorRow],
     x: float, y: float, w: float, h: float,

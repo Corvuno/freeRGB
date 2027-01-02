@@ -7,7 +7,7 @@ use freergb_client::ClientError;
 use freergb_core::{Canvas, Rgb};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
@@ -15,23 +15,13 @@ use std::time::Duration;
 /// Colours per device id, one per LED in layout order, brightness included.
 pub type Frames = BTreeMap<String, Vec<Rgb>>;
 
-const FRAME_RATE: u32 = 20;
+const FRAME_RATE: u32 = 30;
 /// How quickly the stream reacts to a hidden window or another page.
 const TICK: Duration = Duration::from_millis(250);
 
 static FRAMES: Mutex<Frames> = Mutex::new(BTreeMap::new());
 static PICTURE: Mutex<Option<Picture>> = Mutex::new(None);
-static WANTED: AtomicU8 = AtomicU8::new(0);
-
-/// What a visible page shows of the lighting.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Show {
-    Nothing,
-    /// The colours of each device.
-    Devices,
-    /// The effect that the devices take their colours from.
-    Canvas,
-}
+static WANTED: AtomicBool = AtomicBool::new(false);
 
 /// The effect as the service draws it, which also runs installed effects.
 pub struct Picture {
@@ -74,8 +64,9 @@ pub fn frames() -> MutexGuard<'static, Frames> {
     FRAMES.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-pub fn want(show: Show) {
-    WANTED.store(show as u8, Ordering::Relaxed);
+/// Whether a visible page shows the lighting.
+pub fn want(shown: bool) {
+    WANTED.store(shown, Ordering::Relaxed);
 }
 
 fn decode(pixels: &str) -> Option<Vec<Rgb>> {
@@ -116,13 +107,11 @@ pub fn start(changed: Sender<()>) {
             continue;
         }
         let wanted = WANTED.load(Ordering::Relaxed);
-        let canvas = wanted == Show::Canvas as u8 && !NO_CANVAS.load(Ordering::Relaxed);
-        let topics: &[&str] = if wanted == Show::Devices as u8 {
-            &["lighting", "devices", "frames"]
-        } else if canvas {
-            &["lighting", "devices", "canvas"]
-        } else {
-            &["lighting", "devices"]
+        let canvas = wanted && !NO_CANVAS.load(Ordering::Relaxed);
+        let topics: &[&str] = match (wanted, canvas) {
+            (true, true) => &["lighting", "devices", "frames", "canvas"],
+            (true, false) => &["lighting", "devices", "frames"],
+            _ => &["lighting", "devices"],
         };
         let mut stream = match freergb_client::subscribe(topics, Some(FRAME_RATE)) {
             Ok(stream) => stream,
