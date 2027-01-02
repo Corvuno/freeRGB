@@ -11,7 +11,11 @@ mod tray;
 
 #[cfg(windows)]
 fn main() {
-    tray::run();
+    if std::env::args_os().any(|arg| arg == "--quit") {
+        tray::quit_running();
+    } else {
+        tray::run();
+    }
 }
 
 #[cfg(not(windows))]

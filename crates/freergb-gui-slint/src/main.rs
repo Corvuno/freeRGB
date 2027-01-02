@@ -119,7 +119,7 @@ fn open(software: bool) -> Result<(), slint::PlatformError> {
     }
     ctx.set_page(shell.get_page());
     startup::watch(software);
-    portable::stop_on_close(&ctx);
+    portable::on_close(&ctx);
     ui.run()
 }
 

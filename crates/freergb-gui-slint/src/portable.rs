@@ -1,13 +1,11 @@
-//! A copy that runs from its own folder instead of being installed. Nothing
-//! keeps its service alive, so the window starts it and stops it again.
-//!
-//! Such a folder has `freeRGB.exe`, which prepares and starts everything, and
-//! this program in `app`.
+//! A copy that runs from its own folder, see [`freergb_client::portable`]. The
+//! tray icon keeps its lights within reach after the window is closed; a folder
+//! without that icon stops its service with the window.
 
 use crate::ctx::Ctx;
+use freergb_client::portable;
 use serde_json::json;
 use slint::ComponentHandle;
-use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -16,31 +14,21 @@ const STARTED: &str = "--started";
 /// The service gives the lights and fans back before it ends.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
-/// `freeRGB.exe` of the folder that `program` belongs to.
-fn starter_of(program: &Path) -> Option<PathBuf> {
-    let folder = program.parent()?.parent()?;
-    let starter = folder.join("freeRGB.exe");
-    (folder.join("start.ps1").is_file() && starter.is_file()).then_some(starter)
-}
-
-fn starter() -> Option<PathBuf> {
-    starter_of(&std::env::current_exe().ok()?)
-}
-
 /// Opened without the service, for example from a pinned icon: the starter
 /// takes over and opens the window again.
 pub fn handed_over() -> bool {
     if std::env::args_os().any(|arg| arg == STARTED) {
         return false;
     }
-    starter().is_some_and(|starter| Command::new(starter).spawn().is_ok())
+    portable::folder().is_some_and(|f| Command::new(f.join("freeRGB.exe")).spawn().is_ok())
 }
 
-/// Closing the window waits for the last changes, stops the service of this
-/// folder with all of its helpers and ends this program. The event loop is not
-/// asked, because it may go on without a window.
-pub fn stop_on_close(ctx: &Ctx) {
-    if starter().is_none() {
+/// Closing the window waits for the last changes and ends this program. The
+/// lights stay on if the tray icon is there to reach them; otherwise the service
+/// of this folder stops with all of its helpers. The event loop is not asked,
+/// because it may go on without a window.
+pub fn on_close(ctx: &Ctx) {
+    if portable::folder().is_none() {
         return;
     }
     let ctx = ctx.clone();
@@ -48,12 +36,19 @@ pub fn stop_on_close(ctx: &Ctx) {
         let last = ctx.last_call();
         std::thread::spawn(move || {
             let _ = last.recv_timeout(Duration::from_secs(3));
-            stop();
+            if !show_tray_icon() {
+                stop();
+            }
             crate::startup::closed();
             std::process::exit(0);
         });
         slint::CloseRequestResponse::HideWindow
     });
+}
+
+/// A second icon ends by itself.
+fn show_tray_icon() -> bool {
+    crate::service::sibling("freergb-tray").is_some_and(|tray| Command::new(tray).spawn().is_ok())
 }
 
 fn stop() {
@@ -80,23 +75,5 @@ fn stop() {
             .args(["/F", "/IM", "freergb-tray.exe"])
             .creation_flags(CREATE_NO_WINDOW)
             .status();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_a_folder_with_the_starter_is_portable() {
-        let root = std::env::temp_dir().join(format!("freergb-portable-{}", std::process::id()));
-        let program = root.join("app").join("freergb-gui.exe");
-        std::fs::create_dir_all(root.join("app")).unwrap();
-        std::fs::write(root.join("freeRGB.exe"), "").unwrap();
-        assert_eq!(starter_of(&program), None);
-        std::fs::write(root.join("start.ps1"), "").unwrap();
-        assert_eq!(starter_of(&program), Some(root.join("freeRGB.exe")));
-        assert_eq!(starter_of(&root.join("freeRGB.exe")), None);
-        std::fs::remove_dir_all(root).unwrap();
     }
 }

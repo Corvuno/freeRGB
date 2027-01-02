@@ -216,16 +216,125 @@ fn build_menu(state: &TrayState) -> Menus {
     Menus { menu, actions }
 }
 
+/// What the icon does after an action.
+enum Next {
+    Run,
+    /// Something else closes freeRGB and then ends this program.
+    Ending,
+    End,
+}
+
+/// Lets `start.ps1` of a portable folder close everything in the right order:
+/// the window, this icon, the service. `false` for an installed copy.
+fn quit_portable() -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let Some(folder) = freergb_client::portable::folder() else {
+        return false;
+    };
+    Command::new("powershell")
+        .args(["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(folder.join("start.ps1"))
+        .args(["-Quiet", "-Close"])
+        .current_dir(folder)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .is_ok()
+}
+
+/// Opens the window, or brings the one that is open to the front.
+fn open_window() {
+    if show_open_window() {
+        return;
+    }
+    let ready = freergb_client::portable::folder().is_some_and(|f| !update_waits(&f));
+    if ready && call("daemon.version", Value::Null).is_some() {
+        // The service runs already, so nothing has to be prepared.
+        spawn("freergb-gui.exe", &["--started"]);
+    } else {
+        spawn("freergb-gui.exe", &[]);
+    }
+}
+
+/// Whether a package lies in the folder or beside it, which `freeRGB.exe` looks at.
+fn update_waits(folder: &std::path::Path) -> bool {
+    let places = [Some(folder), folder.parent()];
+    let files = places.into_iter().flatten().flat_map(std::fs::read_dir);
+    files.flatten().flatten().any(|file| {
+        let name = file.file_name().to_string_lossy().to_lowercase();
+        name.starts_with("freergb") && name.ends_with(".zip")
+    })
+}
+
+fn show_open_window() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE,
+    };
+    // A folder window can have the same title, but not this class.
+    let class: Vec<u16> = "Window Class\0".encode_utf16().collect();
+    let title: Vec<u16> = "freeRGB\0".encode_utf16().collect();
+    // SAFETY: valid NUL-terminated names; a window that is gone by then only
+    // makes the calls fail.
+    #[allow(unsafe_code)]
+    unsafe {
+        let window = FindWindowW(class.as_ptr(), title.as_ptr());
+        if window.is_null() {
+            return false;
+        }
+        if IsIconic(window) != 0 {
+            ShowWindow(window, SW_RESTORE);
+        }
+        SetForegroundWindow(window);
+    }
+    true
+}
+
+/// The event with which another start asks the running icon to end, so that it
+/// takes its icon along.
+fn quit_event() -> windows_sys::Win32::Foundation::HANDLE {
+    use windows_sys::Win32::System::Threading::CreateEventW;
+    let name: Vec<u16> = "Local\\freeRGB.Tray.Quit.v1\0".encode_utf16().collect();
+    // SAFETY: valid NUL-terminated name; the handle is kept for the process
+    // lifetime.
+    #[allow(unsafe_code)]
+    unsafe {
+        CreateEventW(std::ptr::null(), 0, 0, name.as_ptr())
+    }
+}
+
+/// Ends the icon that runs, if there is one.
+pub fn quit_running() {
+    use windows_sys::Win32::System::Threading::SetEvent;
+    if already_running() {
+        // SAFETY: a null handle only makes the call fail.
+        #[allow(unsafe_code)]
+        unsafe {
+            SetEvent(quit_event());
+        }
+    }
+}
+
+fn asked_to_quit(event: windows_sys::Win32::Foundation::HANDLE) -> bool {
+    use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+    use windows_sys::Win32::System::Threading::WaitForSingleObject;
+    // SAFETY: a null handle only makes the call fail.
+    #[allow(unsafe_code)]
+    unsafe {
+        WaitForSingleObject(event, 0) == WAIT_OBJECT_0
+    }
+}
+
 /// Runs an action without blocking the message loop; `done` triggers a refresh.
-fn perform(action: &Action, done: mpsc::Sender<()>) -> bool {
+fn perform(action: &Action, done: mpsc::Sender<()>) -> Next {
     match action {
-        Action::OpenGui => spawn("freergb-gui.exe", &[]),
+        Action::OpenGui => open_window(),
         Action::StartService => spawn("freergb-launcher.exe", &["--daemon-only"]),
+        Action::Quit if quit_portable() => return Next::Ending,
         Action::Quit => {
             // Stops the service; lighting returns to hardware mode and fans to
             // firmware/background control as on any daemon shutdown.
             let _ = call("daemon.shutdown", Value::Null);
-            return false;
+            return Next::End;
         }
         other => {
             let (method, params) = match other {
@@ -247,7 +356,7 @@ fn perform(action: &Action, done: mpsc::Sender<()>) -> bool {
             });
         }
     }
-    true
+    Next::Run
 }
 
 /// Windows toast (falls back silently if notifications are off). The app id
@@ -298,6 +407,8 @@ pub fn run() {
     if already_running() {
         return;
     }
+    let quit = quit_event();
+    let mut ending = false;
     let mut state = read_state();
     let mut menus = build_menu(&state);
     let Ok(tray): Result<TrayIcon, _> = TrayIconBuilder::new()
@@ -314,7 +425,7 @@ pub fn run() {
     let (done, refresh) = mpsc::channel();
     let mut next_poll = Instant::now() + POLL;
     loop {
-        if !pump() {
+        if !pump() || asked_to_quit(quit) {
             return;
         }
         while let Ok(event) = TrayIconEvent::receiver().try_recv() {
@@ -324,13 +435,15 @@ pub fn run() {
                 ..
             } = event
             {
-                spawn("freergb-gui.exe", &[]);
+                open_window();
             }
         }
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if let Some((_, action)) = menus.actions.iter().find(|(id, _)| *id == event.id) {
-                if !perform(action, done.clone()) {
-                    return;
+                match perform(action, done.clone()) {
+                    Next::Run => {}
+                    Next::Ending => ending = true,
+                    Next::End => return,
                 }
                 next_poll = Instant::now() + Duration::from_millis(400);
             }
@@ -340,8 +453,8 @@ pub fn run() {
         }
         if Instant::now() >= next_poll {
             let fresh = read_state();
-            for text in alerts(&state, &fresh) {
-                notify(&text);
+            for text in alerts(&state, &fresh).iter().filter(|_| !ending) {
+                notify(text);
             }
             if fresh != state {
                 state = fresh;

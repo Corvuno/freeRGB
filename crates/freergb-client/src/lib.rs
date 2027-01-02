@@ -4,6 +4,7 @@
 //! keeps the client stateless and robust against daemon restarts.
 
 pub mod mainboard;
+pub mod portable;
 pub mod startlog;
 
 use serde_json::{json, Value};

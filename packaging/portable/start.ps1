@@ -67,6 +67,24 @@ function Add-WindowCalls {
 '@
 }
 
+# The icon that reaches the lights while the window is closed. A second one ends by itself.
+function Start-Tray {
+    $tray = Join-Path $app 'freergb-tray.exe'
+    if (Test-Path $tray) { $null = Start-Process $tray -WorkingDirectory $PSScriptRoot -PassThru }
+}
+
+# Asks the icon to go, so that it does not stay behind as an empty spot.
+function Stop-Tray {
+    $icons = @(Get-Process -Name 'freergb-tray' -ErrorAction SilentlyContinue)
+    if (-not $icons) { return }
+    $tray = Join-Path $app 'freergb-tray.exe'
+    if (Test-Path $tray) {
+        Start-Process $tray -ArgumentList '--quit' -Wait
+        $icons | ForEach-Object { $null = $_.WaitForExit(3000) }
+    }
+    $icons | Where-Object { -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
 # Opens the window, or brings the one that is open to the front.
 function Open-Window {
     $own = Join-Path $app 'freergb-gui.exe'
@@ -254,6 +272,7 @@ try {
     if ($Quiet -and -not $Close -and @(Get-Process -Name 'freergbd' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $own }) -and (Invoke-Service 'daemon.version')) {
         if ($Boot) { $window = $null } else { $window = Open-Window }
         Confirm-Start $window
+        Start-Tray
         Install-Ram
         return
     }
@@ -261,7 +280,7 @@ try {
     # Windows is still loading drivers right after sign-in.
     if ($Boot -and -not $Close) { Start-Sleep -Seconds 10 }
 
-    # A window that closes also stops its service, so wait for it.
+    # The window saves its last changes before it goes, so wait for it.
     $windows = @(Get-Process -Name 'freergb-gui' -ErrorAction SilentlyContinue)
     # A minimised one may not react until it is shown again.
     if ($windows) { Add-WindowCalls }
@@ -270,6 +289,7 @@ try {
         $null = $window.CloseMainWindow()
     }
     $windows | ForEach-Object { $null = $_.WaitForExit(15000) }
+    Stop-Tray
     Stop-FreeRgb
     # The service has saved everything by now, so one that still hangs loses nothing.
     $windows | Where-Object { -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -326,6 +346,7 @@ try {
     Start-Sleep -Seconds 2
     if ($Boot) { $window = $null } else { $window = Open-Window }
     Confirm-Start $window
+    Start-Tray
     Set-Autostart
     Install-Ram
     Add-Poison $poisonOn
@@ -336,7 +357,7 @@ try {
         $others = @(Get-Process -Name 'freergbd' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -ne $own })
         if ($others) { Stop-FreeRgb; Start-Lights }
     }
-    Write-Host 'freeRGB is open. Closing its window turns it off, minimising keeps the lights running. It starts with Windows; Stop turns that off.'
+    Write-Host 'freeRGB is open. The lights stay on when its window is closed; the icon beside the clock opens it again and quits it. It starts with Windows; Stop turns that off.'
 } catch {
     if ($Close) { exit 1 }
     if ($Trial -and -not $confirmed) { exit 3 }

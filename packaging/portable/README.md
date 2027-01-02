@@ -8,6 +8,10 @@ what that folder has besides the programs in `app`:
 * `start.ps1` starts the service and the window. `Start.cmd` and `Stop.cmd` call it with a
   console.
 
+Closing the window leaves the lights on. `app\freergb-tray.exe` is the icon beside the
+clock that opens the window again; its "Quit freeRGB" runs `start.ps1 -Close`, which closes
+the window, the icon and the service.
+
 It is a workspace of its own and uses nothing of the other crates.
 
 ## Updating
