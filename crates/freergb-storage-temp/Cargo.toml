@@ -1,10 +1,13 @@
 [package]
 name = "freergb-storage-temp"
-description = "Unprivileged NVMe/SATA drive temperatures on Windows (storage query IOCTL)"
+description = "Unprivileged Windows queries: NVMe/SATA drive temperatures and attached HID interfaces"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
 
 [lints.rust]
 # deny, not forbid: kernel32 storage IOCTLs are reached through documented FFI only.

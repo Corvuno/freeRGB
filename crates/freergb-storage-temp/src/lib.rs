@@ -8,6 +8,11 @@
 //! path with a timeout (`freergb-daemon` `storage_temps.rs`).
 #![allow(unsafe_code)]
 
+#[cfg(any(windows, test))]
+mod attached;
+#[cfg(windows)]
+pub use attached::attached_hid;
+
 /// One drive temperature.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DriveTemperature {

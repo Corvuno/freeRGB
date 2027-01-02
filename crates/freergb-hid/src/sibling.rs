@@ -17,7 +17,7 @@ pub struct SiblingRule {
 /// The interface matching `rule` on the device that `main` belongs to, from a
 /// fresh enumeration.
 pub fn sibling(main: &HidInterfaceInfo, rule: SiblingRule) -> Result<HidInterfaceInfo, HidError> {
-    find(&crate::enumerate()?, main, rule, physical_device)
+    find(&crate::enumerate_changed()?, main, rule, physical_device)
 }
 
 fn collection(i: &HidInterfaceInfo) -> (i32, u16, u16) {

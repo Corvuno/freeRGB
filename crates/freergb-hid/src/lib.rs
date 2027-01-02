@@ -83,6 +83,18 @@ pub enum HidError {
     Sibling(String),
 }
 
+/// Whether the last line about a slow listing is long enough ago.
+fn worth_a_line() -> bool {
+    const QUIET: Duration = Duration::from_secs(600);
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let worth = last.is_none_or(|at| at.elapsed() >= QUIET);
+    if worth {
+        *last = Some(Instant::now());
+    }
+    worth
+}
+
 /// Enumerates all HID interfaces. Read-only.
 pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
     let _gate = io_gate();
@@ -90,7 +102,7 @@ pub fn enumerate() -> Result<Vec<HidInterfaceInfo>, HidError> {
         let began = Instant::now();
         api.refresh_devices()?;
         let took = began.elapsed();
-        if took >= SLOW_LISTING {
+        if took >= SLOW_LISTING && worth_a_line() {
             tracing::info!(took_ms = took.as_millis() as u64, "slow device listing");
         }
         Ok(api
@@ -348,6 +360,8 @@ mod tests {
         let (Ok(a), Ok(b), Ok(c)) = (enumerate(), enumerate_changed(), enumerate_changed()) else {
             return; // No HID support on this machine.
         };
+        // Without this every look would be a full listing.
+        assert_eq!(a.is_empty(), presence::attached().is_empty());
         assert_eq!((&a, &b), (&b, &c));
     }
 

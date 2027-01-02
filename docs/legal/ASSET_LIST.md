@@ -89,6 +89,7 @@ The evidence key applies the author/licence/provenance columns above to each fil
 | `crates/freergb-effect-host/examples/benchmark.rs` | EXAMPLE |
 | `crates/freergb-effect-host/examples/collection_preview.rs` | EXAMPLE |
 | `crates/freergb-gpu-adlx/examples/adlx-discover.rs` | EXAMPLE |
+| `crates/freergb-storage-temp/examples/attached-hid.rs` | EXAMPLE |
 | `crates/freergb-storage-temp/examples/storage-temps.rs` | EXAMPLE |
 | `docs/assets/project-progress.svg` | DOC |
 | `docs/screenshots/cooling-setup-curves.jpg` | DOC |
