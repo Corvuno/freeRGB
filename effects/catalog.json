@@ -1933,8 +1933,8 @@
       "description": "Layers of purple smoke, light and dark, with two more colours and ripples flowing through.",
       "category": "Ambient",
       "preview": [
-        "#3b0698",
-        "#eda42d"
+        "#6a00ff",
+        "#00c873"
       ],
       "parameters": [
         {
@@ -1942,7 +1942,7 @@
           "label": "Speed",
           "min": 0.1,
           "max": 3,
-          "default": 1,
+          "default": 1.0,
           "step": 0.05
         },
         {
@@ -1950,7 +1950,7 @@
           "label": "Brightness",
           "min": 0,
           "max": 1,
-          "default": 0.8,
+          "default": 0.91,
           "step": 0.01
         },
         {
@@ -1974,7 +1974,7 @@
           "label": "Calmer fans and strips",
           "min": 0,
           "max": 1,
-          "default": 1,
+          "default": 0.74,
           "step": 0.01
         },
         {
@@ -1982,7 +1982,7 @@
           "label": "Deep purple",
           "min": 0,
           "max": 16777215,
-          "default": 1179949,
+          "default": 5243051,
           "step": 1
         },
         {
@@ -1990,7 +1990,7 @@
           "label": "Purple",
           "min": 0,
           "max": 16777215,
-          "default": 3868312,
+          "default": 6947071,
           "step": 1
         },
         {
@@ -1998,7 +1998,7 @@
           "label": "Bright purple",
           "min": 0,
           "max": 16777215,
-          "default": 5573774,
+          "default": 4129023,
           "step": 1
         },
         {
@@ -2006,7 +2006,7 @@
           "label": "Extra colour 1",
           "min": 0,
           "max": 16777215,
-          "default": 15574061,
+          "default": 51315,
           "step": 1
         },
         {
@@ -2014,7 +2014,7 @@
           "label": "Extra colour 2",
           "min": 0,
           "max": 16777215,
-          "default": 6604194,
+          "default": 16750080,
           "step": 1
         },
         {
@@ -2038,22 +2038,45 @@
           "label": "Ripple colour",
           "min": 0,
           "max": 16777215,
-          "default": 15723518,
+          "default": 15789055,
           "step": 1
         }
       ],
       "presets": [
         {
-          "name": "Purple, gold and teal",
+          "name": "Purple",
           "values": {
+            "speed": 1.0,
+            "brightness": 0.91,
             "balance": 0.5,
             "extra": 0.5,
-            "deep": 1179949,
-            "middle": 3868312,
-            "bright": 5573774,
-            "extra1": 15574061,
-            "extra2": 6604194,
-            "light": 15723518
+            "calm_parts": 0.74,
+            "deep": 5243051,
+            "middle": 6947071,
+            "bright": 4129023,
+            "extra1": 51315,
+            "extra2": 16750080,
+            "light": 15723518,
+            "key_ripple": 1,
+            "key_ripple_color": 15789055
+          }
+        },
+        {
+          "name": "Bright",
+          "values": {
+            "speed": 1.0,
+            "brightness": 0.91,
+            "balance": 0.5,
+            "extra": 0.5,
+            "calm_parts": 1,
+            "deep": 16732160,
+            "middle": 16750080,
+            "bright": 16757760,
+            "extra1": 8662527,
+            "extra2": 51315,
+            "light": 15789055,
+            "key_ripple": 1,
+            "key_ripple_color": 15789055
           }
         },
         {
@@ -2070,7 +2093,7 @@
           }
         }
       ],
-      "version": "1.4.0",
+      "version": "1.5.0",
       "permissions": [],
       "api": 1,
       "publisher": {
@@ -2079,9 +2102,9 @@
       },
       "artifact": {
         "target": "wasm32-unknown-unknown",
-        "url": "poison-1.4.0.wasm",
+        "url": "poison-1.5.0.wasm",
         "size": 28354,
-        "sha256": "167bff1ea2b55f55b9231b62db94be17028edaa1e67426c53cdf09667a7f0a50"
+        "sha256": "4ee04f78e98d051f773184c15527b8b76d75cb389062d0d7f510d9e9af258e1f"
       }
     }
   ]

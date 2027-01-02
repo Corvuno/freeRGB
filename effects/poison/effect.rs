@@ -42,14 +42,14 @@ const PALE: usize = 4;
 /// The finished colours, smoke first and rings over it.
 static mut SHOWN: [[f32; 3]; FIELD_W * FIELD_H] = [[0.; 3]; FIELD_W * FIELD_H];
 /// Speed, brightness, balance, amount of the two extra colours and calm.
-static mut PARAMS: [f32; 5] = [1., 0.8, 0.5, 0.5, 0.];
+static mut PARAMS: [f32; 5] = [1., 0.91, 0.5, 0.5, 0.];
 /// Deep, middle and bright purple, then the two extra colours and the pale one.
 static mut COLORS: [[f32; 3]; 6] = [
-    [0.071, 0.004, 0.176],
-    [0.231, 0.024, 0.596],
-    [0.333, 0.047, 0.557],
-    [0.929, 0.643, 0.176],
-    [0.392, 0.773, 0.635],
+    [0.314, 0.000, 0.671],
+    [0.416, 0.000, 1.000],
+    [0.247, 0.000, 1.000],
+    [0.000, 0.784, 0.451],
+    [1.000, 0.588, 0.000],
     [0.937, 0.922, 0.996],
 ];
 
