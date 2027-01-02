@@ -268,18 +268,32 @@ fn update_waits(folder: &std::path::Path) -> bool {
 
 fn show_open_window() -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE,
+        FindWindowExW, GetWindowTextW, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
+        SW_RESTORE,
     };
     // A folder window can have the same title, but not this class.
     let class: Vec<u16> = "Window Class\0".encode_utf16().collect();
-    let title: Vec<u16> = "freeRGB\0".encode_utf16().collect();
-    // SAFETY: valid NUL-terminated names; a window that is gone by then only
-    // makes the calls fail.
+    let mut window = std::ptr::null_mut();
+    // SAFETY: a valid NUL-terminated name and a buffer with its length; a window
+    // that is gone by then only makes the calls fail.
     #[allow(unsafe_code)]
     unsafe {
-        let window = FindWindowW(class.as_ptr(), title.as_ptr());
-        if window.is_null() {
-            return false;
+        loop {
+            window = FindWindowExW(
+                std::ptr::null_mut(),
+                window,
+                class.as_ptr(),
+                std::ptr::null(),
+            );
+            if window.is_null() {
+                return false;
+            }
+            let mut title = [0; 64];
+            let length = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32);
+            let title = String::from_utf16_lossy(&title[..length.max(0) as usize]);
+            if title.starts_with("freeRGB") && IsWindowVisible(window) != 0 {
+                break;
+            }
         }
         if IsIconic(window) != 0 {
             ShowWindow(window, SW_RESTORE);

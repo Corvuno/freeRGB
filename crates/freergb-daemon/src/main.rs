@@ -191,7 +191,15 @@ fn main() -> Result<()> {
     tracing::info!(version = %freergb_core::version(), "freeRGB service");
     let mut args = Args::parse();
 
-    let claim = match ipc::claim() {
+    // An endpoint of its own is only for tests without hardware.
+    #[cfg(windows)]
+    let claim = match &args.ipc_instance {
+        Some(_) => None,
+        None => Some(ipc::claim()),
+    };
+    #[cfg(not(windows))]
+    let claim = Some(ipc::claim());
+    let claim = match claim.transpose() {
         Ok(claim) => claim,
         Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
             tracing::error!("freeRGB is already running");
@@ -458,7 +466,7 @@ fn main() -> Result<()> {
             r = async {
                 #[cfg(windows)]
                 if let Some(instance) = &args.ipc_instance { return ipc::serve_instance(engine.clone(),shutdown.clone(),instance).await; }
-                ipc::serve(engine.clone(),shutdown.clone(),&claim).await
+                ipc::serve(engine.clone(),shutdown.clone(),claim.as_ref().expect("claimed without an instance")).await
             } => {
                 r
             }

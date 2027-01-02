@@ -133,7 +133,6 @@ pub const ALREADY_RUNNING: i32 = 4;
 
 /// The right to be the only daemon of this user session. Keep it until exit.
 pub struct Claim {
-    #[cfg(unix)]
     _lock: std::fs::File,
 }
 
@@ -143,9 +142,57 @@ pub struct Claim {
 pub fn claim() -> std::io::Result<Claim> {
     #[cfg(unix)]
     return claim_path(&socket_path());
-    // The first pipe instance decides, see `serve_named`.
     #[cfg(windows)]
-    Ok(Claim {})
+    return claim_file(
+        &std::env::temp_dir().join("freergb-service.lock"),
+        LEAVING,
+        || pipe_exists(PIPE_NAME),
+    );
+}
+
+/// A daemon that leaves still gives its devices back after its API is gone.
+#[cfg(windows)]
+const LEAVING: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Waits for a daemon that starts or leaves, but not for one that `answers`.
+#[cfg(any(windows, test))]
+fn claim_file(
+    path: &std::path::Path,
+    patience: std::time::Duration,
+    answers: impl Fn() -> bool,
+) -> std::io::Result<Claim> {
+    // The file stays: removing it would permit two locks.
+    let lock = std::fs::File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    let in_use = |why: &str| std::io::Error::new(std::io::ErrorKind::AddrInUse, why.to_owned());
+    let since = std::time::Instant::now();
+    loop {
+        // One from before this lock holds none, but it answers.
+        if answers() {
+            return Err(in_use("freeRGB API is already running"));
+        }
+        match lock.try_lock() {
+            Ok(()) => return Ok(Claim { _lock: lock }),
+            Err(error) if since.elapsed() >= patience => return Err(in_use(&error.to_string())),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
+        }
+    }
+}
+
+#[cfg(windows)]
+fn pipe_exists(name: &str) -> bool {
+    const ERROR_PIPE_BUSY: i32 = 231;
+    match std::fs::File::options().read(true).write(true).open(name) {
+        Ok(_) => true,
+        Err(error) => {
+            error.kind() == std::io::ErrorKind::PermissionDenied
+                || error.raw_os_error() == Some(ERROR_PIPE_BUSY)
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -228,6 +275,33 @@ pub async fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_service_waits_for_one_that_leaves_and_gives_way_to_one_that_runs() {
+        use std::time::{Duration, Instant};
+        let path = std::env::temp_dir().join(format!("freergb-claim-{}", std::process::id()));
+        let in_use = |claim: std::io::Result<Claim>| {
+            claim.err().unwrap().kind() == std::io::ErrorKind::AddrInUse
+        };
+        let first = claim_file(&path, Duration::ZERO, || false).unwrap();
+        let since = Instant::now();
+        assert!(in_use(claim_file(&path, Duration::from_secs(60), || true)));
+        assert!(
+            since.elapsed() < Duration::from_secs(5),
+            "no use in waiting"
+        );
+        assert!(in_use(claim_file(&path, Duration::from_millis(50), || {
+            false
+        })));
+        let leaves = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            drop(first);
+        });
+        assert!(claim_file(&path, Duration::from_secs(20), || false).is_ok());
+        leaves.join().unwrap();
+        let _ = std::fs::remove_file(path);
+    }
+
     use crate::engine::Engine;
     use freergb_core::Rgb;
     use freergb_effects::EffectSpec;

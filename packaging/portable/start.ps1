@@ -267,18 +267,24 @@ try {
     Get-ChildItem -LiteralPath $PSScriptRoot -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
     Get-ChildItem -LiteralPath $app, $modules -File -Recurse -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
+    # Windows is still loading drivers right after sign-in.
+    if ($Boot -and -not $Close) { Start-Sleep -Seconds 10 }
+
+    # Two starts at once would both open the devices. The second one waits here, and then
+    # finds the service of the first.
+    $turn = New-Object System.Threading.Mutex($false, 'Local\freeRGB.Start.v1')
+    try { $myTurn = $turn.WaitOne(60000) } catch [System.Threading.AbandonedMutexException] { $myTurn = $true }
+
     # Already on from this folder: only the window is wanted.
     $own = Join-Path $app 'freergbd.exe'
     if ($Quiet -and -not $Close -and @(Get-Process -Name 'freergbd' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $own }) -and (Invoke-Service 'daemon.version')) {
         if ($Boot) { $window = $null } else { $window = Open-Window }
         Confirm-Start $window
         Start-Tray
+        if ($myTurn) { $turn.ReleaseMutex() }
         Install-Ram
         return
     }
-
-    # Windows is still loading drivers right after sign-in.
-    if ($Boot -and -not $Close) { Start-Sleep -Seconds 10 }
 
     # The window saves its last changes before it goes, so wait for it.
     $windows = @(Get-Process -Name 'freergb-gui' -ErrorAction SilentlyContinue)
@@ -347,6 +353,7 @@ try {
     if ($Boot) { $window = $null } else { $window = Open-Window }
     Confirm-Start $window
     Start-Tray
+    if ($myTurn) { $turn.ReleaseMutex() }
     Set-Autostart
     Install-Ram
     Add-Poison $poisonOn
