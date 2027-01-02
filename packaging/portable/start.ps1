@@ -156,12 +156,12 @@ function Add-Poison($wasOn) {
     for ($i = 0; $i -lt 20; $i++) {
         $status = Invoke-Service 'marketplace.status'
         if ($status.packages) {
-            $new = @($status.packages.installed | Where-Object { $_.id -eq 'poison' -and $_.version -eq '1.5.0' })
+            $new = @($status.packages.installed | Where-Object { $_.id -eq 'poison' -and $_.version -eq '1.5.1' })
             if ($new) {
                 if ($wasOn) {
                     $defaults = @{}
                     foreach ($p in $new[0].parameters) { $defaults[$p.key] = $p.default }
-                    $effect = @{ type = 'marketplace'; id = 'poison'; version = '1.5.0'; parameters = $defaults }
+                    $effect = @{ type = 'marketplace'; id = 'poison'; version = '1.5.1'; parameters = $defaults }
                     $null = Invoke-Service 'effects.set' ($effect | ConvertTo-Json -Compress)
                 }
                 [IO.File]::WriteAllText($poisonDone, 'done')

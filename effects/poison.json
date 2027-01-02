@@ -47,7 +47,8 @@
         "min": 0,
         "max": 1,
         "default": 0.74,
-        "step": 0.01
+        "step": 0.01,
+        "missing": 1
       },
       {
         "key": "deep",
@@ -165,6 +166,6 @@
         }
       }
     ],
-    "version": "1.5.0"
+    "version": "1.5.1"
   }
 ]

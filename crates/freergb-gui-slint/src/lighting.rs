@@ -601,7 +601,8 @@ fn saved_sets(
 }
 
 /// Takes over saved settings. The version stays the installed one, settings it
-/// does not have are left out and those that were not saved get their default.
+/// does not have are left out and those that were not saved get the value the
+/// package has for that.
 fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec, status: &Value) {
     if let (
         EffectSpec::Marketplace { id, parameters, .. },
@@ -620,8 +621,10 @@ fn take_settings(spec: &mut EffectSpec, saved: &EffectSpec, status: &Value) {
             ..
         }) = installed_spec(status, id)
         {
+            let missing = missing_values(status, id);
             for (key, value) in &mut next {
-                *value = from.get(key).copied().unwrap_or(*value);
+                let saved = from.get(key).or_else(|| missing.get(key));
+                *value = saved.copied().unwrap_or(*value);
             }
             *parameters = next;
         }
@@ -640,6 +643,17 @@ fn after_swap(at: usize, a: usize, b: usize) -> usize {
 }
 
 /// Spec for an installed marketplace effect with its declared defaults.
+fn missing_values(status: &Value, id: &str) -> BTreeMap<String, f64> {
+    let installed = status["packages"]["installed"].as_array();
+    let package = installed.and_then(|list| list.iter().find(|p| p["id"] == id));
+    package
+        .and_then(|p| p["parameters"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["key"].as_str()?.to_owned(), p["missing"].as_f64()?)))
+        .collect()
+}
+
 pub fn installed_spec(status: &Value, id: &str) -> Option<EffectSpec> {
     let packages = status["packages"]["installed"].as_array()?;
     let package = packages.iter().find(|p| p["id"] == id)?;
@@ -1600,7 +1614,7 @@ fn package_fields(spec: &EffectSpec, status: &Value) -> Vec<Field> {
             let key = p["key"].as_str()?;
             let number = |name: &str| p[name].as_f64().map(|v| v as f32);
             let value = parameters.get(key).map(|v| *v as f32);
-            let value = value.or_else(|| number("default"))?;
+            let value = value.or_else(|| number("missing").or_else(|| number("default")))?;
             let (minimum, maximum) = (number("min")?, number("max")?);
             let step = number("step").unwrap_or(0.01);
             let whole = minimum == 0.0 && step == 1.0;
@@ -1852,6 +1866,23 @@ mod tests {
         assert_eq!(active(&next), sets(true, false));
         assert_eq!(next, with_field(&shown, "param:speed", json!(2.5)).unwrap());
         assert!(active(&library["Party"]).is_empty());
+    }
+
+    #[test]
+    fn a_set_from_before_a_setting_existed_keeps_its_look() {
+        let mut status = tests_status::status();
+        status["packages"]["installed"][0]["parameters"][0]["missing"] = json!(3.0);
+        let shown = installed_spec(&status, "aurora").unwrap();
+        let mut old = shown.clone();
+        if let EffectSpec::Marketplace { parameters, .. } = &mut old {
+            parameters.remove("speed");
+        }
+        let library = BTreeMap::from([("Old".to_owned(), old.clone())]);
+        let mut next = shown.clone();
+        take_settings(&mut next, &old, &status);
+        assert_eq!(next, with_field(&shown, "param:speed", json!(3.0)).unwrap());
+        assert!(saved_sets(&next, &library, &status)[0].active);
+        assert!(!saved_sets(&shown, &library, &status)[0].active);
     }
 
     #[test]

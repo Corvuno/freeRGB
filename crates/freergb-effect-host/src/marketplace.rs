@@ -32,7 +32,7 @@ mod bundled_tests {
         for entry in embedded
             .effects
             .iter()
-            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.5.0"))
+            .filter(|e| matches!(e.version.as_str(), "1.0.0" | "1.5.1"))
         {
             let bytes = bundled(&entry.id).expect("every bundled entry has its package");
             verified(entry, bytes).unwrap();
@@ -62,6 +62,30 @@ mod bundled_tests {
         assert!(with(|p| p[0].values.clear()).is_err());
         assert!(with(|p| p[0].values.extend([("other".into(), 0.0)])).is_err());
         assert!(with(|p| p[0].values.extend([("extra".into(), 2.0)])).is_err());
+    }
+}
+#[cfg(test)]
+mod missing_tests {
+    use super::*;
+    #[test]
+    fn settings_from_before_a_parameter_existed_keep_their_look() {
+        let catalog = Catalog::parse(include_bytes!("../../../effects/catalog.json")).unwrap();
+        let mut poison = catalog
+            .effects
+            .into_iter()
+            .find(|e| e.id == "poison")
+            .unwrap();
+        let at = poison
+            .parameters
+            .iter()
+            .position(|p| p.key == "calm_parts")
+            .unwrap();
+        let mut saved = BTreeMap::from([("speed".to_owned(), 0.75)]);
+        assert_eq!(poison.values(&saved).unwrap()[at], 1.0);
+        saved.insert("calm_parts".into(), 0.5);
+        assert_eq!(poison.values(&saved).unwrap()[at], 0.5);
+        poison.parameters[at].missing = Some(2.0);
+        assert!(poison.validate().is_err());
     }
 }
 #[cfg(test)]
@@ -127,6 +151,10 @@ pub struct Parameter {
     pub max: f64,
     pub default: f64,
     pub step: f64,
+    /// What settings saved before this parameter existed get, when that is not
+    /// the default, so that they keep their look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub missing: Option<f64>,
 }
 /// Settings that belong together. Those it does not name stay as they are.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -231,6 +259,7 @@ impl Entry {
                 || p.step <= 0.0
                 || p.step > p.max - p.min
                 || !(p.min..=p.max).contains(&p.default)
+                || p.missing.is_some_and(|v| !(p.min..=p.max).contains(&v))
             {
                 return Err("Invalid effect parameter schema".into());
             }
@@ -265,7 +294,8 @@ impl Entry {
         self.parameters
             .iter()
             .map(|p| {
-                let value = parameters.get(&p.key).copied().unwrap_or(p.default);
+                let value = parameters.get(&p.key).copied();
+                let value = value.or(p.missing).unwrap_or(p.default);
                 if !value.is_finite() || !(p.min..=p.max).contains(&value) {
                     Err(format!("{} must be in {}..={}", p.label, p.min, p.max))
                 } else {
@@ -481,7 +511,7 @@ fn bundled(id: &str) -> Option<&'static [u8]> {
             "../../../effects/packages/temperaturlicht-1.0.0.wasm"
         )),
         "poison" => Some(include_bytes!(
-            "../../../effects/packages/poison-1.5.0.wasm"
+            "../../../effects/packages/poison-1.5.1.wasm"
         )),
         _ => None,
     }

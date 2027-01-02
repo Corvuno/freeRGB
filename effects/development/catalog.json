@@ -1975,7 +1975,8 @@
           "min": 0,
           "max": 1,
           "default": 0.74,
-          "step": 0.01
+          "step": 0.01,
+          "missing": 1
         },
         {
           "key": "deep",
@@ -2093,7 +2094,7 @@
           }
         }
       ],
-      "version": "1.5.0",
+      "version": "1.5.1",
       "permissions": [],
       "api": 1,
       "publisher": {
@@ -2102,7 +2103,7 @@
       },
       "artifact": {
         "target": "wasm32-unknown-unknown",
-        "url": "poison-1.5.0.wasm",
+        "url": "poison-1.5.1.wasm",
         "size": 28354,
         "sha256": "4ee04f78e98d051f773184c15527b8b76d75cb389062d0d7f510d9e9af258e1f"
       }

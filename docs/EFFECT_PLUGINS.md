@@ -14,6 +14,10 @@ Parameters are always numbers, and the app picks the control from their range:
 - `min` 0, `max` 1, `step` 1: a switch.
 - anything else: a slider.
 
+When a later version adds a parameter, settings saved before have no value for it and
+get the default. If that would change how they look, give the parameter a `missing`
+value: saved settings without it get that one, and `default` is for new ones only.
+
 A switch with the key `key_ripple` lets key presses send a ripple over keyboards
 that show the effect, in the colour of the optional parameter `key_ripple_color`.
 The service draws it on the keyboard only. The effect never receives key presses,
